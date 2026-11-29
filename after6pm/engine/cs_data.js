@@ -237,7 +237,7 @@ export const C2_BAL = {
   // one: 단건 값 = lo~hi + 명성 × fame + min(후기, revCap) × rev, 본업이고 명성 fullFame 이상이면 × fullX · series: 연속 강의(강의 seriesLect 번 · 후기 seriesRev 개부터) 값 = 단건 × seriesX, 확률 seriesP + 명성 ÷ seriesFame(최대 seriesMax)
   // big: 대형(본업 + 명성 bigFame 이상) 확률 bigP, 값 bigLo~bigHi, 명성 + bigFameUp
   lect: { on: 1, early: 0.4, rev0: 30, base: 0.04, rev: 0.07, revAt: 60, fameDiv: 900, max: 0.2, two: 0.2, keep: 2, maxQ: 3,
-    lo: 20, hi: 30, fame: 0.6, revCap: 100, revW: 0.2, fullFame: 70, fullX: 1.1, seriesLect: 3, seriesRev: 30, seriesX: 2.6, seriesP: 0.1, seriesFame: 250, seriesMax: 0.4, bigFame: 75, bigP: 0.03, bigLo: 200, bigHi: 400, bigFameUp: 2 },
+    lo: 20, hi: 30, fame: 0.35, revCap: 100, revW: 0.12, fullFame: 70, fullX: 1.1, seriesLect: 3, seriesRev: 30, seriesX: 3.45, seriesP: 0.1, seriesFame: 250, seriesMax: 0.4, bigFame: 75, bigP: 0.03, bigLo: 200, bigHi: 400, bigFameUp: 2 },
   vipX: 1.4, // VIP 이직 패키지(큰 투자): 새 구조에서는 이직 최고가 문의가 이만큼 는다
   miniFee: 60, miniP: 1, // 면접 프리미엄 한 명 값(오늘 값) · 면접 프리미엄 가격일 때 면접 고객이 간이 전략 고객이 될 확률
   dur: { roll: 3, move: 4, full: 2, mini: [1, 2], min: 2, cal: [6, 12], calStd: [3, 6, 9, 12], topAdd: 0 }, // topAdd: 최고가는 회사를 다니는 동안 두 달 더 길게 붙는다 · // 결과 달: 공채형은 6월·12월(적어도 min 달 뒤), 표준은 분기마다 끊는 석 달 과정, 수시형·이직은 몇 달 뒤

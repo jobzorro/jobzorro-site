@@ -33,6 +33,7 @@ import * as SPO from "./engine/spouse.js"; // 배우자의 일과 수입(11-25, 
 import * as WED from "./engine/wed.js"; // 결혼 성향·먼저 꺼내는 결혼 얘기(11-25)
 import * as BMX from "./bm.js"; // 돈 버는 자리(11-24, 아직 꺼짐)
 import * as UND from "./engine/und.js"; // 업의 이해도 회차 이월(11-28)
+import * as DESKU from "./cs_desk_ui.js"; // 취업컨설팅 첨삭 책상(11-28, 스위치 CSDESK_ON)
 import * as UNDU from "./und_ui.js"; // 업의 이해도 공통 카드 · 엔딩 · 홈 · 나 화면 · 명예의 전당(11-28, 스위치 UND_ON)
 import * as RD from "./engine/round.js"; // 회차 구조(11-23) // 파티룸 컨셉 위기(11-23) // 판이 바뀐다(11-23)
 import { UI_PLUGINS } from "./jobs/index.js";
@@ -336,7 +337,9 @@ function mgOffer(id, arg) {
     };
   }, true, true);
 }
+function deskOpenWin() { DESKU.deskWin(S, { openWin, closeWin, save, render, toast }); } // 11-28 첨삭 책상 창
 function afterRes(res) {
+  if (res.desk && D.CSDESK_ON) { save(); render(); if (S.pending) showScene(); else deskOpenWin(); return; } // 첨삭 버튼 → 책상(장면이 먼저 뜨면 보드의 '이어 보기'로 연다)
   if (res.lines?.length || res.msg) { if (S.pending) ui.preFx = { lines: res.lines || [], msg: res.msg }; else toast(res.lines, res.msg); }
   if (res.open?.startsWith("listings:")) { ui.page = "pr"; ui.prFlow = { step: "list", dk: res.open.split(":")[1] }; }
   save(); render();
@@ -467,7 +470,7 @@ const notiLogs = () => (S.log || []).filter((l) => l.kind);
 const notiKey = (l) => (l ? l.t + "|" + l.text : "");
 function notiNew() { const L = notiLogs(), top = S.notiTop; if (top === undefined) return Math.min(L.length, 9); const i = L.findIndex((l) => notiKey(l) === top); return i < 0 ? Math.min(L.length, 40) : i; }
 function bellBtn() { const n = notiNew() + (S.sj?.tipNew?.length || 0); return `<button class="a6bell" data-noti aria-label="알림">${icB("bell")}${n ? `<i>${n > 9 ? "9+" : n}</i>` : ""}</button>`; }
-function tipsHtml(job) { const T = SJ.TIPS[job]; if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
+function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : SJ.TIPS[job]; if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
 function tipsWin(job, first) {
   const j = D.SIDEJOBS[job]; if (!j || !SJ.TIPS[job]) return;
   openWin(`<h2>${esc(j.n)} · 조사 노트 <button class="x" data-close>✕</button></h2><div class="small muted">${first ? "지금까지 조사로 알게 된 것은 다음과 같다." : "시작할 때 정리해 둔 것."} 위쪽 종을 누르면 언제든 다시 볼 수 있어요.</div>${tipsHtml(job)}<div class="a6tip-foot">${esc(SJ.TIPS.common || "")}</div><button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>${first ? "알겠다, 시작하자" : "닫기"}</button>`);
@@ -892,8 +895,8 @@ function pgPR() {
 function csAgencyCard(cs) {
   if (!cs.open && !cs.agency) return "";
   const A = CS.CS_AGENCY, cur = cs.agency, need = CS.agNeed(S), gc = (g) => (g === "S" ? "gold" : g === "A" ? "good" : g === "C" ? "bad" : "");
-  return `<div class="card"><h3>마케팅 대행 <small>SEO · 블로그·인별 주 ${A.per}회 ${need ? "· 표준 가격부터 꼭 필요" : "· 저가일 땐 없어도 돼요"}</small></h3>
-  ${!cur && need ? `<div class="small bad">대행이 없어 표준 가격 문의가 반쯤 줄고 있어요.</div>` : ""}
+  return `<div class="card"><h3>마케팅 대행 <small>SEO · 블로그·인별 주 ${A.per}회 ${D.CSDESK_ON ? (need ? "· 브랜드 단계부터 꼭 필요" : "· 지금은 없어도 돼요") : need ? "· 표준 가격부터 꼭 필요" : "· 저가일 땐 없어도 돼요"}</small></h3>
+  ${!cur && need ? `<div class="small bad">${D.CSDESK_ON ? "대행이 없어 문의가 반쯤 줄고 있어요." : "대행이 없어 표준 가격 문의가 반쯤 줄고 있어요."}</div>` : ""}
   <div class="a6ag">${Object.entries(A.list).map(([k, a]) => `<button class="${cur === k ? "on" : ""}" data-csag="${k}"><b>${esc(a.n)}</b><span>월 ${won(Math.round(a.fee * SYN.pi(S)))} · 취업 <i class="${gc(cur === k ? CS.agGrade(S, "newgrad") : a.job)}">${cur === k ? CS.agGrade(S, "newgrad") : a.job}</i> · 이직 <i class="${gc(a.move)}">${a.move}</i></span><small>${esc(a.d)}</small></button>`).join("")}</div>
   ${cur ? `<button class="btn sm" style="margin-top:6px" data-csag="">대행 해지</button>` : ""}
   <div class="tiny muted" style="margin-top:6px">등급은 그 분야 문의에 곱해요: S +25% · A +12% · B 그대로 · C −15%. 취업 등급은 신입 자소서·면접·공기업, 이직 등급은 경력 이직.</div></div>`;
@@ -1034,6 +1037,12 @@ function pgCS() {
     <div class="sec">활동명</div><div class="pick"><button class="${cs.nick === "nick" ? "on" : ""}" data-nick="nick"><b>닉네임</b><span class="tiny muted">회사에 덜 들킴</span></button><button class="${cs.nick === "real" ? "on" : ""}" data-nick="real"><b>실명·회사 공개</b><span class="tiny muted">신뢰 +6%p · 회사 눈치 ×1.4</span></button></div>${nickPick(cs)}
     <div class="acts" style="padding:0">${actRow("study", "career", "커리어 공부 (스터디카페)")}${actRow("cs_friend")}${actRow("cs_kmong", undefined, "크멍 입점")}${actRow("cs_blog")}</div>`;
   }
+  if (D.CSDESK_ON && DESKU.board2) { // 11-29 보드 재정비: 단계가 오르면 그제서야 칸이 나온다(끈 상태는 아래 예전 보드 그대로)
+    const nm = D.NICHES[cs.niche], mxS = Math.max(...nm.season);
+    return DESKU.board2(S, { head: boardHead("cs", CS.deskStage(S) < 2, "고객 모으기에서 채널 하나를 골라 꾸준히 키워 보세요."), actRow, actRows, more, meter, nick: cs.nick === "nick" ? nickPick(cs) : "", nickN: cs.nick === "nick" ? (CS.nickName(S) || "닉네임을 골라 주세요") : "실명·회사 공개", niche: nicheCards, agency: csAgencyCard(cs), f30: CS.f30Box ? CS.f30Box(S, esc, won) : "", peak: nm.season.indexOf(mxS) + 1,
+      ads: `<div class="tiny">광고비 월 ${won(cs.ads)}</div><input type="range" min="0" max="300" step="10" value="${cs.ads}" data-ads style="width:100%"><div class="tiny muted">돈으로 문의를 사요. 효율은 점점 떨어져요.</div>`,
+      grow: actRows([["cs_vod", undefined, `VOD·전자책 제작 (${Math.round(cs.vod.prog)}%)`], "cs_group", "bg_vip", ["bg_ai", undefined, S.big.plat && S.big.plat.prog < 100 ? `AI 플랫폼 ${S.big.plat.renew ? "리뉴얼" : "개발"} 계속 (${S.big.plat.prog}%)` : S.big.plat?.live && S.big.plat.tier === "small" ? "AI 플랫폼 리뉴얼(1,000만, 대박 재도전)" : undefined]]) });
+  }
   const units = cs.queue.reduce((a, q) => a + q.left, 0);
   const cap = (2 + Math.floor(S.st.write / 35) + Math.floor(cs.template));
   const lvc = D.CS_LEVELS[cs.lv] ? D.CS_LEVELS[cs.lv].c : "최고 레벨";
@@ -1043,14 +1052,14 @@ function pgCS() {
     <div class="funnel" style="margin-top:8px"><div><div class="v">${r1(cs.leads)}</div><div class="k">이번 달 문의</div></div><div><div class="v">${cs.newThisMonth}</div><div class="k">새 고객</div></div><div><div class="v ${cs.queue.length ? "gold" : ""}">${cs.queue.length}</div><div class="k">대기</div></div><div><div class="v good">${won(cs.monthRev)}</div><div class="k">이번 달 매출</div></div></div>
     ${more(`전환 ${Math.round(cs.conv * 100)}% · 합격 ${cs.passes} · 지표 더 보기`, `<div class="row wrap small">${Object.entries(cs.src).filter(([, v]) => v > 0.05).map(([k, v]) => `<span class="tag">${k} ${r1(v)}</span>`).join("") || `<span class="muted">유입 채널을 키우자</span>`}</div>
     <div class="kv" style="margin-top:8px"><div><div class="k">결제 전환</div><div class="v">${Math.round(cs.conv * 100)}%</div></div><div><div class="k">합격 누적</div><div class="v good">${cs.passes}</div></div><div><div class="k">후기</div><div class="v">${Math.floor(cs.reviews)}개</div></div><div><div class="k">신뢰</div><div class="v">${Math.round((cs.trust || 0) * 100)}</div></div><div><div class="k">처리 용량</div><div class="v">${cap}명/행동</div></div></div>`)}</div>
-  ${D.CS2_ON && CS.c2UndHow ? UNDU.undCard(S, "cs", { foot: CS.c2UndFoot(S), how: CS.c2UndHow() }) : "" /* 11-28 업의 이해도 공통 카드 */}${D.CS2_ON && CS.c2Top ? CS.c2Top(S, esc, won) : "" /* 11-27 처방형 개편(스위치 CS2_ON): 전략 고객·상품·방법론 카드 */}${cs.queue.length ? `<div class="card"><h3>대기 고객 ${cs.queue.length}명 <small>행동 ${Math.ceil(units / cap)}번 필요</small></h3><div style="display:flex;flex-direction:column;gap:4px">${cs.queue.slice(0, 8).map((q) => `<div class="row small" style="background:var(--panel2);border-radius:8px;padding:5px 8px">${q.who ? img(faceSrc(q.who, "smile"), "face mini", "") : ""}<span class="grow">${q.who ? esc(E.CHAR[q.who].name) : "고객 #" + q.id} · ${D.CS_PRODUCTS[q.prod].n} · ${D.NICHES[q.niche].n}</span><span>${q.price}만</span>${q.wait ? `<span class="tag red">취소 임박</span>` : ""}</div>`).join("")}</div><div style="margin-top:8px">${actRow("cs_focus")}${actRow("cs_work")}</div></div>` : ""}
+  ${D.CS2_ON && CS.c2UndHow ? UNDU.undCard(S, "cs", { foot: CS.c2UndFoot(S), how: CS.c2UndHow() }) : "" /* 11-28 업의 이해도 공통 카드 */}${D.CSDESK_ON ? DESKU.deskBoard(S) : "" /* 11-28 첨삭 책상: 이어 보기 · 내 가격표 · 문의 막대 · 손에 익은 처방 */}${D.CS2_ON && CS.c2Top ? CS.c2Top(S, esc, won) : "" /* 11-27 처방형 개편(스위치 CS2_ON): 전략 고객·상품·방법론 카드 */}${cs.queue.length ? `<div class="card"><h3>대기 고객 ${cs.queue.length}명 <small>행동 ${Math.ceil(units / cap)}번 필요</small></h3><div style="display:flex;flex-direction:column;gap:4px">${cs.queue.slice(0, 8).map((q) => `<div class="row small" style="background:var(--panel2);border-radius:8px;padding:5px 8px">${q.who ? img(faceSrc(q.who, "smile"), "face mini", "") : ""}<span class="grow">${q.who ? esc(E.CHAR[q.who].name) : "고객 #" + q.id} · ${D.CS_PRODUCTS[q.prod].n} · ${D.NICHES[q.niche].n}</span><span>${q.price}만</span>${q.wait ? `<span class="tag red">취소 임박</span>` : ""}</div>`).join("")}</div><div style="margin-top:8px">${actRow("cs_focus")}${actRow("cs_work")}</div></div>` : ""}
   <div class="card" style="padding:8px 12px">${more(`<b>시즌</b> · 지금 ${S.cal}월 · 성수기 ${niche.season.indexOf(maxS) + 1}월 · ${esc(niche.n)}`, `<div class="season">${niche.season.map((v, i) => `<i class="${i + 1 === S.cal ? "now" : ""}" style="height:${Math.round(v / maxS * 100)}%"></i>`).join("")}</div><div class="season-l">${niche.season.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>`)}</div>
   <div class="sec">마케팅 채널</div>
   <div class="chs">
     <div class="ch"><b>크멍</b><span class="v">${cs.ch.kmong.on ? `상세페이지 ${Math.round(cs.ch.kmong.q)} · 수수료 20%` : "입점 전"}</span><button class="btn sm" data-act="cs_kmong">${cs.ch.kmong.on ? "상세페이지 개선" : "입점"} ⚡1</button></div>
-    <div class="ch"><b>네이바 블로그</b><span class="v">글 ${cs.ch.blog.posts}개 · 검색 지수 ${Math.round(cs.ch.blog.idx)}</span><button class="btn sm" data-act="cs_blog">글쓰기 ⚡1</button></div>
-    <div class="ch"><b>인별그램</b><span class="v">팔로워 ${cs.ch.insta.f.toLocaleString()}</span><button class="btn sm" data-act="cs_insta">카드뉴스 ⚡1</button></div>
-    <div class="ch"><b>너튜브</b><span class="v">구독자 ${cs.ch.youtube.subs.toLocaleString()} · 영상 ${cs.ch.youtube.videos}</span><button class="btn sm" data-act="cs_youtube">영상 ⚡2</button></div>
+    <div class="ch"><b>네이바 블로그</b><span class="v">글 ${cs.ch.blog.posts}개 · 검색 지수 ${Math.round(cs.ch.blog.idx)}</span>${DESKU.chanNote(S, "blog")}<button class="btn sm" data-act="cs_blog">글쓰기 ⚡1</button></div>
+    <div class="ch"><b>인별그램</b><span class="v">팔로워 ${cs.ch.insta.f.toLocaleString()}</span>${DESKU.chanNote(S, "insta")}<button class="btn sm" data-act="cs_insta">카드뉴스 ⚡1</button></div>
+    <div class="ch"><b>너튜브</b><span class="v">구독자 ${cs.ch.youtube.subs.toLocaleString()} · 영상 ${cs.ch.youtube.videos}</span>${DESKU.chanNote(S, "yt")}<button class="btn sm" data-act="cs_youtube">영상 ⚡2</button></div>
     <div class="ch"><b>카카우 오픈채팅</b><span class="v">${cs.ch.kakao.m.toLocaleString()}명</span><button class="btn sm" data-act="cs_kakao">방 운영 ⚡1</button></div>
     <div class="ch"><b>숨꼬</b><span class="v">견적 보내면 바로 고객</span><button class="btn sm" data-act="cs_soomgo">견적 ⚡1</button></div>
   </div>
@@ -1096,7 +1105,7 @@ function pgCo() {
 }
 
 // 투잡 보드 머리
-function boardHead(k) { const j = D.SIDEJOBS[k] || { type: "", inc: "" }; const ri = SJ.rampInfo(S, k), tip = ri && !ri.done && !S.sj.coachOff ? (S.sj.rp[k].tip || "첫 달은 손님이 적어요. 홍보·후기 행동을 해야 올라가요.") : ""; return `<div class="row" style="margin-bottom:6px"><button class="btn sm" data-go="sj">‹ 투잡 탐색</button><span class="tag">${esc(j.type)}</span><span class="grow"></span><span class="tiny muted">${esc(j.inc)}</span></div>${ri && !ri.done ? `<div class="card" style="padding:8px 10px;margin-bottom:8px"><div class="tiny"><b class="gold">초반 고생 중</b> · 손님 기대치의 ${ri.pct}%</div>${meter(ri.pct, 100, "var(--gold)")}${skillLine(S, k, true)}${tip ? `<div class="tiny muted" style="margin-top:4px">코치: ${esc(tip)}</div>` : ""}</div>${marketBox(S, k, true)}` : marketBox(S, k)}${rivalBox(S, k)}${HU.hidBox(S, k)}${H2U.box(S, k)}${UNDU.boardCard(S, k)}`; }
+function boardHead(k, lite, tip0) { const j = D.SIDEJOBS[k] || { type: "", inc: "" }; const ri = lite ? null : SJ.rampInfo(S, k), /* lite: 11-29 컨설팅 1단계는 초반 고생 막대와 코치 글을 빼고 그린다 */ tip = ri && !ri.done && !S.sj.coachOff ? (S.sj.rp[k].tip || tip0 || "첫 달은 손님이 적어요. 홍보·후기 행동을 해야 올라가요.") : ""; return `<div class="row" style="margin-bottom:6px"><button class="btn sm" data-go="sj">‹ 투잡 탐색</button><span class="tag">${esc(j.type)}</span><span class="grow"></span><span class="tiny muted">${esc(j.inc)}</span></div>${ri && !ri.done ? `<div class="card" style="padding:8px 10px;margin-bottom:8px"><div class="tiny"><b class="gold">초반 고생 중</b> · 손님 기대치의 ${ri.pct}%</div>${meter(ri.pct, 100, "var(--gold)")}${skillLine(S, k, true)}${tip ? `<div class="tiny muted" style="margin-top:4px">코치: ${esc(tip)}</div>` : ""}</div>${marketBox(S, k, true)}` : marketBox(S, k)}${rivalBox(S, k)}${HU.hidBox(S, k)}${H2U.box(S, k)}${UNDU.boardCard(S, k)}`; }
 
 // 투잡 탐색
 function pgSJ() {
@@ -1850,6 +1859,13 @@ function bind() {
   q("[data-nick]", (el) => { const r = CS.setNick(S, el.dataset.nick); toast([], r.msg); save(); render(); });
   q("[data-nickk]", (el) => { const r = CS.setNick(S, "nick", el.dataset.nickk); toast([], r.msg); save(); render(); });
   q("[data-cprice]", (el) => { const r = CS.setPrice(S, el.dataset.cprice); toast([], r.msg); save(); render(); });
+  q("[data-deskopen]", () => deskOpenWin());
+  if (D.CSDESK_ON) { // 11-29 보드 재정비: '새로' 표시 지우기 · 설명 펼치기 · 접이 칸 기억 · 해금 효과(한 번)
+    $app.querySelectorAll("[data-a6new]").forEach((el) => el.addEventListener("pointerdown", () => { CS.setPolicy(S, "desk:seen:" + el.dataset.a6new); el.querySelector(".a6cs-new")?.remove(); save(); }, { once: true }));
+    $app.querySelectorAll("[data-a6more]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); el.closest(".a6cs-edit, .a6cs-fold")?.classList.toggle("a6cs-more"); }));
+    $app.querySelectorAll("details[data-a6keep]").forEach((d) => d.addEventListener("toggle", () => DESKU.keep(d.dataset.a6keep, d.open)));
+    if ($app.querySelector("[data-a6fxw]") && !ui.a6fxT) { const go = () => { ui.a6fxT = 0; const els = $app.querySelectorAll("[data-a6fxw]"); if (!els.length) return; if ($modal.innerHTML || S.pending || document.querySelector(".cine")) { ui.a6fxT = setTimeout(go, 400); return; } els.forEach((el) => { el.removeAttribute("data-a6fxw"); el.setAttribute("data-a6fx", "1"); }); try { FX.play("win"); } catch (e) {} CS.setPolicy(S, "desk:fx"); save(); }; ui.a6fxT = setTimeout(go, 450); } /* 창이 다 닫힌 뒤에 한 번 돈다 */
+  } // 11-28 펴 놓은 첨삭 책상 이어 보기
   q("[data-cspol]", (el) => { const r = CS.setPolicy(S, el.dataset.cspol); if (r.msg) toast([], r.msg); save(); render(); }); // f30 운영 원칙
   $app.querySelectorAll("[data-ads]").forEach((el) => el.addEventListener("change", () => { CS.setAds(S, +el.value); save(); render(); }));
   q("[data-quit]", () => openWin(`<h2>정말 퇴사할까? <button class="x" data-close>✕</button></h2><div class="small">${E.quitReady(S).ok ? "환승 조건을 채웠다. 행동력 +5, 월급은 끊긴다." : "조건을 못 채웠다. 대표님 철학: 선퇴사 금지. 그래도?"}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>사직서 제출</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = E.quitCompany(S); closeWin(); toast([], r.msg); save(); render(); }));
@@ -2392,6 +2408,8 @@ function autoTest(n) {
   if (h.includes("-guide")) { S.flags.noProbation = false; S.sj.active = []; S.flags.coActs = 2; }
   if (h.includes("-wed") || h.includes("-lover")) { const ids = Object.keys(E.CHAR).filter((k) => E.isRomanceable(S, E.CHAR[k])); const id = ids[0]; E.ensureRel(S, id); if (h.includes("-wed")) { Object.assign(S.rel[id], { spouse: true, aff: 72 }); S.fam.spouse = id; S.fam.spouseType = "응원형"; S.fam.marriedT = S.t; if (h.includes("kid")) S.fam.kids.push({ born: S.t - 3, name: "하린" }); } else Object.assign(S.rel[id], { lover: true, loverSince: S.t, aff: 66 }); if (h.includes("-aff")) { E.ensureRel(S, ids[2]); Object.assign(S.rel[ids[2]], { affair: true, aff: 64 }); S.fam.affair = { who: ids[2], t: S.t, sus: 42, crisisT: S.t, used: [], asked: false }; } if (h.includes("two")) { E.ensureRel(S, ids[1]); Object.assign(S.rel[ids[1]], { lover: true, loverSince: S.t, aff: 55 }); } S.apMax = E.calcApMax(S); S.ap = S.apMax; }
   render();
+  if (h.includes("desktest") && D.CSDESK_ON && CS.deskTest) { CS.deskTest(S); S.ap = Math.max(S.ap, 6); S.mgT = { ...(S.mgT || {}), cs: S.t }; render(); } // 시험용: 첨삭 책상(#auto18-cs-deskon-desktest). 이번 달 미니게임은 한 것으로 쳐서 책상이 바로 뜬다
+  { const m = D.CSDESK_ON && CS.deskTestStage && h.match(/-stage([1-4])/); if (m) { const sc = CS.deskTestStage(S, +m[1], h.includes("-unlock")); if (sc) { S.pending = sc; render(); showScene(); } else render(); } } // 시험용: 컨설팅 보드 단계(#auto18-cs-deskon-stage3, -unlock 을 붙이면 해금 장면부터)
   if (h.includes("hub")) openHub();
   if (h.includes("-talk")) { const id = S.cast[1]; E.ensureRel(S, id); S.rel[id].stage = 99; S.ap = 5; const res = E.talkTo(S, id); if (res.ok && S.pending) showScene(); }
   if (h.includes("-fork")) { S.ended = "age"; S.grade = RD.gradeOf(Math.round(E.netWorth(S))); if (h.includes("-forkfull")) S.forkSlot = 2; render(); return; } // 시험용: 갈림길 화면(#auto60-fork)

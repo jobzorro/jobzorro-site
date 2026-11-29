@@ -6,6 +6,7 @@ import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult,
 import { jobEvent } from "./pr.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { EXTRAS } from "../gen/data.js";
+import * as DKD from "./cs_desk_data.js"; // 11-28 첨삭 책상 자료(스위치 CSDESK_ON 이 켜졌을 때만 쓴다)
 import * as C2D from "./cs_data.js"; // 11-27 처방형 개편 자료(스위치 CS2_ON 이 켜졌을 때만 쓴다) // 닉네임 다섯 개와 그 이야기(data/extras.json, 11-24)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -155,7 +156,7 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
   if (cs.open && s.t >= F.from + 2 && cs.formSeen && !cs.formOn && !scenes.length) { cs.formOn = true; scenes.push(chStory("컨설팅", "묻는 것이 달라졌다", "이번 시즌 공고를 훑었다. 자소서 칸이 없는 공고가 눈에 띄게 늘었다. 과제, 역량 검사, 포트폴리오.\n\n문의하는 사람은 그대로 있다. 다만 묻는 것이 달라졌다. \"과제 전형도 봐 주시나요?\" 본 적이 없다고는 말하지 못했다.", "consult", [`자소서 수요 해마다 −${Math.round(F.perYear * K * 100)}%, 최대 −${Math.round(Math.min(F.cap, F.max * K) * 100)}%`, `전형 대응도 ${Math.round(fm.a)}: 대응도만큼만 새 전형 문의를 받아요`])); }
   if (s.t >= F.from) {
     if (fm.shiftT == null) fm.shiftT = Math.max(s.t, F.from) + r.int(F.shift[0], F.shift[1]);
-    else if (s.t >= fm.shiftT) { fm.shiftT = s.t + r.int(F.shift[0], F.shift[1]); fm.a = Math.max(0, (fm.a || 0) - F.shiftCut); fm.n = (fm.n || 0) + 1; if (D.CS2_ON && cs.c2) cs.c2.und = Math.max(0, (cs.c2.und || 0) * (1 - B2.und.shift)); if (cs.open) scenes.push(chStory("컨설팅", "전형이 또 바뀌었다", FORM_SHIFT[fm.n % FORM_SHIFT.length], "consult", [`전형 대응도 −${F.shiftCut} (지금 ${Math.round(fm.a)})`, "새 전형 연구로 다시 따라가야 해요"])); }
+    else if (s.t >= fm.shiftT) { fm.shiftT = s.t + r.int(F.shift[0], F.shift[1]); fm.a = Math.max(0, (fm.a || 0) - F.shiftCut); fm.n = (fm.n || 0) + 1; if (D.CSDESK_ON) dkShake(s, notes); if (D.CS2_ON && cs.c2) cs.c2.und = Math.max(0, (cs.c2.und || 0) * (1 - B2.und.shift)); if (cs.open) scenes.push(chStory("컨설팅", "전형이 또 바뀌었다", FORM_SHIFT[fm.n % FORM_SHIFT.length], "consult", [`전형 대응도 −${F.shiftCut} (지금 ${Math.round(fm.a)})`, "새 전형 연구로 다시 따라가야 해요"])); }
   }
   // 채용 한파
   if (!cs.cold) cs.cold = { at: Math.max(r.int(C.first[0], C.first[1]), s.t + r.int(C.warn + 2, 30)), len: r.int(C.len[0], C.len[1]), warned: false, on: false, n: 0 };
@@ -227,7 +228,7 @@ export function setNick(s, k, nk) {
   return { ok: true, msg: k === "real" ? "실명으로 활동: 신뢰 +, 회사 눈치 ×1.4" : `닉네임 '${nickName(s)}'${((w) => { const ch = w.charCodeAt(w.length - 1), f = (ch - 0xac00) % 28; return f && f !== 8 ? "으로" : "로"; })(nickName(s) || "가")} 활동` };
 }
 export function setPrice(s, k) { const p = D.CS_PRICE[k];
-  if (D.CS2_ON) { if (!p) return { ok: false, msg: "" }; if (k === "ultra") return { ok: false, msg: "최고가는 종합·이직·공기업에만 있어요" }; if (k === "high" && !s.cs.niches.includes("interview")) return { ok: false, msg: "자기소개서는 보통까지만 팔아요. 프리미엄은 면접부터예요" }; if (p.req && s.cs.reviews < p.req) return { ok: false, msg: `후기 ${p.req}개부터` }; s.cs.price = k; return { ok: true, msg: k === "high" ? "가격: 면접 프리미엄(사람별 간이 전략) · 자기소개서는 보통" : `가격: ${C2D.TIER_N[k]}` }; } if (p.req && s.cs.reviews < p.req) return { ok: false, msg: `후기 ${p.req}개부터` }; s.cs.price = k; return { ok: true, msg: `가격: ${p.n}` }; }
+  if (D.CS2_ON) { if (!p) return { ok: false, msg: "" }; if (k === "ultra") return { ok: false, msg: "최고가는 종합·이직·공기업에만 있어요" }; if (D.CSDESK_ON && k !== "low" && s.cs.open && deskStage(s) < 2) return { ok: false, msg: "보통 가격은 2단계 「이름 알리기」부터 받을 수 있어요" }; if (k === "high" && !s.cs.niches.includes("interview")) return { ok: false, msg: "자기소개서는 보통까지만 팔아요. 프리미엄은 면접부터예요" }; if (p.req && s.cs.reviews < p.req) return { ok: false, msg: `후기 ${p.req}개부터` }; s.cs.price = k; return { ok: true, msg: k === "high" ? "가격: 면접 프리미엄(사람별 간이 전략) · 자기소개서는 보통" : `가격: ${C2D.TIER_N[k]}` }; } if (p.req && s.cs.reviews < p.req) return { ok: false, msg: `후기 ${p.req}개부터` }; s.cs.price = k; return { ok: true, msg: `가격: ${p.n}` }; }
 // ───────── 11-25 대표: 마케팅 대행 ─────────
 // 표준 가격부터는 마케팅 대행이 꼭 필요하다(SEO 최적화 + 블로그·인별 주 4회 발행). 저가일 땐 없어도 된다.
 // 대행사 다섯 곳, 월 60·80·100만(물가 반영). 취업(신입 자소서·면접·공기업)과 이직(경력 이직)을 얼마나 아는지 등급이 따로다.
@@ -244,20 +245,20 @@ export const CS_AGENCY = {
 };
 export const agOf = (s) => CS_AGENCY.list[s.cs?.agency] || null;
 export const agFee = (s) => { const a = agOf(s); return a ? Math.round(a.fee * SYN.pi(s)) : 0; };
-export const agNeed = (s) => s.cs.price !== "low" || (D.CS2_ON && c2Any(s)); // 표준부터(새 구조: 전략 상품을 팔아도)
+export const agNeed = (s) => (s.cs.price !== "low" || (D.CS2_ON && c2Any(s))) && !(D.CSDESK_ON && s.cs.open && (deskStage(s) < 4 || s.t - (dkOf(s).s4t ?? -99) < DESK_BAL.agGrace)); /* 11-29 보드 재정비: 광고·대행은 4단계부터(오른 뒤 agGrace 달은 봐준다) */ // 표준부터(새 구조: 전략 상품을 팔아도)
 export function agGrade(s, k) { const a = agOf(s); if (!a) return null; return s.cs.agency === "cn" && s.cs.agGone && k !== "career" ? "B" : k === "career" ? a.move : a.job; }
 export function agMult(s, k) { const a = agOf(s); if (!a) return agNeed(s) ? CS_AGENCY.none : 1; return CS_AGENCY.grade[agGrade(s, k)] * (s.cs.agOops === s.t ? 0.8 : 1) * (s.cs.agBoost && s.t <= s.cs.agBoost.until ? 1 + s.cs.agBoost.x : 1); }
 export function setAgency(s, id) {
   if (id && !CS_AGENCY.list[id]) return { ok: false, msg: "없는 대행사예요" };
   const was = s.cs.agency; s.cs.agency = id || null; if (id && id !== was) { s.cs.agT = s.t; s.cs.agMk = 0; }
-  return { ok: true, msg: id ? `마케팅 대행: ${CS_AGENCY.list[id].n} (월 ${won(agFee(s))}, 주 ${CS_AGENCY.per}회)` : "마케팅 대행 해지. 표준 가격부터는 문의가 크게 줄어요" };
+  return { ok: true, msg: id ? `마케팅 대행: ${CS_AGENCY.list[id].n} (월 ${won(agFee(s))}, 주 ${CS_AGENCY.per}회)` : D.CSDESK_ON ? "마케팅 대행 해지. 브랜드 단계에서는 문의가 크게 줄어요" : "마케팅 대행 해지. 표준 가격부터는 문의가 크게 줄어요" };
 }
 export const agLine = (a) => `${a.n} · 월 ${a.fee}만 · 취업 ${a.job} · 이직 ${a.move}`;
 export function agencyScene(s) {
   const L = Object.entries(CS_AGENCY.list);
   return { kind: "event", tag: "투잡", title: "마케팅 대행사를 고를 때", onChoose: "cs_ag", ag: "pick", bg: "cowork", best: [],
-    text: `가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다. 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a)}: ${a.d}`).join("\n")}`,
-    choices: [...L.map(([k, a]) => ({ t: `${a.n}와 계약한다 (월 ${a.fee}만)`, eff: {}, text: `${a.n}와 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
+    text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a)}: ${a.d}`).join("\n")}`,
+    choices: [...L.map(([k, a]) => ({ t: `${a.n}와 계약한다 (월 ${a.fee}만)`, eff: {}, text: `${a.n}와 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
 }
 // 서다인(커리어노트 마케팅 브랜드 마케터) 사건 셋: 계약 다음 달 첫 미팅 · 4달째 제목 다툼 · 9달째 이직 고민
 const MK_EV = [
@@ -269,10 +270,11 @@ const MK_EV = [
     choices: [{ t: "가라고, 경력기술서를 같이 봐 준다", eff: { stat: { career: 0.5 } }, text: "두 주 뒤 까톡이 왔다. '붙었어요. 후임한테 대표님 건 특별히 부탁해 놨어요.' 새 담당자는 아직 서툴다. 대신 서다인이 지인 셋을 소개해 줬다.", mk: { leave: 1, refer: 3 } }, { t: "남으면 좋겠다고 솔직히 말한다", eff: {}, text: "{서다인}\"그 말 듣고 싶었나 봐요.\" 서다인은 남았다. 대신 다음 달부터 대행비가 월 10만 원 오른다.", mk: { stay: 1 } }] },
 ];
 export function setAds(s, v) { s.cs.ads = clamp(Math.round(v), 0, 300); }
-function checkOpen(s, notes) { if (!s.cs.open && entrySteps(s).every((x) => x.done)) { s.cs.open = true; notes?.push("취업컨설팅 개업! 다음 달부터 문의가 들어온다"); log(s, "취업컨설팅을 정식으로 시작했다.", "work"); return true; } return false; }
+function checkOpen(s, notes) { if (!s.cs.open && entrySteps(s).every((x) => x.done)) { s.cs.open = true; if (D.CSDESK_ON) { const dk = dkOf(s); dk.sg = 1; dk.sn = 1; } notes?.push("취업컨설팅 개업! 다음 달부터 문의가 들어온다"); log(s, "취업컨설팅을 정식으로 시작했다.", "work"); return true; } return false; }
 
 export function can(s, id) {
   const cs = s.cs;
+  if (D.CSDESK_ON) { const w = dkLockWhy(s, id); if (w) return w; } // 11-29 보드 재정비: 단계가 올라야 열리는 행동
   if (id === "cs_friend") { if (!cs.niche) return "포지션을 먼저 정하세요"; if (cs.friends >= 8) return "지인은 이제 다 봐줬다"; return null; }
   if (["cs_blog", "cs_insta", "cs_kakao", "cs_kmong", "cs_youtube", "cs_flyer"].includes(id)) { if (!cs.niche) return "포지션을 먼저 정하세요"; return null; }
   if (id === "cs_work") { if (!cs.queue.length && !(D.CS2_ON && c2Due(s))) return "대기 고객이 없어요"; return null; }
@@ -322,6 +324,7 @@ export function act(s, r, id, arg, boost = 1) {
     if (sc === 3) cs.reviews += 1; gainStat(s, D.NICHES[cs.niche].stat, 0.4 * (sc + 1));
     return { lines: [`첨삭 실력 ${sc}/3`, `고객 ${done}명 완료 +${won(earned)}`, sc >= 2 ? `${FOCUS.months}달 동안 합격률 +, 환불 위험 −` : sc ? `${FOCUS.months}달 동안 합격률 조금 +` : "대충 봤다는 느낌이 남았다", sc === 3 ? "후기 +1" : ""].filter(Boolean), msg: sc === 3 ? "\"선생님 진짜 사람이 봐 준 느낌이에요.\"" : sc ? "고칠 건 고쳤다. 아쉬운 데도 있다." : "고객이 고개를 갸웃했다." };
   }
+  if (id === "cs_work" && D.CSDESK_ON) return deskOpen(s, r, boost); // 11-28 첨삭 책상: 칸 수가 먼저 보이고 고객마다 처방을 고른다
   if (id === "cs_work") {
     let cap = capacity(s, boost); let done = 0, earned = 0; const names = [];
     let c2n = 0; if (D.CS2_ON) { const x = c2Upkeep(s, cap); cap = x.cap; c2n = x.n; } // 전략 고객 이번 달 상담부터
@@ -336,6 +339,7 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "cs_blog") {
     ch.blog.posts++; ch.blog.lastT = s.t;
     let g = (2 + s.st.write / 25) * mod(s, "blogMult", 1) * boost * (1 + helperPower(s, "cs_writer") * 0.3);
+    if (D.CSDESK_ON) { const bv = dkBurst(s, "blog"); if (bv) { g += bv; lines.push(`공채 시즌 글 3편 완성 → 검색 상위 노출! 검색 지수 +${bv}`); } } else
     if (viral(0.03)) { g += 15; lines.push("검색 상위 노출! 방문자 폭증"); }
     ch.blog.idx += g; gainStat(s, "write", 0.2); s.mental = clamp(s.mental + mod(s, "soloMental", 0), 0, 100);
     checkOpen(s, lines);
@@ -343,6 +347,7 @@ export function act(s, r, id, arg, boost = 1) {
   }
   if (id === "cs_insta") {
     let g = (15 + (s.st.sense + s.st.mkt) / 4) * mod(s, "snsMult", 1) * boost * (1 + helperPower(s, "cs_design") * 0.3);
+    if (D.CSDESK_ON) { const bv = dkBurst(s, "insta"); if (bv) { g += bv; lines.push(`넉 달 연속 연재 → 릴스 터짐! 팔로워 +${bv}`); } } else
     if (viral(0.04)) { g += 500; lines.push("릴스 터짐! 팔로워 +500"); }
     ch.insta.f += Math.round(g); gainStat(s, "mkt", 0.4); gainStat(s, "sense", 0.2);
     return { lines: [`팔로워 ${ch.insta.f.toLocaleString()}`, ...lines], msg: "카드뉴스 8장. 첫 장 제목만 30분 고민했다." };
@@ -350,6 +355,7 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "cs_youtube") {
     ch.youtube.videos++;
     let g = (20 + s.st.talk * 2) * Math.exp(0.6 * r.normal()) * mod(s, "snsMult", 1) * boost * (1 + helperPower(s, "cs_video") * 0.5);
+    if (D.CSDESK_ON) { const bv = dkBurst(s, "yt"); if (bv) { g += bv; lines.push(`시리즈 5편 완성 → 알고리즘 탔다! 구독자 +${bv.toLocaleString("ko-KR")}`); } } else
     if (viral(0.05)) { g += 3000; lines.push("알고리즘 탔다! 구독자 +3,000"); }
     ch.youtube.subs += Math.round(g); gainStat(s, "talk", 0.5); gainStat(s, "charm", 0.3);
     const e = applyEff(s, { eye: 6 }); lines.push(...e);
@@ -365,13 +371,13 @@ export function act(s, r, id, arg, boost = 1) {
     ch.kmong.q = clamp(ch.kmong.q + (5 + s.st.sense / 20) * mod(s, "kmongMult", 1) * boost * (1 + helperPower(s, "cs_design") * 0.3), 0, 200);
     return { lines: [`상세페이지 품질 ${Math.round(ch.kmong.q)}`], msg: "합격 후기 캡처를 상세페이지 맨 위로 올렸다." };
   }
-  if (id === "cs_soomgo") { const n = Math.max(1, r.poisson(1.6 * boost)); for (let i = 0; i < n; i++) addClient(s, r, "숨꼬"); return { lines: [`견적 수락 ${n}명`, `대기 ${cs.queue.length}명`], msg: "견적 10개를 보내고 답장을 기다렸다." }; }
+  if (id === "cs_soomgo") { const n = D.CSDESK_ON ? dkGauge(s, "soomgo", 1.6 * boost + Math.exp(-1.6 * boost), 1) : Math.max(1, r.poisson(1.6 * boost)); for (let i = 0; i < n; i++) addClient(s, r, "숨꼬"); return { lines: [`견적 수락 ${n}명`, `대기 ${cs.queue.length}명`], msg: "견적 10개를 보내고 답장을 기다렸다." }; }
   if (id === "cs_flyer") {
-    const n = r.poisson(1.1 * boost); for (let i = 0; i < n; i++) addClient(s, r, "대학가");
+    const n = D.CSDESK_ON ? dkGauge(s, "flyer", 1.1 * boost) : r.poisson(1.1 * boost); for (let i = 0; i < n; i++) addClient(s, r, "대학가");
     return { lines: [n ? `상담 신청 ${n}명` : "오늘은 반응 없음"], msg: "스터디 모집 게시판 옆에 작은 포스터를 붙였다." };
   }
   if (id === "cs_seminar") {
-    const room = roomBoost(s); cs.seminarT = s.t; const n = Math.max(2, r.poisson((3 + Math.min(cs.reviews, CS_BAL.semRev) / 15) * mod(s, "lectureMult", 1) * boost * room));
+    const room = roomBoost(s); cs.seminarT = s.t; const semX = (3 + Math.min(cs.reviews, CS_BAL.semRev) / 15) * mod(s, "lectureMult", 1) * boost * room, n = D.CSDESK_ON ? dkGauge(s, "sem", semX + (2 + semX) * Math.exp(-semX), 2) : Math.max(2, r.poisson(semX));
     for (let i = 0; i < n; i++) addClient(s, r, "특강");
     cs.reviews += 1; if (cs.nick === "real") applyEff(s, { eye: 3 });
     return { lines: [`특강 참석자 중 ${n}명 상담 신청`, "후기 +1", room > 1 ? `내 파티룸에서 진행 ×${room}` : ""].filter(Boolean), msg: room > 1 ? "내 파티룸에 의자 30개를 깔았다. 대관료 0원." : "질문이 끝나지 않았다. 마이크를 내려놓으니 9시 반." };
@@ -410,6 +416,7 @@ function addClient(s, r, src) {
   if (r.chance(0.25)) { const c = s.cast.filter((id) => CHAR[id]?.customer?.board === "consult" && !s.rel[id]?.client); if (c.length) who = r.pick(c); }
   if (who) { if (!s.rel[who]) s.rel[who] = { aff: 8, stage: 0, met: s.t, last: s.t, lover: false, spouse: false, helper: null, helperOk: false, talks: {}, loverSince: null, client: true }; else s.rel[who].client = true; }
   cs.queue.push({ id: ++cs.seq, prod, niche, left: D.CS_PRODUCTS[prod].unit, units: D.CS_PRODUCTS[prod].unit, price: priceOf(s, prod, niche), wait: 0, who, src, kmong: src === "크멍", nf: formNew(s, r, niche) ? 1 : 0 });
+  if (D.CSDESK_ON) dkVia(s, r, cs.queue[cs.queue.length - 1], src);
   cs.newThisMonth++;
 }
 function passProb(s, prod) {
@@ -424,7 +431,7 @@ function finishClient(s, r, q) {
   if (q.kmong) { const fee = Math.round(pay * (s.era.fee ? 0.25 : 0.2) * 10) / 10; addMoney(s, "exp", "컨설팅 광고·수수료", fee); s.cash -= fee; }
   s.cash += pay; addMoney(s, "inc", "컨설팅", pay); cs.monthRev += pay; cs.clients++;
   const g = gap(s); if (g > 0 && r.chance(Math.min(0.45, g / 70) * (cs.focus > 0 ? 0.4 : 1) * coldRefund(s, q.niche))) { const back = Math.round(pay * r.range(0.5, 1)); s.cash -= back; addMoney(s, "exp", "환불", back); cs.monthRev -= back; cs.reviews = Math.max(0, cs.reviews - 0.6); s.mental = Math.max(0, s.mental - 3); cs.refunds = (cs.refunds || 0) + 1; cs.refundAll = (cs.refundAll || 0) + 1; }
-  cs.outcomes.push({ t: s.t + r.int(1, 3), p: Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.niche)), who: q.who, price: q.price, prod: q.prod, g: q.prod === "vip" ? 0 : cs.guar || 0, cold: coldOn(s) && q.niche !== "career" ? 1 : 0, nf: q.nf ? 1 : 0 }); // f30: 판매 당시 합격 보장
+  cs.outcomes.push({ ...(D.CSDESK_ON && q.rx !== undefined ? { dk: { w: dkWho(s, q), sy: dkLine(s, q).sym, rx: q.rx } } : {}), t: s.t + r.int(1, 3), p: Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.niche) + dkAdj(q)), who: q.who, price: q.price, prod: q.prod, g: q.prod === "vip" ? 0 : cs.guar || 0, cold: coldOn(s) && q.niche !== "career" ? 1 : 0, nf: q.nf ? 1 : 0 }); // f30: 판매 당시 합격 보장
   if (q.who) s.rel[q.who].aff = clamp(s.rel[q.who].aff + 6, 0, 100);
   return pay;
 }
@@ -454,19 +461,20 @@ export function monthStart(s, r) {
   let mult = 0.58 * BIG.fullLead(s) * seas * (s.era.winter && !coldOn(s) ? 0.9 : 1) /* 채용 한파 중에는 문의가 몰린다 */ * LV.mult /* 11-26 살아 있는 실적 */ * mod(s, "leadMult", 1) * (s.era.ai && cs.niche === "newgrad" ? 0.85 : 1) * (s.era.freeze && !coldOn(s) ? 1.2 : 1) /* 채용 한파와 겹치면 한 번만 */ * SJ.ramp(s, "cs") * SJ.skillRamp(s, "cs") * G.lead; // v4.25b 배우는 기간 · f30 합격 보장
   cs.liveX = LV.mult;
   let leads = 0; cs.src = {};
-  for (const [k, v] of Object.entries(src)) leads += v * mult;
+  for (const [k, v] of Object.entries(src)) leads += v * mult; const frL = D.CSDESK_ON ? dkFriend(s) : 0; leads += frL; // 11-29 지인 소개: 1단계에는 채널 없이도 들어온다(2단계부터 서서히 준다)
   // 시장 포화: 문의가 상한(cap)에 가까워질수록 덜 는다
   const cap = CS_BAL.leadCap * (BIG.isFull(s) ? CS_BAL.fullCapX : 1) * (1 + (s.fame || 0) / 100), raw = leads;
   leads = cap * (1 - Math.exp(-raw / cap));
   const sat = raw > 0 ? leads / raw : 1;
   for (const [k, v] of Object.entries(src)) cs.src[k] = Math.round(v * mult * sat * 10) / 10;
+  if (frL > 0) cs.src["지인 소개"] = Math.round(frL * sat * 10) / 10;
   cs.leads = leads;
   const trust = D.COMPANY_TYPES[s.co.type].trust * (s.co.quit || s.co.fired ? 0.6 : 1) + (Math.min(0.35, cs.reviews / 80) + Math.min(0.2, cs.passes / 150)) * LV.mult + (cs.nick === "real" ? 0.06 : 0) + cs.lv * 0.02;
   cs.trust = trust;
   cs.conv = clamp(0.17 + trust * 0.35 + (s.st.talk - 40) / 250 + clamp(((s.st.charm || 0) - 40) / 800, -0.03, 0.06) + D.CS_PRICE[D.CS2_ON ? c2ConvKey(s) : cs.price].conv + mod(s, "convBonus", 0) + (SYN.on(s, "grad_cs") ? 0.04 : 0) + G.conv, 0.05, 0.8);
   cs.conv *= 1 - premStat(s).cut * CS_CH.prem.conv; // 11-27 AI: 비싼 상품은 결제 전환도 조금 준다
   if (coldOn(s) && cs.niches.some((k) => k !== "career")) cs.conv = Math.min(0.85, cs.conv + CS_CH.cold.conv); // 11-27 채용 한파: 돈을 주고서라도 붙어야 하니 결제도 는다
-  const n = r.poisson(leads * cs.conv * (D.CS2_ON ? c2Dem(s, "essay", "light").d : 1)); // 처방형: 가벼운 상품도 내 값이 시세보다 비싸면 덜 온다
+  const leadX = leads * cs.conv * (D.CS2_ON ? c2Dem(s, "essay", "light").d : 1), n = D.CSDESK_ON ? dkGauge(s, "lead", leadX) : r.poisson(leadX); // 처방형: 가벼운 상품도 내 값이 시세보다 비싸면 덜 온다
   const kmShare = leads ? src.크멍 * mult / leads : 0;
   for (let i = 0; i < n; i++) addClient(s, r, r.chance(kmShare) ? "크멍" : "문의");
   if (s.big?.vip && !D.CS2_ON) { const v = r.poisson((s.fame || 0) / 45 * (BIG.isFull(s) ? 1 : 0.3)); for (let i = 0; i < v; i++) cs.queue.push({ id: ++cs.seq, prod: "vip", niche: cs.niches.includes("career") ? "career" : cs.niche, left: 6, units: 6, price: Math.round(450 * (1 + (s.fame || 0) / 100) * SYN.pi(s)), wait: 0, who: null, src: "VIP" }); }
@@ -494,13 +502,16 @@ export function month(s, r, notes, scenes) {
   const due = cs.outcomes.filter((o) => o.t <= s.t); cs.outcomes = cs.outcomes.filter((o) => o.t > s.t);
   let pass = 0, fail = 0, posted = 0, leak = false;
   const MK = CS_F30.mask[cs.mask || "name"] || CS_F30.mask.name;
+  const RS = { L: [], etc: 0 };
   for (const o of due) {
-    if (r.chance(o.p)) { pass++; cs.passes++; if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); if (r.chance(0.7)) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } cs.refer = Math.min(CS_BAL.refMax, cs.refer + 0.25 * mod(s, "referMult", 1)); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
+    const okP = r.chance(o.p); if (D.CSDESK_ON) dkOut(s, o, okP, RS);
+    if (okP) { pass++; cs.passes++; if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); if (r.chance(0.7)) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } cs.refer = Math.min(CS_BAL.refMax, cs.refer + 0.25 * mod(s, "referMult", 1)); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
     else if (o.g) { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; const back = Math.round(o.price * Math.min(1, (CS_F30.guar[o.g]?.back || 0) * (o.cold ? 1 + CS_CH.cold.guarUp * CS_CH.k : 1)) * 10) / 10; /* 한파에 판 보장 상품: 약속보다 더 돌려 달라고 한다 */ if (back > 0) { s.cash -= back; addMoney(s, "exp", "환불", back); cs.monthRev -= back; cs.gRef += back; cs.gRefN++; cs.gRefAll = (cs.gRefAll || 0) + back; } } // f30 합격 보장 환불
     else { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; if (o.cold && r.chance(Math.min(0.6, CS_CH.cold.failRef * CS_CH.k))) { const bk = Math.round(o.price * CS_CH.cold.failBack * 10) / 10; s.cash -= bk; addMoney(s, "exp", "환불", bk); cs.monthRev -= bk; cs.reviews = Math.max(0, cs.reviews - 0.3); cs.coldRefM = (cs.coldRefM || 0) + 1; cs.coldRefN = (cs.coldRefN || 0) + 1; cs.coldRefAll = (cs.coldRefAll || 0) + bk; } /* 한파: 떨어진 고객의 환불 요구 */ if (o.prod === "pkg" && r.chance(0.2)) { s.cash -= Math.round(o.price * 0.5); addMoney(s, "exp", "환불", Math.round(o.price * 0.5)); notes.push("불합격 패키지 고객 50% 환불"); } }
   }
   if (D.CS2_ON) { const x = c2Month(s, r, notes, scenes, pass); pass += x.pass; fail += x.fail; } // 전략 고객 결과(지원 깔때기)
   if (pass + fail) notes.push(`합격 발표: 합격 ${pass} · 불합격 ${fail}`);
+  if (D.CSDESK_ON) { dkOutNotes(s, RS, notes); dkMonth(s, notes, scenes); }
   if (cs.coldRefM) notes.push(`채용 한파: 불합격 고객 ${cs.coldRefM}명이 환불을 요구했어요`);
   if (cs.gRefN) notes.push(`합격 보장 환불 ${cs.gRefN}건 −${won(cs.gRef)}`);
   if (posted && MK.ap) { s.apNext -= MK.ap; notes.push(`합격 후기 ${posted}개 꼼꼼히 가리기: 다음 달 행동력 −${MK.ap}`); }
@@ -538,10 +549,11 @@ export function month(s, r, notes, scenes) {
   let agCost = 0;
   if (cs.open && cs.agency) { agCost = agFee(s) + (cs.agency === "cn" && cs.agStay ? Math.round(10 * SYN.pi(s)) : 0); s.cash -= agCost; addMoney(s, "exp", "마케팅 대행", agCost); }
   if (cs.open && agNeed(s) && !cs.agency && cs.agAsk == null) { cs.agAsk = s.t; scenes.push(agencyScene(s)); }
-  else if (cs.open && agNeed(s) && !cs.agency && s.t % 3 === 0) notes.push("컨설팅: 마케팅 대행이 없어 표준 가격 문의가 반쯤 줄었어요(보드에서 대행사를 고를 수 있어요)");
+  else if (cs.open && agNeed(s) && !cs.agency && s.t % 3 === 0) notes.push(D.CSDESK_ON ? "컨설팅: 마케팅 대행이 없어 문의가 반쯤 줄었어요(보드의 고객 모으기에서 대행사를 고를 수 있어요)" : "컨설팅: 마케팅 대행이 없어 표준 가격 문의가 반쯤 줄었어요(보드에서 대행사를 고를 수 있어요)");
   if (cs.open && cs.agency === "cn" && !cs.agGone && !scenes.length) { const k = cs.agMk || 0, e = MK_EV[k]; if (e && s.t - (cs.agT ?? s.t) >= e.at) { cs.agMk = k + 1; scenes.push({ kind: "event", tag: "투잡", title: e.title, text: e.text, onChoose: "cs_ag", ag: "mk", agK: k, bg: "cowork", best: [], choices: e.choices.map((c) => ({ t: c.t, eff: c.eff, text: c.text })) }); } }
   const AGX = agOf(s); if (cs.open && AGX?.oops && !scenes.length && r.chance(AGX.oops)) scenes.push({ kind: "event", tag: "투잡", title: "엉뚱한 글이 올라갔다", onChoose: "cs_ag", ag: "oops", bg: "cowork", best: [], text: `${AGX.n}가 올린 이번 주 글 제목은 '취업 잘 되는 MBTI 순위 TOP 5'. 내 이름이 박혀 있다. 댓글에 '컨설턴트가 이런 글을?'이 달렸다.`, choices: [{ t: "당장 내리고 대행사에 항의한다", eff: { mental: -2 }, text: "글은 내려갔다. 다음 달 문의는 조금 빠질 것이다." }, { t: "그냥 둔다, 조회수는 조회수다", eff: {}, text: "조회수는 올랐다. 문의 전환은 안 됐다." }] });
-  return cs.monthRev - (cs.ads || 0) - agCost;
+  const profM = cs.monthRev - (cs.ads || 0) - agCost; if (D.CS2_ON) c2Ease(s, profM, notes); // 11-28 넘어온 저장 완충(예전 단골 정리 수입)은 컨설팅 수입 기록(hist.cs)에 넣지 않는다 → 본업 신호 판정에 안 들어간다
+  return profM;
 }
 // 11-25 대행사 장면 선택(core.js SCENE_FN.cs_ag)
 export function agChoose(s, sc, i) {
@@ -661,12 +673,12 @@ export function passive(s) { return Math.round(s.cs.vod.income || 0); }
 export function todos(s) {
   const cs = s.cs, t = [];
   if (!cs.open && cs.niche) { const st = entrySteps(s).find((x) => !x.done); if (st) t.push({ lv: 1, text: `컨설팅 개업 준비: ${st.n}`, go: "cs" }); }
-  if (cs.queue.length) { const units = cs.queue.reduce((a, q) => a + q.left, 0); const ap = Math.ceil(units / capacity(s, 1)); const late = cs.queue.filter((q) => q.wait >= 1).length; t.push({ lv: late ? 2 : 1, text: `컨설팅 대기 고객 ${cs.queue.length}명(행동 ${ap}번)${late ? ` · ${late}명은 이번 달 안 하면 취소` : ""}`, go: "cs" }); }
-  if (cs.open && cs.ch.blog.posts && s.t - cs.ch.blog.lastT >= 2) t.push({ lv: 0, text: `블로그 ${s.t - cs.ch.blog.lastT}개월째 글 없음(검색 지수 하락 중)`, go: "cs" });
-  if (cs.open && [2, 8].includes(s.cal)) t.push({ lv: 1, text: `다음 달 ${s.cal === 2 ? "상반기" : "하반기"} 공채: 문의 폭증 대비(템플릿·코치)`, go: "cs" });
+  if (cs.queue.length) { const units = cs.queue.reduce((a, q) => a + q.left, 0); const ap = Math.ceil(units / (D.CSDESK_ON ? deskSlots(s, 1).n : capacity(s, 1))); const late = cs.queue.filter((q) => q.wait >= 1).length; t.push({ lv: late ? 2 : 1, text: `컨설팅 대기 고객 ${cs.queue.length}명(행동 ${ap}번)${late ? ` · ${late}명은 이번 달 안 하면 취소` : ""}`, go: "cs" }); }
+  if (cs.open && cs.ch.blog.posts && s.t - cs.ch.blog.lastT >= 2 && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 0, text: `블로그 ${s.t - cs.ch.blog.lastT}개월째 글 없음(검색 지수 하락 중)`, go: "cs" });
+  if (cs.open && [2, 8].includes(s.cal) && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 1, text: `다음 달 ${s.cal === 2 ? "상반기" : "하반기"} 공채: 문의 폭증 대비(템플릿·코치)`, go: "cs" });
   if (cs.open && (cs.cold?.on || cs.cold?.warned)) t.push({ lv: 0, text: cs.cold.on ? `채용 한파 ${Math.max(0, cs.cold.end - s.t)}달 남음: 문의는 몰린다, 합격률과 환불을 챙기기` : `채용 한파 예고: 약 ${Math.max(1, cs.cold.at - s.t)}달 뒤${cs.guar ? " · 합격 보장을 다시 보기" : ""}`, go: "cs" });
   { const fs = formStat(s); if (cs.open && fs.open && fs.a < fs.target && (fs.f > 0 || s.t >= CS_CH.form.from - 12)) t.push({ lv: fs.f >= 0.1 && fs.a < 40 ? 1 : 0, text: `전형 대응도 ${Math.round(fs.a)}: 새 전형 연구(행동 1번)`, go: "cs" }); }
-  if (cs.offers) t.push({ lv: 1, text: `강의 섭외 ${cs.offers}건 대기`, go: "cs" });
+  if (cs.offers && !(D.CSDESK_ON && cs.open && deskStage(s) < 4)) t.push({ lv: 1, text: `강의 섭외 ${cs.offers}건 대기`, go: "cs" });
   if (D.CS2_ON) c2Todos(s, t);
   if (D.CS2_ON && c2LectOn() && s.cs.c2?.lect?.length) t.push({ lv: 1, text: `강의 제안 ${s.cs.c2.lect.length}건(값 보고 고르기)`, go: "cs" });
   return t;
@@ -686,6 +698,7 @@ export const passRate = (s) => passProb(s, "edit");
 export function setPolicy(s, key) {
   const cs = s.cs, [k, v] = String(key).split(":");
   if (D.CS2_ON && k === "c2") return c2Do(s, String(key).split(":").slice(1));
+  if (D.CSDESK_ON && k === "desk") return deskDo(s, String(key).split(":").slice(1));
   if (D.CS2_ON && k === "p") return setPrice(s, v);
   if (k === "g" && CS_F30.guar[+v]) { cs.guar = +v; cs.guarSeen = true; return { ok: true, msg: `합격 보장: ${CS_F30.guar[+v].n}${+v ? " (이번 달부터 파는 상품에 적용)" : ""}` }; }
   if (k === "f" && v === "study") return studyForm(s); // 11-27 새 전형 연구(행동력 1)
@@ -771,6 +784,22 @@ function c2NicheWhy(s, k) {
 // 예전 저장의 컨설팅 달 수: 월별 기록(s.hist)에서 컨설팅 수입이 처음 잡힌 달부터. 기록이 없으면 합격 기록을 시작한 달 · 합격자 · 후기 수로 어림한다(합격 한 명 · 후기 하나를 한 달로 본다)
 function c2OpenMo(s) { const cs = s.cs, h = (s.hist || []).find((x) => (x.cs || 0) !== 0), a = h && h.t !== undefined ? s.t - h.t + 1 : 0, b = cs.passT0 !== undefined ? s.t - cs.passT0 : 0, c = Math.min(s.t || 0, Math.max(cs.passes || 0, Math.floor(cs.reviews || 0))); return Math.max(0, Math.round(a > 0 ? a : Math.max(b, c))); }
 // 넘어온 뒤 새 규칙으로 12달이 차기 전에는 예전 수입으로 본업 신호를 띄우지 않는다: 연말 신호(yearend.js)는 s.fullAsk 보다 높은 단계만 묻으므로 그동안만 올려 두었다가 돌려놓는다
+// 11-28 넘어온 저장 완충: 예전 규칙으로 하던 판이 새 구조로 넘어오면 수입이 한 번에 꺾인다(이직 길 월 1,629만 → 657만).
+// 넘어온 달(c2.migT) 직전 12달의 컨설팅 월평균(예전 규칙, s.hist)과 새 규칙 수입(넘어온 뒤 최근 12달 평균)의 차이를 '예전 단골 정리 수입'으로 메운다.
+// 넘어온 달 100% → mo 달에 걸쳐 0 으로 곧게 준다. 차이가 월 min 만 미만이면 주지 않는다. 물가 반영 없음. 컨설팅을 접으면 끝. 처음부터 새 규칙으로 한 판(migT 없음)은 아무 일도 없다(주사위도 안 쓴다).
+const C2_EASE = { mo: 24, min: 50, base: 12, need: 3, key: "예전 단골 정리 수입" };
+function c2EaseHist(s) { const h = s.hist || [], n = h.length; return h.map((x, i) => ({ t: x.t !== undefined ? x.t : s.t - (n - i), cs: x.cs || 0 })); }
+function c2Ease(s, prof, notes) {
+  const cs = s.cs, c2 = cs.c2, K = C2_EASE; if (!c2 || c2.migT === undefined) return; const z = c2.ez || (c2.ez = {}); if (z.end) return;
+  const H = c2EaseHist(s), k = s.t - c2.migT;
+  if (z.b === undefined) { const o = H.filter((x) => x.t < c2.migT && x.t >= c2.migT - K.base); z.b = o.length >= K.need ? Math.round(o.reduce((a, x) => a + x.cs, 0) / o.length) : 0; }
+  if (k >= K.mo || !cs.open || !(s.sj?.active || []).includes("cs") || z.b < K.min) { /* 접으면 끝: 접은 뒤에도 cs.open 은 checkOpen 이 다시 켜므로 하고 있는 투잡 목록으로 본다 */ if (z.on) notes.push("컨설팅: 예전 단골 정리가 끝났어요. 이제부터는 새 상품 수입만 들어와요"); z.end = 1; z.v = 0; return; }
+  const nw = [...H.filter((x) => x.t >= c2.migT && x.t < s.t).slice(-(K.base - 1)).map((x) => x.cs), prof], gap = z.b - nw.reduce((a, x) => a + x, 0) / nw.length;
+  const v = gap >= K.min ? Math.round(gap * (1 - k / K.mo)) : 0; z.v = Math.max(0, v); if (z.v <= 0) return;
+  s.cash += z.v; addMoney(s, "inc", K.key, z.v);
+  if (!z.on) { z.on = 1; notes.push(`컨설팅: 상품 구성이 바뀌어 예전 단골을 정리하는 동안 '${K.key}'이 들어와요(이번 달 +${won(z.v)}). ${K.mo - k}달에 걸쳐 조금씩 줄어요`); }
+}
+function c2EaseLine(S, wonF) { const c2 = S.cs.c2, z = c2?.ez; if (!z || z.end || !z.on || c2.migT === undefined) return ""; if (!(z.v > 0)) return ""; const m = Math.max(0, C2_EASE.mo - (S.t - c2.migT)); return `<div class="tiny" style="margin-top:6px"><span class="tag gold">${C2_EASE.key} +${wonF(z.v || 0)} · 앞으로 ${m}달</span> <span class="muted">예전 규칙 때 수입과의 차이를 메워 줘요. 달마다 줄어요.</span></div>`; }
 function c2MigTick(s) { const c2 = c2of(s); if (c2.migT === undefined) return; if (s.t < c2.migT + 11 && !BIG.isFull(s)) { if (c2.askHold === undefined) c2.askHold = s.fullAsk || 0; s.fullAsk = 9; } else if (c2.askHold !== undefined) { s.fullAsk = c2.askHold; delete c2.askHold; } }
 export function c2of(s) {
   const cs = s.cs;
@@ -788,9 +817,11 @@ const c2NoteN = (c2) => Object.values(c2.notes).filter((n) => n.win).length;
 // 관문: 그 분야·등급을 팔 수 있나. 능력치(글쓰기·말빨 가운데 높은 쪽)와 업의 이해도를 둘 다 채워야 한다. why: 모자란 것
 export function c2Gate(s, f, tier) {
   const cs = s.cs, c2 = c2of(s), G = B2.gate[tier], why = [], st = Math.floor(Math.max(s.st.write || 0, s.st.talk || 0)), u = undV(s);
+  if (D.CSDESK_ON && cs.open && deskStage(s) < 2) return { ok: false, why: ["2단계 「이름 알리기」(후기 10개 · 고객 20명)"] }; // 11-29 종합이 2단계보다 먼저 열리지 않게
   if (tier === "mini") { if (!cs.niches.includes("interview")) why.push("면접 포지션"); if (cs.reviews < G.rev) why.push(`후기 ${G.rev}개(지금 ${Math.floor(cs.reviews)})`); if ((s.st.talk || 0) < G.stat) why.push(`말빨 ${G.stat}(지금 ${Math.floor(s.st.talk || 0)})`); if (u < G.und) why.push(`업의 이해도 ${G.und}(지금 ${u})`); if (LP(s) !== "high") why.push("가격을 면접 프리미엄으로"); return { ok: !why.length, why }; }
   const F = C2D.FIELDS[f];
   if (F.niche && !cs.niches.includes(F.niche)) why.push(f === "move" ? `이직 포지션(커리어 ${D.NICHES.career.req.career} · 회사 ${D.NICHES.career.req.years}년 · 합격 ${D.CS_CAREER_PASS}명 · Lv3)` : `공기업 포지션(커리어 ${D.NICHES.public.req.career} · Lv3)`);
+  if (D.CSDESK_ON && cs.open && tier === "std" && c2.open[c2Key(f, tier)] === undefined && s.t - (dkOf(s).s2t ?? -99) < DESK_BAL.s2Wait) why.push(`2단계에 오른 ${DESK_BAL.s2Wait}달 뒤부터(${DESK_BAL.s2Wait - (s.t - (dkOf(s).s2t ?? -99))}달 남음)`); /* 11-29 대표 확정: 2단계를 석 달은 지내고 3단계가 열린다 */ if (D.CSDESK_ON && tier === "std" && c2.open[c2Key(f, tier)] === undefined && (cs.passes || 0) < DESK_BAL.s3Pass) why.push(`합격 ${DESK_BAL.s3Pass}명(지금 ${cs.passes || 0})`); /* 11-29 2단계를 건너뛰지 않게 */
   if (tier === "std" && c2.grant) return { ok: !why.length, why };
   if (st < G.stat) why.push(`글쓰기나 말빨 ${G.stat}(지금 ${st})`); if (u < G.und) why.push(`업의 이해도 ${G.und}(지금 ${u})`);
   if (G.yrs && (c2.mo || 0) < G.yrs * 12) why.push(`컨설팅 ${G.yrs}년 차부터(지금 ${Math.floor((c2.mo || 0) / 12) + 1}년 차)`);
@@ -840,7 +871,7 @@ const c2LectBigScene = (o) => ({ kind: "story", tag: "컨설팅", title: "대형
 function c2LectBigChoose(s, i) { const L0 = c2of(s).lect || [], k = L0.findIndex((o) => o.k === "big" && o.t === s.pending?.lid); if (k < 0) return ["제안 기한이 지났어요"];
   if (i === 1) return [c2LectDo(s, k, false).msg]; if ((s.ap || 0) < L0[k].ap) return ["지금은 행동력이 모자라요", "제안은 컨설팅 화면 카드에 남겨 뒀어요(기한 안에 답하기)"]; return [c2LectDo(s, k, true).msg]; }
 function c2LectMonth(s, r, notes, scenes) {
-  const cs = s.cs, c2 = c2of(s), L = B2.lect; if (!cs.open) return; c2.lect = (c2.lect || []).filter((o) => s.t - o.t <= L.keep);
+  const cs = s.cs, c2 = c2of(s), L = B2.lect; if (!cs.open) return; c2.lect = (c2.lect || []).filter((o) => s.t - o.t <= L.keep); if (D.CSDESK_ON && deskStage(s) < 4) return; /* 11-29 강의 제안은 4단계부터(남아 있던 제안은 기한이 되면 정리된다) */
   if (cs.offers > 0) { for (let i = 0; i < cs.offers && c2.lect.length < L.maxQ; i++) c2.lect.push(c2LectNew(s, r, "one")); cs.offers = 0; } // 예전 저장의 섭외 대기는 단건 제안으로 옮긴다
   if (typeof location !== "undefined" && /-c2lecttest/.test(location.hash || "") && !c2.lect.length) { for (const k of ["one", "series", "big"]) c2.lect.push(c2LectNew(s, r, k)); if (scenes) scenes.push(c2LectBigScene(c2.lect[2])); return; } // 시험(#auto..-cs-cs2on-c2lecttest): 세 종류 제안과 대형 장면을 바로 만든다
   const fame = s.fame || 0, full = BIG.isFull(s), aiX = 1 - aiDrop(s) / 100 * CS_AI.lectOfferW;
@@ -866,7 +897,7 @@ function c2LectDo(s, i, yes) {
   const rf = before % 2 === 0 ? 1 : 0; cs.refer += rf; applyEff(s, { eye: 2 }); return { ok: true, msg: `특강을 하고 왔어요. 강의료 ${won(o.fee)}${rf ? " · 소개 +1" : ""}` };
 }
 function c2LectHtml(S, esc, wonF) { const L0 = c2of(S).lect || []; if (!c2LectOn() || !L0.length) return "";
-  return `<div style="margin-top:8px"><b>강의 제안</b> <span class="tiny muted">값을 보고 골라요. 거절해도 불이익은 없어요.</span>${L0.map((o, i) => `<div class="tiny" style="margin-top:6px">${esc(o.k === "big" ? `대형 토크콘서트. ${wonF(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까요?` : o.k === "series" ? `${o.org}의 ${o.n}회 연속 강의. ${o.n}번이나 가야 해서 행동력이 2 든다. 강의료는 ${wonF(o.fee)}. 할까요?` : `${o.org}에서 특강 요청이 왔다. 강의료 ${wonF(o.fee)}. 갈까요?`)}<div class="row wrap" style="gap:4px;margin-top:3px"><button class="btn sm gold" data-cspol="c2:lect:${i}:1">${o.k === "series" ? "한다" : "간다"} ⚡${o.ap}</button><button class="btn sm" data-cspol="c2:lect:${i}:0">거절</button><span class="tag">${Math.max(1, B2.lect.keep + 1 - (S.t - o.t))}달 안에 답하기</span></div></div>`).join("")}</div>`; }
+  return `<div style="margin-top:8px"><b>강의 제안</b> <span class="tiny muted">값을 보고 골라요. 거절해도 불이익은 없어요.</span>${L0.map((o, i) => `<div class="tiny" style="margin-top:6px">${esc(o.k === "big" ? `대형 토크콘서트. ${wonF(o.fee)}에 인지도도 오른다. 준비에 더 힘을 들여야 해 행동력 2가 든다. 갈까요?` : o.k === "series" ? `${o.org}의 ${o.n}회 연속 강의. ${o.n}번이나 가야 해서 행동력이 2 든다. 강의료는 회당 ${o.fee % o.n ? "약 " : ""}${wonF(Math.round(o.fee / o.n))} × ${o.n}회. 할까요?` : `${o.org}에서 특강 요청이 왔다. 강의료 ${wonF(o.fee)}. 갈까요?`)}${o.k === "series" ? ` <span class="muted" style="font-size:.9em">모두 ${wonF(o.fee)}</span>` : ""}<div class="row wrap" style="gap:4px;margin-top:3px"><button class="btn sm gold" data-cspol="c2:lect:${i}:1">${o.k === "series" ? "한다" : "간다"} ⚡${o.ap}</button><button class="btn sm" data-cspol="c2:lect:${i}:0">거절</button><span class="tag">${Math.max(1, B2.lect.keep + 1 - (S.t - o.t))}달 안에 답하기</span></div></div>`).join("")}</div>`; }
 // 채널 넓히기(11-28): 새 채널을 열고(돈·행동력·준비 달) 식지 않게 돌본다. 채널 수와 상태가 본업 문의의 천장을 정한다
 const c2Ch = (s) => { const c2 = c2of(s); return (c2.ch = c2.ch || {}); };
 const c2ChLive = (s, id) => { const x = c2of(s).ch?.[id]; return x && s.t >= x.on ? x.heat : 0; };
@@ -877,7 +908,7 @@ function c2ChanTick(s, notes, scenes) { const c2 = c2of(s), ch = c2.ch || {}; fo
   for (const [id, CH] of Object.entries(C2D.CHANNELS)) if (CH.at && c2ChSee(s, id) && !(c2.chSeen || {})[id]) { c2.chSeen = c2.chSeen || {}; c2.chSeen[id] = 1; if ((c2.mo || 0) > CH.at + 1) continue; /* 예전 저장: 이미 나온 채널은 조용히 목록에 넣는다 */ notes.push(`컨설팅: 새 채널이 생겼어요 - ${CH.n}(상품과 가격 → 채널 넓히기)`); if (scenes) scenes.push(chStory("컨설팅", `새 채널: ${CH.n}`, CH.say, "consult", [`${CH.n}이 채널 목록에 생겼어요`, CH.d])); } }
 function c2ChanDo(s, op, id) {
   const CH = C2D.CHANNELS[id], ch = c2Ch(s); if (!CH || !c2ChSee(s, id)) return { ok: false, msg: "" };
-  if (op === "chopen") { if (ch[id]) return { ok: false, msg: "" }; if (CH.need && !s.cs.niches.includes(CH.need)) return { ok: false, msg: "이직 포지션이 있어야 해요" }; const cost = Math.round(CH.cost * SYN.pi(s)); if (s.cash < cost) return { ok: false, msg: `준비 비용 ${won(cost)}이 모자라요` }; if ((s.ap || 0) < CH.ap) return { ok: false, msg: `행동력 ${CH.ap}이 필요해요` };
+  if (op === "chopen") { if (ch[id]) return { ok: false, msg: "" }; if (D.CSDESK_ON && deskStage(s) < 4) return { ok: false, msg: "채널 넓히기는 4단계 「브랜드」부터 열려요" }; if (CH.need && !s.cs.niches.includes(CH.need)) return { ok: false, msg: "이직 포지션이 있어야 해요" }; const cost = Math.round(CH.cost * SYN.pi(s)); if (s.cash < cost) return { ok: false, msg: `준비 비용 ${won(cost)}이 모자라요` }; if ((s.ap || 0) < CH.ap) return { ok: false, msg: `행동력 ${CH.ap}이 필요해요` };
     s.ap -= CH.ap; s.cash -= cost; addMoney(s, "exp", "채널 준비", cost); ch[id] = { on: s.t + CH.prep, heat: 1 }; return { ok: true, msg: `${CH.n} 준비를 시작했어요. ${CH.prep}달 뒤부터 문의가 와요.` }; }
   const c0 = ch[id]; if (!c0 || s.t < c0.on) return { ok: false, msg: "" }; if ((s.ap || 0) < 1) return { ok: false, msg: "행동력 1이 필요해요" }; s.ap -= 1; c0.heat = 1; return { ok: true, msg: `${CH.n}을 다시 돌봤어요. 식었던 문의가 돌아와요.` };
 }
@@ -1243,7 +1274,7 @@ export function c2BotPlan(s, c, rnd, err = 0.15) {
   return c2Go(s, c);
 }
 // ── 화면(ui.js pgCS 맨 위에 붙는다). 모든 버튼은 data-cspol="c2:…" → setPolicy ──
-export function c2Top(S, esc, wonF) {
+export function c2Top(S, esc, wonF, P) { // P: 11-29 보드 재정비(CSDESK_ON) — 조각으로 돌려준다
   if (!D.CS2_ON || !S.cs.open) return ""; const cs = S.cs, c2 = c2of(S), pi = SYN.pi(S), W = (v) => wonF(Math.round(v * pi)), full = BIG.isFull(S);
   const b = (key, html, cls = "", dis = false) => `<button class="${cls}" data-cspol="c2:${key}"${dis ? " disabled" : ""}>${html}</button>`;
   const tagN = (t) => `<span class="tag ${C2D.RISK.includes(t) ? "red" : ""}">${esc(C2D.TAGS[t] || t)}</span>`, pct = (x) => (x < 0.1 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
@@ -1257,7 +1288,7 @@ export function c2Top(S, esc, wonF) {
   const waitN = c2.wait.length, lastLog = c2.log.slice(0, 3).map((L) => `<div class="tiny ${L.win ? "good" : "muted"}">${L.win ? "합격" : "탈락"} · ${esc(C2D.FIELDS[L.f].n)} ${C2D.TIER_N[L.tier]} · ${esc(L.where)} · ${esc(L.fun)}</div>`).join("");
   const head = `<div class="card"><h3>사람별 합격 전략 <small>전략 고객 ${c2.cases.length}명${waitN ? ` · 대기 ${waitN}` : ""}</small></h3>
     <div class="tiny muted">싼 상품은 지금처럼 가볍게 팔아요. 비싼 상품부터는 고객마다 막힌 곳과 눈높이를 읽고 전략을 짜요. 전략은 새 고객이 올 때와 떨어진 뒤에만 짜고, 평소 달은 [고객 첨삭·코칭] 한 번이면 돼요.</div>
-    ${capLine ? `<div class="row wrap" style="gap:4px;margin-top:6px">${capLine}</div>` : ""}${c2FullLine(S, esc)}${c2LectHtml(S, esc, wonF)}${gateTxt}
+    ${capLine ? `<div class="row wrap" style="gap:4px;margin-top:6px">${capLine}</div>` : ""}${c2EaseLine(S, wonF)}${c2FullLine(S, esc)}${c2LectHtml(S, esc, wonF)}${gateTxt}
     ${c2.cases.length ? `<div class="c2l" style="margin-top:8px">${c2.cases.map(caseBtn).join("")}</div>` : anyOpen ? `<div class="tiny muted" style="margin-top:6px">지금 맡은 전략 고객이 없어요. 문의는 값과 평판(합격 사례집·후기·명성)에 따라 와요.</div>` : ""}
     ${lastLog ? `<div style="margin-top:6px">${lastLog}</div>` : ""}
     <div class="row wrap" style="gap:6px;margin-top:8px">${b("view:shop", `상품과 가격 ${c2.ui.shop ? "▴" : "▾"}`, "btn sm")}${b("view:deck", `방법론 카드 ${Object.keys(c2.cards).length}/${C2D.CARDS.length} · 사례집 ${c2NoteN(c2)}장 ${c2.ui.deck ? "▴" : "▾"}`, "btn sm")}</div></div>`;
@@ -1272,7 +1303,7 @@ export function c2Top(S, esc, wonF) {
     const slots = c2Slots(c).map((sl) => { const hand = c2Hand(S, c, sl.id), chosen = c.plan[sl.id] || [], lock = c.set || (sl.id === "diag" && c.diag);
       const cardsH = lock ? (chosen.length ? chosen.map((id) => `<span class="tag gold">${esc(C2CARD[id].n)}</span>`).join(" ") : `<span class="tiny muted">비워 둠</span>`)
         : `<div class="c2c">${hand.map((cd) => b(`pick:${c.id}:${sl.id}:${cd.id}`, `<b>${esc(cd.n)}${c2Lv(c2, cd.id) > 1 ? ` <span class="tiny gold">★${c2Lv(c2, cd.id)}</span>` : ""}</b><span class="tiny muted">${esc(cd.d)}</span><span>${cd.tags.map(tagN).join(" ")}${cd.ap ? ` <span class="tag">⚡${cd.ap}</span>` : ""}${cd.per !== undefined ? ` <span class="tag">설득 필요</span>` : ""}</span>`, chosen.includes(cd.id) ? "on" : "")).join("") || `<span class="tiny muted">이 칸에 쓸 카드가 아직 없어요</span>`}</div>`;
-      return `<div class="sl"><b>${esc(sl.n)}</b> <span class="tiny muted">카드 ${sl.cap[c.tier]}장까지${sl.id === "diag" && c.diag ? " · 진단함" : ""}</span>${lock ? `<div style="margin-top:4px">${cardsH}</div>` : cardsH}</div>`; }).join("");
+      return `<div class="sl" data-sl="${sl.id}"><b>${esc(sl.n)}</b> <span class="tiny muted">카드 ${sl.cap[c.tier]}장까지${sl.id === "diag" && c.diag ? " · 진단함" : ""}</span>${lock ? `<div style="margin-top:4px">${cardsH}</div>` : cardsH}</div>`; }).join("");
     const fn = ev.mini ? [["면접", ev.exp[0]], ["합격", ev.exp[2]]] : ev.pub ? [["지원", ev.exp[0]], ["서류", ev.exp[1]], ["필기", ev.exp[2]], ["면접 통과", ev.exp[3]]] : [["지원", ev.exp[0]], ["서류 통과", ev.exp[1]], ["면접 통과", ev.exp[2]]];
     const funnel = `<div class="c2f" style="grid-template-columns:repeat(${fn.length + 1},1fr)">${fn.map(([k, v]) => `<div><div class="v">${v >= 10 ? Math.round(v) : v.toFixed(1)}</div><div class="k">${k}</div></div>`).join("")}<div><div class="v ${ev.p >= 0.5 ? "good" : ev.p < 0.2 ? "bad" : "gold"}">${pct(ev.p)}</div><div class="k">합격 가능성</div></div></div>`;
     const hid = c.bl.some((x) => x.h) || c.tmpH;
@@ -1289,6 +1320,7 @@ export function c2Top(S, esc, wonF) {
       ${funnel}<div class="tiny muted" style="margin-top:4px">${hid ? "가려진 것(???)이 있어 실제는 이보다 낮을 수 있어요. 진단 카드로 드러내요. " : ""}${ev.left.length ? `아직 못 푼 곳: ${esc(ev.left.map((k) => C2D.BLOCKS[k].n).join(" · "))}` : c.set ? "" : "드러난 막힌 곳은 다 풀었어요."}</div>${perLine}
       ${c.set ? `<div class="tiny muted" style="margin-top:6px">${c.auto ? "전략 없이 기본 상담만으로 가고 있어요." : "전략을 정했어요."} 결과 달에 지원한 곳마다 서류·면접이 확률로 굴러가요.${c.miss ? ` 상담을 ${c.miss}달 못 챙겼어요.` : ""}</div>` : `<div class="row wrap" style="gap:6px;margin-top:8px">${!c.diag && (c.plan.diag || []).length ? b(`diag:${c.id}`, `진단하기${(c.plan.diag || []).reduce((a, id) => a + (C2CARD[id].ap || 0), 0) ? ` ⚡${(c.plan.diag || []).reduce((a, id) => a + (C2CARD[id].ap || 0), 0)}` : ""}`, "btn sm") : ""}${b(`go:${c.id}`, "전략 확정", "btn sm gold")}</div>`}</div>`;
   }
+  if (D.CSDESK_ON && P && edit && c) edit = dkEditWrap(S, c, edit);
   // ③ 상품과 가격
   let shop = "";
   if (c2.ui.shop) {
@@ -1303,10 +1335,10 @@ export function c2Top(S, esc, wonF) {
       <tr><td><b>값 정하기</b></td><td>${(() => { const au = c2IsAuto(S), M = c2Mkt(S, "essay", "light"), cur = c2PIdx(S, "essay", "light"), dm = c2Dem(S, "essay", "light"), lock = c2.pT?.light === S.t, pc = (x) => (Math.abs(x - 1) < 0.005 ? "평소 값" : (x > 1 ? "+" : "−") + Math.abs(Math.round((x - 1) * 100)) + "%");
         return `<div class="row wrap" style="gap:4px">${b("pm:0", "오토", `btn sm ${au ? "gold" : ""}`)}${b("pm:1", "직접", `btn sm ${au ? "" : "gold"}`)}</div><div class="tiny muted">${au ? "오토는 시세보다 조금 낮게, 한두 달 늦게 따라가요. 문의가 끊길 일은 없지만 잘 맞춘 값보다 덜 벌어요." : "직접 정하면 잘 맞춘 만큼 더 벌고, 잘못 부르면 오토보다 못 벌어요. 값은 한 달에 한 번 바꿀 수 있어요."}</div>
         <div class="tiny" style="margin-top:6px"><b>자기소개서·면접</b> <span class="muted">${au ? `오토가 잡은 값: 평소 값${Math.abs(c2Price(S, "essay", "light") - 1) < 0.005 ? " 그대로" : `보다 ${Math.abs(Math.round((c2Price(S, "essay", "light") - 1) * 100))}% ${c2Price(S, "essay", "light") > 1 ? "비싸게" : "싸게"}`} · 요즘 시세(${Math.round(M.x * 100)}%)와 견주면 ${Math.round(dm.q0 * 100)}%` : `내 값은 요즘 시세(평소의 ${Math.round(M.x * 100)}%)와 견주면 ${Math.round(dm.q0 * 100)}% · 오토라면 평소 값 대비 ${pc(c2AutoP(S, "essay", "light"))}`} · 문의 ${c2FeelD(dm.d)}</span></div>${au ? "" : `<div class="row wrap" style="gap:4px;margin-top:4px">${B2.pstep.map((x, i) => b(`pr:essay:light:${i}`, `${pc(x)}<span class="tiny muted"> ${c2FeelD(c2Dem(S, "essay", "light", i).d)}</span>`, `btn sm ${cur === i ? "gold" : ""}`, lock && cur !== i)).join("")}</div>`}${M.why.length ? `<div class="tiny muted">시세: ${esc(M.why.join(" · "))}</div>` : ""}`; })()}</td></tr>
-      ${C2D.STRAT.map(row).join("")}</table>${c2ChanHtml(S, esc, W)}
+      ${D.CSDESK_ON && P && deskStage(S) < 3 ? "" : C2D.STRAT.map(row).join("")}</table>${D.CSDESK_ON && P ? "" : c2ChanHtml(S, esc, W)}
       <div class="tiny muted" style="margin-top:6px">값은 오늘 값에 물가를 곱해 보여요. 같은 등급이면 이직 &gt; 종합 &gt; 공기업 순서로 비싸요. 등급은 값의 범위이고, 값은 시세를 보고 그 안에서 맞춰요. 시세보다 싸면 문의가 늘지만 남는 게 적고 자리가 금방 차요. 비싸면 줄고, 많이 비싸면 끊겨요. 업의 이해도·합격 실적·후기가 높으면 더 받아도 와요(지금은 시세의 ${Math.round(c2Shift(S) * 100)}%까지 평소만큼). 비싸게 받을수록 떨어졌을 때 환불 요구와 악평이 세요.</div>
       <div class="tiny muted" style="margin-top:4px">동시에 맡는 인원은 등급마다 따로 세요. 회사를 다닐 때 표준 ${B2.cap.emp.std} · 프리미엄 ${B2.cap.emp.prem} · 최고가 ${B2.cap.emp.top}명, 본업이면 ${B2.cap.full.std} · ${B2.cap.full.prem} · ${B2.cap.full.top}명까지. 최고가 고객이 떨어지면 환불 요구가 크게 와요.</div>
-      <div style="margin-top:6px">${b("off", c2.off ? "사람별 전략 상품 다시 받기" : "사람별 전략 상품 받지 않기(가벼운 상품만)", "btn sm")}</div></div>`;
+      <div style="margin-top:6px${D.CSDESK_ON && P && deskStage(S) < 3 ? ";display:none" : ""}">${b("off", c2.off ? "사람별 전략 상품 다시 받기" : "사람별 전략 상품 받지 않기(가벼운 상품만)", "btn sm")}</div></div>`;
   }
   // ④ 방법론 카드와 합격 사례집
   let deck = "";
@@ -1317,6 +1349,7 @@ export function c2Top(S, esc, wonF) {
     deck = `<div class="card"><h3>방법론 카드 <small>사는 것이 아니라 쌓는 것</small></h3><div class="tiny muted">합격·불합격 사례, 강의, 블로그 글, 첨삭 템플릿, 새 전형 연구로 얻어요. 합격시킨 전략에 쓴 카드는 단단해져요(★2는 3번, ★3은 10번).</div><div class="c2s" style="margin-top:6px">${bySlot}</div>
       <div class="sec" style="margin-top:10px">합격 사례집 <span class="tiny muted">· 같은 조합이 다시 오면 카드가 더 잘 먹히고, 같은 회사 유형이면 설득 근거가 돼요</span></div>${notesH || `<div class="tiny muted">아직 없어요. 전략 고객을 한 명 붙이면 그 조합이 한 장 남아요.</div>`}</div>`;
   }
+  if (D.CSDESK_ON && P) return { css, edit, shop, deck, n: c2.cases.length, wait: waitN, cap: capLine, cases: c2.cases.map(caseBtn).join(""), log: lastLog, gate: gateTxt, full: c2FullLine(S, esc), lect: c2LectHtml(S, esc, wonF), ease: c2EaseLine(S, wonF), chan: c2ChanHtml(S, esc, W), shopOn: !!c2.ui.shop, deckOn: !!c2.ui.deck, cards: Object.keys(c2.cards).length, cardsAll: C2D.CARDS.length, notes: c2NoteN(c2), any: anyOpen };
   return css + head + edit + shop + deck;
 }
 // 새 구조의 포지션 고르기(ui.js pgCS 의 포지션 칸을 갈아 끼운다)
@@ -1352,4 +1385,241 @@ export function c2Bot(s, rnd) {
     c2.topP.light = near("essay", "light"); for (const f of C2D.STRAT) for (const tr of c2Tiers(f)) c2.topP[c2PKey(f, tr)] = tr === "top" && env.CS2TOP !== undefined ? +env.CS2TOP : near(f, tr);
   }
   for (const c of [...c2.cases]) if (!c.set) c2BotPlan(s, c, rnd, +(env.CS2ERR ?? 0.15));
+}
+
+// ───────── 11-28 첨삭 책상(스위치 CSDESK_ON, 기본 끔) ─────────
+// 대표 "운으로 모이는 것 같다 · 클릭만 하면 첨삭이 된다 · 몇 명인지 돈이 얼마인지 제각각". 그래서:
+//   1) 첨삭 버튼(cs_work)은 책상을 편다. 칸 수가 먼저 보이고, 고객마다 서류 한 줄을 보고 처방을 하나 고른다(적중 +hit · 빗나감 +miss, 기본값은 down 만큼 내림)
+//   2) 같은 증상을 need 번 맞히면 손에 익어 자동 처방. 전형이 바뀌면 몇 개가 풀린다
+//   3) 문의 수는 주사위(포아송) 대신 게이지(소수 누적). 누가 오는지만 주사위
+//   4) 글·카드뉴스·영상의 '터짐'은 확률 대신 조건(기대값은 같게: 그동안 올린 편 수 × 예전 확률 × 예전 보너스)
+//   5) 합격 발표에 이유 한 줄, 합격 노트, 소개가 누구에게서 왔는지 · 6) 내 가격표
+// 상태는 s.cs.dk 하나(없으면 만들어 쓴다). 전략 고객(c2)은 건드리지 않는다(상담이 쓰는 칸만 같이 보여 준다).
+export const DESK_BAL = { hit: 0.15, miss: 0.05, down: 0.12, base: 3, fullX: 10 / 3, writeAt: 160, botHit: 0.7,
+  soft: { blog: [0.03, 15, 60], insta: [0.04, 500, 40], yt: [0.05, 3000, 30] }, blogNeed: 3, instaNeed: 4, ytNeed: 5, notes: 12 };
+if (typeof process !== "undefined" && process.env?.DESKB) { const o = JSON.parse(process.env.DESKB); for (const k of Object.keys(o)) DESK_BAL[k] = o[k]; } // 봇 시험용 값 덮어쓰기
+const DK_LINE = Object.fromEntries(DKD.LINES.map((l) => [l.id, l]));
+const DK_VIA = { 크멍: "크멍에서 결제", 블로그: "블로그 글 보고 옴", 인별: "인별 카드뉴스 보고 옴", 너튜브: "너튜브 영상 보고 옴", 오픈채팅: "오픈채팅방에서 옴", 광고: "광고 보고 옴", 소개: "합격자 소개", 헤드헌터: "헤드헌터 소개", 숨꼬: "숨꼬 견적", 대학가: "스터디 골목 전단", 특강: "특강 듣고 신청", 중고신입: "지난 고객이 다시 옴", 문의: "검색하다 문의" };
+export function dkOf(s) { const cs = s.cs; if (!cs.dk) cs.dk = { m: {}, g: {}, bu: {}, pn: [], st: { hit: 0, miss: 0, auto: 0 } }; return cs.dk; }
+const dkAiOn = (s) => !!s.era?.ai || s.t / 12 >= aiFrom(s) - 3; // AI 로 쓴 서류가 돌기 시작하면 'AI 문체' 증상이 나온다
+const dkAuto = (s, sym) => (dkOf(s).m[sym] || 0) >= DKD.DESK.need;
+const dkKind = (q) => (q.prod === "coach" || q.niche === "interview" ? "interview" : "essay");
+// 고객에게 증상(예문 한 줄)을 붙인다. 주사위를 쓰지 않고 고객 번호로 고른다(예전 저장의 줄 선 고객도 책상에 나올 때 붙는다)
+function dkLine(s, q) {
+  if (q.sy && DK_LINE[q.sy]) return DK_LINE[q.sy];
+  const kind = dkKind(q), ai = dkAiOn(s), all = DKD.LINES.filter((l) => DKD.SYMPTOMS[l.sym].kind === kind && (ai || l.sym !== "ai"));
+  const same = kind === "essay" ? all.filter((l) => l.niche === q.niche) : all, pool = same.length >= 6 ? same : all;
+  const h = Math.abs(Math.imul((q.id || 1) * 31 + String(s.seed || "").length * 7 + 11, 2654435761)) >>> 0;
+  const l = pool[h % pool.length]; q.sy = l.id; return l;
+}
+const dkWho = (s, q) => (q.who && CHAR[q.who] ? `${CHAR[q.who].name}님` : dkLine(s, q).who);
+function dkOpts(s, q) { const l = dkLine(s, q), a = [l.sym, ...l.wrong], k = (q.id || 0) % 3; return [a[k], a[(k + 1) % 3], a[(k + 2) % 3]].map((x) => ({ k: x, n: DKD.SYMPTOMS[x].n })); }
+// 합격 가능성: 지금 식(passProb)에서 down 만큼 내리고, 처방이 맞으면 +hit · 빗나가면 +miss. 처방 없이 끝난 고객(공동 코치 · 집중 첨삭)은 예전 그대로
+const dkAdj = (q) => (!D.CSDESK_ON || q.rx === undefined ? 0 : (q.rx ? DESK_BAL.hit : DESK_BAL.miss) - DESK_BAL.down);
+const dkP = (s, q, rx) => Math.max(0.05, passProb(s, q.prod) - coldPass(s, q.niche) + (rx === undefined ? -DESK_BAL.down : (rx ? DESK_BAL.hit : DESK_BAL.miss) - DESK_BAL.down));
+// 오늘 볼 수 있는 칸: 3칸에서 시작해 템플릿 완성 · Lv4 · 글쓰기로 한 칸씩. 본업이면 하루를 다 쓴다. 소수는 다음 책상으로 넘긴다
+export function deskSlots(s, boost = 1, peek = true) {
+  const cs = s.cs, dk = dkOf(s), B = DESK_BAL, why = [`기본 ${B.base}칸`]; let b = B.base;
+  if (Math.floor(cs.template) >= 3) { b++; why.push("템플릿 완성 +1"); } if (cs.lv >= 4) { b++; why.push("Lv4 +1"); } if ((s.st.write || 0) >= B.writeAt) { b++; why.push(`글쓰기 ${B.writeAt} +1`); }
+  let x = b; if (BIG.isFull(s)) { x *= B.fullX; why.push("본업이라 하루 종일"); } if (boost > 1.001) { x *= boost; why.push(`집중 ×${Math.round(boost * 10) / 10}`); } else if (boost < 0.999) x *= boost;
+  const y = x + (dk.cf || 0), n = Math.max(1, Math.floor(y + 1e-9)); if (!peek) dk.cf = Math.round((y - n) * 1000) / 1000;
+  return { n, why: why.join(" · ") };
+}
+function dkDefault(s, ses) { const cs = s.cs; let rem = ses.rem; const L = [...cs.queue].sort((a, b) => (b.wait || 0) - (a.wait || 0) || a.id - b.id); for (const q of L) { if (rem <= 0) break; ses.pick.push(q.id); rem -= Math.min(rem, q.left); } }
+function deskOpen(s, r, boost) {
+  const cs = s.cs, dk = dkOf(s); if (dk.ses) deskEnd(s, true);
+  const sl = deskSlots(s, boost, false); let cap = sl.n, c2n = 0;
+  if (D.CS2_ON) { const x = c2Upkeep(s, cap); cap = x.cap; c2n = x.n; } // 전략 고객 이번 달 상담이 칸을 먼저 쓴다
+  const ses = (dk.ses = { n: sl.n, why: sl.why, c2n, c2u: sl.n - cap, rem: cap, pick: [], rec: [], sum: 0, t: s.t });
+  dkDefault(s, ses);
+  for (const id of [...ses.pick]) { const q = cs.queue.find((x) => x.id === id); if (q && (q.rx !== undefined || dkAuto(s, dkLine(s, q).sym))) dkRx(s, id, "auto"); } // 지난번에 보다 만 고객은 이어서 · 손에 익은 증상은 누르지 않아도 적중
+  gainStat(s, D.NICHES[cs.niche].stat, 0.5 + mod(s, "workGrow", 0), "cs_work");
+  s.mental = clamp(s.mental + mod(s, "csWorkMental", 0), 0, 100);
+  const left = ses.pick.filter((id) => !ses.rec.some((x) => x.id === id)).length;
+  return { desk: true, lines: [`오늘 ${sl.n}칸`, c2n ? `전략 고객 상담 ${ses.c2u}칸` : "", left ? `처방을 고를 고객 ${left}명` : ses.rec.length ? `손에 익은 처방으로 ${ses.rec.length}명 완료 +${won(ses.sum)}` : "볼 고객이 없어요"].filter(Boolean), msg: "책상에 서류를 펼쳤다." };
+}
+// 처방 하나: sym 이 정답이면 적중. "auto" 는 손에 익은 증상, null 은 대충 봄(빗나감)
+function dkRx(s, id, sym) {
+  const cs = s.cs, dk = dkOf(s), ses = dk.ses; if (!ses || ses.end) return { ok: false, msg: "" };
+  const q = cs.queue.find((x) => x.id === id); if (!q || !ses.pick.includes(id) || ses.rec.some((x) => x.id === id)) return { ok: false, msg: "" };
+  if (ses.rem <= 0) return { ok: false, msg: "오늘은 칸이 다 찼어요" };
+  const l = dkLine(s, q), S0 = DKD.SYMPTOMS[l.sym], first = q.rx === undefined, auto = first ? sym === "auto" : !!q.ra, hit = first ? auto || sym === l.sym : !!q.rx;
+  const p0 = dkP(s, q), who = dkWho(s, q);
+  if (first) { q.rx = hit ? 1 : 0; if (auto) q.ra = 1; if (hit && !auto) dk.m[l.sym] = (dk.m[l.sym] || 0) + 1; dk.st[auto ? "auto" : hit ? "hit" : "miss"]++; }
+  const p1 = dkP(s, q, q.rx), use = Math.min(ses.rem, q.left); q.left -= use; ses.rem -= use;
+  let pay = 0, part = 0; if (q.left <= 0) { cs.queue = cs.queue.filter((x) => x !== q); pay = finishClient(s, R(s), q); } else part = 1;
+  const pk = (a) => a[(id + s.t) % a.length], learned = hit && !auto && dkAuto(s, l.sym);
+  ses.rec.push({ id, who, prod: D.CS_PRODUCTS[q.prod]?.n || "컨설팅", pay, use, part, hit: hit ? 1 : 0, auto: auto ? 1 : 0, sym: l.sym, pick: sym && !auto ? sym : null, p0: Math.round(p0 * 100), p1: Math.round(p1 * 100), line: hit ? pk(S0.hit) : pk(S0.miss), learned: learned ? 1 : 0, fix: l.fix, text: l.text, head: l.head });
+  ses.sum = Math.round((ses.sum + pay) * 10) / 10;
+  return { ok: true, msg: "" };
+}
+function dkToggle(s, id) {
+  const cs = s.cs, ses = dkOf(s).ses; if (!ses || ses.end) return { ok: false, msg: "" };
+  if (ses.rec.some((x) => x.id === id)) return { ok: false, msg: "이미 본 고객이에요" };
+  const i = ses.pick.indexOf(id); if (i >= 0) { ses.pick.splice(i, 1); return { ok: true, msg: "" }; }
+  const q = cs.queue.find((x) => x.id === id); if (!q) return { ok: false, msg: "" };
+  const used = ses.pick.filter((p) => !ses.rec.some((x) => x.id === p)).reduce((a, p) => a + (cs.queue.find((x) => x.id === p)?.left || 0), 0);
+  if (used >= ses.rem) return { ok: false, msg: "남은 칸이 없어요. 다른 고객을 먼저 빼 주세요" };
+  ses.pick.push(id); if (q.rx !== undefined || dkAuto(s, dkLine(s, q).sym)) dkRx(s, id, "auto");
+  return { ok: true, msg: "" };
+}
+// 책상 끝내기: 고르지 않은 고객은 대충 본 것으로(빗나감) 끝낸다. close 면 영수증까지 치운다
+function deskEnd(s, close) {
+  const dk = dkOf(s), ses = dk.ses; if (!ses) return { ok: false, msg: "" };
+  if (!ses.end) { for (const id of [...ses.pick]) if (!ses.rec.some((x) => x.id === id) && ses.rem > 0) dkRx(s, id, null); ses.end = 1; dkFocus(s, ses); }
+  if (close) delete dk.ses;
+  return { ok: true, msg: "" };
+}
+function deskDo(s, a) {
+  const [op, id, sym] = a;
+  if (op === "rx") return dkRx(s, +id, DKD.SYMPTOMS[sym] ? sym : null);
+  if (op === "tg") return dkToggle(s, +id);
+  if (op === "end") return deskEnd(s, false);
+  if (op === "close") return deskEnd(s, true);
+  if (op === "seen") { const dk = dkOf(s); if (dk.nw) { delete dk.nw[id]; if (!Object.keys(dk.nw).length) delete dk.nw; } return { ok: true, msg: "" }; }
+  if (op === "fx") { delete dkOf(s).fx; return { ok: true, msg: "" }; }
+  if (op === "skip") { dkOf(s).sk = +id; return { ok: true, msg: "" }; }
+  return { ok: false, msg: "" };
+}
+// 봇: 손에 익지 않은 증상은 botHit 확률로 맞힌다
+export function deskBot(s, rnd) { const dk = s.cs?.dk, ses = dk?.ses; if (!ses) return; for (const id of [...ses.pick]) { if (ses.rec.some((x) => x.id === id)) continue; const q = s.cs.queue.find((x) => x.id === id); if (!q) continue; const l = dkLine(s, q); dkRx(s, id, rnd() < DESK_BAL.botHit ? l.sym : l.wrong[0]); } deskEnd(s, true); }
+// 화면용: 지금 펴 놓은 책상
+export function deskView(s) {
+  const cs = s.cs, dk = dkOf(s), ses = dk.ses; if (!ses) return null;
+  const card = (q) => { const l = dkLine(s, q); return { id: q.id, who: dkWho(s, q), prod: D.CS_PRODUCTS[q.prod]?.n || "컨설팅", price: q.price, units: q.left, wait: q.wait || 0, via: q.ref ? `${q.ref} 합격자가 후배를 소개` : DK_VIA[q.via || q.src] || DK_VIA.문의, kind: dkKind(q), head: l.head, text: l.text, opts: dkOpts(s, q), p0: Math.round(dkP(s, q) * 100), prog: q.rx !== undefined ? 1 : 0 }; };
+  const done = new Set(ses.rec.map((x) => x.id)), todo = ses.pick.filter((id) => !done.has(id)).map((id) => cs.queue.find((x) => x.id === id)).filter(Boolean);
+  const rec = ses.rec.map((x) => ({ ...x, symN: DKD.SYMPTOMS[x.sym].n, pickN: x.pick ? DKD.SYMPTOMS[x.pick].n : "", why: DKD.SYMPTOMS[x.sym].why }));
+  return { n: ses.n, why: ses.why, c2n: ses.c2n, c2u: ses.c2u, rem: ses.rem, end: ses.end ? 1 : 0, fz: ses.fz || 0, wait: cs.queue.length, est: Math.round(todo.reduce((a, q) => a + q.price, 0) * 10) / 10, sum: ses.sum, todo: todo.map(card), rest: cs.queue.filter((q) => !ses.pick.includes(q.id)).map(card), rec, order: ses.pick.slice() };
+}
+// 문의 게이지: 기대값을 쌓아 두고 정수만큼만 온다(0.6명은 다음으로 넘어간다)
+function dkGauge(s, key, x, min = 0) { const dk = dkOf(s), y = (dk.g[key] || 0) + Math.max(0, x), n = Math.max(min, Math.floor(y + 1e-9)); dk.g[key] = Math.round((y - n) * 1000) / 1000; if (key === "lead") dk.gl = { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, n, c: dk.g[key] }; return n; }
+// 새 고객이 어느 채널에서 왔는지(누가 오는지는 주사위 그대로): 이번 달 채널별 문의 몫으로 고른다. 소개면 최근 합격자 이름표를 붙인다
+function dkVia(s, r, q, src) {
+  const cs = s.cs, dk = dkOf(s); let via = src;
+  if (src === "문의") { const w = Object.entries(cs.src || {}).filter(([k, v]) => k !== "크멍" && v > 0); if (w.length) via = r.weighted(w); }
+  q.via = via; if (via === "소개" && dk.pn.length) q.ref = dk.pn[dk.pn.length - 1 - ((q.id || 0) % Math.min(3, dk.pn.length))].w;
+  dkLine(s, q);
+}
+// '터짐'을 조건으로: 블로그는 공채 시즌 전(1~2월 · 7~8월)에 시즌 글 3편, 카드뉴스는 넉 달 연속 연재, 영상은 시리즈 5편
+// 보너스 = 그동안 올린 편 수(상한 있음) × 예전 확률 × 예전 보너스 → 기대값이 예전과 같다
+function dkBurst(s, key) {
+  const dk = dkOf(s), B = DESK_BAL, bu = (dk.bu[key] = dk.bu[key] || { n: 0, c: 0 }), [p, amt, cap] = B.soft[key], vm = mod(s, "viralMult", 1); bu.n++;
+  let go = false;
+  if (key === "blog") { const w = [1, 2].includes(s.cal) ? s.year + "a" : [7, 8].includes(s.cal) ? s.year + "b" : ""; if (w) { if (bu.w !== w) { bu.w = w; bu.c = 0; bu.d = 0; } bu.c++; if (bu.c >= B.blogNeed && !bu.d) { bu.d = 1; go = true; } } }
+  else if (key === "insta") { if (bu.t !== s.t) { bu.c = bu.t === s.t - 1 ? bu.c + 1 : 1; bu.t = s.t; } if (bu.c >= B.instaNeed) { bu.c = 0; go = true; } }
+  else { bu.c++; if (bu.c >= B.ytNeed) { bu.c = 0; go = true; } }
+  if (!go) return 0;
+  const v = Math.min(bu.n, cap) * p * amt * vm; bu.n = 0; return key === "blog" ? Math.round(v * 10) / 10 : Math.round(v);
+}
+export function deskBurstInfo(s) {
+  const dk = dkOf(s), B = DESK_BAL, bu = dk.bu, inWin = [1, 2, 7, 8].includes(s.cal), w = [1, 2].includes(s.cal) ? s.year + "a" : s.year + "b", bc = inWin && bu.blog?.w === w ? bu.blog.c : 0, bd = inWin && bu.blog?.w === w && bu.blog.d;
+  return { blog: bd ? "시즌 글 3편 완성 · 상위 노출 받음" : inWin ? `공채 시즌 글 ${bc}/${B.blogNeed}편 → 검색 상위 노출` : "1~2월 · 7~8월에 시즌 글 3편을 쓰면 검색 상위 노출",
+    insta: `연재 ${bu.insta && (bu.insta.t === s.t || bu.insta.t === s.t - 1) ? bu.insta.c : 0}/${B.instaNeed}달 연속 → 릴스 터짐(한 달 거르면 처음부터)`, yt: `시리즈 ${bu.yt?.c || 0}/${B.ytNeed}편 → 알고리즘 탐` };
+}
+// 합격 발표 이유 한 줄: 처방한 고객마다 무엇을 짚었고 어떻게 됐는지
+function dkOut(s, o, ok, RS) {
+  const d = o.dk; if (!d) { RS.etc++; return; }
+  const S0 = DKD.SYMPTOMS[d.sy], res = o.prod === "coach" ? "면접 합격" : o.prod === "edit" ? "서류 합격" : "합격";
+  const text = ok ? (d.rx ? `${d.w}: ${S0.n} 처방 적중 → ${res}` : `${d.w}: 처방은 빗나갔지만 ${res}`) : d.rx ? `${d.w}: ${S0.n} 처방은 맞았지만 불합격` : `${d.w}: '${S0.n}'를 못 짚어 줌 → 불합격`;
+  RS.L.push({ text, pri: ok === !!d.rx ? 0 : 1 });
+  if (ok) { const dk = dkOf(s); dk.pn.push({ t: s.t, w: d.w, sy: d.sy, rx: d.rx, prod: o.prod }); if (dk.pn.length > DESK_BAL.notes) dk.pn.shift(); }
+}
+function dkOutNotes(s, RS, notes) { const L = RS.L.sort((a, b) => a.pri - b.pri), show = L.slice(0, 3), more = L.length - show.length + RS.etc; if (!show.length) return; notes.push(`컨설팅 합격 발표 · ${show.map((x) => x.text).join(" / ")}${more > 0 ? ` 외 ${more}명` : ""}`); }
+// 전형이 바뀌면 손에 익었던 처방 몇 개가 풀린다 · AI 서류가 돌기 시작하면 새 증상이 열린다
+function dkShake(s, notes) { const dk = dkOf(s), K = DKD.DESK, L = Object.keys(DKD.SYMPTOMS).filter((k) => (dk.m[k] || 0) >= K.need); if (!L.length) return; const n0 = s.cs.form?.n || 0, out = []; for (let i = 0; i < K.shake && L.length; i++) { const k = L.splice((n0 + i * 3) % L.length, 1)[0]; dk.m[k] = K.back; out.push(DKD.SYMPTOMS[k].n); } notes.push(`컨설팅: 전형이 바뀌어 손에 익었던 처방이 풀렸어요(${out.join(" · ")}). ${K.need - K.back}번 더 맞히면 다시 자동이에요`); }
+function dkMonth(s, notes, scenes) {
+  dkStageTick(s, notes, scenes);
+  const cs = s.cs, dk = dkOf(s); if (dk.ses) deskEnd(s, true);
+  if (cs.open && !dk.ai && dkAiOn(s)) { dk.ai = 1; notes.push("컨설팅: AI로 쓴 자기소개서가 늘었어요. 책상에 새 증상 'AI 문체 걷어 내기'가 나와요"); }
+  // 내 가격표: 레벨이나 가격대가 바뀌어 값이 달라지면 알려 준다
+  if (cs.open) { const T = deskPrices(s), key = cs.lv + ":" + LP(s), old = dk.pt; if (old && old.key !== key) { const ch = T.filter((x) => x.light && old.v[x.n] !== undefined && Math.round(old.v[x.n]) !== Math.round(x.v)).map((x) => `${x.n} ${won(old.v[x.n])} → ${won(x.v)}`); if (ch.length) notes.push(`컨설팅 가격표가 바뀌었어요: ${ch.slice(0, 3).join(" · ")}`); } dk.pt = { key, v: Object.fromEntries(T.map((x) => [x.n, x.v])) }; }
+}
+// 내 가격표: 지금 내 값을 최종 금액으로(가벼운 상품은 분야별, 전략 상품은 팔고 있는 것만)
+export function deskPrices(s) {
+  const cs = s.cs, T = [];
+  for (const k of cs.niches || []) { if (D.CS2_ON && k === "career") continue; if (k !== "interview") T.push({ n: `${D.NICHES[k].n.replace(" 자소서", "")} 자소서 첨삭`, v: priceOf(s, "edit", k), light: 1 }); }
+  { const k = (cs.niches || []).includes("interview") ? "interview" : cs.niche; if (k && !(D.CS2_ON && k === "career")) T.push({ n: "면접 코칭", v: priceOf(s, "coach", k), light: 1 }); }
+  if (D.CS2_ON && cs.c2) for (const key of Object.keys(cs.c2.open)) { const [f, tier] = key.split(":"); if (c2Sell(s, f, tier)) T.push({ n: `${C2D.FIELDS[f]?.n || f} ${C2D.TIER_N[tier] || tier}`, v: c2Fee(s, f, tier) }); }
+  return T;
+}
+// 보드용: 손에 익은 처방 줄 · 이번 달 문의 게이지 · 합격 노트
+export function deskInfo(s) {
+  const cs = s.cs, dk = dkOf(s), K = DKD.DESK, ai = dkAiOn(s);
+  const ms = Object.entries(DKD.SYMPTOMS).filter(([k]) => ai || k !== "ai").map(([k, v]) => ({ k, n: v.n, kind: v.kind, c: Math.min(K.need, dk.m[k] || 0), need: K.need, auto: (dk.m[k] || 0) >= K.need }));
+  const src = Object.entries(cs.src || {}).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v }));
+  return { open: !!dk.ses, ms, src, leads: cs.leads || 0, conv: cs.conv || 0, gl: dk.gl || null, st: dk.st, notes: dk.pn.slice(-6).reverse().map((x) => ({ t: x.t, w: x.w, sym: DKD.SYMPTOMS[x.sy]?.n || "", rx: x.rx, prod: D.CS_PRODUCTS[x.prod]?.n || "" })), slots: deskSlots(s, 1, true) };
+}
+// 시험 훅(주소 -desktest, 스위치가 켜졌을 때만): 대기 고객 여섯 · 손에 익은 증상 둘 · 이번 달 발표될 결과 넷을 만들어 책상과 합격 발표를 바로 볼 수 있게 한다
+export function deskTest(s) { if (!D.CSDESK_ON || !s.cs?.open) return; const cs = s.cs, dk = dkOf(s), r = R(s); let k = 0; while (cs.queue.length < 6 && k++ < 40) addClient(s, r, ["문의", "숨꼬", "특강", "문의"][k % 4]); for (const q of cs.queue) q.wait = q.id % 2; const syms = [...new Set(cs.queue.map((q) => dkLine(s, q).sym))]; if (syms[0]) dk.m[syms[0]] = DKD.DESK.need; if (syms[1]) dk.m[syms[1]] = DKD.DESK.need - 1; const L = DKD.LINES.filter((l) => l.niche !== "interview"); [[1, 1.1], [0, -1], [1, 1.1], [0, 1.1]].forEach(([rx, p], i) => { const l = L[(s.t * 7 + i * 11) % L.length]; cs.outcomes.push({ dk: { w: l.who, sy: l.sym, rx }, t: s.t, p, who: null, price: 7, prod: "edit", g: 0, cold: 0, nf: 0 }); }); if (cs.src) cs.src["소개"] = Math.max(cs.src["소개"] || 0, 0.8); }
+// ───────── 11-29 컨설팅 보드 재정비(CSDESK_ON): 네 단계 ─────────
+// 1 첨삭 선배(개업) → 2 이름 알리기(후기 10 · 고객 20 = Lv2) → 3 종합 컨설턴트(종합 표준이 열림) → 4 브랜드(프리미엄이 열림 또는 Lv4)
+// 지난 달 수가 아니라 지금 상태로 판정하고, 한번 오른 단계는 내려가지 않는다(dk.sg). dk.sn: 해금 장면을 본 단계 · dk.s2t: 2단계가 된 달 · dk.nw: '새로' 표시가 남은 칸 · dk.fx: 보드 해금 효과를 아직 안 보여 줌 · dk.sk: 진단을 건너뛴 전략 고객
+DK_VIA["지인 소개"] = "지인이 소개해 줌";
+Object.assign(DESK_BAL, { s1: 6, s1Fade: 6, s3Pass: 5, focus: 1, agGrace: 6, s2Wait: 3 }, (typeof process !== "undefined" && process.env?.DESKB2 ? JSON.parse(process.env.DESKB2) : {}));
+export function deskStage(s) {
+  const cs = s.cs; if (!D.CSDESK_ON || !cs?.open) return 0; const dk = dkOf(s), ks = Object.keys(cs.c2?.open || {});
+  let g = 1;
+  if (cs.lv >= 2 || (cs.reviews >= 10 && cs.clients >= 20)) g = 2;
+  if (ks.length || cs.c2?.cases?.length) g = Math.max(g, 3);
+  if (cs.lv >= 4 || ks.some((k) => /:(prem|top)$/.test(k))) g = 4;
+  if (dk.sg === undefined) { // 처음 재는 판(새 개업 · 예전 저장): 지금 상태가 곧 단계. 이미 홍보를 하던 저장은 2단계로 본다. 해금 장면은 몰아서 띄우지 않는다
+    const ch = cs.ch; if (g === 1 && (ch.insta.f > 0 || ch.kakao.m > 0 || ch.youtube.videos > 0 || ch.blog.posts >= 5 || cs.clients >= 5)) g = 2;
+    dk.sg = g; dk.sn = g; if (g >= 2) dk.s2t = s.t - 99; if (g >= 4) dk.s4t = s.t - 99;
+  } else if (g > dk.sg) { if (dk.sg < 2) dk.s2t = s.t; if (g >= 4) dk.s4t = s.t; dk.sg = g; }
+  return dk.sg;
+}
+function dkLockWhy(s, id) {
+  const need = D.CSDESK_LOCK[id]; if (!need) return null; const cs = s.cs;
+  if (need === 9) return "집중 첨삭은 첨삭 책상에서 해요(처방을 잘 맞히면 같은 효과가 붙어요)";
+  if (!cs.open) return id === "cs_kmong" || id === "cs_blog" ? null : cs.niche ? "개업하고 단계가 오르면 열려요" : null; // 개업 준비에는 입점 · 첫 글만
+  return deskStage(s) < need ? `${need}단계 「${D.CSDESK_STAGE[need]}」부터 열려요` : null;
+}
+export const deskLocked = (s, id) => !!(D.CSDESK_ON && dkLockWhy(s, id));
+// 지인 소개 문의: 1단계에는 그대로, 2단계가 되면 s1Fade 달에 걸쳐 0 으로(값을 올리면 소개만으로는 모자라진다)
+function dkFriend(s) { const cs = s.cs; if (!cs.open) return 0; const g = deskStage(s), dk = dkOf(s), B = DESK_BAL; return g >= 2 ? B.s1 * clamp(1 - (s.t - (dk.s2t ?? -99)) / B.s1Fade, 0, 1) : B.s1; }
+// 집중 첨삭을 책상으로 합침: 반기에 한 번, 직접 고른 처방이 둘 이상인 책상에서 (적중 − 빗나감)만큼(최대 3) 여섯 달 효과
+function dkFocus(s, ses) { const cs = s.cs; if (!DESK_BAL.focus || cs.focusH === focusHalf(s)) return; const man = ses.rec.filter((x) => !x.auto); if (man.length < 2) return; const sc = clamp(man.filter((x) => x.hit).length - man.filter((x) => !x.hit).length, 0, 3); if (sc <= 0) return; cs.focus = sc; cs.focusT = s.t; cs.focusH = focusHalf(s); ses.fz = sc; }
+const DK_UNLOCK = {
+  2: { t: "후기 10개, 고객 20명. 이름이 조금 알려졌다.", L: [["고객 모으기", "크멍·블로그·숨꼬로 직접 모아요", "gather"], ["보통 가격", "값을 올려 받을 수 있어요", "prod"], ["첨삭 템플릿", "다 만들면 책상이 한 칸 늘어요", "desk"]] },
+  3: { t: "종합컨설팅이 열렸다. 이제 사람마다 합격 전략을 짠다.", L: [["전략 고객", "사람마다 진단하고 카드를 골라요", "strat"], ["새 채널 셋", "인별 · 오픈채팅 · 너튜브가 열려요", "gather"], ["합격 장부", "합격 기록과 방법론 카드", "book"]] },
+  4: { t: "프리미엄이 열렸다. 이름이 값이 되는 단계다.", L: [["들어온 제안", "강의 제안이 건별로 와요", "offer"], ["판 키우기", "VOD · 스터디 · 광고와 대행", "grow"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
+};
+function dkStageTick(s, notes, scenes) {
+  const cs = s.cs; if (!cs.open) return; let g = deskStage(s); const dk = dkOf(s);
+  if ((dk.sn || 1) >= g) return; const now = g; g = (dk.sn || 1) + 1; dk.sn = g; const U = DK_UNLOCK[g]; if (!U) return; /* 한 달에 두 단계를 건너뛰면 다음 달에 이어서 */
+  const t0 = g === 4 && !Object.keys(cs.c2?.open || {}).some((k) => /:(prem|top)$/.test(k)) ? "컨설팅 Lv4가 됐다. 이름이 값이 되는 단계다." : U.t;
+  dk.nw = { ...(dk.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) }; dk.fx = g;
+  notes.push(`컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」에 올랐다.`, "work");
+  if (scenes) scenes.push({ kind: "story", tag: "해금", title: `${g}단계 · ${D.CSDESK_STAGE[g]} 해금`, text: t0 + "\n\n" + U.L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "consult", onChoose: "cs_ev", ev: "ch_note", chNote: [], dkUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
+}
+// 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
+export function deskNext(s) {
+  const cs = s.cs, g = deskStage(s), G = B2.gate, st = Math.floor(Math.max(s.st.write || 0, s.st.talk || 0)), u = D.CS2_ON ? undV(s) : 0, it = (n, now, need) => ({ n, now: Math.floor(now), need, ok: now >= need });
+  const top = D.CS2_ON && C2D.STRAT.some((f) => cs.c2?.open?.[f + ":top"] !== undefined);
+  const N = g === 1 ? { name: D.CSDESK_STAGE[2], items: [it("후기", cs.reviews, 10), it("고객", cs.clients, 20)], locks: ["고객 모으기", "보통 가격"] }
+    : g === 2 ? { name: D.CSDESK_STAGE[3], items: [it("합격", cs.passes || 0, DESK_BAL.s3Pass), it("글쓰기나 말빨", st, G.std.stat), it("업의 이해도", u, G.std.und)], locks: ["전략 고객", "새 채널 셋", "합격 장부"] }
+    : g === 3 ? { name: D.CSDESK_STAGE[4], items: [it("글쓰기나 말빨", st, G.prem.stat), it("업의 이해도", u, G.prem.und)], locks: ["들어온 제안", "판 키우기", "본업으로 가려면"] }
+    : !top ? { name: "최고가 상품", items: [it("글쓰기나 말빨", st, G.top.stat), it("업의 이해도", u, G.top.und), it("컨설팅 햇수", Math.floor((cs.c2?.mo || 0) / 12) + 1, G.top.yrs)], locks: ["최고가 상품"] } : null;
+  if (N && g === 2 && N.items.every((x) => x.ok)) { const w = DESK_BAL.s2Wait - (s.t - (dkOf(s).s2t ?? -99)); if (w > 0) N.wait = w; } // 조건을 다 채웠는데 석 달이 안 지났으면 남은 달을 보여 준다
+  const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
+  const dk = dkOf(s);
+  return { g, name: D.CSDESK_STAGE[g], next: N, pct, nw: { ...(dk.nw || {}) }, fx: dk.fx || 0, lv: cs.lv, lvN: D.CS_LEVELS[cs.lv - 1].n, focus: cs.focus > 0 ? focusLeft(s) : 0, tmpl: cs.template, rev: Math.floor(cs.reviews), pass: cs.passes, clients: cs.clients };
+}
+// 전략 짜기 창을 세 걸음으로: 진단 → 카드 고르기 → 확정. 긴 설명은 접어 둔다(화면 쪽 CSS a6cs-)
+function dkEditWrap(S, c, html) {
+  const dk = dkOf(S), hasDiag = c2Hand(S, c, "diag").length > 0, st = c.set ? 3 : c.diag || dk.sk === c.id || !hasDiag ? 2 : 1;
+  const bar = `<div class="a6cs-steps">${["진단", "카드 고르기", "확정"].map((n, i) => `<span class="${i + 1 === st ? "on" : i + 1 < st ? "done" : ""}">${i + 1} ${n}</span>`).join("")}</div><div class="a6cs-hint">${["진단 카드를 골라 막힌 곳부터 드러내요.", "막힌 곳마다 카드를 고르고 합격 가능성을 봐요.", "전략을 정했어요. 달마다 상담만 챙기면 돼요."][st - 1]}</div>`;
+  const tail = `<div class="row wrap" style="gap:10px;margin-top:6px">${st === 1 ? `<button class="a6desk-link" data-cspol="desk:skip:${c.id}">진단 없이 카드 고르기로</button>` : ""}<button class="a6desk-link" data-a6more>설명 보기 ⓘ</button></div>`;
+  const i = html.lastIndexOf("</div>");
+  return `<div class="a6cs-edit a6cs-st${st}">${html.slice(0, i).replace("</h3>", "</h3>" + bar)}${tail}</div></div>`;
+}
+// 시험 훅(주소 -stage2 · -stage3 · -stage4, 뒤에 -unlock 을 붙이면 해금 장면부터): 그 단계의 화면을 바로 볼 수 있게 상태를 맞춘다. 스위치가 켜졌을 때만
+export function deskTestStage(s, g, unlock) {
+  if (!D.CSDESK_ON || !s.cs?.open) return null; const cs = s.cs, dk = dkOf(s), c2 = c2of(s), r = R(s);
+  if (g >= 2) { cs.reviews = Math.max(cs.reviews, 12 + (g - 2) * 14); cs.clients = Math.max(cs.clients, 24 + (g - 2) * 30); cs.passes = Math.max(cs.passes || 0, 6 + (g - 2) * 8); cs.lv = Math.max(cs.lv, 2); cs.ch.kmong.on = true; }
+  if (g >= 3) { s.st.write = Math.max(s.st.write, 60); c2.undBase = Math.max(c2.undBase || 0, 40); if (c2.open["total:std"] === undefined) c2.open["total:std"] = s.t; while (c2.cases.length < 2) c2New(s, r, "total", "std"); }
+  if (g >= 4) { s.st.write = Math.max(s.st.write, 110); c2.undBase = Math.max(c2.undBase || 0, 360); if (c2.open["total:prem"] === undefined) c2.open["total:prem"] = s.t; cs.lv = Math.max(cs.lv, 3); }
+  dk.sg = unlock ? g - 1 : g; dk.sn = dk.sg; if (dk.sg >= 2 && dk.s2t === undefined) dk.s2t = s.t - 99; delete dk.nw; delete dk.fx;
+  if (unlock) { const sc = []; dkStageTick(s, [], sc); return sc[0] || null; }
+  deskStage(s); return null;
 }

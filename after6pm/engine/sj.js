@@ -536,10 +536,11 @@ function coachTip(s, job) {
   const E = ENTRY[job], p = rp(s, job), N = need(s, job);
   if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${N.cur}이에요(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
   const pref = (x) => (p.dir === "mkt" ? (x.k === "mkt" ? 0 : 1) : p.dir === "qual" ? (x.k === "mkt" ? 1 : 0) : 0);
-  const todo = E.tips.map((x, i) => ({ x, i })).filter(({ x, i }) => !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
+  const lockA = (a) => job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1); // 11-29 아직 안 열린 행동은 권하지 않는다
+  const todo = E.tips.map((x, i) => ({ x, i })).filter(({ x, i }) => !lockA(x.a) && !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
   const pick = todo.find(({ i }) => !p.said[i]) || todo.find(({ i }) => i !== p.lastI);
   if (pick) { p.said[pick.i] = (p.said[pick.i] || 0) + 1; p.lastI = pick.i; return pick.x.t; }
-  const pct = Math.round((p.f ?? E.f0) * 100), low = E.tips.filter((x) => x.a !== "cs_focus").sort((a, b) => (p.didA[a.a] || 0) - (p.didA[b.a] || 0))[0]; // 11-24 집중 첨삭은 반기에 한 번이라 '매달 하라'는 말에서 뺀다
+  const pct = Math.round((p.f ?? E.f0) * 100), low = E.tips.filter((x) => x.a !== "cs_focus" && !lockA(x.a)).sort((a, b) => (p.didA[a.a] || 0) - (p.didA[b.a] || 0))[0]; // 11-24 집중 첨삭은 반기에 한 번이라 '매달 하라'는 말에서 뺀다
   const nm = D.ACTIONS[low.a]?.n || "홍보";
   const L = [`잘하고 있어요. 손님이 기대치의 ${pct}%까지 왔어요. 이번 달은 '${nm}'를 한 번 더 챙겨요.`, `한 번 하고 끝내면 안 돼요. '${nm}'는 매달 해야 쌓여요. 지금 ${pct}%예요.`, `초반엔 다들 이래요. 꾸준히 하는 사람이 남아요. 지금 ${pct}%, '${nm}' 한 번 더요.`];
   p.gi = ((p.gi ?? -1) + 1) % L.length; return L[p.gi];
@@ -553,6 +554,7 @@ function coachMonth(s, notes) { // SJ.month 에서: 영업 중인 투잡마다 �
     if (p.done !== undefined) { if (p.grad === undefined) { p.grad = s.t; p.tip = ""; log(s, `${nm}: 초반 고생 끝. 손님이 제자리를 찾았다`, "work"); if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 초반 고생 끝! 수고했어요. ${E.next}`); } continue; }
     if ((p.prog ?? 0) >= 0.5 && p.half === undefined) { p.half = s.t; if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 반은 왔어요! 손님이 기대치의 ${Math.round(p.f * 100)}%까지 붙었어요. 지금 하던 걸 멈추지만 마요.`); continue; }
     if (s.t - p.t0 < 1) continue; // 첫 달은 '생각보다 안 되네' 장면이 대신한다
+    if (job === "cs" && D.CSDESK_ON && (s.cs?.dk?.sg || 1) < 2) { p.tip = ""; continue; } // 11-29 보드 재정비: 1단계에는 홍보 행동이 없다(지인 소개로 온다)
     p.tip = coachTip(s, job);
     if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: ${p.tip}`);
   }
