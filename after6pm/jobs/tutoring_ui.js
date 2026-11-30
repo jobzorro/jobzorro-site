@@ -18,7 +18,7 @@ export default {
     tu_first: ["home", "화상과외"], tu_far: ["online", "화상과외"], tu_lv3: ["apt", "화상과외"], tu_lv4: ["studyst", "화상과외"], tu_lv5: ["online", "화상과외"], tu_drop: ["home", "화상과외"], tu2_note: ["studyst", "화상과외"], tu2_solve: ["online", "화상과외"],
     tu_end_star: ["online", "화상과외 엔딩"], tu_end_local: ["home", "화상과외 엔딩"], tu_end_cash: ["home", "화상과외 엔딩"],
   },
-  auto(c) { TU.demoSetup(c.S); },
+  auto(c) { const m = TU.TUSTG && typeof location !== "undefined" && location.hash.match(/-tus([1-5])/); if (!m || +m[1] >= 3) TU.demoSetup(c.S); if (m) { const sc = TU.stgTest(c.S, +m[1], location.hash.includes("-tuunlock")); if (sc) TUL = sc; } }, // 11-30 QA: 해금 장면은 자동 진행(18달)이 끝난 뒤 보드를 처음 그릴 때 띄운다(여기서 S.pending 에 넣으면 자동 진행이 넘겨 버렸다). 11-30 단계화 시험: #auto18-tutoring-tustg-tus3(-tuunlock)
 
   page(c) {
     const { S, esc, won, boardHead, actRow, meter } = c, T = S.tutoring, L = T.last, lv = TU.LV[T.lv];
@@ -105,6 +105,7 @@ export default {
       <div><div class="k">수업료</div><div class="v">${won(L.rev)}</div></div><div><div class="k">자료 판매</div><div class="v">${won(L.mat)}</div></div>
       <div><div class="k">수수료·비용</div><div class="v bad">−${won(L.cost)}</div></div><div><div class="k">수업 진행</div><div class="v ${L.q >= 100 ? "good" : "bad"}">${L.q}%</div></div></div>
       <div class="tiny muted" style="margin-top:6px">수업을 다 못 하면 수업료 일부를 환불·보강으로 미뤄요. 회사 마감 주간엔 한 타임이 펑크 날 수 있어요.</div></div>` : "";
+    if (TU.TUSTG) return staged(c, { grid, cols, n, ua, mx, net, f30, leads, studs, L, EV, CHC, I2, evTipX, canPrep, popPct, fitCol, hasSt });
     return `${boardHead("tutoring")}${head}${TU.TU2 ? undCard(c) : ""}${tt}${TU.TU2 ? priceCard(c) : ""}${f30}${evalCard}${TU.TU2 ? bagCard(c) : ""}${ops}${TU.TU2 ? fullCard(c) : ""}${leads}${studs}${bill}`;
   },
 
@@ -117,6 +118,8 @@ export default {
     c.q("[data-tulic]", () => done(TU.doLicense(c.S)));
     c.q("[data-tudrop]", (el) => done(TU.dropStud(c.S, el.dataset.tudrop)));
     if (TU.TU2) bind2(c, done);
+    if (TUL && c.E.openScene) { const sc = TUL; TUL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -tuunlock: 해금 장면
+    if (TU.TUSTG && typeof document !== "undefined") document.querySelectorAll("[data-tunew]").forEach((el) => el.addEventListener("pointerdown", () => { let ch = false; for (const k of el.dataset.tunew.split(",")) ch = TU.stgSeen(c.S, k) || ch; el.querySelectorAll(".tu-new").forEach((x) => x.remove()); if (ch) c.save(); }, { once: true }));
   },
 };
 
@@ -145,7 +148,7 @@ function bagCard(c) {
   const TR = (id) => TD.TRAITS.find((x) => x.id === id)?.n || id, BL = (id) => TD.BLOCKS.find((x) => x.id === id)?.n || id, PA = (id) => TD.PARENTS.find((x) => x.id === id)?.n || id;
   const notes = I.notes.length ? I.notes.slice(-12).map((n) => `<div class="tiny" style="margin-top:2px">${n.ev === (S.tutoring.evN || 0) ? "" : '<span class="tag red" style="font-size:10px">낡음</span> '}${esc(BL(n.b))} × ${esc(TR(n.tr))}${n.n > 1 ? ` (${n.n}번 확인)` : ""}</div>`).join("") : '<div class="tiny muted">아직 없어요. 수업안이 맞아 시험에서 성적이 오르면 노트로 남아요.</div>';
   const tabu = Object.keys(I.tabu).map((k) => { const [a, t] = k.split("|"), [kind, id] = a.split(":"); return `<div class="tiny" style="margin-top:2px"><span class="tag red" style="font-size:10px">금지</span> ${esc(kind === "tr" ? TR(id) : kind === "b" ? BL(id) : PA(id))} × ${esc(TD.TAGS[t] || t)}</div>`; }).join("");
-  return `<div class="card"><h3>수업 가방 <small>카드 ${I.cards.length}장 · 한 달 수업 시간 ${I.time}</small></h3>${bySlot}${learn}${buy}
+  return `<div class="card"${TU.TUSTG ? nwAt(c, "bag") : ""}><h3>수업 가방${TU.TUSTG ? nwTag(c, "bag") : ""} <small>카드 ${I.cards.length}장 · 한 달 수업 시간 ${I.time}</small></h3>${bySlot}${learn}${buy}
     <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">수업 노트 ${I.notes.length}장 · 금지 기록 ${Object.keys(I.tabu).length}줄 ▾</summary>${notes}${tabu}</details></div>`;
 }
 // 학생 카드 아래에 붙는 수업안 요약
@@ -198,15 +201,16 @@ function builder(c, st) {
 }
 // 본업으로 가려면(체크 목록) · 모집 채널
 function fullCard(c) {
-  const { S, esc, meter, actRow } = c, I = TU.tu2Info(S), T = S.tutoring; if (T.lv < 3) return "";
+  const { S, esc, meter, actRow } = c, I = TU.tu2Info(S), T = S.tutoring; if (T.lv < 3 && !TU.TUSTG) return "";
   const L = TU.fullCheck(S), CHS = TU.chanInfo(S), okN = L.filter((x) => x.ok).length, live = CHS.filter((x) => x.live).length;
   const rows = L.map((x) => `<div class="row small" style="gap:6px;margin-top:3px"><span class="${x.ok ? "good" : "muted"}" style="min-width:16px">${x.ok ? "✓" : "·"}</span><span class="grow" style="min-width:0">${esc(x.n)}</span><b class="${x.ok ? "good" : ""}">${num(x.now)} / ${num(x.need)}</b></div>`).join("");
-  const chans = CHS.map((x) => `<div style="margin-top:6px"><div class="row small" style="gap:6px"><span style="min-width:104px">${esc(x.n)}</span><div class="grow">${meter(x.heat, 100, x.live ? "var(--green)" : "var(--line)")}</div><b style="min-width:30px;text-align:right">${x.heat}</b></div>
+  const lk = TU.TUSTG ? CHS.filter((x) => x.why) : []; // 11-30 단계화: 아직 못 여는 채널은 자물쇠 알약 + 설명은 펼치기
+  const chans = CHS.filter((x) => !lk.includes(x)).map((x) => `<div style="margin-top:6px"><div class="row small" style="gap:6px"><span style="min-width:104px">${esc(x.n)}</span><div class="grow">${meter(x.heat, 100, x.live ? "var(--green)" : "var(--line)")}</div><b style="min-width:30px;text-align:right">${x.heat}</b></div>
     ${x.why ? `<div class="tiny muted">${esc(x.why)} · ${esc(x.tip)}</div>` : `<div class="acts" style="padding:0;margin-top:3px">${actRow("tu_chan", x.id, `${x.n} 다지기${x.live ? "" : " (식어 있음)"}`)}</div>`}</div>`).join("");
-  return `<div class="card"><h3>${I.full ? "본업 운영" : "본업으로 가려면"} <small>${I.full ? `수업안 ${I.cap}/${I.capFull}명까지 열림` : `${okN}/${L.length} 채움`}</small></h3>${rows}
-    <div class="tiny muted" style="margin-top:6px">${I.full ? `본업 수업안 상한(${I.capFull}명)은 위 조건과 살아 있는 모집 채널(${live}/3)이 찬 만큼 열려요.` : `다 채우기 전에 퇴사하면 본업 수업안 상한(${I.capFull}명)이 다 안 열리고 문의가 모자라요. 본업은 낮 타임까지 채워야 해서 모집 채널을 넓혀야 차요.`}</div>
-    ${I.full ? `<div class="row wrap" style="gap:6px;margin-top:8px">${TU.dayWhy(S) ? `<span class="tag" style="opacity:.75">낮 타임 종합반: ${esc(TU.dayWhy(S))}</span>` : '<button class="btn sm" data-tuday="1">낮 타임 종합반 열기(1타임)</button>'}${T.studs.filter((x) => x.grp).map((x) => `<button class="btn sm ${x.ta ? "gold" : ""}" style="white-space:normal;min-width:0" data-tuta="${esc(x.id)}">${esc(TU.studLabel(x))} ${x.ta ? "· 조교 반(되찾기)" : "· 조교에게 넘기기"}</button>`).join("")}</div>` : ""}
-    <div class="sec" style="margin-top:8px">모집 채널 <small class="muted">살아 있음 ${live}곳 · 방치하면 달마다 식어요</small></div>${chans}</div>`;
+  return `<div class="card"${TU.TUSTG ? nwAt(c, "full") : ""}><h3>${I.full ? "본업 운영" : "본업으로 가려면"}${TU.TUSTG ? nwTag(c, "full") : ""} <small>${I.full ? `수업안 ${I.cap}/${I.capFull}명까지 열림` : `${okN}/${L.length} 채움`}</small></h3>${rows}
+    ${TU.TUSTG && !I.full ? `<div class="tiny muted" style="margin-top:6px">다 채우기 전에 퇴사하면 문의가 모자라요.</div><details style="margin-top:2px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">자세히 ▾</summary><div class="tiny muted">다 채우기 전에 퇴사하면 본업 수업안 상한(${I.capFull}명)이 다 안 열려요. 본업은 낮 타임까지 채워야 해서 모집 채널을 넓혀야 차요.</div></details>` : `<div class="tiny muted" style="margin-top:6px">${I.full ? `본업 수업안 상한(${I.capFull}명)은 위 조건과 살아 있는 모집 채널(${live}/3)이 찬 만큼 열려요.` : `다 채우기 전에 퇴사하면 본업 수업안 상한(${I.capFull}명)이 다 안 열리고 문의가 모자라요. 본업은 낮 타임까지 채워야 해서 모집 채널을 넓혀야 차요.`}</div>`}
+    ${I.full ? `<div class="row wrap" style="gap:6px;margin-top:8px">${TU.dayWhy(S) ? (TU.TUSTG ? `<span class="tu-lock" style="margin-top:0">🔒 낮 타임 종합반 · ${esc(TU.dayWhy(S))}</span>` : `<span class="tag" style="opacity:.75">낮 타임 종합반: ${esc(TU.dayWhy(S))}</span>`) : '<button class="btn sm" data-tuday="1">낮 타임 종합반 열기(1타임)</button>'}${T.studs.filter((x) => x.grp).map((x) => `<button class="btn sm ${x.ta ? "gold" : ""}" style="white-space:normal;min-width:0" data-tuta="${esc(x.id)}">${esc(TU.studLabel(x))} ${x.ta ? "· 조교 반(되찾기)" : "· 조교에게 넘기기"}</button>`).join("")}</div>` : ""}
+    <div class="sec" style="margin-top:8px">모집 채널 <small class="muted">살아 있음 ${live}곳 · 방치하면 달마다 식어요</small></div>${chans}${lk.length ? `<div>${lk.map((x) => `<span class="tu-lock">🔒 ${esc(x.n)} · ${esc(x.why)}</span>`).join("")}</div><details class="tu-more"><summary>잠긴 채널이 하는 일 ▾</summary><div class="tiny muted" style="margin-top:4px">${lk.map((x) => `${esc(x.n)}: ${esc(x.tip)}`).join("<br>")}</div></details>` : ""}</div>`;
 }
 // 수업료: 시세 · 오토 | 직접 · 인상 통보
 const PXD = { hr: null, t: -1 }; // 직접 정할 때 고르는 중인 값(저장하지 않는 화면 상태)
@@ -219,17 +223,17 @@ function priceCard(c) {
   const feelCls = I.feel === "많음" ? "green" : I.feel === "보통" ? "" : "red";
   const mode = `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" style="flex:1;min-width:0;${I.auto ? "border:2px solid var(--gold);" : ""}" data-tupxmode="auto">${I.auto ? '<b class="gold">✓</b> ' : ""}오토</button><button class="btn sm" style="flex:1;min-width:0;${I.auto ? "" : "border:2px solid var(--gold);"}" data-tupxmode="manual">${I.auto ? "" : '<b class="gold">✓</b> '}직접</button></div>`;
   const body = I.auto ? `<div class="row wrap" style="gap:6px;align-items:baseline;margin-top:8px"><span class="small">오토가 잡은 값</span><b class="gold" style="font-size:20px">시간당 ${one(I.hr)}만</b><span class="tiny muted">(시세의 ${I.pct}%)</span><span class="grow"></span><span class="tag ${feelCls}">문의 ${I.feel}</span></div>
-      <div class="tiny muted" style="margin-top:4px">보수적으로 잡아요. 문의가 끊기지는 않지만 잘 맞춘 값보다 덜 벌어요. 시세가 급하게 움직이면(시험 달 · 방학 · 평가 개편) 한두 달 늦게 따라가요. 기존 학생 인상은 알아서 하지 않아요.</div>`
+      <div class="tiny muted" style="margin-top:4px">${TU.TUSTG ? "보수적으로 잡아요. 잘 맞춘 값보다 덜 벌어요." : "보수적으로 잡아요. 문의가 끊기지는 않지만 잘 맞춘 값보다 덜 벌어요. 시세가 급하게 움직이면(시험 달 · 방학 · 평가 개편) 한두 달 늦게 따라가요. 기존 학생 인상은 알아서 하지 않아요."}</div>`
     : `<div class="row wrap" style="gap:6px;align-items:baseline;margin-top:8px"><span class="small">${PXD.hr != null && PXD.hr !== I0.cur ? "이 값이라면" : "내 수업료"}</span><b class="gold" style="font-size:20px">시간당 ${one(I.hr)}만</b><span class="tiny muted">(시세의 ${I.pct}%)</span><span class="grow"></span><span class="tag ${feelCls}">문의 ${I.feel}</span></div>
       <div class="tiny muted" style="margin-top:4px">시범수업 전환 ${I.conv >= 1 ? "+" : "−"}${Math.abs(Math.round((I.conv - 1) * 100))}% · 오토라면 ${one(I.autoHr)}만 · 지금 정해 둔 값 ${one(I0.cur)}만</div>
       <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px">${[-0.5, -0.1, 0.1, 0.5].map((d) => `<button class="btn sm" style="min-width:0;padding-left:0;padding-right:0" data-tupxd="${d}">${d > 0 ? "+" : "−"}${Math.abs(d)}만</button>`).join("")}</div>
       <div class="row wrap" style="gap:6px;margin-top:6px"><span class="grow tiny muted">${I0.canSet ? "한 달에 한 번 · 새 학생부터 이 값" : "이번 달은 이미 바꿨어요"}</span><button class="btn sm gold" data-tupxset="1" ${!I0.canSet || PXD.hr == null || PXD.hr === I0.cur ? 'style="opacity:.5"' : ""}>이 값으로 정한다</button></div>`;
   const N = I0.notice, note = N.pending ? '<div class="tiny" style="margin-top:8px"><span class="tag blue">인상을 알렸어요 · 다음 달 정산 때 답이 와요</span></div>'
     : N.n ? `<div class="row wrap" style="gap:6px;margin-top:8px"><span class="grow tiny muted" style="min-width:0">지금 값보다 싸게 받는 기존 학생 ${N.n}명(평균 ${Math.round(N.g * 100)}% 낮음)${N.can ? ` · 알리면 한 명당 약 ${Math.round(N.risk * 100)}%가 그만둬요` : ` · 통보는 ${N.wait}달 뒤부터`}</span><button class="btn sm" data-tupxnote="1" ${N.can ? "" : 'style="opacity:.5"'}>인상 통보</button></div>` : "";
-  return `<div class="card"><h3>수업료 <small>시세 시간당 ${one(I.mk.v)}만 · 1:1 고등 기준</small></h3>
+  return `<div class="card"${TU.TUSTG ? nwAt(c, "price") : ""}><h3>수업료${TU.TUSTG ? nwTag(c, "price") : ""} <small>시세 시간당 ${one(I.mk.v)}만 · 1:1 고등 기준</small></h3>
     <div class="row wrap" style="gap:4px">${chips}</div>
     <div class="tiny muted" style="margin-top:6px">내가 받을 만한 값 <b>${one(I.val)}만</b>${pwL ? ` (${esc(pwL)})` : " (아직 웃돈을 받을 실적이 없어요)"}</div>${mode}${body}${note}
-    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">값을 어떻게 정하나 ▾</summary><div class="tiny muted" style="margin-top:4px">싸게 부르면 문의와 시범수업 전환이 늘지만 남는 것이 적고 타임이 금방 차요. 받을 만한 값보다 비싸게 부르면 문의가 줄고, 두 배 가까이 부르면 끊겨요. 업의 이해도 · 성적 상승 실적 · 후기가 쌓이면 더 불러도 문의가 줄지 않아요. 비싸게 받는 학생일수록 학부모 기대가 커서, 시험에서 성적이 안 오르면 항의와 환불이 세요. 학년 · 과목 · 지역에 따라 학생마다 값이 조금씩 달라요.</div></details></div>`;
+    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">값을 어떻게 정하나 ▾</summary><div class="tiny muted" style="margin-top:4px">${TU.TUSTG ? "오토는 문의가 끊기지 않게 잡아요. 시세가 급하게 움직이면(시험 달 · 방학 · 평가 개편) 한두 달 늦게 따라가고, 기존 학생 인상은 알아서 하지 않아요. " : ""}싸게 부르면 문의와 시범수업 전환이 늘지만 남는 것이 적고 타임이 금방 차요. 받을 만한 값보다 비싸게 부르면 문의가 줄고, 두 배 가까이 부르면 끊겨요. 업의 이해도 · 성적 상승 실적 · 후기가 쌓이면 더 불러도 문의가 줄지 않아요. 비싸게 받는 학생일수록 학부모 기대가 커서, 시험에서 성적이 안 오르면 항의와 환불이 세요. 학년 · 과목 · 지역에 따라 학생마다 값이 조금씩 달라요.</div></details></div>`;
 }
 function bind2(c, done) {
   c.q("[data-tuday]", () => done(TU.openDay(c.S)));
@@ -253,4 +257,66 @@ function bind2(c, done) {
   });
   c.q("[data-tuup]", (el) => done(TU.upgrade(S, el.dataset.tuup)));
   c.q("[data-tubuy]", (el) => done(TU.buyTool(S, el.dataset.tubuy)));
+}
+
+// ───────── 11-30 보드 단계화(스위치 TU_STAGE_ON. 꺼져 있으면 아래는 불리지 않는다) ─────────
+// 맨 위 '오늘 할 일' → 그 단계에 열린 칸 → 맨 아래 '다음 단계까지'. 클래스 이름은 tu- 로 시작한다
+const STG_CSS = `<style>.tu-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em;margin-left:4px}
+.tu-one{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;word-break:keep-all}
+.tu-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:6px 4px 0 0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.tu-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}.tu-items b.ok{color:var(--green)}
+.tu-stat{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12.5px;margin-top:8px}.tu-stat b{color:var(--gold)}
+.tu-more>summary{cursor:pointer;display:inline-block;font-size:11.5px;color:var(--muted);margin-top:6px}</style>`;
+let TUL = null; // 시험 주소(-tuunlock)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
+let STG_N = null; // 이번에 그리는 보드의 '새로' 표시(그리는 동안만 쓴다)
+const nwTag = (c, k) => (STG_N?.[k] ? '<span class="tu-new">새로</span>' : ""), nwAt = (c, ...ks) => { const L = ks.filter((k) => STG_N?.[k]); return L.length ? ` data-tunew="${L.join(",")}"` : ""; };
+function staged(c, P) {
+  const { S, esc, won, boardHead, actRow, meter } = c, T = S.tutoring, N = TU.stgInfo(S), sh = N.show, g = N.g, { n, ua, mx, EV, CHC, I2, L } = P; STG_N = N.nw;
+  const more = (sum, body) => `<details class="tu-more"><summary>${sum} ▾</summary><div class="tiny muted" style="margin-top:4px">${body}</div></details>`;
+  // 1) 오늘 할 일
+  const left = Math.max(0, n - T.ap), late = T.studs.filter((x) => x.par < 50).length;
+  const say = !T.studs.length && !T.leads.length ? "과외온에서 학생을 모집하세요. 문의가 오면 시범수업을 해요."
+    : T.leads.length && ua < T.open ? `시범수업 문의 ${T.leads.length}건이 와 있어요. 아래에서 시범수업을 하세요.`
+    : left ? `이번 달 수업이 ${left}번 남았어요.${TU.examOf(S.cal) ? ` ${TU.examOf(S.cal)} 달이라 빠지면 성적에 바로 보여요.` : ""}`
+    : late ? `학부모 만족이 낮은 학생이 ${late}명 있어요. 리포트를 보내세요.` : "이번 달 수업은 다 했어요. 학생을 더 모집하거나 리포트를 보내요.";
+  const mainA = [n ? actRow("tu_class", undefined, `화상 수업 (${T.ap}/${n})`) : "", actRow("tu_find"), sh.ops && P.hasSt ? actRow("tu_report", undefined, T.repT === S.t ? "학부모 리포트(이번 달 보냄, 효과 작음)" : "학부모 리포트") : "", g >= 4 ? actRow("tu_make", undefined, `자료·숏폼 만들기 (자료집 ${Math.min(100, T.rec)}%)`) : ""].join("");
+  const restA = [!sh.ops && P.hasSt ? actRow("tu_report") : "", g < 4 ? actRow("tu_make") : ""].join("");
+  const todo = `<div class="card"><h3>오늘 할 일 <small>${g}단계 · ${esc(N.name)}</small></h3><div class="tu-one">${esc(say)}</div>
+    ${n ? `<div class="row small" style="gap:6px;margin-top:6px"><span style="min-width:96px">이번 달 수업</span><div class="grow">${meter(T.ap, n, T.ap >= n ? "var(--green)" : "var(--blue)")}</div><b class="${T.ap >= n ? "good" : "bad"}">${T.ap}/${n}</b></div>` : ""}
+    <div class="acts" style="padding:0;margin-top:6px">${mainA}</div>
+    <div class="tu-stat"><span>정규 학생 <b>${TU.heads(S)}명</b></span><span>과외온 별점 <b>★ ${T.stars.toFixed(2)}</b></span><span>학부모 후기 <b>${T.reviews}개</b></span></div>
+    <details class="tu-more"><summary>${restA ? "그 밖의 행동 · 규칙" : "과외 규칙"} ▾</summary>${restA ? `<div class="acts" style="padding:0;margin-top:4px">${restA}</div>` : ""}<div class="tiny muted" style="margin-top:4px">돈 내는 고객은 학부모, 수업 듣는 고객은 학생. 둘 다 챙겨야 남아요. 화상이라 지방·섬·해외 학생도 받을 수 있어요. 과외온 학생은 수수료 ${Math.round(T.cut * 100)}%, 소개·직거래는 0%. 처음엔 메시지 200통에 1건 성사라는 말도 있어요.</div></details></div>`;
+  // 2) 주간 시간표(이번 달 수업 막대는 '오늘 할 일'로 옮김)
+  const tt = `<div class="card"><h3>주간 시간표 <small>${ua}/${T.open}타임 · 상한 ${mx}</small></h3>
+    <div style="display:grid;grid-template-columns:repeat(${P.cols},minmax(0,1fr));gap:4px">${P.grid}</div>
+    <div class="row wrap small" style="margin-top:8px"><span>열어 둔 타임</span><div class="stepper"><button data-tuopen="-1">−</button><b>주 ${T.open}</b><button data-tuopen="1">+</button></div><span class="grow"></span><span class="tag ${TU.examOf(S.cal) ? "red" : TU.isVac(S.cal) ? "blue" : TU.SEASON[S.cal - 1] >= 1.2 ? "gold" : ""}">${S.cal}월</span></div>
+    <div class="tu-one">${esc(SEAS_TIP(S.cal))} · ${TU.employed(S) ? "6타임 넘으면 회사 눈치·체력 ↓" : "퇴사해서 낮 수업도 가능"}</div></div>`;
+  // 3) 평가 방식: 한 줄 + 펼치기(수업 적합도는 여기에만)
+  const evOne = EV.fit < 100 ? (I2 ? `노트 ${I2.total}장 가운데 ${I2.fresh}장이 지금 평가에 맞아요. 연구로 다시 맞추세요.` : "적합도가 낮으면 성적이 덜 올라요. 연구로 올리세요.") : EV.warn ? (P.canPrep ? `개편 전에 미리 연구해 두면 덜 떨어져요(${EV.prep}/${CHC.prepMax}).` : `미리 준비 ${EV.prep}/${CHC.prepMax} 완료.`) : "지금은 수업이 평가에 잘 맞아요.";
+  const evalCard = !sh.eval ? "" : `<div class="card"${nwAt(c, "eval")}><h3>평가 방식${nwTag(c, "eval")} <small>${esc(EV.name)}${EV.n ? ` · 개편 ${EV.n}번째` : ""}</small></h3>
+    <div class="row small" style="gap:6px"><span style="min-width:96px">수업 적합도</span><div class="grow">${meter(EV.fit, 100, P.fitCol)}</div><b class="${EV.fit < 60 ? "bad" : EV.fit >= 90 ? "good" : ""}" style="min-width:42px;text-align:right">${EV.fit}${TU.TU2 ? "%" : "/100"}</b></div>
+    ${EV.warn ? `<div class="row wrap" style="margin-top:6px;gap:4px"><span class="tag red">개편 예고 · 약 ${EV.left}달 뒤</span><span class="tiny muted">다음: ${esc(EV.nextName)}</span></div>` : ""}
+    <div class="tu-one">${esc(evOne)}</div>
+    ${EV.fit < 100 || P.canPrep ? `<div class="acts" style="padding:0;margin-top:6px">${actRow("tu_study", undefined, EV.fit < 100 ? `새 평가 연구 (적합도 ${EV.fit})` : `새 평가 연구 (미리 준비 ${EV.prep}/${CHC.prepMax})`)}</div>` : ""}
+    ${more("평가와 노트 설명", `${P.evTipX} 학생 수요: 처음의 ${P.popPct}% · 학령인구가 줄어 문의가 해마다 약 ${(TU.popRate() * 100).toFixed(1)}%씩 줄어요.${EV.fee < 0.995 ? ` 학생이 줄어 수업료 시세도 −${Math.round((1 - EV.fee) * 100)}%.` : ""}`)}</div>`;
+  // 4) 운영: 유료 광고(2단계) · 소그룹반(4단계) · 조교(5단계). 아직 안 열린 것은 보이지 않는다
+  const grpB = !sh.grp || T.lv < 4 ? "" : I2 && I2.grpWhy ? `<div class="tu-one">소그룹반: ${esc(I2.grpWhy)}</div>` : `<button class="btn sm" data-tugrp="1" ${ua + 1 > T.open ? 'style="opacity:.5"' : ""}>4인 소그룹반 열기(1타임)</button>`;
+  const agB = (sh.agent && T.lv >= (I2 && I2.full ? 4 : 5)) || T.agent ? `<button class="btn sm ${T.agent ? "gold" : ""}" data-tuagent="1">${T.agent ? "조교 계약 끝내기" : `조교 채용 월 ${won(Math.round(45 * c.SYN.pi(S)))}`}</button>` : "";
+  const ops = !sh.ops ? "" : `<div class="card"${nwAt(c, "ops")}><h3>운영${nwTag(c, "ops")} <small>프로필 ${Math.round(T.prof)}점${T.mats ? ` · 자료집 ${T.mats}권` : ""}</small></h3><div class="row wrap" style="gap:6px">
+    <button class="btn sm ${T.ad ? "gold" : ""}" data-tuad="1">${T.ad ? "유료 광고 끄기" : `유료 광고 월 ${won(Math.round(20 * c.SYN.pi(S)))}`}</button>${grpB.startsWith("<button") ? grpB : ""}${agB}</div>${grpB.startsWith("<div") ? grpB : ""}
+    ${g >= 5 ? `<div class="tu-one"${nwAt(c, "mat")}>자료 판매${nwTag(c, "mat")} · 자료집 ${T.mats}권이 달마다 팔려요${L?.mat ? ` · 지난달 ${won(L.mat)}` : ""}</div>` : ""}
+    ${T.autoRep || T.ai || T.series ? `<div class="tu-one">${[T.autoRep ? "정기 리포트 중" : "", T.ai ? "AI 채점" : "", T.series ? "출제경향 시리즈" : ""].filter(Boolean).join(" · ")}</div>` : ""}</div>`;
+  // 5) 지난달 정산(순이익은 여기에만)
+  const bill = sh.bill && L && (L.rev || L.mat) ? `<div class="card"${nwAt(c, "bill")}><h3>지난달 정산${nwTag(c, "bill")} <small>순이익 <b class="${P.net >= 0 ? "good" : "bad"}">${won(P.net)}</b>${L.ex ? ` · ${esc(L.ex)}` : ""}</small></h3><div class="kv">
+    <div><div class="k">수업료</div><div class="v">${won(L.rev)}</div></div><div><div class="k">자료 판매</div><div class="v">${won(L.mat)}</div></div>
+    <div><div class="k">수수료·비용</div><div class="v bad">−${won(L.cost)}</div></div><div><div class="k">수업 진행</div><div class="v ${L.q >= 100 ? "good" : "bad"}">${L.q}%</div></div></div>
+    ${L.q < 100 ? '<div class="tu-one">수업을 다 못 하면 수업료 일부를 환불·보강으로 미뤄요.</div>' : ""}</div>` : "";
+  // 6) 다음 단계까지
+  const X = N.next, next = `<div class="card"><h3>${X ? `다음 단계: ${esc(X.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
+    ${X ? `${meter(N.pct, 100, "var(--gold)")}<div class="tu-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div><div>${X.locks.map((k) => `<span class="tu-lock">🔒 ${esc(k)}</span>`).join("")}</div>`
+      : `<div class="tu-one">열 수 있는 칸은 다 열었어요. 그룹·자료 매출이 연봉을 넘으면 '모니터 속 일타 선생' 엔딩이에요.</div>`}</div>`;
+  const studs = sh.studs && T.studs.length ? P.studs.replace('<div class="sec">', `<div class="sec"${nwAt(c, "studs")}>`).replace("</div>", `${nwTag(c, "studs")}</div>`) : "";
+  const und = sh.und ? undCard(c).replace("<small>(수업 적합도)</small>", "").replace('class="card a6und"', `class="card a6und"${nwAt(c, "und")}`).replace("<h3>업의 이해도", `<h3>업의 이해도${nwTag(c, "und")}`) : "";
+  const html = `${boardHead("tutoring")}${STG_CSS}${todo}${P.leads}${P.f30}${tt}${studs}${sh.price ? priceCard(c) : ""}${evalCard}${und}${sh.bag ? bagCard(c) : ""}${ops}${sh.full ? fullCard(c) : ""}${bill}${next}`;
+  STG_N = null; return html;
 }

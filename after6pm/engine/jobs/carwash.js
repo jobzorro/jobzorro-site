@@ -119,6 +119,50 @@ const noteK = (C) => Math.min(CW_BAL.rx.note.max, noteN(C));
 export const tierOpen = (s, t) => { const N = TIERS[t]?.need, C = s.carwash; return !!N && understanding(s).v >= tierUnd(s, t) && (s.st?.hands || 0) >= N.hands && (C.washes || 0) >= N.washes; }; // 해금: 능력치(손재주) + 업의 이해도 + 누적 대수
 // ── 업의 이해도(세 투잡 공통 꼴): 따로 올리는 행동이 없다. 맞춘 처방(노트)이 주, 일한 기간이 보조. 상한 없이 쌓이고 등급과 가상 순위로 보여 준다 ──
 export function notePts(key, N) { const [mg, p, c, sv] = key.split("|"), [m, g] = mg.split("."); if (!MODEL[m] || !CUSTS[c]) return 0; const S = specOf({ m, g: +g, p, c, s: sv }); return 10 + 6 * S.need.length + 4 * S.ban.length + 4 * S.fine.length + (N.gr === "S" ? 8 + 3 * S.want.length : 0) + Math.round(CLASSES[MODEL[m].cls].price * 1.5) + (sv === "prem" ? 6 : sv === "basic" ? -4 : 0); } // 어려운 조합일수록 크다
+// ───────── 11-30 보드 단계화(CW_STAGE_ON, 대표 "세 개 시작해") ─────────
+// 단계는 이미 있는 다섯(LV_N) 그대로: 0 거점 없음 → 1 첫 거점(승인받은 거점이 생김) → 2 두 건물을 도는 사람 → 3 동네 세차 선생 → 4 차량 관리 회사
+// 지금 상태로 판정하고, 한번 오른 단계는 내려가지 않는다(C.stg.sg). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸
+// 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다(해금 장면을 몰아서 띄우지 않는다)
+export const STG_ON = D.CW_STAGE_ON;
+const STG_U = {
+  1: { t: "첫 승인이 났다. 이제 닦을 건물이 있다.", L: [["이번 달 세차", "맑은 주에 거점을 돌고, 그 건물에서 정기 고객을 모아요", "main"], ["장비와 계약", "약품·타월 정비, 작업 전 사진, 배상 보험", "gear"]] },
+  2: { t: "건물 두 곳을 돈다. 주말이 모자라기 시작했다.", L: [["단가표", "상품마다 값을 직접 정할 수 있어요", "price"], ["같이 도는 사람", "주말 알바를 구하면 거점을 한 곳 더 맡아요", "crew"], ["용품 가방", "고급 거점의 차는 가방에 든 용품으로 처방을 짜요", "bag"]] },
+  3: { t: "동네에서 세차 하면 내 이름이 나온다. 혼자 닦는 대수에는 끝이 보인다.", L: [["본업화 관문", "관문 넷을 풀면 차량 관리 회사가 돼요", "gate"]] },
+  4: { t: "관문 넷을 다 풀었다. 이제 닦는 사람이 아니라 맡기는 사람이다.", L: [["법인 계약", "입찰로 법인 차량을 따서 달마다 맡아요", "corp"], ["직원과 작업 차량", "직원을 뽑고 작업 차량으로 대수를 늘려요", "corp"]] }, // 11-30 QA: 3단계 보드의 🔒 이름과 같게
+};
+const STG_CINE = { 1: "cw_first", 3: "cw_three", 4: "cw_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
+const stgNow = (s) => { const C = s.carwash; return isCo(s) ? 4 : Math.max(C.lv || 0, C.bases.length ? 1 : 0); };
+const stgCu = (C) => C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0); // 단계 문턱과 같은 셈(고급 고객 한 명은 두 명 몫)
+export function stageOf(s) {
+  const C = s.carwash; if (!C) return 0; const g = stgNow(s); if (!D.CW_STAGE_ON) return g;
+  if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
+  return C.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 단계마다 해금 장면을 차례로 한 번씩
+  if (!D.CW_STAGE_ON || !s.carwash) return; const g = stageOf(s), T = s.carwash.stg;
+  while ((T.sn || 0) < g) { const n = (T.sn = (T.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
+    T.nw = { ...(T.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) };
+    notes.push(`출장 세차 ${n}단계 「${LV_N[n]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `출장 세차 ${n}단계 「${LV_N[n]}」에 올랐다.`, "work");
+    // 11-30 QA: 제목은 컨설팅과 같은 꼴(N단계 · 이름 해금). once "big" = 한 달 장면 수 상한에서 뺀다. unl · mergeCine = 같은 달 화보와 합치기(core.js mergeUnlock)
+    const title = `${n}단계 · ${LV_N[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
+    if (scenes) scenes.push({ kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "apt", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], cwUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+}
+export const priceLock = (s) => { const C = s.carwash; return !!D.CW_STAGE_ON && stageOf(s) < 2 && !C.bases.some((b) => b.tier) && [0, 1, 2].every((i) => priceAuto(C, i)); }; // 단가표가 아직 안 열린 판
+export function stageSeen(s, k) { const T = s.carwash?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
+export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
+  const C = s.carwash, g = stageOf(s), L = CW_BAL.lv, n = C.bases.length, cu = stgCu(C), it = (nm, now, need) => ({ n: nm, now: Math.floor(now), need, ok: now >= need }), cuN = C.bases.some((b) => b.tier) ? "정기 고객(고급은 두 명 몫)" : "정기 고객";
+  const N = g === 0 ? { name: LV_N[1], items: [it("승인받은 거점", n, 1)] }
+    : g === 1 ? { name: LV_N[2], items: [it("거점", n, L[1][0]), it(cuN, cu, L[1][1])] }
+    : g === 2 ? { name: LV_N[3], items: [it("거점", n, L[2][0]), it(cuN, cu, L[2][1])] }
+    : g === 3 ? { name: LV_N[4], items: [it("본업화 관문", gateDone(C), 4)] } : null;
+  if (N) N.locks = STG_U[g + 1].L.map((x) => x[0]); // 11-30 QA: 🔒 이름은 해금 장면에 나오는 열린 칸 이름 그대로
+  const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
+  return { g, name: LV_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
+}
+export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계까지 본 것으로(unlock 이면 바로 앞 단계까지만 본 것으로 두고 해금 장면을 돌려준다). 스위치가 켜졌을 때만
+  if (!D.CW_STAGE_ON || !s.carwash) return null; const C = s.carwash; C.stg = { sg: unlock ? Math.max(0, g - 1) : g, sn: unlock ? Math.max(0, g - 1) : g };
+  if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}
 export function understanding(s) { // { v 점수(상한 없음), base 전생에서 가져온 몫, stage 1 초반·2 중반·3 후반, sub, name, rank: { n 등급, i 번호, next 다음 등급까지, top 업계 상위 % } }
   const C = s.carwash || {}, base = Math.round(C.undBase || 0), L = Object.entries(C.notes || {}).sort((a, b) => a[1].t - b[1].t), R = UND.ranks; let sum = 0;
   L.forEach(([k, N], i) => { const [m, g] = k.split("|")[0].split("."); sum += notePts(k, N) * (+g < genOf(C, m) ? UND.stale : 1) / (1 + i / UND.slow); }); // 신형이 나오면 구형 노트는 몫이 준다
@@ -397,7 +441,7 @@ export default {
     if (id === "cw_van") { if (!isCo(s)) return "차량 관리 회사가 된 뒤에 열려요"; if (C.vans >= B.co.vanMax) return "더 늘릴 수 없어요"; if (C.staff < staffCap(s)) return `지금 차량 팀을 먼저 채워요(직원 ${C.staff}/${staffCap(s)})`; const need = Math.round(G.van * pi(s)); return s.cash + creditRoom(s) * 0.6 + 1500 < need ? `차량 한 대에 ${won(need)}이 들어요` : null; }
     if (id === "cw_buy") { const it = ITEM[arg] || ITEM[buyPick(s)]; if (!it) return arg ? "없는 용품이에요" : "지금 꼭 살 용품은 없어요. 보드의 용품 가게에서 골라요"; if (C.own?.[it.id]) return "이미 있어요"; if (!itemOpen(s, it)) return "아직 가게에 없어요"; return s.cash < itemCost(s, it) ? `${it.n}에 ${won(itemCost(s, it))}이 들어요` : null; }
     if (id === "cw_pack") { if (bagFree(s)) return "작업 차량에 전부 실려 있어요"; if (C.packT === s.t) return "이번 달은 이미 가방을 메고 나갔어요. 다음 달에 다시 싸요"; if (!arg || arg === "auto") return null; const it = ITEM[arg]; if (!it || !C.own?.[arg]) return "없는 용품이에요"; return !C.bag.includes(arg) && bagWt(C) + it.wt > B.rx.wt ? `가방이 넘쳐요(무게 ${bagWt(C)}/${B.rx.wt})` : null; }
-    if (id === "cw_price") { const [ts, vs] = String(arg || "").split(":"), t = +ts, M = MARKET; if (!arg || !(t >= 0 && t < SVC.length) || !C.rate) return "보드의 단가표에서 정해요"; if (vs === "auto") return priceAuto(C, t) ? "이미 오토예요" : null; if (vs === "manual") return priceAuto(C, t) ? null : "이미 직접 정하고 있어요";
+    if (id === "cw_price") { const [ts, vs] = String(arg || "").split(":"), t = +ts, M = MARKET; if (!arg || !(t >= 0 && t < SVC.length) || !C.rate) return "보드의 단가표에서 정해요"; if (D.CW_STAGE_ON && vs !== "auto" && priceLock(s)) return `단가는 「${LV_N[2]}」 단계부터 직접 정해요`; if (vs === "auto") return priceAuto(C, t) ? "이미 오토예요" : null; if (vs === "manual") return priceAuto(C, t) ? null : "이미 직접 정하고 있어요";
       const p = +vs; if (!(p >= M.min && p <= M.max) || p % M.step) return `단가는 기준가의 ${M.min}~${M.max}% 사이에서 ${M.step}%씩 정해요`; if (C.rateT[t] === s.t) return "이번 달은 이미 값을 바꿨어요. 다음 달에 다시"; return p === C.rate[t] && !priceAuto(C, t) ? "지금 값이에요" : null; }
     if (id === "cw_study") { const v = arg ? (C.vips || []).find((x) => x.id === arg) : waits(C).find((x) => viewOf(C, x).nHid > 0); return v && viewOf(C, v).nHid > 0 ? null : "가려진 숙제가 있는 차가 없어요"; }
     if (id === "cw_rx") {
@@ -618,6 +662,7 @@ export default {
     }
     // 단계
     if (!co) { const n = C.bases.length, cu = C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0), L = B.lv; /* 고급 고객 한 명은 일반 두 명 몫으로 센다 */ C.lv = n >= L[2][0] && cu >= L[2][1] ? 3 : n >= L[1][0] && cu >= L[1][1] ? 2 : n >= L[0][0] && cu >= L[0][1] ? 1 : 0; } else C.lv = 4;
+    stageTick(s, notes, scenes); // 11-30 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     { const A = MARKET.auto; for (let t = 0; t < SVC.length; t++) if (priceAuto(C, t)) C.rate[t] = Math.round(clamp(autoTarget(s, t), C.rate[t] - A.step, C.rate[t] + A.step) * 10) / 10; } // 오토: 조금씩만 움직여 고객이 떠나지 않는다
     C.months++; C.cum += profit; recon(C);
     { const U0 = understanding(s); if ([12, 36, 60, 120, 240].includes(C.months)) C.undAt[C.months / 12] = U0.v; // 이해도 곡선(1·3·5·10·20년 차)

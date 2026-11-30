@@ -536,7 +536,7 @@ function coachTip(s, job) {
   const E = ENTRY[job], p = rp(s, job), N = need(s, job);
   if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${N.cur}이에요(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
   const pref = (x) => (p.dir === "mkt" ? (x.k === "mkt" ? 0 : 1) : p.dir === "qual" ? (x.k === "mkt" ? 1 : 0) : 0);
-  const lockA = (a) => job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1); // 11-29 아직 안 열린 행동은 권하지 않는다
+  const lockA = (a) => (job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1)) || (job === "vibe" && D.VB_STAGE_ON && a === "vb_fix" && (s.vibe?.lv || 1) < 2 && !(s.vibe?.rets?.length || s.vibe?.as > 0)); // 11-29 아직 안 열린 행동은 권하지 않는다
   const todo = E.tips.map((x, i) => ({ x, i })).filter(({ x, i }) => !lockA(x.a) && !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
   const pick = todo.find(({ i }) => !p.said[i]) || todo.find(({ i }) => i !== p.lastI);
   if (pick) { p.said[pick.i] = (p.said[pick.i] || 0) + 1; p.lastI = pick.i; return pick.x.t; }

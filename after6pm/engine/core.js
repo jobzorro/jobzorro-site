@@ -1417,6 +1417,7 @@ export function endMonth(s) {
   s.co.years += (s.co.quit || s.co.fired) ? 0 : 1 / 12;
   if (s.age >= RD.endAgeOf(s) && !s.over) { s.ended = "age"; if (RD.isR1(s)) { s.grade = RD.gradeOf(Math.round(netWorth(s))); log(s, `${RD.endAgeOf(s)}세. 첫 5년 결산: ${s.grade}등급. 갈림길에 섰다.`, "end"); } else log(s, `${RD.endAgeOf(s)}세. 인생 중간 결산.`, "end"); }
   checkPerks(s, scenes);
+  mergeUnlock(scenes); // 11-30 보드 단계화: 같은 달 레벨업 화보에 해금 장면을 합친다(스위치가 꺼져 있으면 mergeCine 장면이 없어 아무 일도 안 한다)
   if (yearSc && !s.over) scenes.push(yearSc);
   s.sceneQ = paceScenes(s, scenes.filter(Boolean), yearSc);
   if (!s.over && !s.ended) monthStart(s);
@@ -1784,6 +1785,16 @@ export function declareFire(s, keepGoing) {
   s.fireAt = ageNow(s); s.fireAtM = Math.floor(s.age * 12 + 1e-6); s.fireNW = Math.round(f.nw); // fireAtM: 개월까지(명예의 전당)
   if (keepGoing) { log(s, `${s.fireAt}세, 파이어 달성! 은퇴하지 않고 ${RD.endAgeOf(s)}세까지 더 달린다.`, "end"); return true; }
   s.ended = "fire"; log(s, `${s.fireAt}세, 파이어 선언!`, "end"); return true;
+}
+// 11-30 세차·과외·바이브 보드 단계화(QA): 해금 장면(mergeCine = 그 단계의 레벨업 화보 열쇠)과 그 화보가 같은 달에 뜨면 한 장면으로.
+// 화보를 남기고 해금 장면은 뺀다. 열린 칸(unl)과 해금 표시(cwUnlock 등)는 화보로 옮겨 화보 아래에 🔓 줄로 보여 준다(ui.js cineHtml). 난수를 쓰지 않는다
+export function mergeUnlock(scenes) { // export: 시험 주소(-vbmerge 등)에서 합친 화보를 바로 보려고
+  for (let i = scenes.length - 1; i >= 0; i--) {
+    const u = scenes[i]; if (!u || !u.mergeCine || !u.unl) continue;
+    const m = scenes.find((x) => x && x !== u && x.cine === u.mergeCine && !x.perk && !x.unl); if (!m) continue;
+    m.unl = u.unl; for (const k of Object.keys(u)) if (/Unlock$/.test(k)) m[k] = u[k];
+    const j = scenes.indexOf(m); scenes[i] = m; scenes.splice(j, 1); // 화보가 해금 장면 자리로 간다(한 달에 두 단계면 차례가 그대로)
+  }
 }
 // 특전 카드: 큰 일을 해내면 한 장씩. 다음 인생에 한 장 가져갈 수 있다
 function checkPerks(s, scenes) {

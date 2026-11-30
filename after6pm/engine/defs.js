@@ -659,6 +659,10 @@ export const CSDESK_LOCK = { cs_kmong: 2, cs_blog: 2, cs_soomgo: 2, cs_template:
 export const CSDESK_STAGE = ["", "첨삭 선배", "이름 알리기", "종합 컨설턴트", "브랜드"];
 export const CSDESK_ON = _sw("DESKON", "desk"); // 11-30 기본 켬(v4.51.0). 끄기: 환경변수 DESKON=0 · 주소 -deskoff. 예전 시험 주소의 -deskon 은 그냥 지나간다
 if (CSDESK_ON && ACTIONS.cs_focus) Object.assign(ACTIONS.cs_focus, { n: "집중 첨삭(첨삭 책상에서)", desc: "첨삭 책상에서 처방을 잘 맞히면 여섯 달 동안 합격률 +, 환불 −. 상·하반기에 한 번씩만" }); // 11-29 켠 상태에서는 버튼이 없고 책상에서 붙는다
+// 11-30 보드 단계화(대표 "세 개 시작해"): 컨설팅처럼 단계가 오를 때 칸이 열리고 해금 장면이 뜬다. 만드는 동안 숨겨 둔다(기본 끔). 봇은 CWSTG=1 · TUSTG=1 · VBSTG=1, 화면은 주소에 -cwstg · -tustg · -vbstg
+export const CW_STAGE_ON = _sw("CWSTG", "cwstg"); // 11-30 기본 켬(v4.52.0). 끄기: CWSTG=0 · 주소 -cwstgoff
+export const TU_STAGE_ON = _sw("TUSTG", "tustg"); // 11-30 기본 켬(v4.52.0). 끄기: TUSTG=0 · 주소 -tustgoff
+export const VB_STAGE_ON = _sw("VBSTG", "vbstg"); // 11-30 기본 켬(v4.52.0). 끄기: VBSTG=0 · 주소 -vbstgoff
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {
   pr: { n: "파티룸", type: "투자", ic: "door", play: true, fit: ["num", "sense", "hands"], cap: "3,000만~", hours: "주 6~10시간", inc: "월 순수익 약 200만", line: "입지가 전부. 청소·민원은 덤.", hint: "러닝크루·와인·보드게임 모임 뒤풀이에서" },

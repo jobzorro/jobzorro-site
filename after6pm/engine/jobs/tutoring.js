@@ -947,7 +947,7 @@ function demo2(s) {
 // ───────── 엔진 ─────────
 export default {
   key: K, prefix: "tu_", hubName: "화상과외",
-  init: (s) => ({ v: 1, lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
+  init: (s) => ({ ...(D.TU_STAGE_ON ? { sg: { sn: 1, nw: {}, op: {} } } : {}), v: 1, lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
     msgs: 0, prep: 0, cut: 0.2, expo: 1, buzz: 0, ad: false, agent: false, ai: false, autoRep: false, series: false, mid: false, adult: false, exam: false, wait: false, feeUp: false,
     rec: 0, mats: 0, matT: [], gtot: 0, bst: null, grads: [], ipUp: -1, ipDown: -1, lic: 0, licT: -99, classes: 0, rep: 0, repT: -99, taxed: 0, yr: 0, hist: [], last: null, seen: {}, evT: -99, mon: 0, streak: 0, low: 0, everMax: 0, far: 0, gm: [], started: false, rest: 0,
     fit: 100, evN: 0, evNext: null, evWarn: false, evPrep: 0, studyN: 0, // 11-26 평가 개편(TU_CH)
@@ -1199,6 +1199,7 @@ export default {
       if (sc) { T.evT = s.t; scenes.push(sc); }
       else if (!rf) { const md = moodScene(s, r); if (md) scenes.push(md); }
     }
+    if (TUSTG) stgTick(s, notes, scenes); // 11-30 보드 단계화: 해금 장면
     return net;
   },
 
@@ -1334,6 +1335,55 @@ function newLeadDet(s, how) {
 }
 function hashChance(s, p) { return ((s.t * 9301 + 49297) % 233280) / 233280 < p; }
 // 시험(#auto18-tutoring)용: 보드가 찬 모습을 보여 주는 상태. 게임에서는 부르지 않는다
+// ───────── 11-30 보드 단계화(TU_STAGE_ON): 단계(T.lv 1~5)에 맞춰 보드 칸을 연다. 화면만 바꾸고 행동·숫자는 그대로 ─────────
+// T.sg = { sn: 해금 장면을 본 단계, nw: '새로' 표시가 남은 칸, op: 한번 열린 칸(다시 안 닫힌다) }. 예전 저장은 지금 단계까지 본 것으로 친다(장면을 몰아 띄우지 않는다)
+export const TUSTG = !!D.TU_STAGE_ON;
+const STG_UNLOCK = {
+  2: { t: "첫 정규 학생이 생겼다. 이제 달마다 수업이 돌아간다.", L: [["정규 학생", "학생 만족 · 학부모 만족 · 성적을 봐요", "studs"], ["수업료", "시세를 보고 오토나 직접으로 정해요", "price"], ["운영과 정산", "유료 광고 · 학부모 리포트 · 지난달 정산", "ops"]] },
+  3: { t: "학부모 단톡에 이름이 돈다. 값을 올렸으니 학생마다 맞춰야 한다.", L: [["수업 가방", "새로 받는 학생부터 수업안을 짜요", "bag"], ["업의 이해도", "맞춘 수업안이 실력으로 쌓여요", "und"], ["평가 방식", "평가가 바뀌면 수업을 다시 맞춰요", "eval"]] },
+  4: { t: "입시 전문이라는 말이 붙었다. 혼자 가르치는 것 너머가 보인다.", L: [["소그룹반", "한 타임에 네 명을 가르쳐요", "ops"], ["모집 채널", "설명회 · 맘카페 · 영상 · 학원 제휴", "full"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
+  5: { t: "이름이 브랜드가 됐다. 수업 밖에서도 돈이 들어온다.", L: [["조교 채용", "수업 준비와 관리를 맡겨요", "ops"], ["자료 판매", "자료집 · 녹화 보강이 달마다 팔려요", "mat"]] }, // 11-30 QA: '새로'는 운영 칸의 자료 판매 줄에(2단계부터 있던 정산 칸이 아니라)
+};
+const stgL = (g) => (STG_UNLOCK[g]?.L || []).filter((x) => TU2 || !["price", "bag", "und", "full"].includes(x[2]));
+function sgOf(T) { if (!T.sg || typeof T.sg !== "object") T.sg = { sn: T.lv || 1, nw: {}, op: {} }; if (!T.sg.nw) T.sg.nw = {}; if (!T.sg.op) T.sg.op = {}; return T.sg; }
+function stgTick(s, notes, scenes) {
+  const T = T_(s), G = sgOf(T);
+  while ((G.sn || 1) < T.lv) { // 한 달에 두 단계를 건너뛰면 장면을 차례로 띄운다
+    const g = (G.sn || 1) + 1; G.sn = g; const U = STG_UNLOCK[g], L = stgL(g); if (!U) continue;
+    for (const x of L) G.nw[x[2]] = 1;
+    if (notes) notes.push(`화상과외 ${g}단계 해금: ${L.map((x) => x[0]).join(" · ")}`);
+    // 11-30 QA: 제목은 컨설팅과 같은 꼴(N단계 · 이름 해금). once "big" = 한 달 장면 수 상한에서 뺀다. unl · mergeCine = 같은 달 화보와 합치기(core.js mergeUnlock)
+    const title = `${g}단계 · ${LV[g].n} 해금`, UL = L.map((x) => [x[0], x[1]]);
+    if (scenes) scenes.push({ kind: "story", tag: "해금", title, text: U.t + "\n\n" + UL.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "online", once: "big", unl: { title, L: UL }, mergeCine: `tu_${g === 2 ? "first" : "lv" + g}`, tuUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
+  }
+}
+// 보드가 쓰는 것: 지금 단계 · 보이는 칸 · '새로' 표시 · 다음 단계까지(채울 것 + 열릴 칸 이름)
+export function stgInfo(s) {
+  const T = T_(s), G = sgOf(T), g = T.lv, X = TU2 ? X2(s) : null, op = G.op;
+  const now = { studs: g >= 2 || T.studs.length > 0, price: TU2 && (g >= 2 || X.px?.auto === false), ops: g >= 2 || !!T.ad, bill: g >= 2, bag: TU2 && g >= B2.from,
+    und: TU2 && (g >= 3 || X.notes.length > 0), eval: g >= 3 || (T.evN || 0) > 0 || !!T.evWarn || fitOf(s) < 100, grp: g >= 4 || T.studs.some((x) => x.grp), agent: g >= 5 || !!T.agent || (TU2 && g >= 4 && !employed(s)),
+    full: TU2 && (g >= 4 || !employed(s) || Object.values(X.ch || {}).some((v) => v > 0)) };
+  const show = {}; for (const k of Object.keys(now)) { if (now[k]) op[k] = 1; show[k] = !!op[k]; }
+  const items = g < 5 ? lvProgress(s).map(([n, a, b]) => ({ n, now: Math.floor(a), need: b, ok: a >= b })) : [];
+  const pct = items.length ? Math.round(items.reduce((a, x) => a + Math.min(1, x.now / Math.max(1, x.need)), 0) / items.length * 100) : 100;
+  return { on: TUSTG, g, name: LV[g].n, show, nw: { ...G.nw }, next: g < 5 ? { name: LV[g + 1].n, items, locks: stgL(g + 1).map((x) => x[0]) } : null, pct };
+}
+export function stgSeen(s, k) { const G = sgOf(T_(s)); if (G.nw[k]) { delete G.nw[k]; return true; } return false; }
+// 시험 훅(주소 -tus1 ~ -tus5, 뒤에 -tuunlock 을 붙이면 해금 장면부터): 그 단계의 화면을 바로 볼 수 있게 상태를 맞춘다. 스위치가 켜졌을 때만
+export function stgTest(s, g, unlock) {
+  if (!TUSTG) return null; const T = T_(s), fake = { chance: () => true, pick: (a) => a[0], int: (a) => a, range: () => 1, normal: () => 0 };
+  const add = (n) => { while (T.studs.filter((x) => !x.grp).length < n) { if (!T.leads.length) newLeadDet(s, T.studs.length % 2 ? "ref" : "app"); const st = enroll(s, fake, T.leads[0]); st.par = 62 + (T.studs.length * 7) % 30; st.sat = 58 + (T.studs.length * 11) % 34; st.months = 2 + T.studs.length; } };
+  if (g <= 1) { T.lv = 1; T.studs = []; T.leads = []; T.wins = 0; T.reviews = 0; T.ups = 0; T.open = 4; }
+  if (g === 2) { T.lv = 2; T.studs = []; T.leads = []; T.open = 4; add(2); T.wins = 2; T.reviews = 1; T.ups = 0; newLeadDet(s, "app"); }
+  if (g >= 3) { T.lv = Math.max(T.lv, 3); T.open = Math.max(T.open, 8); }
+  if (g >= 4) { T.lv = Math.max(T.lv, 4); T.open = 10; add(8); T.reviews = Math.max(T.reviews, 14); T.ups = Math.max(T.ups, 5); T.wins = Math.max(T.wins, 10); }
+  if (g >= 5) { T.lv = 5; T.gtot = Math.max(T.gtot, 22); T.mats = Math.max(T.mats, 1); }
+  if (g >= 2) T.last = T.last || { rev: T.studs.reduce((a, x) => a + (x.fee || 0), 0), mat: 0, cost: 8, cut: 0, q: 100, n: T.studs.length };
+  if (g >= 2 && !T.hist.length) T.hist.push((T.last.rev || 0) - (T.last.cost || 0));
+  T.sg = { sn: unlock ? Math.max(1, g - 1) : g, nw: {}, op: {} };
+  if (unlock) { const sc = []; stgTick(s, [], sc); return sc[0] || null; }
+  return null;
+}
 export function demoSetup(s) {
   const T = T_(s); T.open = 8; T.lv = 3; T.reviews = 6; T.wins = 6; T.ups = 2; T.stars = 4.5; T.prof = 55;
   for (let i = 0; i < 6; i++) newLeadDet(s, i % 2 ? "ref" : "app");

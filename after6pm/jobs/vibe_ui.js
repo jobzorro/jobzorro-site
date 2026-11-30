@@ -1,5 +1,7 @@
 // 바이브코딩 보드: 의뢰함 → 만드는 중 → 유지보수 → 내 앱. 도구 구독 고르기, 다음 단계 조건.
 import * as VB from "../engine/jobs/vibe.js";
+import * as VBSU from "./vibe_stage_ui.js"; // 11-30 보드 단계화 화면(스위치 VB_STAGE_ON 일 때만)
+import * as VBS from "../engine/jobs/vibe_stage.js";
 const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
 const ICH = { friend: "users", market: "coin", post: "pen", pkg: "brief" };
@@ -22,9 +24,12 @@ export default {
     vb_end_solo: ["cowork", "솔로프리너 독립"], vb_end_exit: ["rooftop", "엑싯의 맛"], vb_close: ["home", "문 닫기"],
   },
   // #auto18-vibe: 중반 상태로 시작해 보드를 다 보이게
-  auto(c) { const V = c.S.vibe; Object.assign(V, { tool: 1, tech: 30, lv: 3, site: true, refs: 5, rep: 30, delivered: 4, projects: [], cases: { academy: 2, fit: 1, shop: 1, salon: 0 } }); V.rets.push({ id: "R90", nm: "학원 출결 앱", ind: "academy", fee: 35, t: 0 }); V.app = { live: true, ind: "academy", users: 18, price: 2, buzz: 10, t0: 0, focus: false, best: 18 };
+  auto(c) { const V = c.S.vibe;
+    { const sg = location.hash.match(/-vbs([1-5])/); if (sg) { vbStageTest(c, +sg[1], /-vbunlock/.test(location.hash)); return; } } // 11-30 단계화 시험(#auto0-vibe-vbstg-vbs3, -vbunlock 을 붙이면 해금 장면부터). 스위치를 끄고 -vbs1 만 주면 예전 보드의 시작 화면
+    Object.assign(V, { tool: 1, tech: 30, lv: 3, site: true, refs: 5, rep: 30, delivered: 4, projects: [], cases: { academy: 2, fit: 1, shop: 1, salon: 0 } }); V.rets.push({ id: "R90", nm: "학원 출결 앱", ind: "academy", fee: 35, t: 0 }); V.app = { live: true, ind: "academy", users: 18, price: 2, buzz: 10, t0: 0, focus: false, best: 18 };
     const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = VB.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); }, // 11-22 특이 요소 장면 시험(#auto3-vibe-f30scope|f30model|f30store)
   page(c) {
+    if (c.D.VB_STAGE_ON) return VBSU.page(c); // 11-30 단계화(꺼져 있으면 아래 예전 보드 그대로)
     const { S, esc, won, boardHead, actRow, meter } = c, V = S.vibe, L = V.last, lv = VB.LV[V.lv], UF = VB.undFx(S); // UF: 11-28 업의 이해도 효과(스위치가 꺼져 있으면 on · pro · top 모두 false 라 예전 그대로)
     const [goal, prog] = VB.nextGoal(S), need = VB.fixNeed(S), sp = VB.speed(S);
     const toolBtns = VB.TOOL.map((t, i) => `<button class="btn sm ${V.tool === i ? "gold" : ""}" data-vbtool="${i}">${esc(t.n)}<br><span class="tiny">월 ${won(Math.round(t.c * (V.tp || 1) * (S.pi || 1)))} · 속도 ×${t.sp}</span></button>`).join("");
@@ -100,6 +105,7 @@ export default {
     <div class="acts" style="padding:0">${actRow("vb_study")}${V.lv >= 4 || V.agent ? actRow("vb_agent", undefined, V.agent ? "하청 계약 해지" : "하청 개발자 계약(반복 수입 30% + 월 50만, 투잡 칸 +1)") : ""}</div>`;
   },
   bind(c) {
+    if (c.D.VB_STAGE_ON) VBSU.bind(c);
     const done = (r) => { if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
     c.q("[data-vbtake]", (el) => done(VB.take(c.S, el.dataset.vbtake)));
     c.q("[data-vbdrop]", (el) => done(VB.drop(c.S, el.dataset.vbdrop)));
@@ -113,3 +119,17 @@ export default {
     c.q("[data-vbclose]", () => c.openWin(`<h2>내 앱 문 닫기</h2><div class="small">사용자 ${c.S.vibe.app?.users || 0}명에게 종료 안내를 보내고 서버를 내려요. 구독 매출과 서버비가 같이 사라져요. 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn danger grow" data-vbyes>문 닫기</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(VB.closeApp(c.S)); }; w.querySelector("[data-close]").onclick = () => c.closeWin(); }));
   },
 };
+// 11-30 단계화 시험 상태: 그 단계에 막 오른 판(1단계는 새로 시작한 판 그대로). 파티룸은 멈추고 조사 노트는 비운다
+function vbStageTest(c, g, unlock) {
+  const S = c.S, V = S.vibe; if (S.sj.active.includes("pr")) c.SJ.stop(S, "pr"); S.sj.tipNew = [];
+  if (g >= 2) Object.assign(V, { tool: 1, tech: 25, site: true, refs: 4, rep: 15, delivered: 3, projects: [{ id: "P91", ch: "market", ind: "shop", nm: "동네 꽃집 예약 페이지", price: 70, dep: 21, need: 4, done: 1.5, due: 3, creep: 0, mood: 0, spec: false, vague: false }], offers: [], cases: { academy: 1, fit: 1, shop: 1, salon: 0 }, hist: [60, 80, 95] });
+  if (g >= 3) { Object.assign(V, { tech: 32, refs: 6, rep: 28, delivered: 6, cases: { academy: 2, fit: 1, shop: 2, salon: 0 }, hist: [150, 190, 210] }); V.rets = [{ id: "R90", nm: "학원 출결 앱", ind: "academy", fee: 35, t: S.t }]; }
+  if (g >= 4) { Object.assign(V, { tool: 2, tech: 45, refs: 10, rep: 45, delivered: 12, niche: "academy", cases: { academy: 4, fit: 1, shop: 2, salon: 0 }, recStreak: 1 }); V.rets.push({ id: "R91", nm: "필라테스 회원 관리", ind: "fit", fee: 40, t: S.t }); V.app = { live: true, ind: "academy", users: 42, price: 2, buzz: 10, t0: S.t, focus: false, best: 42 }; }
+  if (g >= 5) { Object.assign(V, { refs: 14, rep: 60, delivered: 18, recStreak: 3 }); V.app.users = 95; V.rets.push({ id: "R92", nm: "학원 상담 예약", ind: "academy", fee: 45, t: S.t }); }
+  if (g >= 2 && !V.offers.length) VB.makeOffer(S, c.E.R(S), g >= 4 ? "pkg" : g >= 3 ? "post" : "market");
+  V.lv = g; if (!c.D.VB_STAGE_ON) return;
+  V.stg = { sn: unlock ? g - 1 : g, nw: {} };
+  if (unlock) { const sc = []; VBS.tick(S, sc);
+    if (/-vbmerge/.test(location.hash) && sc[0]) { const M = c.D.MOMENTS.find((m) => m.key === sc[0].mergeCine); if (M) { sc.push({ kind: "story", title: M.title, text: M.lines[0], cine: M.key, choices: [{ t: "계속", eff: {}, text: "" }] }); c.E.mergeUnlock(sc); } } // 11-30 QA 시험: 같은 달 레벨업 화보에 해금을 합친 모습(#auto0-vibe-vbstg-vbs2-vbunlock-vbmerge)
+    const fx = V.stg.fx; delete V.stg.fx; setTimeout(() => { if (sc[0]) { V.stg.fx = fx; c.E.openScene(S, sc[0]); c.afterRes({}); } }, 900); } // 효과는 장면을 닫은 뒤에 돌게
+}

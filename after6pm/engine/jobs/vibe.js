@@ -6,6 +6,7 @@ import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, applyEff, R, jo, CHAR } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
+import * as VBS from "./vibe_stage.js"; // 11-30 보드 단계화(스위치 VB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. und.js 도 이 파일의 DOMS 를 읽으므로 맨 위에서 값을 꺼내 쓰지 않는다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -569,6 +570,7 @@ export default {
   month(s, r, notes, scenes) {
     const V = s.vibe, pi = SYN.pi(s), M = s.month;
     V.m++;
+    if (VBS.on()) VBS.stg(s); // 11-30 예전 저장: 지금 단계까지 본 것으로(단계가 오르기 전에 잰다)
     UND.fxNote(s, "vibe", V, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
     // 11-22 앱 재심사 대기
     if (V.app && !V.app.live && V.app.hold > 0) { if (V.app.hold >= 99) V.app.hold = VB_F30.store.holdM; V.app.hold--; if (V.app.hold <= 0) { V.app.live = true; V.app.hold = 0; notes.push("재심사 통과! 내 앱이 앱 장터에 올라갔다"); } else notes.push(`내 앱 재심사 대기(${V.app.hold}달)`); }
@@ -677,6 +679,7 @@ export default {
       V.lv++; if (V.lv === 4 && !V.niche) V.niche = bc[0];
       notes.push(`바이브코딩 Lv${V.lv} ${LV[V.lv].n}! 풀린 것: ${LV[V.lv].unlock}`); log(s, `바이브코딩 Lv${V.lv} ${LV[V.lv].n}`, "work");
     }
+    VBS.tick(s, scenes); // 11-30 단계 해금 장면(스위치가 꺼져 있으면 바로 돌아간다)
     // 9) 장면
     // 11-26 도메인의 시대: 3년 차 예고(수치 그대로), 6년 차 본 사건
     if (!dm.on && s.t >= VB_CH.dom.onT) { dm.pre = 1; dm.on = s.t; scenes.push(domScene(s)); }
