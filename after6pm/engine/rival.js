@@ -135,7 +135,7 @@ export function netOf(s, job) {
   return clamp(n, NET_LO, NET_HI);
 }
 // 이번 달 그 투잡 이익(장부에서)
-const OLD = { pr: [["파티룸 매출"], ["파티룸 비용"]], cs: [["컨설팅", "VOD·전자책", "강의료"], ["컨설팅 광고·수수료"]], insta: [["인별 수익"], []], airbnb: [["에어씨앤씨 매출"], ["에어씨앤씨 비용"]], ucafe: [["무인카페 매출"], ["무인카페 비용"]] };
+const OLD = { pr: [["파티룸 매출"], ["파티룸 비용"]], cs: [["컨설팅", "VOD·전자책", "강의료"], ["컨설팅 광고·수수료", "광고비", "광고 대행 수수료"]], insta: [["인별 수익"], []], airbnb: [["에어씨앤씨 매출"], ["에어씨앤씨 비용"]], ucafe: [["무인카페 매출"], ["무인카페 비용"]] };
 export function profitOf(s, job) {
   const Mo = s.month, sum = (o, ks) => ks.reduce((a, k) => a + (o[k] || 0), 0);
   if (OLD[job]) return sum(Mo.inc, OLD[job][0]) - sum(Mo.exp, OLD[job][1]);

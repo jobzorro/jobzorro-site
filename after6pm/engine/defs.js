@@ -657,7 +657,7 @@ export const UND_ON = _sw("UNDON", "und");
 // 11-29 컨설팅 보드 재정비: 그 행동이 열리는 단계(1 첨삭 선배 · 2 이름 알리기 · 3 종합 컨설턴트 · 4 브랜드). 9 = 책상으로 합쳐 없어진 행동. CSDESK_ON 일 때만 쓴다
 export const CSDESK_LOCK = { cs_kmong: 2, cs_blog: 2, cs_soomgo: 2, cs_template: 2, cs_insta: 3, cs_kakao: 3, cs_youtube: 3, cs_flyer: 3, cs_seminar: 3, cs_group: 4, cs_vod: 4, cs_focus: 9 };
 export const CSDESK_STAGE = ["", "첨삭 선배", "이름 알리기", "종합 컨설턴트", "브랜드"];
-export const CSDESK_ON = _envOn("DESKON") || _hashOn("deskon");
+export const CSDESK_ON = _sw("DESKON", "desk"); // 11-30 기본 켬(v4.51.0). 끄기: 환경변수 DESKON=0 · 주소 -deskoff. 예전 시험 주소의 -deskon 은 그냥 지나간다
 if (CSDESK_ON && ACTIONS.cs_focus) Object.assign(ACTIONS.cs_focus, { n: "집중 첨삭(첨삭 책상에서)", desc: "첨삭 책상에서 처방을 잘 맞히면 여섯 달 동안 합격률 +, 환불 −. 상·하반기에 한 번씩만" }); // 11-29 켠 상태에서는 버튼이 없고 책상에서 붙는다
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {

@@ -82,7 +82,7 @@ function winHtml(S) {
   if (v.end) { // 영수증은 끝내기를 누른 뒤에만(마지막 처방의 결과를 보고 넘어가게)
     const hit = v.rec.filter((x) => x.hit && !x.auto).length, auto = v.rec.filter((x) => x.auto).length, miss = v.rec.filter((x) => !x.hit).length;
     return `<h2>오늘의 첨삭 영수증</h2>${top}
-      <div class="a6desk-card">${v.rec.length ? v.rec.map((x) => `<div class="a6desk-rc"><span><b>${esc(x.who)}</b> <i class="tiny muted" style="font-style:normal">${esc(x.prod)} · ${x.auto ? "자동" : x.hit ? "적중" : "빗나감"}</i></span><b>${x.part ? "이어서" : "+" + won(x.pay)}</b></div>`).join("") : `<div class="small muted">오늘은 본 고객이 없어요.</div>`}
+      <div class="a6desk-card">${v.rec.length ? v.rec.map((x) => `<div class="a6desk-rc"><span><b>${esc(x.who)}</b> <i class="tiny muted" style="font-style:normal">${esc(x.prod)} · ${x.auto ? "자동" : x.hit ? "적중" : "빗나감"}${x.ad ? " · 광고로 옴" : ""}</i></span><b>${x.part ? "이어서" : "+" + won(x.pay)}</b></div>`).join("") : `<div class="small muted">오늘은 본 고객이 없어요.</div>`}
       <div class="a6desk-sum"><span>합계</span><span class="gold">+${won(v.sum)}</span></div></div>
       <div class="tiny muted" style="margin-top:8px">적중 ${hit} · 자동 ${auto} · 빗나감 ${miss}${v.c2n ? ` · 전략 고객 ${v.c2n}명 상담` : ""}. 합격 발표는 한두 달 뒤에 와요.${v.wait ? ` 남은 대기 ${v.wait}명.` : ""}</div>${v.fz ? `<div class="tiny good" style="margin-top:4px">처방이 잘 맞았어요. 집중 첨삭 효과 ${v.fz}단계가 여섯 달 붙어요(합격↑ · 환불↓).</div>` : ""}
       ${v.rec.length ? `<details style="margin-top:8px"><summary class="tiny muted">오늘 본 서류 다시 보기 ▾</summary>${v.rec.map(doneCard).join("")}</details>` : ""}
@@ -198,11 +198,11 @@ export function board2(S, h) {
   const tile = (k, n, v, act, lab, note = "") => `<div class="ch"><b>${n}</b><span class="v">${v}</span>${note}<button class="btn sm" data-act="${act}">${lab}</button></div>`;
   const tiles = g >= 2 ? `<div class="chs">${tile("kmong", "크멍", cs.ch.kmong.on ? `상세페이지 ${Math.round(cs.ch.kmong.q)} · 수수료 20%` : "입점 전", "cs_kmong", `${cs.ch.kmong.on ? "상세페이지 개선" : "입점"} ⚡1`)}${tile("blog", "네이바 블로그", `글 ${cs.ch.blog.posts}개 · 검색 지수 ${Math.round(cs.ch.blog.idx)}`, "cs_blog", "글쓰기 ⚡1", chanNote(S, "blog"))}${tile("soomgo", "숨꼬", "견적 보내면 바로 고객", "cs_soomgo", "견적 ⚡1")}${g >= 3 ? tile("insta", "인별그램", `팔로워 ${cs.ch.insta.f.toLocaleString()}`, "cs_insta", "카드뉴스 ⚡1", chanNote(S, "insta")) + tile("kakao", "카카우 오픈채팅", `${cs.ch.kakao.m.toLocaleString()}명`, "cs_kakao", "방 운영 ⚡1") + tile("yt", "너튜브", `구독자 ${cs.ch.youtube.subs.toLocaleString()} · 영상 ${cs.ch.youtube.videos}`, "cs_youtube", "영상 ⚡2", chanNote(S, "yt")) : ""}</div>` : "";
   const lead1 = `${r1(I.leads)}건`, srcLine = I.src.slice(0, 3).map((x) => `${esc(x.k)} ${x.v}`).join(" · ");
-  const adsOn = g >= 4 || !!cs.agency || cs.ads > 0; // 예전 저장: 계약이나 광고비가 있으면 단계와 상관없이 끊을 수 있게
+  const agOn = g >= 4 || !!cs.agency; // 예전 저장: 대행 계약이 있으면 단계와 상관없이 끊을 수 있게(광고는 따로 광고 칸)
   const gather = g < 2 ? card("lead", "이번 달 문의", lead1, `<div class="a6cs-one">${srcLine || "아직 문의가 없어요."}${gl ? ` → 새 고객 <b class="gold">${gl.n}명</b>` : ""}</div>`)
     : card("gather", "고객 모으기", `문의 ${lead1} · 성수기 ${h.peak}월`, `${tiles}<div class="a6cs-one">채널을 키운 만큼 문의가 쌓여요. 결제는 ${Math.round(I.conv * 100)}%쯤.</div>
-      ${h.more("채널별 문의", bars)}${g >= 3 ? h.more("무료 특강", `<div class="acts" style="padding:0">${h.actRow("cs_seminar")}</div>`) : ""}${adsOn ? h.more("광고 · 대행", (h.ads || "") + (h.agency || "")) : ""}`);
-  const adsCard = g < 2 && adsOn ? card("ads", "광고 · 대행", "", (h.ads || "") + (h.agency || "")) : "";
+      ${h.more("채널별 문의", bars)}${g >= 3 ? h.more("무료 특강", `<div class="acts" style="padding:0">${h.actRow("cs_seminar")}</div>`) : ""}${agOn ? h.more("마케팅 대행", h.agency || "") : ""}`);
+  const adsCard = adCard(S, nw("ad"), at("ad")) + (g < 2 && agOn ? card("ads", "마케팅 대행", "", h.agency || "") : ""); // 11-30 광고는 따로 뺀 칸(요약 한 줄 + 설정)
   // 6) 판 키우기 · 7) 본업으로 가려면(4단계부터)
   const grow = g >= 4 ? card("grow", "판 키우기", `명성 ${Math.round(S.fame || 0)}`, `<div class="acts" style="padding:0">${h.grow || ""}</div>${cs.vod.income ? `<div class="a6cs-one good">VOD·전자책 자동 판매 월 ${won(cs.vod.income)}</div>` : ""}${C?.chan ? h.more("채널 넓히기", C.chan) : ""}`) : "";
   const full = g >= 4 && C?.full ? card("full", "본업으로 가려면", "", C.full.replace("<b>본업으로 가려면</b>", "").replace("<br>", "")) : "";
@@ -217,5 +217,71 @@ export function board2(S, h) {
   return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}`;
 }
 // 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
-const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "광고와 대행은 브랜드 단계(4단계)부터예요. 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };
+const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };
 export function tips(T) { if (!D.CSDESK_ON || !T?.tips || T.tips.length < 6) return T; return { ...T, tips: T.tips.map((x, i) => TIPS2[i] || x) }; }
+
+// ───────── 11-30 광고 창: 보드에는 한 줄 요약과 [설정]만. 금액은 창에서 [이대로 정하기]를 눌러야 바뀐다 ─────────
+const CSS3 = `
+.a6cs-adm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.a6cs-adm button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;min-width:0}
+.a6cs-adm button b{display:block;font-size:14px}
+.a6cs-adm button span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45;word-break:keep-all}
+.a6cs-adm button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+.a6cs-adm button.no{opacity:.5}
+.a6cs-adm button .bad{color:var(--red,#ff6b6b)}
+.a6cs-ads{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.a6cs-ads button{flex:1 0 28%;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:13.5px}
+.a6cs-ads button.on{background:var(--gold);color:#1a1208;font-weight:800;border-color:var(--gold)}
+.a6cs-adf{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
+.a6cs-adf:first-of-type{border-top:0}
+.a6cs-adf i{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:4px}
+.a6cs-adt{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr;gap:2px 8px;font-size:11.5px;margin-top:8px;color:var(--muted)}
+.a6cs-adt b{color:var(--fg);font-weight:600}
+.a6cs-adv{margin-top:8px;font-size:13px;line-height:1.5;word-break:keep-all}
+`;
+let css3Done = false;
+function css3() { if (css3Done || typeof document === "undefined") return; css3Done = true; if (document.getElementById("a6cs-ad-css")) return; const st = document.createElement("style"); st.id = "a6cs-ad-css"; st.textContent = CSS3; document.head.appendChild(st); }
+const AD_N = { self: "직접 운영", ag: "광고 대행사" };
+const n0 = (v) => Math.round(v).toLocaleString("ko-KR"), n1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
+// 보드의 광고 칸: 요약 한 줄 + [설정]
+export function adCard(S, nwTag = "", attr = "") {
+  const A = CS.adInfo ? CS.adInfo(S) : null; if (!A || !A.show) return ""; css(); css3();
+  const sum = A.on ? `월 ${won(A.total)} · ${AD_N[A.mode] || "방식 미정"}${A.fee ? ` <span class="muted">(수수료 ${won(A.fee)} 포함)</span>` : A.mode === "ag" && A.free ? ` <span class="muted">(마케팅 대행 중이라 수수료 없음)</span>` : ""}` : "광고 꺼짐";
+  const last = A.last ? `<div class="a6cs-one">지난달: 문의 ${n1(A.last.lead)}건 · 결제 ${A.last.pay}명${A.last.p2 ? `(종합 ${A.last.p2}명)` : ""} · 쓴 돈의 <b class="${A.last.verdict === "bad" ? "bad" : A.last.verdict === "good" ? "good" : ""}">${n1(A.last.x)}배</b></div>` : A.on ? `<div class="a6cs-one">다음 달부터 성적이 나와요.</div>` : "";
+  return `<div class="card a6desk a6cs"${attr}><h3><span>광고</span>${nwTag}</h3><div class="row" style="gap:8px;align-items:center"><div class="grow small">${sum}</div><button class="btn sm" data-adopen>설정</button></div>${A.losing ? `<div class="a6cs-one"><b class="bad">석 달째 손해예요.</b> [설정]에서 금액을 줄이거나 꺼 보세요.</div>` : ""}${A.ask ? `<div class="a6cs-one"><b class="bad">광고 방식을 정해 주세요.</b> 예전 광고비를 지금 방식으로 옮겨 뒀어요.</div>` : ""}${last}</div>`;
+}
+let adSel = null;
+function adHtml(S) {
+  const A = CS.adInfo(S); if (!A) return ""; if (!adSel) adSel = { mode: A.mode && (A.mode !== "self" || A.self.ok) ? A.mode : A.self.ok ? "self" : "ag", amt: A.on ? A.ads : 0 };
+  const odd = A.on && !A.steps.includes(A.ads) ? A.ads : 0; /* 예전 저장에서 옮겨 온 금액: 바꾸기 전까지 그대로 */
+  if (!A.steps.includes(adSel.amt) && adSel.amt !== odd) adSel.amt = A.steps.reduce((a, b) => (Math.abs(b - adSel.amt) < Math.abs(a - adSel.amt) ? b : a), 0);
+  const H = A.hist, L = H[H.length - 1], whyLow = (dq, dd) => (dd != null && dd < 0.7 ? `<div class="tiny" style="margin-top:6px"><b class="bad">값이 시세보다 높아 자소서·면접 문의가 결제로 덜 이어져요</b>(지금 시세의 ${dq}% · 결제가 평소의 ${Math.round(dd * 100)}%). 광고는 종합 문의 쪽으로 보거나 [값 바꾸기]를 봐요.</div>` : "");
+  const vd = (h) => (h.verdict === "good" ? `<b class="good">남는 광고</b>예요. 쓴 돈의 ${n1(h.x)}배를 벌었어요.` : h.verdict === "even" ? `본전 근처예요(쓴 돈의 ${n1(h.x)}배). 금액이나 방식을 바꿔 가며 보세요.` : `<b class="bad">손해 보는 광고</b>예요(쓴 돈의 ${n1(h.x)}배). 금액을 줄이거나 방식을 바꿔 보세요.`);
+  const perf = L ? `<div class="a6desk-card"><div class="row" style="flex-wrap:wrap;gap:2px 8px"><b class="grow" style="white-space:nowrap;flex:1 0 auto">${L.ago <= 0 ? "지난달 광고 성적" : `${L.ago + 1}달 전 광고 성적`}</b><span class="tiny muted">${AD_N[L.m]} · 쓴 돈 ${won(L.cost)}${L.f ? ` (광고비 ${won(L.a)} + 수수료 ${won(L.f)})` : L.w ? " (마케팅 대행 중이라 수수료 없음)" : ""}</span></div>
+      <div style="margin-top:6px"><div class="a6cs-adf"><span>노출</span><b>${n0(L.imp)}회</b></div><div class="a6cs-adf"><span>클릭 <i>클릭률 ${n1(L.ctr)}%</i></span><b>${n0(L.clk)}회</b></div><div class="a6cs-adf"><span>문의(DB) <i>클릭의 ${(Math.round(L.l2c * 100) / 100).toLocaleString("ko-KR")}%</i></span><b>${n1(L.lead)}건</b></div><div class="a6cs-adf"><span>결제(새 고객) <i>자소서·면접 ${L.pay - (L.p2 || 0)}명 · 종합 ${L.p2 || 0}명</i></span><b>${L.pay}명</b></div><div class="a6cs-adf"><span>광고로 번 매출</span><b class="gold">${won(L.rev)}</b></div></div>
+      <div class="a6cs-adv">한 사람 데려오는 데 <b>${L.cac == null ? "–" : won(L.cac)}</b> · ${vd(L)}</div>
+      ${H.length > 1 ? `<div class="a6cs-adt"><span></span><span>쓴 돈</span><span>클릭률</span><span>결제</span><span>몇 배</span>${H.map((h) => `<span>${h.ago <= 0 ? "지난달" : `${h.ago + 1}달 전`}</span><b>${won(h.cost)}</b><b>${n1(h.ctr)}%</b><b>${h.pay}명</b><b>${n1(h.x)}배</b>`).join("")}</div>` : ""}
+      ${L.ll >= 1 ? whyLow(L.dq, L.dd) : ""}${L.ms || L.ur ? `<div class="a6cs-adv" style="font-size:12.5px">${L.ms ? `자리가 차서 못 받은 종합 문의 <b>${L.ms}건</b>` : "앞선 달에 넘친 종합 문의가 남아 있어요"}${L.ur ? ` → 새 계약 ${L.un}건을 값 <b class="good">+${L.up}%</b>까지 올려 받음 · 그만큼 매출 <b class="gold">+${won(L.ur)}</b>` : " → 쌓이면 다음 계약부터 값을 더 받아요"}</div>` : ""}<div class="tiny muted" style="margin-top:6px">광고로 온 자소서·면접 고객과 종합컨설팅 같은 전략 고객의 계약 금액, 문의가 넘쳐서 더 받은 값만 센 값이에요. 광고가 없어도 받았을 계약 금액과 후기·소개는 빠져 있어요.</div></div>`
+    : A.on ? `<div class="a6desk-card small muted">다음 달부터 성적이 나와요. 노출 → 클릭 → 문의 → 결제 → 매출을 달마다 적어요.</div>` : "";
+  const mb = (k, title, lines, ok) => `<button class="${adSel.mode === k ? "on" : ""} ${ok ? "" : "no"}" data-adm="${k}" ${ok ? "" : "aria-disabled=\"true\""}><b>${title}</b>${lines.map((x) => `<span>${x}</span>`).join("")}</button>`;
+  const E = A.est(adSel.mode, adSel.amt);
+  return `<h2>광고 설정 <button class="x" data-close>✕</button></h2><div class="small muted">금액은 여기서 [이대로 정하기]를 눌러야 바뀌어요. 닫으면 그대로예요.</div>${perf}
+    <div class="a6cs-adm">${mb("self", "직접 운영", [`마케팅 ${A.need} · 인별그램 계정 필요`, A.self.ok ? `효율 ×${A.self.eff.toFixed(2)} (마케팅 ${A.mkt}, 오를수록 좋아져요)` : `<b class="bad">모자란 것: ${esc(A.self.why.join(" · "))}</b>`, "수수료 없음"], A.self.ok)}${mb("ag", "광고 대행사에 맡김", ["조건 없음", `효율 ×${A.ag.eff.toFixed(2)} 고정`, A.free ? `<b class="good">마케팅 대행 중이라 수수료 없음</b>` : `수수료 ${Math.round(A.feeR * 100)}%가 따로 나가요`, "광고 집행만 맡아요. 채널을 맡는 마케팅 대행을 쓰는 동안은 수수료가 면제돼요"], true)}</div>
+    <div class="small" style="margin-top:12px"><b>한 달 광고비</b></div><div class="a6cs-ads">${A.steps.map((v) => `<button class="${adSel.amt === v ? "on" : ""}" data-adamt="${v}">${v ? won(v) : "0 (끔)"}</button>`).join("")}${odd ? `<button class="${adSel.amt === odd ? "on" : ""}" data-adamt="${odd}" style="flex-basis:100%">지금 ${won(odd)}(예전 금액)</button>` : ""}</div>
+    <div class="a6cs-adv">${adSel.amt ? `예상 문의 ${A.strat ? `자소서·면접 <b>+${n1(E.lead)}건</b> · 종합 <b>+${n1(E.lead2)}명</b>` : `<b>+${n1(E.lead)}건</b>`}/달 · 실제 나가는 돈 <b class="gold">월 ${won(E.cost)}</b>${E.fee ? ` <span class="muted">(광고비 ${won(adSel.amt)} + 수수료 ${won(E.fee)})</span>` : adSel.mode === "ag" && A.free ? ` <span class="muted">(마케팅 대행 중이라 수수료 없음)</span>` : ""}` : "광고를 하지 않아요. 나가는 돈 0."}</div>${adSel.amt && A.dem ? whyLow(A.dem.q, A.dem.d) : ""}${A.strat ? "" : `<div class="tiny muted">지금은 자소서·면접 문의만 와요. 종합컨설팅을 열면 광고가 종합 문의도 데려와요.</div>`}
+    ${A.strat ? `<div class="tiny muted">종합 자리가 차 있으면 넘친 문의만큼 새 계약 값을 더 받아요(최대 +${A.upMax}%). 광고를 끄면 천천히 돌아와요.${A.up.length ? ` 지금 ${A.up.map(([k, v]) => ({ std: "표준", prem: "프리미엄", top: "최고가" }[k]) + " +" + v + "%").join(" · ")}` : ""}</div>` : ""}<div class="tiny muted">금액을 올릴수록 문의 한 건에 드는 돈이 커져요. 지금: ${A.on ? `${AD_N[A.mode]} · 월 ${won(A.total)}` : "꺼짐"}</div>
+    <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-adgo>이대로 정하기</button>
+    ${A.on ? `<button class="btn" style="width:100%;margin-top:8px" data-adoff>광고 끄기</button>` : ""}`;
+}
+export function adWin(S, api) {
+  if (!D.CSDESK_ON || !CS.adInfo || !CS.adInfo(S)) return; css(); css3(); adSel = null;
+  const bind = (w) => {
+    w.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => api.closeWin());
+    w.querySelectorAll("[data-adm]").forEach((b) => b.onclick = () => { if (b.classList.contains("no")) { api.toast([], "직접 운영은 조건을 채워야 고를 수 있어요"); return; } adSel.mode = b.dataset.adm; draw(); });
+    w.querySelectorAll("[data-adamt]").forEach((b) => b.onclick = () => { adSel.amt = +b.dataset.adamt; draw(); });
+    w.querySelectorAll("[data-adgo]").forEach((b) => b.onclick = () => { const r = CS.setPolicy(S, adSel.amt ? `desk:ad:${adSel.mode}:${adSel.amt}` : "desk:ad:off"); if (r?.msg) api.toast([], r.msg); if (r?.ok) { api.save(); api.closeWin(); api.render(); } });
+    w.querySelectorAll("[data-adoff]").forEach((b) => b.onclick = () => { const r = CS.setPolicy(S, "desk:ad:off"); if (r?.msg) api.toast([], r.msg); api.save(); api.closeWin(); api.render(); });
+  };
+  const draw = () => { const old = typeof document !== "undefined" ? document.querySelector("#modal .win[data-a6ad]") : null; const html = adHtml(S); if (old) { const top = old.scrollTop; old.innerHTML = html; bind(old); old.scrollTop = top; return; } api.openWin(html, (w) => { w.querySelector(".win")?.setAttribute("data-a6ad", "1"); bind(w); }); };
+  draw();
+}

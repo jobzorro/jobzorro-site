@@ -1860,6 +1860,7 @@ function bind() {
   q("[data-nickk]", (el) => { const r = CS.setNick(S, "nick", el.dataset.nickk); toast([], r.msg); save(); render(); });
   q("[data-cprice]", (el) => { const r = CS.setPrice(S, el.dataset.cprice); toast([], r.msg); save(); render(); });
   q("[data-deskopen]", () => deskOpenWin());
+  if (D.CSDESK_ON) q("[data-adopen]", () => DESKU.adWin(S, { openWin, closeWin, save, render, toast })); // 11-30 광고 창
   if (D.CSDESK_ON) { // 11-29 보드 재정비: '새로' 표시 지우기 · 설명 펼치기 · 접이 칸 기억 · 해금 효과(한 번)
     $app.querySelectorAll("[data-a6new]").forEach((el) => el.addEventListener("pointerdown", () => { CS.setPolicy(S, "desk:seen:" + el.dataset.a6new); el.querySelector(".a6cs-new")?.remove(); save(); }, { once: true }));
     $app.querySelectorAll("[data-a6more]").forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); el.closest(".a6cs-edit, .a6cs-fold")?.classList.toggle("a6cs-more"); }));
@@ -2384,6 +2385,7 @@ function autoTest(n) {
   S = E.newGame({ seed: "auto", gender: "F", name: "시험", major: "sw", company: (location.hash.match(/-cot_(big|fin|mid|public|startup)/) || [])[1] || "fin" /* 11-25 회사 종류별 오피스 시험: #auto18-co-cot_big · 퇴사 뒤 지도는 -coquit */, job: "dfin", traits: ["insider", "cfo"], look: randomLook(Math.random, "F") });
   if (location.hash.includes("-life")) S.rdCont = true; // 시험용: 갈림길 없이 6년 차 이후까지 본다(#auto90-life-vibe)
   S.flags.noProbation = true; SJ.hbJoin(S, "wine"); SJ.hbJoin(S, "book"); S.sj.open = true; SJ.found(S, "pr"); SJ.found(S, "cs"); SJ.found(S, "insta"); SJ.start(S, "pr"); if (location.hash.includes("ucf")) { SJ.found(S, "ucafe"); SJ.start(S, "ucafe"); UC.search(S, E.R(S), "apt"); UC.contract(S, S.uc.listings[0].id, { machine: "buy" }); UC.search(S, E.R(S), "academy"); } if (location.hash.includes("abnb")) { SJ.found(S, "airbnb"); SJ.start(S, "airbnb"); S.st.lang = 55; for (const rk of ["hongdae", "jongno"]) { AB.search(S, E.R(S), rk); const L = S.ab.listings.find((l) => l.rk === rk && l.house && l.owner) || S.ab.listings.find((l) => l.rk === rk); AB.contract(S, L.id, L.house && L.owner ? "legal" : "illegal"); } AB.search(S, E.R(S), "jeju"); } if (location.hash.includes("ins")) { SJ.start(S, "insta"); INS.setNiche(S, "space"); INS.setFace(S, true); S.ins.f = 4200; } else SJ.start(S, "cs"); if (location.hash.includes("grad")) { S.grad = { k: "mba", t0: 0, n: 0, done: false }; } S.cash += 20000;
+  if (D.CSDESK_ON && /-stage[1-4]|desktest/.test(location.hash)) { SJ.stop(S, "pr"); S.sj.tipNew = []; } // 11-30 컨설팅 보드 시험 주소(-stageN · -desktest)는 컨설팅만 하는 판으로. 파티룸이 같이 돌아 파티룸 조사 노트가 컨설팅 보드 위에 뜨던 것
   for (const P of REG.JOBS) if (new RegExp(`[-_]${P.key}(\\b|$)`).test(location.hash)) { if (S.sj.active.length >= SJ.slots(S)) S.sj.active.pop(); SJ.found(S, P.key); SJ.start(S, P.key); if (UJ[P.key]?.auto) UJ[P.key].auto(jctx()); } // #auto18-<key>
   if (location.hash.includes("rooms")) for (const dk of ["univ", "under", "office", "hot"]) { S.ap = 99; S.hp = S.hpMax; E.act(S, "pr_search", dk); while (S.pending) E.choose(S, 0); const L = S.pr.listings.find((l) => l.dk === dk && !PR.rentRule(S, l)) || S.pr.listings.find((l) => l.dk === dk); if (L) { const c = Object.keys(D.CONCEPTS).filter((k) => !PR.conceptOk(L, k)).sort((x, y) => (D.DISTRICTS[dk].fit[y] || 0) - (D.DISTRICTS[dk].fit[x] || 0))[0]; PR.contract(S, L.id, { concept: c, interior: 1 }); } S.pr.sys.cleanContract = true; }
   // 시험용: -life 는 6년 차 이후까지 살아남게 돈·스태미너·멘탈 바닥을 깔고, -hold_<낱말> 은 제목·종류에 그 낱말이 든 장면이 나오면 거기서 멈춰 보여 준다(#auto110-life-ucafe-ucf-hold_규제)
@@ -2394,7 +2396,7 @@ function autoTest(n) {
     while (S.ap > 0 && g++ < 30) {
       const ids = Object.keys(D.ACTIONS).filter((id) => !D.ACTIONS[id].pick && !E.canAct(S, id, defaultArg(id)));
       if (!ids.length) break;
-      const id = ids[(m * 7 + g * 3) % ids.length]; const r = E.act(S, id, defaultArg(id)); while (S.pending) E.choose(S, 0);
+      const id = ids[(m * 7 + g * 3) % ids.length]; const r = E.act(S, id, defaultArg(id)); while (S.pending) E.choose(S, 0); if (D.CSDESK_ON && S.cs?.dk?.ses && CS.deskBot) CS.deskBot(S, () => ((m * 7 + g * 3) % 10) / 10); /* 11-30 QA D-2: 책상을 열면 처방하고 끝내기까지 */
       const sp = Object.values(S.spot).flat()[g % 5]; if (sp) { E.talkTo(S, sp); while (S.pending) E.choose(S, 0); }
       if (!S.cs.niche) { CS.setNiche(S, "newgrad"); CS.setNick(S, "nick"); }
     }
@@ -2410,6 +2412,7 @@ function autoTest(n) {
   render();
   if (h.includes("desktest") && D.CSDESK_ON && CS.deskTest) { CS.deskTest(S); S.ap = Math.max(S.ap, 6); S.mgT = { ...(S.mgT || {}), cs: S.t }; render(); } // 시험용: 첨삭 책상(#auto18-cs-deskon-desktest). 이번 달 미니게임은 한 것으로 쳐서 책상이 바로 뜬다
   { const m = D.CSDESK_ON && CS.deskTestStage && h.match(/-stage([1-4])/); if (m) { const sc = CS.deskTestStage(S, +m[1], h.includes("-unlock")); if (sc) { S.pending = sc; render(); showScene(); } else render(); } } // 시험용: 컨설팅 보드 단계(#auto18-cs-deskon-stage3, -unlock 을 붙이면 해금 장면부터)
+  { const m = D.CSDESK_ON && CS.adInfo && h.match(/-ad(self|ag|no)(free)?(mk)?(up)?/); if (m && S.cs?.open) { if (m[3]) S.cs.agency = S.cs.agency || "tb"; else if (m[1] === "ag") S.cs.agency = null; if (m[1] === "self") { S.st.mkt = Math.max(S.st.mkt || 0, 75); S.cs.ch.insta.f = Math.max(S.cs.ch.insta.f || 0, 500); } else S.st.mkt = Math.min(S.st.mkt || 0, 30); if (m[1] !== "no") { CS.setPolicy(S, `desk:ad:${m[1]}:${m[4] ? 30 : m[2] ? 50 : 100}`); for (let i = 0; i < (m[4] ? 9 : 3); i++) { S.ap = 0; if (m[2] && S.cs.c2) { S.cs.c2.cases = []; S.cs.c2.wait = []; } E.endMonth(S); let k = 0; while ((S.pending || S.sceneQ?.length) && k++ < 80) { if (!S.pending) E.nextQueuedScene(S); if (S.pending) E.choose(S, 0); } } S.sj.tipNew = []; } ui.page = "cs"; render(); } } // 시험용: 광고 창(#auto18-cs-deskon-stage4-adself · -adag 는 100만으로 석 달 굴린 뒤, -adno 는 조건이 모자란 상태 · 뒤에 free 를 붙이면 전략 고객 자리를 비우고 50만으로, mk 를 붙이면 마케팅 대행 중, up 을 붙이면 30만으로 아홉 달)
   if (h.includes("hub")) openHub();
   if (h.includes("-talk")) { const id = S.cast[1]; E.ensureRel(S, id); S.rel[id].stage = 99; S.ap = 5; const res = E.talkTo(S, id); if (res.ok && S.pending) showScene(); }
   if (h.includes("-fork")) { S.ended = "age"; S.grade = RD.gradeOf(Math.round(E.netWorth(S))); if (h.includes("-forkfull")) S.forkSlot = 2; render(); return; } // 시험용: 갈림길 화면(#auto60-fork)
