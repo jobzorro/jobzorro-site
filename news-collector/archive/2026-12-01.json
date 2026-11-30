@@ -1,0 +1,509 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-01",
+  "generated_at": "2026-12-01 07:55",
+  "stats": {
+    "collected": 1985,
+    "deduped": 1891,
+    "recent": 780,
+    "fresh": 727,
+    "relevant": 90,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "한일 상의 “출입국 간소화·청년 채용 확대”… 양국 의원연맹, 특별결의문 채택으로 화답",
+          "lead": "대한상의와 일본상공회의소가 도쿄에서 열린 한일·일한의원연맹 합동총회에서 경제협력 강화를 위한 공동 제언문을 전달했다.",
+          "summary": "출입국 간소화, 디지털 결제 확충, 인재교류·채용 확대, 스타트업 상호 지원이 핵심이다. 의원연맹은 특별결의문으로 화답했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261201008007",
+          "source": "서울신문",
+          "published": "2026-12-01 00:32",
+          "score": 23,
+          "keywords": [
+            "채용 확대",
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "한일 상의가 출입국 간소화와 인재교류·채용 확대를 담은 공동 제언문을 전달했다.",
+          "ai_why": "신입분들, 이건 제언 단계라 당장 공고가 열리는 건 아닙니다. 일본 취업에 관심 있다면 어학과 직무경험부터 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "중부발전, 역대 최대 규모 신입 채용…\"전력 공급 기반 확보\"",
+          "lead": "매일일보 = 김채은 기자 | 한국중부발전이 정부의 청년 일자리 정책에 발맞추기 위해 올해 창사 이래 역대 최대 규모의 신입사원 채용을 진행했다.중부발전은 충남 보",
+          "summary": "",
+          "url": "https://www.m-i.kr/news/articleView.html?idxno=2025136",
+          "source": "매일일보",
+          "published": "2026-11-30 15:15",
+          "score": 13,
+          "keywords": [
+            "신입 채용",
+            "채용",
+            "신입"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "한국중부발전이 창사 이래 역대 최대 규모의 신입사원 채용을 진행했다.",
+          "ai_why": "공기업 준비생분들, 정부 기조가 청년 채용 확대 쪽입니다. 내년 3~4월 시즌 전에 NCS와 직무 준비를 끝내 두세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "롯데그룹 채용박람회 ‘롯데 잡카페’ 서울·부산서 열린다",
+          "lead": "롯데그룸이 30일과 12월 2일 서울과 부산에서 그룹 채용박람회 ‘롯데 잡카페(LOTTE Job Cafe)’를 개최한다.",
+          "summary": "30일 롯데그룹에 따르면 ‘더 리허설(The Rehearsal)’을 테마로 열리는 이번 잡카페는 12월 채용 시작을 앞두고 지원 예정자들이 입사 준비 상황을 점검할 수 있도록 마련됐다. 롯데는 매년 6월과 12월 입사 지원 예정자를...",
+          "url": "https://www.khan.co.kr/article/202611301506001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-11-30 15:06",
+          "score": 12,
+          "keywords": [
+            "채용",
+            "롯데"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "롯데그룹이 12월 채용을 앞두고 서울·부산에서 '더 리허설' 테마 잡카페를 연다.",
+          "ai_why": "롯데 지원 예정인 신입분들, 12월 2일 일정이 남았으니 꼭 가세요. 공고 전 현직자 정보가 서류 퀄리티를 바꾸거든요?",
+          "ai_tags": [
+            "공통",
+            "MD"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "차바이오텍, 5년 간 5백억 투자…바이오 스타트업 글로벌 성장 돕는다",
+          "lead": "2026년 12월 1기 참여기업 모집 공고 정부·민간 협력해 50개사 이상 육성 미국 CIC와 글로벌 액셀러레이션 협력",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12221654",
+          "source": "매일경제",
+          "published": "2026-11-30 14:26",
+          "score": 12,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "차바이오텍이 5년간 500억원을 투자해 바이오 스타트업 1기 참여기업을 모집한다.",
+          "ai_why": "개인 채용이 아니라 기업 대상 공고입니다. 바이오 스타트업 이직을 노리는 경력자는 선정 기업 리스트를 지켜보며 기다리세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "창립 60주년 효성, 역대 최대 승진인사…\"성과보상·세대교체\"",
+          "lead": "(서울=연합뉴스) 박초롱 기자 = 효성그룹이 창립 60주년을 맞아 역대 최대 수준의 임원 승진 인사를 단행했다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261130138500003",
+          "source": "연합뉴스",
+          "published": "2026-11-30 16:12",
+          "score": 26,
+          "keywords": [
+            "승진",
+            "인사",
+            "보상"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "효성그룹이 창립 60주년을 맞아 역대 최대 수준의 임원 승진 인사를 단행했다.",
+          "ai_why": "세대교체 키워드는 실무 조직 개편이 뒤따른다는 신호입니다. 효성 재직자는 새 리더의 방향부터 파악해 두세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "'60돌' 효성, 역대최대 승진",
+          "lead": "효성그룹이 창립 60주년을 맞아 사장 4명, 부사장 5명 등 총 37명을 승진시키는 2027년 정기 임원인사를 30일 발표했다.",
+          "summary": "지주사 (주)효성에서는 김광오 재무본부장이 사장 승..",
+          "url": "https://www.mk.co.kr/news/business/12221875",
+          "source": "매일경제",
+          "published": "2026-11-30 17:21",
+          "score": 18,
+          "keywords": [
+            "승진"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "효성이 사장 4명, 부사장 5명 등 총 37명을 승진시키는 정기 임원인사를 발표했다.",
+          "ai_why": "재무본부장이 사장으로 올라갔다는 건 재무 라인의 존재감이 크다는 뜻이거든요? 재무 지망생은 효성 공고를 챙기세요.",
+          "ai_tags": [
+            "재무",
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "불황에 울다 미국 관세 ‘뺨’까지 맞은 석화업계…결국 산단 구조조정에 성패 달렸다",
+          "lead": "도널드 트럼프 미국 행정부가 한국에 대한 무역법 301조 조사 결과를 발표하며 반도체·자동차와 함께 석유화학을 ‘과잉생산 유발 산업’으로 언급하자 국내 석화업계는 당황하는 분위기다.",
+          "summary": "관세율 인상 빌미를 주지 않기 위해선 결국 석화업계 구조조정이 제대로 이뤄져야 한다는 목소리가 나온다. 30일 정부와 석화업계 반응을 종합하면 트럼프 행정부가 반도체 등 ...",
+          "url": "https://www.khan.co.kr/article/202611301604001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-11-30 16:04",
+          "score": 17,
+          "keywords": [
+            "구조조정"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "미국이 석유화학을 과잉생산 유발 산업으로 지목하며 업계 구조조정 압박이 커졌다.",
+          "ai_why": "석화 지원을 고민하는 신입은 지금 신중하세요. 구조조정 방향이 나오기 전까진 다른 업종과 병행 지원이 안전하고, 재직자는 환승 준비를 권합니다.",
+          "ai_tags": [
+            "기획",
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "19년 쌓아온 운용 내공… 코스피 수익률 2배 얻은 펀드 매니저",
+          "lead": "김정표 하나자산운용 주식운용본부 이사가 2026 대한민국 펀드대상에서 '올해의 펀드매니저'로 선정됐다.",
+          "summary": "김 이사가 책임 운용역인 '하나파이팅코리아'의 1년 수익률은 지난 27일 기준 48.61%로, 같은 기간 23.30%를 기록한 코스피 지수를 2배 이상 상회했다.",
+          "url": "https://www.mt.co.kr/stock/2026/12/01/2026113008471298763",
+          "source": "머니투데이",
+          "published": "2026-12-01 07:25",
+          "score": 15,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "하나자산운용 김정표 이사가 1년 수익률 48.61%로 올해의 펀드매니저에 선정됐다.",
+          "ai_why": "19년 한 우물이 만든 결과입니다. 운용 직무를 노리는 분은 단기 성과보다 트랙레코드를 오래 쌓을 수 있는 회사를 고르세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "〈단독〉외환위기 때도 정리해고 없었던 동국제강, 어쩌다 ‘명퇴 칼바람’",
+          "lead": "1997년 외환위기 직후에도 희망퇴직이나 정리해고를 하지 않았던 동국제강에 명예퇴직 칼바람이 불고 있다.최근 동국제강에서 1970년대생 부장급 직원 20여명이 2",
+          "summary": "",
+          "url": "https://www.bizcheck.co.kr/news/articleView.html?idxno=3634132",
+          "source": "비즈체크",
+          "published": "2026-11-30 11:39",
+          "score": 13,
+          "keywords": [
+            "정리해고",
+            "해고"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "외환위기에도 정리해고가 없던 동국제강에서 70년대생 부장급 명예퇴직이 나오고 있다.",
+          "ai_why": "40대 부장님들, 남 일이 아닙니다. 명퇴 제안이 오기 전에 이력서를 업데이트하고 환승 루트를 준비하세요. 선퇴사는 금물입니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "“길 가다 갑자기 쾅”…日 지나가는 사람에 일부러 몸 부딪치는 '이 사람들'",
+          "lead": "일본 도심과 지하철 등에서 지나가는 사람에게 일부러 몸을 부딪치고도 모른 척 지나가는 이른바 '부츠카리족(族·부딪치기족)'이 골칫거리로 부상하고 있다.",
+          "summary": "30일 일본 요미우리신문에 따르면 최근 일본 소셜미디어(SNS)에는 길을 걷던 중 모르는 사람과 고의로 충돌해 피해를 봤다는 경험담이 잇따라 올라오고 있다. 신문은 효고현에 사는 40대 여성 직장인의 사례를 전했다. 이 여성은 재작년 겨울 퇴근하던 중 인적이 드문 넓은 도로에서 마주 오던 남성과",
+          "url": "https://www.etnews.com/20261130000473",
+          "source": "전자신문",
+          "published": "2026-11-30 17:21",
+          "score": 12,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "일본에서 고의로 행인과 부딪치는 '부츠카리족'이 사회 문제로 떠올랐다.",
+          "ai_why": "커리어와 직접 관련은 적은 기사입니다. 오늘은 넘기시고 그 시간에 공고 하나 더 보세요 ㅎㅎ",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "대기업 K자형 양극화 심화…고성장 24개사가 영업익 72% 차지",
+          "lead": "(서울=연합뉴스) 임성호 기자 = 최근 2년 사이 국내 주요 대기업의 외형과 수익성이 큰 폭으로 성장했지만, 과실이 반도체·조선·방산 등 일부 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261130148600003",
+          "source": "연합뉴스",
+          "published": "2026-12-01 06:00",
+          "score": 29,
+          "keywords": [
+            "영업익",
+            "대기업"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "최근 2년 대기업 성장의 과실이 반도체·조선·방산 등 고성장 24개사에 쏠렸다.",
+          "ai_why": "회사가 직무보다 중요한 이유가 바로 이거거든요? 신입·경력 모두 성장 업종 지원 비중을 늘리세요.",
+          "ai_tags": [
+            "기획",
+            "재무"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "2조 원하는데 1조 제시… 홈플 M&A 진통",
+          "lead": "인수의향자가 제시한 매각대금이 본사 측의 기대와 상당한 격차가 있는 것으로 파악된다.",
+          "summary": "30일 관련업계 등에 따르면 홈플러스 M&A 인수의향서를 제출한 부동산 개발사 더와이즈그룹 컨소시엄은 1조원대 입찰가를 제시한 것으로 전해졌다.",
+          "url": "https://www.mt.co.kr/living/2026/12/01/2026113020090290979",
+          "source": "머니투데이",
+          "published": "2026-12-01 03:55",
+          "score": 29,
+          "keywords": [
+            "M&A"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "홈플러스 인수의향자가 기대치의 절반 수준인 1조원대 입찰가를 제시한 것으로 전해졌다.",
+          "ai_why": "매각 진통 중인 회사는 조직이 흔들립니다. 홈플러스 지원은 결론이 날 때까지 기다리고, 재직자는 이직 준비를 시작하세요.",
+          "ai_tags": [
+            "MD",
+            "영업"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "글로벌에스엠, 3분기 영업익 26억원…전년比 30.3%↑·순익 393% 급증",
+          "lead": "정밀 금속 제조 전문기업 글로벌에스엠은 올해 3분기 연결기준 영업이익 180만달러(약 26억원)를 기록해 전년 동기 대비 30.3% 증가했다고 30일 밝혔다.",
+          "summary": "3분기 연결기준 매출액은 2405만달러(약 342억원)로 전년 동기보다 4.9% 늘었고, 당기순이익은 39억원으로 392.7% 급증했다. 영업이익률도 6.0%에서 7.5%로 1.5%포인트 개선됐다.",
+          "url": "https://www.mk.co.kr/news/stock/12221612",
+          "source": "매일경제",
+          "published": "2026-11-30 13:51",
+          "score": 27,
+          "keywords": [
+            "영업익"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "글로벌에스엠의 3분기 영업이익이 30.3% 늘고 순이익은 392.7% 급증했다.",
+          "ai_why": "매출 증가는 4.9%라 외형보다 수익성 개선이 핵심입니다. 중고신입은 이익률이 좋아지는 회사 리스트에 넣어 두세요.",
+          "ai_tags": [
+            "재무",
+            "구매"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "니즈홀딩스, 올해 매출 10억 목표…한강눈썰매장 대행 수주",
+          "lead": "니즈홀딩스가 서울시 한강공원 눈썰매장 2026~2027시즌의 인력 운영과 마케팅 대행 사업을 맡았다.",
+          "summary": "이번 시즌 눈썰매장은 12월 18일부터 내년 2월 14일까지 59일간 운영된다. 회사는 올해 매출 목표를 10억원으로 제시했고, 지난 8월 수입금액 7억5,000만원을 넘어 성실신고확인 대상에 해당한다고 밝혔다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261130500281",
+          "source": "서울신문",
+          "published": "2026-11-30 16:26",
+          "score": 26,
+          "keywords": [
+            "매출",
+            "수주"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "니즈홀딩스가 한강 눈썰매장 시즌 인력 운영과 마케팅 대행을 수주했다.",
+          "ai_why": "매출 목표 10억원 규모의 시즌 사업입니다. 정규직 첫 커리어로는 신중하시고, 단기 현장 경험 용도로만 활용하세요.",
+          "ai_tags": [
+            "마케팅"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "오세훈 \"정년연장 연내 입법 중단하라...청년 고용대책 우선\"",
+          "lead": "오세훈 서울시장이 더불어민주당의 정년연장 연내 입법 추진에 대해 청년 고용 대책 마련이 우선이라며 제동을 걸고 나섰다.",
+          "summary": "정년연장에 따른 기업의 인건비 부담이 신규 채용 축소로 이어져 청년층의 노동시장 진입을 어렵게 할 수 있다는 것이다.",
+          "url": "https://www.fnnews.com/news/202611301413058365",
+          "source": "파이낸셜뉴스",
+          "published": "2026-11-30 14:16",
+          "score": 38,
+          "keywords": [
+            "청년 고용",
+            "정년연장",
+            "고용",
+            "대책"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "오세훈 \"청년 일자리부터 살려야…민주당 정년연장 입법 강행 안 돼\"",
+              "source": "뉴스1",
+              "url": "https://news.google.com/rss/articles/CBMiT0FVX3lxTFBlMlhZSEFDSndrN3RRenZJNUlqbWZHWU04TmtaV2x2TFlXTVREMktMX2t1U0pmWUZYY3RIZEQtdWFuMlVrUElZOTRFTVM0Tlk?oc=5"
+            },
+            {
+              "title": "오세훈, 민주당에 \"청년 고용 변화 만들어야 정년연장 국민 동의 얻어\"",
+              "source": "데일리안",
+              "url": "https://news.google.com/rss/articles/CBMimAJBVV95cUxOSEptRDJzZ2s1bXR0UlJJRDlOV3lfT09tM2NGM1RqX0IydzZhYVNiODFUdWZjZ0RUQm9iZnkxcW9hZV9vcG5wMlJOZ2hpWldaaERoUjZrUjdKbGFrUThKbVhCZlBkU0FuUUhhRGhReGpfNC1CaE4tVHVHcS1lX2hlenlURHd0U056Ti1zN2oteTRFdXdLMUt3RWQ3czh4M2xkeHdjcDRnRWxfcm1BeDR3U1ZSbkZlSENYeF9kQ2ZLNjJzZkFRdDNaWTczaGtQMXVSOU9hMGNhR3E4SThBdDZOUi1Dd0k4ajRGU3lqbjkyNEZkenoweFViWDJEOVpMMjdyOHhEMk1vNFhMRFMyTUdjSFBaN3lUWXBF?oc=5"
+            },
+            {
+              "title": "오세훈 \"청년 고용부터 살려야\" … 민주당 정년연장 입법에 공개 반발",
+              "source": "뉴데일리",
+              "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5HMXF3cHBXM3dkemlqMXNTcDh6bEtlalgtV29ITHFWSGdjWFlIdjd4WmJXLW04VXN3VE1FM3hfZXd4RzlaQlZkZ01zRk9UeXlDSngzMlFzeWJTMmVGOUV4ODdFallZR2xGMDJrZUdpaXpoX0VmbkhnckRRa9IBgAFBVV95cUxPMU1VdGROTm1oZU1vcTI2OFdPXzJ3eE9sSlRkM0VrTV9JWFpPMGFCbGZsWUNjYVVGdFVQeHd2Sm5FV2dwRFVSZGFrc1hxQWYyWTNMR2JfNGh1QUplRFVwZlhIZ3lwTzNva1owNDhYQ01fMExxeWR1R3ExQmRGLVFDSw?oc=5"
+            }
+          ],
+          "ai_line": "오세훈 시장이 정년연장 연내 입법 중단과 청년 고용대책 우선을 요구했다.",
+          "ai_why": "정년연장 논쟁의 핵심은 신입 채용 축소 우려입니다. 신입은 입법 결과를 기다리지 말고 내년 3~4월 시즌을 준비하세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "오세훈 \"정년연장보다 청년 일자리 해법부터 내놔라\"",
+          "lead": "[서울=뉴시스]권혜인 기자 = 오세훈 서울시장이 민주당의 정년 연장 연내 입법 추진을 비판하며 청년 일자리 해법부터 마련하라고 촉구했다.오 시장은 30일 페이스북에서 \"민주당이 노사 합의에 실패하고도 정년 연장 연내 입법을 밀어붙이고 있다\"며 \"나라 경제와 국민의 삶을 바꿀 정책을 사회적 합의 없이 무엇에 쫓기듯 서두르는 이유가 무엇이냐\"고 지적했다.그는 ..",
+          "summary": "",
+          "url": "https://www.newsis.com/view/NISX20261130_0003888660",
+          "source": "뉴시스",
+          "published": "2026-11-30 11:31",
+          "score": 35,
+          "keywords": [
+            "정년연장",
+            "청년 일자리",
+            "일자리",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "오 시장이 노사 합의 없이 정년연장 입법을 서두른다며 민주당을 비판했다.",
+          "ai_why": "40대 재직자분들, 정년연장이 나를 지켜줄 거라 확신하지 마세요. 입법 여부와 무관하게 이직 가능한 경력 정리를 준비하세요.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "‘쉬었음’ 청년 10명 중 8명은 경력있는데...거꾸로 가는 취업대책",
+          "lead": "지난해 ‘쉬었음’ 청년 60만명 육박 30인 미만 사업체 근무 경험자 상당수 첫 취업·경력 만들기 지원 나서는 정부 “청년 노동에 대한 수요 자체를 늘려야” 기노위, 청년고용의무제 3년 연장 나서",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/economy/12221740",
+          "source": "매일경제",
+          "published": "2026-11-30 15:43",
+          "score": 33,
+          "keywords": [
+            "쉬었음",
+            "대책",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "'쉬었음' 청년 60만명, 10명 중 8명 일해봤다…떠난 직장 73%가 30인 미만",
+              "source": "뉴스1",
+              "url": "https://news.google.com/rss/articles/CBMiY0FVX3lxTE5XUzJhdEtwTVZtOFcwcWtQY0pucWZhamE0Rkx2UGhmcVFFMUFlVEJwTi1XY3RMLWJBOUJqZmJKUHg4V0tiNkZsSUdrSG15U0Y1aWFfZExUdHNveHJvc2hfTDdGMA?oc=5"
+            },
+            {
+              "title": "'쉬었음' 청년 10명 중 8명 \"일해봤다\"…조기퇴사 31% \"여건 불만\"",
+              "source": "뉴시스",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE45eGxoUjdxd2ZMazNVamR2bEFXZDFmLXp0SzNaS0h4SHlfMEdKUVZxNDBrSWIzM201YTcybW95ZFd6VnlVUzU3aU5jYTFwQmMtdENKSlJjeGUzWng2czQ3NdIBeEFVX3lxTFBMY2pVUEpVczl6TDc4a2VSQU5MV3V5aEdWdVM0dFJ1OXpMd3p2bkR6ZE5JTFh0THdhdS1Ray1UYVpzYTZvdEkwUnhMVTE1XzdSYmhURXRtN0RWQnZvOUJ0T0tfWjd2b25Md0JKUEhRRF8zVkZTRHV2OA?oc=5"
+            },
+            {
+              "title": "‘쉬었음’ 청년 10명 중 8명은 일해 본 경험 있어... 청년고용, ‘눈높이’ 넘어 ‘기회’에도 주목해야",
+              "source": "뉴스데일리",
+              "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE43SmlRUWJ1T0tuTlY5UmczNzRmWmx4ODVEY2wzQTVCSG9uRGVjSXJNblBmZkJMdDRFYm9famlmdDJzbzVkZ3ZWajNaQjZIVllTbTZtUWhyZTluZGZtWjJmMzFVRVhpeVFkOGZr?oc=5"
+            }
+          ],
+          "ai_line": "'쉬었음' 청년이 60만명에 육박하고 상당수가 30인 미만 사업체 경력자다.",
+          "ai_why": "작은 회사 경력도 경력입니다. 쉬고 계신 중고신입은 그 경험을 직무 언어로 정리해 상반기 시즌을 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[디지털문서 AX 콘퍼런스 2026] 한준섭 지미션 대표 “AI 시대 전자문서 산업, 기술·제품·신뢰 묶는 연합이 경쟁력”",
+          "lead": "국내 전자문서 산업이 가격 경쟁에서 벗어나 인공지능(AI) 에이전트 기반 업무 자동화와 기업 간 연합으로 경쟁력을 높여야 한다는 지적이 나왔다.",
+          "summary": "시장 성장세가 둔화하는 가운데 글로벌 빅테크까지 지능형 문서 처리(IDP) 시장에 진입하면서 산업 구조를 바꿔야 한다는 주장이다. 한준섭 지미션 대표는 30일 서울 양재 엘타워에서 열린 '디지털문서 AX 콘퍼런스 2026' 기조강연에서 국내 전자문서 산업을 진단하고 성장 전략을 제시했다. 한 대표는 한",
+          "url": "https://www.etnews.com/20261130000012",
+          "source": "전자신문",
+          "published": "2026-11-30 15:52",
+          "score": 14,
+          "keywords": [
+            "AI 시대",
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "전자문서 산업이 AI 에이전트 자동화와 기업 연합으로 재편돼야 한다는 진단이 나왔다.",
+          "ai_why": "문서 업무 비중이 큰 기획·재무 40대분들, AI가 대체할 업무를 먼저 자동화해 보세요. 도구를 쓰는 사람이 살아남습니다.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "롯데물산, 주차장에 휴머노이드 투입…건물 관리에 피지컬 AI 적용",
+          "lead": "롯데물산이 롯데월드타워·몰 지하주차장에서 휴머노이드를 활용한 차량 주차 안내 현장 실증에 나선다고 30일 밝혔다.",
+          "summary": "휴머노이드는 이날부터 오는 12월 18일까지 약 3주간 평일 하루 5시간씩 롯데월드타워·몰 지하 2층 롯데마트 앞 주차 안내 지점에 배치돼 주차 안내를 한다. 사각지대 방지를 위해 차량과 보행자 인식은 천장에 설치된 전용 카메라가 담당하고...",
+          "url": "https://www.khan.co.kr/article/202611301515001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-11-30 15:15",
+          "score": 14,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "롯데물산이 롯데월드타워·몰 지하주차장에서 휴머노이드 주차 안내 실증을 진행한다.",
+          "ai_why": "아직 3주짜리 실증 단계입니다. 시설·운영 직무 경력자는 로봇과 함께 일하는 운영 관리 역량을 준비해 두세요.",
+          "ai_tags": [
+            "PM"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "\"외국인 늘어도 내국인 고용 감소 증거 없어…생산성 향상 미미\"",
+          "lead": "(서울=연합뉴스) 정아란 기자 = 외국인 고용 증가에 따른 중소 제조업체의 생산 확대 효과는 미미하며, 외국인 고용 증가가 내국인 일자리 감소로...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261130138000371",
+          "source": "연합뉴스",
+          "published": "2026-11-30 16:10",
+          "score": 12,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "외국인 고용 증가가 내국인 일자리 감소로 이어진다는 증거는 없다는 분석이 나왔다.",
+          "ai_why": "외국인 때문에 일자리가 없다는 불안은 근거가 약합니다. 신입은 산업 성장성을 기준으로 지원처를 고르세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "대기업 영업이익 72%가 고성장 24개사에 쏠렸고, 효성은 역대 최대 승진인데 동국제강은 명퇴 바람입니다. 회사별 온도차가 이렇게 선명합니다.",
+    "정년연장 논쟁과 '쉬었음' 청년 60만명 통계는 결국 신입 채용 문이 좁아질 수 있다는 신호거든요? 시즌을 기다리지 말고 지금 준비해야 합니다.",
+    "롯데 지원 예정인 분은 오늘 잡카페 12월 2일 일정을 확인하고, 12월 공고가 열리기 전에 자소서 초안부터 써 두세요."
+  ]
+}
