@@ -4,7 +4,7 @@
 // 최대 장점은 시공간 파괴: 지방·섬·해외 학생도 받는다. 현실 고생: 학부모 민원, 야근과 수업 겹침(펑크), 목 상함, 수수료.
 // 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod, salary } from "../core.js";
+import { addMoney, log, won, gainStat, mod, salary, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
@@ -1354,7 +1354,7 @@ function stgTick(s, notes, scenes) {
     if (notes) notes.push(`화상과외 ${g}단계 해금: ${L.map((x) => x[0]).join(" · ")}`);
     // 11-30 QA: 제목은 컨설팅과 같은 꼴(N단계 · 이름 해금). once "big" = 한 달 장면 수 상한에서 뺀다. unl · mergeCine = 같은 달 화보와 합치기(core.js mergeUnlock)
     const title = `${g}단계 · ${LV[g].n} 해금`, UL = L.map((x) => [x[0], x[1]]);
-    if (scenes) scenes.push({ kind: "story", tag: "해금", title, text: U.t + "\n\n" + UL.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "online", once: "big", unl: { title, L: UL }, mergeCine: `tu_${g === 2 ? "first" : "lv" + g}`, tuUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + UL.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "online", once: "big", unl: { title, L: UL }, mergeCine: `tu_${g === 2 ? "first" : "lv" + g}`, tuUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
   }
 }
 // 보드가 쓰는 것: 지금 단계 · 보이는 칸 · '새로' 표시 · 다음 단계까지(채울 것 + 열릴 칸 이름)

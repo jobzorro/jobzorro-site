@@ -8,7 +8,7 @@
 //   법인 계약은 실내 작업이 섞여 날씨를 덜 탄다. 입찰은 낮 미팅이라 회사를 다니는 동안에는 불리하다(나오면 행동력·건수 상한·맑은 주에 도는 횟수도 는다).
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 CW_BAL 한곳에(봇 시험: 환경변수 CWB, 수입 전체 배율 CWK).
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod } from "../core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import { TAGS, RISK, SLOTS, ITEMS, PAINTS, CLASSES, MODELS, GEN_RULE, CUSTS, TIERS, TIER_BLD, ERAS, WX_NEED, TIER_N, UND, MARKET, SVC } from "./carwash_data.js";
@@ -145,7 +145,7 @@ export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 �
     notes.push(`출장 세차 ${n}단계 「${LV_N[n]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `출장 세차 ${n}단계 「${LV_N[n]}」에 올랐다.`, "work");
     // 11-30 QA: 제목은 컨설팅과 같은 꼴(N단계 · 이름 해금). once "big" = 한 달 장면 수 상한에서 뺀다. unl · mergeCine = 같은 달 화보와 합치기(core.js mergeUnlock)
     const title = `${n}단계 · ${LV_N[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
-    if (scenes) scenes.push({ kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "apt", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], cwUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "apt", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], cwUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
 }
 export const priceLock = (s) => { const C = s.carwash; return !!D.CW_STAGE_ON && stageOf(s) < 2 && !C.bases.some((b) => b.tier) && [0, 1, 2].every((i) => priceAuto(C, i)); }; // 단가표가 아직 안 열린 판
 export function stageSeen(s, k) { const T = s.carwash?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다

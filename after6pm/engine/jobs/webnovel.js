@@ -3,7 +3,7 @@
 // 흐름: 무료 연재 → 노블리 공모전·투고 → 매니지먼트 계약·유료 전환 → 랭킹·댓글 → 100화 완결 → 2차 판권(웹툰화)
 // 핵심 자원은 비축분(미리 써 둔 회차). 매달 연재 주기만큼 비축분에서 빠져나가고, 모자라면 펑크 = 독자 이탈.
 import * as D from "../defs.js";
-import { addMoney, log, won, jo, gainStat, mod, applyEff, CHAR } from "../core.js";
+import { addMoney, log, won, jo, gainStat, mod, applyEff, CHAR, pushUnl } from "../core.js";
 import { hashStr } from "../rng.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
@@ -249,6 +249,38 @@ function lvCheck(s, notes, scenes) {
     : n === 4 ? (W.done >= 1 && W.bestPeak >= 500)
     : n === 5 ? (W.paidDone >= 2 || W.ip >= 1) : false;
   while (W.lv < 5 && ok(W.lv + 1)) { W.lv++; notes.push(`웹소설 Lv${W.lv} ${LEVELS[W.lv].n} · 열림: ${LEVELS[W.lv].unlock}`); log(s, `웹소설 Lv${W.lv} ${LEVELS[W.lv].n}`, "work"); }
+}
+// ───────── 11-30 보드 두 가지(WN_STAGE_ON, 대표 "추천대로 2단계") ─────────
+// 시작 보드(연재 전: 기획에 꼭 필요한 칸만) → 커진 보드(첫 연재를 시작하면). 한번 커지면 다시 작아지지 않는다.
+// 저장 항목 W.stg = { big: 1 커진 보드, sn: 해금 장면을 본 판(0·1), lv: '새로' 표시를 단 마지막 레벨, nw: '새로' 표시가 남은 칸 }
+// 예전 저장(W.stg 없음)은 이미 연재했으면 커진 보드 + 본 것으로(장면 없음). 숫자(돈·독자)는 건드리지 않는다
+export const STG_ON = !!D.WN_STAGE_ON;
+export const STG_U = { t: "1화를 올렸다. 이제 매달 비축분이 빠져나간다.", L: [["연재 중 작품", "독자·연독률과 이번 달 할 행동을 한 카드에서", "work"], ["이번 달 요약", "지난달 수익 · 비축분 · 주의할 것 한 가지를 맨 위 한 줄로", "sum"], ["작가의 길", "엔딩 세 개. 3년 안에 20화를 넘겨야 해요", "ends"]] };
+export const STG_LV = { 2: [["공모전·투고", "contest"]], 3: [["유료 연재·표지 지원", ""]], 4: [["완결작 인세·차기작 선인세", ""]], 5: [["작법 강의", "contest"], ["웹툰화·해외 번역", ""]] }; // 커진 보드에서 레벨이 오르면 열리는 것(🔒 이름 · '새로' 칸)
+const stgHas = (W) => !!(W.work || (W.works || []).length || W.done || W.maxEp);
+export function stg(s) {
+  const W = s.webnovel; if (!STG_ON || !W) return null;
+  if (!W.stg) { const b = stgHas(W) ? 1 : 0; W.stg = { big: b, sn: b, lv: W.lv || 1 }; }
+  const T = W.stg;
+  if (!T.big && stgHas(W)) { T.big = 1; T.lv = W.lv || 1; T.nw = { ...(T.nw || {}), ...Object.fromEntries(STG_U.L.map((x) => [x[2], 1])) }; } // 커지는 순간: 새 칸에 '새로'
+  if (T.big && (T.lv || 1) < (W.lv || 1)) { for (let l = (T.lv || 1) + 1; l <= W.lv; l++) for (const x of STG_LV[l] || []) if (x[1]) T.nw = { ...(T.nw || {}), [x[1]]: 1 }; T.lv = W.lv; }
+  return T;
+}
+export const isBig = (s) => { const T = stg(s); return !T || !!T.big; }; // 스위치가 꺼져 있으면 늘 예전(커진) 보드
+export function stageSeen(s, k) { const T = s.webnovel?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } }
+export function stageTick(s, notes, scenes) { // 달 마감: 커진 달에 해금 장면 한 번. 같은 달 '1화 업로드' 화보와 합친다(core.js mergeUnlock)
+  const T = stg(s); if (!T || !T.big || T.sn >= 1) return; T.sn = 1;
+  const W = s.webnovel, g = W.lv || 1, title = `${g}단계 · ${LEVELS[g].n} 해금`, L = STG_U.L.map((x) => [x[0], x[1]]);
+  notes.push(`웹소설 커진 보드 해금: ${L.map((x) => x[0]).join(" · ")}`); log(s, "웹소설 첫 연재 시작: 작업실이 커졌다", "work");
+  if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: STG_U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "library", once: "big", unl: { title, L }, mergeCine: "wn_first", wnUnlock: 1, choices: [{ t: "확인", eff: {}, text: "" }] });
+}
+// 다음 단계까지. 시작 보드: 첫 연재(채울 것 = 기획 확정 · 연재 시작, 🔒 = 커진 보드에 열릴 칸). 커진 보드: 다음 레벨(lvNeed 그대로, 🔒 = 그 레벨에 열리는 것)
+export function stageNext(s) {
+  const W = s.webnovel, T = stg(s), it = (n, now, need) => ({ n, now, need, ok: now >= need });
+  if (T && !T.big) { const items = [it("기획 확정", W.plan ? 1 : 0, 1), it("연재 시작", 0, 1)]; return { big: 0, name: "첫 연재 · 커진 보드", items, pct: Math.round(items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / items.length * 100), locks: STG_U.L.map((x) => x[0]) }; }
+  const N = lvNeed(s); if (!N) return { big: 1, name: null, pct: 100, locks: [] };
+  const gN = Object.values(GENRES).filter((x) => x.lv === N.lv).length;
+  return { big: 1, lv: N.lv, name: `Lv${N.lv} ${N.n}`, need: N.need, pct: Math.round(N.prog * 100), locks: [...(STG_LV[N.lv] || []).map((x) => x[0]), ...(gN ? [`새 장르 ${gN}개`] : [])] };
 }
 // 작품 품질(0.5~1.5): 글쓰기·감각·플롯 정리
 export function quality(s) {
@@ -658,7 +690,7 @@ export function outSceneTest(s, r, shy = 3) { const W = ens(s.webnovel); if (!W.
 
 export default {
   key: K, prefix: "wn_", hubName: "웹소설",
-  init: () => ({ v: 3, note: [], awards: [], drawN: 0, drops: 0, carry: 0, nextFlat: 0, plan: null, draft: null, tr: null, stat: { plans: 0, scrap: 0, revTry: 0, revHit: 0, out: 0 }, lv: 1, work: null, works: [], bank: 0, sched: 12, ai: false, tired: 0, buzz: 0, plot: 0, expo: { x: 1, left: 0 }, done: 0, paidDone: 0, paidEver: false, ip: 0, ipPay: { left: 0, amt: 0 }, ipOffer: 0, audio: 0, pen: 0, bestPeak: 0, bestFans: 0, maxEp: 0, ups: 0, written: 0, seen: {}, hist: [], last: null, t0: null, contestSeason: "", contestT: -99, lunchT: -1, lecT: -1, nextBoost: 1, redeem: false, burnAsk: 0, newPen: 0, punk: 0, wrote: 0 }),
+  init: () => ({ v: 3, note: [], awards: [], drawN: 0, drops: 0, carry: 0, nextFlat: 0, plan: null, draft: null, tr: null, stat: { plans: 0, scrap: 0, revTry: 0, revHit: 0, out: 0 }, lv: 1, work: null, works: [], bank: 0, sched: 12, ai: false, tired: 0, buzz: 0, plot: 0, expo: { x: 1, left: 0 }, done: 0, paidDone: 0, paidEver: false, ip: 0, ipPay: { left: 0, amt: 0 }, ipOffer: 0, audio: 0, pen: 0, bestPeak: 0, bestFans: 0, maxEp: 0, ups: 0, written: 0, seen: {}, hist: [], last: null, t0: null, contestSeason: "", contestT: -99, lunchT: -1, lecT: -1, nextBoost: 1, redeem: false, burnAsk: 0, newPen: 0, punk: 0, wrote: 0, ...(STG_ON ? { stg: { big: 0, sn: 0, lv: 1 } } : {}) }), // stg: 11-30 보드 두 가지(스위치를 켠 새 판만)
   actions: {
     wn_new: { n: "새 작품 기획", ap: 1, hp: 2, desc: "장르·소재·주인공·독자층을 골라 기획을 확정한다", stat: { sense: 0.3 } },
     wn_scout: { n: "취재", ap: 1, hp: 2, desc: "소재 카드 5장을 새로 뽑는다. 다음 기획 완성도 +", stat: { sense: 0.2 } },
@@ -803,6 +835,7 @@ export default {
     }
     awardCheck(s, scenes);
     lvCheck(s, notes, scenes);
+    if (STG_ON) stageTick(s, notes, scenes); // 11-30 보드 두 가지(스위치가 꺼져 있으면 아무 일도 안 한다)
     UND.fxNote(s, K, W, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
     // 확정 장면: 첫 업로드 다음 달, 매니지먼트 쪽지, 첫 정산서, 펑크
     const wk = W.work, seen = W.seen;
@@ -889,7 +922,7 @@ export default {
   monthStart(s) { const W = s.webnovel; if (W.resume && W.sched === 0 && s.t > (W.restT ?? -1) && (W.bank >= 10 || W.rwBack)) { W.sched = W.resume; W.resume = 0; W.rwBack = 0; } },
   stopWhy: (s) => null,
   onStart(s) { const W = s.webnovel; if (W.t0 === null || W.t0 === undefined) W.t0 = s.t; },
-  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); }, // v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
+  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); if (STG_ON) stg(s); }, // v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
   milestones: [
     { key: "wn_first", title: "1화 업로드", test: (s) => (s.webnovel?.maxEp || 0) >= 1, lines: ["필명을 정하는 데 사흘, 1화를 올리는 데 3초.", "업로드 버튼을 누르고 휴대폰을 엎어 놓았다. 회사 사람들은 아무도 모른다."] },
     { key: "wn_wall", title: "20화의 벽을 넘었다", test: (s) => (s.webnovel?.lv || 0) >= 2, lines: ["연재를 시작한 사람 열에 일곱은 10화도 못 채운다.", "21화를 올리는 밤, 선호작 알림이 50개를 넘었다."] },

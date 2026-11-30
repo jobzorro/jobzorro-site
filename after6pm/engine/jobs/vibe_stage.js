@@ -3,6 +3,7 @@
 // 저장 항목 V.stg = { sn: 해금 장면을 본 단계, nw: '새로' 표시가 남은 칸, fx: 보드 해금 효과를 아직 안 보여 줌 }
 // 예전 저장(V.stg 가 없음)은 지금 단계까지 본 것으로 친다(장면을 몰아서 띄우지 않는다). 숫자(밸런스)는 건드리지 않는다.
 import * as D from "../defs.js";
+import { pushUnl } from "../core.js"; // 11-30 QA 3번: 달 마감 안 해금 장면은 core 가 모았다가 mergeUnlock 앞에서 넣는다(함수 안에서만 쓴다)
 
 export const NAMES = ["", "프롬프트 개발자", "첫 외주", "리테이너 보유자", "업종 전문가", "솔로프리너"];
 // 단계마다 새로 열리는 칸: [이름, 한 줄, 칸 열쇠]. 장면 글은 제목 줄 + 열린 칸(최대 3줄) = 4줄 이내
@@ -17,7 +18,7 @@ export function stg(s) { const V = s.vibe; if (!V.stg) V.stg = { sn: V.lv || 1, 
 // 달마다(엔진 month 끝): 오른 단계마다 해금 장면을 차례로 대기열에 넣는다
 export function tick(s, scenes) {
   if (!on() || !s.vibe) return; const V = s.vibe, G = stg(s);
-  while (G.sn < V.lv) { const g = ++G.sn, U = UNLOCK[g]; if (!U) continue; for (const x of U.L) G.nw[x[2]] = 1; G.fx = g; if (scenes) scenes.push(scene(g)); }
+  while (G.sn < V.lv) { const g = ++G.sn, U = UNLOCK[g]; if (!U) continue; for (const x of U.L) G.nw[x[2]] = 1; G.fx = g; if (scenes) pushUnl(scenes, scene(g)); }
 }
 // 11-30 QA: 제목은 컨설팅과 같은 꼴(N단계 · 이름 해금, 투잡 이름 없이). once "big" = 한 달 장면 수 상한에서 뺀다. unl · mergeCine = 같은 달 레벨업 화보(vb_lv2~5)와 합치기(core.js mergeUnlock)
 export function scene(g) { const U = UNLOCK[g], title = `${g}단계 · ${NAMES[g]} 해금`, L = U.L.map((x) => [x[0], x[1]]); return { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "cowork", once: "big", unl: { title, L }, mergeCine: `vb_lv${g}`, vbUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] }; }

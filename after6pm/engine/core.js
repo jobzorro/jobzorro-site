@@ -1315,7 +1315,7 @@ export function fireInfo(s) {
 export function endMonth(s) {
   if (s.pending || s.over || s.ended) return null;
   const r = R(s), M = s.month, notes = M.notes;
-  const scenes = [];
+  const scenes = []; UNLQ = { sc: scenes, L: [] }; // 11-30 QA 3번: 이달 해금 장면은 따로 모았다가 mergeUnlock 바로 앞에서 넣는다(pushUnl)
   if (s.t === 0) { const f = sasuFirstScene(s); if (f) scenes.push(f); } // 11-24 사수 첫 장면: 화면이 첫 달 머리에 못 띄웠으면(봇·자동 진행) 첫 달 장면 줄 맨 앞에 넣는다
   if (!s.yr0) yearMark(s); // 연말 결산 기준점(새 판 첫 달·옛 저장)
   // 1) 회사
@@ -1417,6 +1417,7 @@ export function endMonth(s) {
   s.co.years += (s.co.quit || s.co.fired) ? 0 : 1 / 12;
   if (s.age >= RD.endAgeOf(s) && !s.over) { s.ended = "age"; if (RD.isR1(s)) { s.grade = RD.gradeOf(Math.round(netWorth(s))); log(s, `${RD.endAgeOf(s)}세. 첫 5년 결산: ${s.grade}등급. 갈림길에 섰다.`, "end"); } else log(s, `${RD.endAgeOf(s)}세. 인생 중간 결산.`, "end"); }
   checkPerks(s, scenes);
+  flushUnl(scenes); // 11-30 QA 3번: 모아 둔 해금 장면을 원래 들어갈 자리에 넣는다(그 사이 생성기들이 장면 수를 셀 때 해금 장면을 세지 않게)
   mergeUnlock(scenes); // 11-30 보드 단계화: 같은 달 레벨업 화보에 해금 장면을 합친다(스위치가 꺼져 있으면 mergeCine 장면이 없어 아무 일도 안 한다)
   if (yearSc && !s.over) scenes.push(yearSc);
   s.sceneQ = paceScenes(s, scenes.filter(Boolean), yearSc);
@@ -1788,6 +1789,12 @@ export function declareFire(s, keepGoing) {
 }
 // 11-30 세차·과외·바이브 보드 단계화(QA): 해금 장면(mergeCine = 그 단계의 레벨업 화보 열쇠)과 그 화보가 같은 달에 뜨면 한 장면으로.
 // 화보를 남기고 해금 장면은 뺀다. 열린 칸(unl)과 해금 표시(cwUnlock 등)는 화보로 옮겨 화보 아래에 🔓 줄로 보여 준다(ui.js cineHtml). 난수를 쓰지 않는다
+// 11-30 QA 3번: 해금 장면이 그달 다른 사건 생성기의 '장면 수' 조건(famev · story/cs · airbnb · pr · tutoring 등)을 차지하지 않게.
+// 달 마감 안에서는 해금 장면을 바로 scenes 에 넣지 않고 모듈 안 임시 칸(UNLQ, 저장 상태 s 에 남지 않는다)에 [넣을 자리, 장면]으로 모았다가
+// checkPerks 뒤 · mergeUnlock 바로 앞에서 원래 자리에 끼워 넣는다(그사이 scenes 는 뒤에 붙이기만 하므로 차례는 예전과 같다). 시험 훅처럼 달 마감 밖의 배열이면 바로 넣는다
+let UNLQ = null;
+export function pushUnl(scenes, sc) { if (UNLQ && UNLQ.sc === scenes) UNLQ.L.push([scenes.length, sc]); else scenes.push(sc); }
+function flushUnl(scenes) { const Q = UNLQ; UNLQ = null; if (!Q || Q.sc !== scenes) return; Q.L.forEach(([at, sc], k) => scenes.splice(Math.min(at + k, scenes.length), 0, sc)); }
 export function mergeUnlock(scenes) { // export: 시험 주소(-vbmerge 등)에서 합친 화보를 바로 보려고
   for (let i = scenes.length - 1; i >= 0; i--) {
     const u = scenes[i]; if (!u || !u.mergeCine || !u.unl) continue;

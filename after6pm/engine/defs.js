@@ -648,6 +648,8 @@ const _envOn = (k) => typeof process !== "undefined" && !!process.env?.[k], _has
 const _sw = (ek, hk) => !((typeof process !== "undefined" && process.env?.[ek] === "0") || _hashOn(hk + "off"));
 export const CARWASH_ON = _sw("CWON", "cw");
 export const BUYING_ON = _sw("BYON", "by");
+// 11-30 구매대행 "따라잡힘"(대표: 아이템을 계속 바꾸지 않으면 돈을 못 버는 느낌): 잘 팔리는 아이템에 따라 파는 판매자가 붙어 마진이 깎인다. 만드는 동안 숨겨 둔다(기본 끔). 봇은 BYCOPY=1, 화면은 주소에 -bycopy
+export const BY_COPY_ON = _sw("BYCOPY", "bycopy"); // 11-30 기본 켬(v4.53.0). 끄기: BYCOPY=0 · 주소 -bycopyoff
 // 11-27 처방형 개편(컨설팅 합격 전략 · 과외 수업안): 만드는 동안 숨겨 둔다. 봇은 CS2ON=1 · TU2ON=1, 화면은 주소에 -cs2on · -tu2on
 export const CS2_ON = _sw("CS2ON", "cs2");
 export const TU2_ON = _sw("TU2ON", "tu2");
@@ -662,6 +664,10 @@ if (CSDESK_ON && ACTIONS.cs_focus) Object.assign(ACTIONS.cs_focus, { n: "집중 
 // 11-30 보드 단계화(대표 "세 개 시작해"): 컨설팅처럼 단계가 오를 때 칸이 열리고 해금 장면이 뜬다. 만드는 동안 숨겨 둔다(기본 끔). 봇은 CWSTG=1 · TUSTG=1 · VBSTG=1, 화면은 주소에 -cwstg · -tustg · -vbstg
 export const CW_STAGE_ON = _sw("CWSTG", "cwstg"); // 11-30 기본 켬(v4.52.0). 끄기: CWSTG=0 · 주소 -cwstgoff
 export const TU_STAGE_ON = _sw("TUSTG", "tustg"); // 11-30 기본 켬(v4.52.0). 끄기: TUSTG=0 · 주소 -tustgoff
+// 11-30 커지면 보드 바꾸기(대표 "추천대로 2단계"): 시작 보드 → 커진 보드 두 가지. 만드는 동안 숨겨 둔다(기본 끔). 봇 BYSTG=1 · CHSTG=1 · WNSTG=1, 주소 -bystg · -chstg · -wnstg
+export const BY_STAGE_ON = _sw("BYSTG", "bystg"); // 11-30 기본 켬(v4.53.0). 끄기: BYSTG=0 · 주소 -bystgoff
+export const CH_STAGE_ON = _sw("CHSTG", "chstg"); // 11-30 기본 켬(v4.53.0). 끄기: CHSTG=0 · 주소 -chstgoff
+export const WN_STAGE_ON = _sw("WNSTG", "wnstg"); // 11-30 기본 켬(v4.53.0). 끄기: WNSTG=0 · 주소 -wnstgoff
 export const VB_STAGE_ON = _sw("VBSTG", "vbstg"); // 11-30 기본 켬(v4.52.0). 끄기: VBSTG=0 · 주소 -vbstgoff
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {

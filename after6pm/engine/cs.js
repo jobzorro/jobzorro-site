@@ -2,7 +2,7 @@
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl } from "./core.js";
 import { jobEvent } from "./pr.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { EXTRAS } from "../gen/data.js";
@@ -1596,7 +1596,7 @@ function dkStageTick(s, notes, scenes) {
   const t0 = g === 4 && !Object.keys(cs.c2?.open || {}).some((k) => /:(prem|top)$/.test(k)) ? "컨설팅 Lv4가 됐다. 이름이 값이 되는 단계다." : U.t;
   dk.nw = { ...(dk.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) }; dk.fx = g;
   notes.push(`컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」에 올랐다.`, "work");
-  if (scenes) scenes.push({ kind: "story", tag: "해금", title: `${g}단계 · ${D.CSDESK_STAGE[g]} 해금`, text: t0 + "\n\n" + U.L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "consult", onChoose: "cs_ev", ev: "ch_note", chNote: [], dkUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
+  if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title: `${g}단계 · ${D.CSDESK_STAGE[g]} 해금`, text: t0 + "\n\n" + U.L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "consult", onChoose: "cs_ev", ev: "ch_note", chNote: [], dkUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
 }
 // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
 export function deskNext(s) {

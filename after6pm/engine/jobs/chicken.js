@@ -4,7 +4,7 @@
 // 11-27 첫 5년 현실화(CH_REAL): 오픈 효과 석 달 → 꺼짐 → 두 해에 걸쳐 회복 → 3년 차부터 단골. 첫 해는 대출 원리금을 내면 남는 게 거의 없다.
 // 돈 단위 만원. 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod, creditRoom, addLoan, salary, spouseIncome, monthlySpend, quitCompany, debt } from "../core.js";
+import { addMoney, log, won, gainStat, mod, creditRoom, addLoan, salary, spouseIncome, monthlySpend, quitCompany, debt, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
 import * as BR from "./chbrand.js"; // 11-23 브랜드 선택·브랜드 인기·갈아타기 제안
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
@@ -129,6 +129,42 @@ export const LV = [
 ];
 const SEAS = [1.08, 0.9, 0.93, 0.95, 1.0, 1.04, 1.1, 1.08, 0.97, 1.0, 0.98, 1.12]; // 1~12월: 연말·여름 맥주 성수기, 2월 비수기
 export const seas = (cal) => SEAS[(cal || 1) - 1];
+// ───────── 11-30 커지면 보드 바꾸기(CH_STAGE_ON, 대표 "추천대로 2단계") ─────────
+// 보드는 두 가지: 0 시작 보드(매장 열기 전, 창업 준비에 꼭 필요한 칸만) → 1 커진 보드(첫 매장을 연 달부터: 요약 한 줄 + 접힌 매장 카드).
+// 한번 커지면 매장을 다 팔아도 시작 보드로 돌아가지 않는다(C.stg.sg). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸.
+// 처음 재는 판(예전 저장)은 지금 단계까지 본 것으로 친다. 돈·난수에 닿지 않는다(스위치가 꺼져 있으면 C.stg 도 만들지 않는다)
+export const STG_ON = D.CH_STAGE_ON;
+const STG_U = {
+  1: { t: "간판에 불이 들어왔다. 이제 매일 튀기고, 매일 정산한다.", L: [["이번 달 요약", "순익 · 매장 수 · 지금 챙길 것 하나를 맨 위 한 줄로", "sum"], ["매장 카드", "근무 · 알바 · 배달퉁 · 가격 · 깃발. 접힌 한 줄을 누르면 펼쳐져요", "store"], ["출점과 양수도", "BEP 돌파부터 2 · 3호점, 매장을 넘기거나 닫는 것도 매장 카드에서", ""]] },
+};
+const STG_CINE = { 1: "ch_sign" }; // 같은 달 레벨업 화보(milestones ch_sign: lv >= 1). 해금 장면을 화보에 합친다(core.js mergeUnlock)
+const stgNow = (s) => { const C = s.chicken; return (C.lv || 0) >= 1 || C.stores.length || C.step >= 3 ? 1 : 0; };
+export function stageOf(s) {
+  const C = s.chicken; if (!C) return 0; const g = stgNow(s); if (!D.CH_STAGE_ON) return g;
+  if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
+  return C.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 커진 달에 해금 장면 한 번
+  if (!D.CH_STAGE_ON || !s.chicken) return; const g = stageOf(s), T = s.chicken.stg;
+  while ((T.sn || 0) < g) { const n = (T.sn = (T.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
+    T.nw = { ...(T.nw || {}), ...Object.fromEntries(U.L.filter((x) => x[2]).map((x) => [x[2], 1])) };
+    notes.push(`치킨집 ${n}단계 「${LV[n].n}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`);
+    const title = `${n}단계 · ${LV[n].n} 해금`, L = U.L.map((x) => [x[0], x[1]]);
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "pub", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], chUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+}
+export function stageSeen(s, k) { const T = s.chicken?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
+export function stageNext(s) { // 다음 단계까지(시작 보드 맨 아래): 채울 것과 열릴 칸 이름(내용은 숨긴다)
+  const C = s.chicken, g = stageOf(s);
+  if (g >= 1) return { g, name: LV[Math.max(1, C.lv)].n, next: null, pct: 100, nw: { ...(C.stg?.nw || {}) } };
+  const need = quote(s, "deliv", C.disc).total + 300, cap = Math.round(capacity(s));
+  const items = [{ n: "창업 준비", now: C.step, need: 3, ok: C.step >= 3 }, { n: "창업 자금(대출 포함)", now: cap, need, ok: cap >= need, won: 1 }];
+  const pct = Math.round(((Math.min(1, C.step / 3)) * 0.75 + Math.min(1, cap / need) * 0.25) * 100);
+  return { g, name: LV[0].n, next: { name: LV[1].n, items, locks: STG_U[1].L.map((x) => x[0]) }, pct, nw: {} };
+}
+export function stageTest(s, unlock) { // 시험 화면용: 커진 보드로(unlock 이면 해금 장면을 돌려준다). 스위치가 켜졌을 때만
+  if (!D.CH_STAGE_ON || !s.chicken) return null; const C = s.chicken; C.stg = { sg: unlock ? 0 : 1, sn: unlock ? 0 : 1 };
+  if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}
 export const needAp = (s, st) => (st.mgr ? 0.5 : 2);
 const pi = (s) => SYN.pi(s);
 
@@ -503,6 +539,7 @@ export default {
   month(s, r, notes, scenes) {
     const C = s.chicken, P = pi(s); let total = 0, rev0 = 0, fsc = null;
     BR.brandMonth(s, r, notes, scenes);
+    stageTick(s, notes, scenes); // 11-30 커지면 보드 바꾸기(스위치가 꺼져 있으면 아무 일도 안 한다)
     if (!C.stores.length) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); return 0; }
     if (C.costUp > 0) C.costUp--;
     if (C.scandal > 0) C.scandal--;
