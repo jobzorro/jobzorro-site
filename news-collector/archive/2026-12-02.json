@@ -1,0 +1,579 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-02",
+  "generated_at": "2026-12-02 04:05",
+  "stats": {
+    "collected": 1784,
+    "deduped": 1689,
+    "recent": 829,
+    "fresh": 749,
+    "relevant": 89,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "BBQ, 글로벌 사업 경력직 공개채용…해외시장 확대 인재 확보",
+          "lead": "/ 사진=제너시스BBQBBQ가 글로벌 사업 경쟁력을 강화하고 해외시장 확대를 이끌 전문...",
+          "summary": "",
+          "url": "https://mbnmoney.mbn.co.kr/news/view?news_no=MM1005974373",
+          "source": "매일경제TV",
+          "published": "2026-12-01 15:27",
+          "score": 23,
+          "keywords": [
+            "공개채용",
+            "채용"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "BBQ, 글로벌 사업 경력직 공개 채용...57개국 해외사업 확대",
+              "source": "푸드투데이",
+              "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE5JbV8zZW1jbmJ1U1B0SEVtdGRFXzI3YnRRQzhVczNscWhtaXdlN1Q3aTg4eVRMenpLQWNKOGJRWUhpNTVmeHlJV2xyTWxCZkNGQVdFX1dkU09YNWlEUF80OWRjeV82dw?oc=5"
+            }
+          ],
+          "ai_line": "제너시스BBQ가 해외시장 확대를 이끌 글로벌 사업 전문 인력을 경력직으로 뽑는다.",
+          "ai_why": "해외영업·사업개발 경력 3~10년차라면 지원하세요. 비시즌 경력 공고는 경쟁자가 적어 서류 통과 확률이 올라가거든요?",
+          "ai_tags": [
+            "영업",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "기업 37% \"내년 투자 확대\"…300인 이상 기업 35% 채용 확대",
+          "lead": "(서울=연합뉴스) 최평천 기자 = 우리나라 기업의 약 37%가 내년에 투자를 확대할 계획이라는 조사 결과가 나왔다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261201082700003",
+          "source": "연합뉴스",
+          "published": "2026-12-01 12:00",
+          "score": 19,
+          "keywords": [
+            "채용 확대",
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "기업 약 37%가 내년 투자를 늘리고 300인 이상 기업 35%는 채용을 확대할 계획이다.",
+          "ai_why": "신입·중고신입은 지금 3월 공채를 준비하세요. 큰 회사부터 채용을 늘린다는 신호라 겨울에 자소서 소재를 정리한 사람이 이깁니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "“좋은 인재는 채용 공고에 지원하지 않는다” 서치라이트AI가 사람을 찾는 법",
+          "lead": "*이 글은 외부 협찬을 받은 브랜디드 콘텐츠입니다.",
+          "summary": "\"토스라는 회사를 다녔다고 무조건 좋은 인재가 아니에요\" \"토스가 설립된 2015년 이승건 대표님이 직접 발로 뛰어다니던 시절에 초기 스타트업을 경험한 사람이 있는 반면 이미 모든 게 갖춰진 상황에서 일한 사람도 있잖아요\" \"다 같은",
+          "url": "https://outstanding.kr/searchrightai20261201/",
+          "source": "아웃스탠딩",
+          "published": "2026-12-01 11:20",
+          "score": 17,
+          "keywords": [
+            "채용 공고",
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "헤드헌팅 기업 서치라이트AI는 같은 회사 출신도 경험한 시기와 단계에 따라 다르게 평가한다.",
+          "ai_why": "경력자는 이력서를 다시 준비하세요. 회사 이름보다 어떤 성장 단계에서 무엇을 해냈는지가 평가받거든요? 참고로 협찬 콘텐츠입니다.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "\"취업 앞둔 청년에게 실무 경험…기업이 원하는 인재로 키운다\"",
+          "lead": "슈피겐코리아 일경험지원사업청년 참여자에 멘토 붙여주고아마존 판매품 기획 과제 제시취준생 채용으로도 이어져",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12222991",
+          "source": "매일경제",
+          "published": "2026-12-01 17:11",
+          "score": 16,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "슈피겐코리아는 일경험 참여 청년에게 멘토와 아마존 판매품 기획 과제를 주고 채용까지 연결했다.",
+          "ai_why": "경력 없는 문과 신입은 이런 일경험 사업을 준비하세요. 실무 과제 결과물은 면접에서 가장 강한 증거가 되고, 채용으로 이어지기도 합니다.",
+          "ai_tags": [
+            "MD",
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "​코웨이, 2027년 정기 임원 인사 단행...승진 4명·신규 선임 4명",
+          "lead": "코웨이가 2027년 정기 임원 인사를 단행했다고 1일 밝혔습니다.​이번 인사를 통해 4명이 승진하고 신규 임원 4명이 새로 선임됐습니다.​◇승진​▲최인두 1연구소장​▲김기배 구매/SCM본부장 및 생산본부장▲이현희 2연구소장▲정영호 재경실장​◇신규 선임​▲김기호 커뮤니케이션실장▲김기훈 기획실장▲정진규 전장개발실장▲조진연 DS사업실장​이소라 기자 sora@techm.kr",
+          "summary": "",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=157956",
+          "source": "테크M",
+          "published": "2026-12-02 00:00",
+          "score": 27,
+          "keywords": [
+            "승진",
+            "인사"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "보령, 임원 인사 단행…30대 부사장·상무 발탁",
+              "source": "연합뉴스",
+              "url": "https://www.yna.co.kr/view/AKR20261201136600017"
+            }
+          ],
+          "ai_line": "코웨이는 재경실장·기획실장 등을 포함해 임원 4명을 승진시키고 4명을 새로 선임했다.",
+          "ai_why": "임원 교체 뒤엔 조직 정비와 충원이 따라오는 경우가 많습니다. 기획·재무 경력자는 연초 공고가 나올 때까지 기다리며 지켜보세요.",
+          "ai_tags": [
+            "기획",
+            "재무"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "“회사 문 닫아 포기했던 퇴직금, 통장에 꽂혔다”…모바일로 찾은 ‘숨은 내 돈’",
+          "lead": "가입 모른채 못 찾은 퇴직연금 ‘1인당 225만원’#코로나19 여파로 다니던 회사가 문을 닫자 부랴부랴 새 직장을 구한 30대 직장인 김 모 씨.",
+          "summary": "이직과 함께 이사도 하고 휴대전화..",
+          "url": "https://www.mk.co.kr/news/economy/12222636",
+          "source": "매일경제",
+          "published": "2026-12-01 12:52",
+          "score": 24,
+          "keywords": [
+            "퇴직금",
+            "회사"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "\"회사가 망했다고 퇴직금 그냥 날리나\"…'몾 찾은 1710억', 챙겨준다",
+              "source": "전자신문",
+              "url": "https://www.etnews.com/20261201000423"
+            }
+          ],
+          "ai_line": "가입 사실을 몰라 찾지 못한 퇴직연금이 1인당 평균 225만원이며 모바일로 조회할 수 있다.",
+          "ai_why": "이직을 두세 번 한 경력자라면 오늘 바로 조회하세요. 폐업한 회사 퇴직금도 찾을 수 있다니, 이직 전 내 돈부터 챙기는 게 순서입니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "미국 직장인 61% '부업 경험'… 31% 결근·34% 이직 채비",
+          "lead": "[사례뉴스=김진현 기자] 미국에서 일하는 사람 10명 가운데 6명이 본업 밖에서 돈을 벌고 있거나 지난 1년 사이 번 적이 있다.",
+          "summary": "골드만삭스의 기업 임직원 재무 자문 브랜드 골드만삭스 에이코(Ayco)는 현지시간 11월 25일 고용주용 해설 'New Economics of Retirement: What 2026 Retirement Data Means for Employers'를 내고 이 조사 결과를 핵심 요약 3가지 가운데 하나로 다시 꺼냈다. 하루 앞선 11월 24일에는 구인 플랫폼 몬스터가 소득이 끊겨도 석 달을 버틸 수 있는",
+          "url": "http://www.casenews.co.kr/news/articleView.html?idxno=20043",
+          "source": "사례뉴스",
+          "published": "2026-12-01 23:10",
+          "score": 22,
+          "keywords": [
+            "이직",
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "미국 직장인 61%가 부업 경험이 있고 34%는 이직을 준비하는 것으로 나타났다.",
+          "ai_why": "재직자분들, 부업으로 버티기보다 본업 경력을 키워 환승이직을 준비하세요. 결근까지 늘면 평판이 먼저 깎이거든요?",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "세아그룹, 서한석·조영빈 부사장 승진…“불확실성 대응”",
+          "lead": "세아그룹이 1일 2027년도 정기 임원 인사를 발표했다.",
+          "summary": "서한석 세아베스틸 대표이사 전무와 조영빈 세아제강지주 대표이사 전무가 각각 부사장으로 승진했고, 승진 21명과 선임 1명도 포함됐다. 그룹은 이번 인사로 전략적 민첩성과 책임 경영을 강화한다고 설명했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261201500222",
+          "source": "서울신문",
+          "published": "2026-12-01 16:01",
+          "score": 22,
+          "keywords": [
+            "승진"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "세아그룹, 조영빈·서한석 부사장 승진…씨티씨 대표에 심요섭",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/business/12222801"
+            }
+          ],
+          "ai_line": "세아그룹은 계열사 대표 2명을 부사장으로 올리며 불확실성 대응과 책임경영을 강조했다.",
+          "ai_why": "인사 메시지가 '불확실성 대응'이면 확장보다 방어 모드라는 뜻입니다. 세아 계열 지원자는 내년 채용 규모가 나올 때까지 기다리세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "[매경경영지원본부 칼럼] 사업전략 변화에 따른 조직개편과 리더십 세대교체",
+          "lead": "조직개편의 목적은 사업전략을 실행하고 성과를 창출하는 조직을 만드는 것이다2026년 한국 기업의 조직개편과 임원 인사에서 두드러진 변화는 사업 포트폴리오 조정, 조직 슬림화, 의사결정 단계 축소와 리더십 세대교체였다. 글로벌 경쟁과 AI 확산, 산업구조 변화에 대응하기 위해 기업들은 기존 조직의 틀을 유지하기보다 미래 사업에 적합한 조직과 리더를 찾기 시작",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12222459",
+          "source": "매일경제",
+          "published": "2026-12-01 09:53",
+          "score": 22,
+          "keywords": [
+            "조직개편"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "올해 기업 조직개편은 포트폴리오 조정, 슬림화, 결재 단계 축소, 리더 세대교체가 핵심이었다.",
+          "ai_why": "결재 단계 축소는 곧 중간관리자 자리 축소입니다. 40대 팀장급은 실무 역량과 AI 활용 능력을 지금부터 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "인사"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "농식품부, 한우자조금 특별감사…\"동거인 자녀 면접 보고 합격\"",
+          "lead": "(서울=연합뉴스) 김세린 기자 = 농림축산식품부는 한우자조금관리위원회 직원 채용 과정에서 관리위원장이 동거인 자녀의 면접위원으로 직접 참여하는 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261201077500030",
+          "source": "연합뉴스",
+          "published": "2026-12-01 11:16",
+          "score": 20,
+          "keywords": [
+            "면접"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "동거인 자녀 면접에 ‘100점’ 준 한우자조금위원장…농식품부, 채용특혜 적발했지만 “관련 규정 없어”",
+              "source": "경향신문",
+              "url": "https://www.khan.co.kr/article/202612011114001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news"
+            },
+            {
+              "title": "동거인 딸 면접 들어가 ‘100점’ 부여…한우자조금관리위원장의 채용 특혜",
+              "source": "한겨레",
+              "url": "https://www.hani.co.kr/arti/economy/economy_general/1289958.html"
+            }
+          ],
+          "ai_line": "한우자조금 위원장이 동거인 자녀 면접에 직접 참여해 합격시킨 의혹으로 특별감사를 받는다.",
+          "ai_why": "채용 공정성 문제가 터진 기관은 한동안 절차가 흔들립니다. 공공·유관기관 준비생은 감사 결과를 확인한 뒤 지원하도록 기다리세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "유진증권, 3000억원에 다올증권 경영권 인수…2년 내 합병 추진",
+          "lead": "유진투자증권이 다올투자증권 주식 3064만7436주, 지분 50%를 3002억원에 취득하기로 했다.",
+          "summary": "인수가 끝나면 지분 52.26%를 보유하게 된다. 회사는 인수 뒤 실사와 당국 승인 절차를 거쳐 2년 안에 합병을 추진하고, 자기자본 확대와 수익성 개선을 노릴 계획이다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261201500293",
+          "source": "서울신문",
+          "published": "2026-12-01 18:06",
+          "score": 34,
+          "keywords": [
+            "인수",
+            "합병",
+            "증권"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "유진證, 다올證 인수… 2년 내 합병도 추진",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/stock/12223083"
+            },
+            {
+              "title": "유진투자증권, 다올투자증권 3000억원에 경영권 인수",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/stock/12222909"
+            },
+            {
+              "title": "유진증권, 다올증권 3천억원에 경영권 인수…2년내 합병 추진(종합)",
+              "source": "연합뉴스",
+              "url": "https://www.yna.co.kr/view/AKR20261201152151008"
+            }
+          ],
+          "ai_line": "유진투자증권이 3002억원에 다올투자증권 지분 50%를 사들이고 2년 내 합병을 추진한다.",
+          "ai_why": "합병 뒤엔 겹치는 조직 정리가 따라옵니다. 다올 재직자는 선퇴사 말고 이력서부터 준비하시고, 지원자는 합병 윤곽이 나올 때까지 기다리세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "합병 주가 누르기 막는다…상장사의 계열사 합병 땐 시가 대신 ‘공정가’로",
+          "lead": "자본시장법 시행령 개정안 통과 자산·수익가치 등 종합적 반영 외부평가 강화…9일부터 시행",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12222812",
+          "source": "매일경제",
+          "published": "2026-12-01 15:24",
+          "score": 29,
+          "keywords": [
+            "합병",
+            "상장"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "상장사 합병가액, 시가 대신 공정가액으로…9일부터 시행",
+              "source": "연합뉴스",
+              "url": "https://www.yna.co.kr/view/AKR20261201115700002"
+            },
+            {
+              "title": "합병 때 의도적 ‘주가 누르기’ 막는다…총수 일가 이해관계 낱낱이 공시",
+              "source": "한겨레",
+              "url": "https://www.hani.co.kr/arti/economy/finance/1289961.html"
+            }
+          ],
+          "ai_line": "상장사가 계열사를 합병할 때 시가 대신 자산·수익가치를 반영한 공정가로 평가하게 된다.",
+          "ai_why": "재무·IR 직무 지원자는 이 개정 내용을 정리해 두세요. 금융권과 지주사 면접에서 시사 질문으로 나오기 좋은 소재입니다.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "홈플러스 회생 마지막 승부수…새 인수 구조 마련 성공할까",
+          "lead": "인수의향서 제출한 더와이즈그룹 컨소 유통업 인수 희망 SI 한 곳도 참여 가격 눈높이 달라 인수구조가 관건",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12222841",
+          "source": "매일경제",
+          "published": "2026-12-01 15:51",
+          "score": 26,
+          "keywords": [
+            "인수",
+            "회생"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "홈플러스 인수전에 더와이즈그룹 컨소시엄이 참여했지만 가격 눈높이 차이로 구조가 관건이다.",
+          "ai_why": "회생 결론이 안 난 회사는 신입이 첫 직장으로 고르기 어렵습니다. 지원은 피하시고, MD·구매 재직자는 조용히 환승이직을 준비하세요.",
+          "ai_tags": [
+            "MD",
+            "구매"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "AI에 힘 쏟는 크래프톤...AI 데이터센터 전담 자회사 설립 등 5270억원 투자",
+          "lead": "크래프톤이 자체 개발 대규모 언어 모델(LLM) 고도화, 지능형 NPC 개발 등 행보에 이어 AI 데이터센터 자회사 설립에 이르기까지 'AI 퍼스트' 체질 개선을 가속한다.1일 크래프톤은 이사회를 열고 AI 신사업 확장을 위해 총 5270억원 규모이 투자를 결정했다고 밝혔다. AI 데이터센터 전담 자회사 설립에 2500억원을 출자하며, 별도로 GPU 확보에 2770억원을 투자한다. 우선 데이터센터 시설 및 운영, 안전관리 전문 역량 확보를 위해 자회사 '크래프톤 그리드'를 설립해 AI 데이터센터 구축과 운영을 맡긴다는 계획이다. 확",
+          "summary": "",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=157966",
+          "source": "테크M",
+          "published": "2026-12-02 01:31",
+          "score": 23,
+          "keywords": [
+            "자회사 설립"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "크래프톤이 데이터센터 자회사에 2500억원, GPU 확보에 2770억원 등 총 5270억원을 투자한다.",
+          "ai_why": "신설 자회사 '크래프톤 그리드'는 데이터센터 운영·안전관리 인력이 필요합니다. 인프라 개발 경력자는 지원하세요. 새 조직은 초기 멤버가 기회거든요?",
+          "ai_tags": [
+            "개발"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "나경원 \"노사 합의 없는 정년연장은 '청년 절망법'…계속고용이 먼저\"",
+          "lead": "나경원 국민의힘 의원이 더불어민주당의 법정 정년연장 입법 추진을 두고 \"노사 합의 없는 정년연장 입법을 강행한다면 민생 구제가 아니라 '청년 절망법'이 될 뿐\"이라고 비판했다.",
+          "summary": "일률적인 정년연장보다 유연한 계속고용과 임금체계 개편, 퇴직 이후 소득공백 해소가 우선이라는 주장이다.",
+          "url": "https://www.mt.co.kr/index.php/politics/2026/11/30/2026113015481774305",
+          "source": "머니투데이",
+          "published": "2026-11-30 15:53",
+          "score": 35,
+          "keywords": [
+            "정년연장",
+            "계속고용",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "나경원 의원은 노사 합의 없는 정년연장보다 계속고용과 임금체계 개편이 먼저라고 주장했다.",
+          "ai_why": "정년연장은 아직 정치권 공방 단계입니다. 40대는 법만 믿지 말고 재이직이 가능한 경력과 자격을 지금 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "정년 연장에 청년 채용 감소 우려 커졌지만…‘의무 고용률’ 3% 유지하기로",
+          "lead": "정년 연장 논의로 인한 청년 채용 축소 우려에도 불구하고, 국회 기후환노위가 공공기관 청년 의무 고용률을 현행 3%로 유지하고 일몰 기한을 2029년까지 3년 연장하는 개정안을 가결함.",
+          "summary": "",
+          "url": "https://www.chosun.com/national/labor/2026/11/30/KYA7TRRKXJFGXPHFOG2SCLTBC4/",
+          "source": "조선일보",
+          "published": "2026-11-30 18:51",
+          "score": 29,
+          "keywords": [
+            "고용률",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "오세훈 서울시장 \"청년 고용부터 살린 뒤 정년 연장 말하라\"",
+              "source": "SBS 뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE1hcTFaTzBzVjFfLWYwQnVSMGRDczlBT3V4ZDdQT3lFdlI0UE84SV9ReWRzZVBQcGhCWXB3Si1FdWpXSnpFbEx4TVNHMTB4MEJyWjNObGVTU1V3T1FyY1NSTTJMMXFnc18tNkE?oc=5"
+            },
+            {
+              "title": "“고령 근로자 한 명 늘 때 청년 일자리 한 개 줄어”...吳, 與에 “청년 고용 살린 뒤 정년 연장 말하라”",
+              "source": "서울경제",
+              "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE5sZkN1RnBpZzF5NWRfOHZIdmVKQ3hLWThGYXVLaFlIWUI1a0NGcGpOc0hibkhlX1pSN05fWm1kQkp2Wl8wbnE0VjMyUTE2U0VVV2fSAVNBVV95cUxPT0s1bEFkSmxiVmZuTUFBT0MtZ2tWSENqNWlKZEJDVmpNZGVVUjNaX1pkTXRJbWdKMElJc09TYzBuVzF4T0NJUkhyUmhVWnJQak9HMA?oc=5"
+            },
+            {
+              "title": "오세훈 \"청년 고용부터 살린 뒤 정년 연장 말하라\"",
+              "source": "더팩트",
+              "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9TNHlKSEt6YUlLZnZmOU5NdzhZbVQ2OXNBZGY3UVUwYlo4SWUtM3VSLTBoS01VX1BiZHlONnJKeTJiWFFzYVAtekQzMFB1UEV6Yk1RSWhR0gFQQVVfeXFMTkdQTTVfMmx1Y1lnSE1yS1RMZzMwdU5rSTBOSDV1d1hGb0t3WUE4ei1WWWxpZHRvTTZGSnNmakl1N0c2aXF1YUo3UlVCYjRUZUw?oc=5"
+            }
+          ],
+          "ai_line": "공공기관 청년 의무 고용률 3%가 유지되고 일몰 기한이 2029년까지 3년 연장됐다.",
+          "ai_why": "공공기관 신입 준비생에겐 확실한 안전판입니다. 정년 논쟁에 흔들리지 말고 내년 상반기 공공 채용을 목표로 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "오세훈 시장 \"청년 고용부터 살린 뒤 정년 말하라\" 정부 또 직격",
+          "lead": "그러면서 정년 연장 논의에 청년 대표를 공식 참여시키고 청년 채용에 미치는 영향을 매년 분석·공개할 것을 요구했습니다.",
+          "summary": "오 시장은 오늘 자신의 페이스북에 \"민주당이 노사 합의에 실패하고도 정년 연장 연내 입법을 밀어붙이고 있다\"며 \"나라 경제와 국민의 삶을 바꿀 정책을 사회적 합의 없이 무엇에 쫓기듯 서두르는 이유가 무엇이냐\"고 비판했습니다.",
+          "url": "https://news.sbs.co.kr/news/endPage.do?news_id=N1008869781",
+          "source": "SBS 뉴스",
+          "published": "2026-11-30 11:34",
+          "score": 29,
+          "keywords": [
+            "청년 고용",
+            "고용",
+            "정부",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "오세훈 \"정부·여당, 청년 고용부터 살리고 정년 말하라\"",
+              "source": "대전일보",
+              "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFAzYUdYeHA1cldnc2xtdHRTcGFuNWpGSURybzdid2J2NGRiWldGTVJpMWFaZnZ1cGQ3YmZDY1VzTFNfOHdLT1ZLSFo1blNFTjBnM25VUU13NkpIakpzQUYxY2YtNkRZQnZpajF6NFBnWQ?oc=5"
+            },
+            {
+              "title": "오세훈 서울시장 \"청년 고용 살린 뒤에 정년을 말하라\"",
+              "source": "데일리메이커",
+              "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE1Jc2lBcVEtaGs0djBvdVhvQlhFTEc4bV8wa1F4bU02MGxDMV9lR2FTNEhyak4ySTlWem5iU3B3ZTNXekQwbjFabEtybjNMT3JETE1laDMzVUVvN0w3ZzNqTU5Wcm9kZw?oc=5"
+            }
+          ],
+          "ai_line": "오세훈 시장은 정년연장 논의에 청년 대표 참여와 청년 채용 영향 연례 공개를 요구했다.",
+          "ai_why": "정책 결론은 언제 날지 모릅니다. 신입은 논쟁 결과를 기다리지 말고 3월 공채 일정에 맞춰 서류부터 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "“직무전환·재취업 기반 마련”…서부발전, 협력사 근로자 국가기술자격증 취득 지원",
+          "lead": "2차 협력사와 발전설비 경상정비 외 업무 종사자까지 지원 대상 확대한국서부발전이 협력사 근로자의 고용안정에 적극 나서고 있다.",
+          "summary": "서부발전은 지난달 30일 충남 태안 본사에서 ‘태안..",
+          "url": "https://www.mk.co.kr/news/business/12222443",
+          "source": "매일경제",
+          "published": "2026-12-01 09:48",
+          "score": 22,
+          "keywords": [
+            "직무전환",
+            "재취업",
+            "직무"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "서부발전이 2차 협력사 근로자까지 국가기술자격증 취득을 지원해 직무전환 기반을 넓힌다.",
+          "ai_why": "40대 현장·협력사 재직자라면 회사가 비용을 대줄 때 자격증을 준비하세요. 재취업 시장에선 자격증이 가장 빠른 신분증입니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "AI로 맞춤돌봄…케어닥, 30억 규모 스케일업 팁스 선정",
+          "lead": "AI가 의료정보 자동해석, 돌봄수요 예측도 매칭 플랫폼 개발…간병신청 자동화 목표",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/it/12222603",
+          "source": "매일경제",
+          "published": "2026-12-01 11:29",
+          "score": 19,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "케어닥이 AI 돌봄 매칭 플랫폼 개발로 30억원 규모 스케일업 팁스에 선정됐다.",
+          "ai_why": "헬스케어 서비스 기획·PM 경력자는 지원을 검토하세요. 다만 스타트업은 투자 이후 실제 매출 흐름까지 확인하고 들어가야 합니다.",
+          "ai_tags": [
+            "PM",
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "서기원 국민은행장 내정자 “AI 시대에도 선택받는 KB 만들것”",
+          "lead": "은행이 ‘원KB 플랫폼’ 구축 앞장차기 KB국민은행장에 내정된 서기원 후보자가 인공지능(AI) 시대에도 고객의 선택을 받는 플랫폼 구축을 주요 과제로 제시했다.",
+          "summary": "계열사 간 시너지를..",
+          "url": "https://www.mk.co.kr/news/economy/12222577",
+          "source": "매일경제",
+          "published": "2026-12-01 11:13",
+          "score": 19,
+          "keywords": [
+            "AI 시대",
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "서기원 KB국민은행장 내정자가 AI 시대 계열사 통합 '원KB 플랫폼' 구축을 과제로 꼽았다.",
+          "ai_why": "은행 지원자는 자소서에 플랫폼·계열사 시너지 관점을 녹여 준비하세요. 40대 은행원도 디지털 역량 없이는 자리가 좁아지는 흐름입니다.",
+          "ai_tags": [
+            "기획",
+            "PM"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "연말 임원 인사 시즌이 본격화됐는데, 코웨이·세아의 인사와 조직개편 칼럼이 함께 보여주는 키워드는 슬림화와 세대교체입니다. 40대 중간관리자라면 남의 일이 아니거든요?",
+    "정년연장을 둘러싼 정치권 공방이 뜨겁지만, 청년에게 실제로 의미 있는 사실은 공공기관 청년 의무 고용률 3%가 2029년까지 유지된다는 점입니다.",
+    "기업 37%가 내년 투자 확대, 300인 이상 기업 35%가 채용 확대를 예고했으니, 오늘은 3월 상반기 공채에 쓸 이력서를 한 줄이라도 업데이트하세요."
+  ]
+}
