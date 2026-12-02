@@ -6,6 +6,9 @@ import { BIT, GROUPS, groupOf, thumbStyle, dexSync, dexCount } from "./people_de
 let X = null; // ui.js 가 넘기는 것: { S, E, D, esc, openWin, closeWin, charWin, meta, setMeta, toast, stage, face, pix, meFace }
 const V = { tab: "all", sel: null, more: false, info: null };
 const esc = (t) => X.esc(t);
+// 12-02 연애 1차: 연인 전 상대(지금 인생)는 호감 숫자 대신 신호. X.lv 가 없거나(예전 ui.js) 숨길 사람이 아니면 지금 그대로
+const lvHide = (id) => { try { return !!X.lv?.hide(id); } catch (e) { return false; } };
+const lvAff = (id, a) => { try { return lvHide(id) ? X.lv.aff(id) : a; } catch (e) { return a; } };
 
 // ── 공통 ──
 const LOC_N = { home: "우리 집 근처", gym: "헬스장", cafe: "동네 카페", library: "스터디카페", pub: "동네 포차", realty: "부동산", office: "회사", officest: "오피스 상권", univ: "대학가", seminar: "커리어센터 강의장", hotplace: "성숲길", online: "온라인", newtown: "신도시", club: "취미 모임", parents: "본가" };
@@ -103,14 +106,16 @@ function dexDetail(id, dex) {
     <div class="pp-dh" style="--gc:${G.c}"><b>${esc(c.name)}</b><span class="tag" style="color:${G.c}">${G.ic} ${esc(G.s)}</span><span class="tag pink">${ri !== "·" ? ri + " " : ""}${esc(rn)}</span></div>
     <div class="small">${esc(X.S && X.E?.HL ? X.E.HL.jobOf(X.S, id) : c.job)} · ${X.S && X.E?.charAge ? X.E.charAge(X.S, c) : c.age}세</div>
     <div class="small muted" style="margin:2px 0 8px">${o[1] >= 10 ? esc(c.tagline || "") : "아직 잘 모르는 사이"}</div>
-    <div class="kv pp-kv"><div><div class="k">처음 만난 인생</div><div class="v">${o[0] ? `${o[0]}회차` : "예전 인생"}</div></div><div><div class="k">최고 호감</div><div class="v">${relMark(id, o[1], o)} ${o[1]}</div></div><div><div class="k">관계 최고</div><div class="v">${esc(rn)}</div></div><div><div class="k">자주 있는 곳</div><div class="v small">${esc(places(c).slice(0, 2).join(", "))}</div></div></div>
+    <div class="kv pp-kv"><div><div class="k">처음 만난 인생</div><div class="v">${o[0] ? `${o[0]}회차` : "예전 인생"}</div></div>${lvHide(id) ? `<div><div class="k">지금 마음 신호</div><div class="v">${esc(X.lv.short(X.lv.sig(id)))}</div></div>` : `<div><div class="k">최고 호감</div><div class="v">${relMark(id, o[1], o)} ${o[1]}</div></div>`}<div><div class="k">관계 최고</div><div class="v">${esc(rn)}</div></div><div><div class="k">자주 있는 곳</div><div class="v small">${esc(places(c).slice(0, 2).join(", "))}</div></div></div>
+    ${(() => { try { return X.lv?.album ? X.lv.album(id) : ""; } catch (e) { return ""; } })() /* 12-02 그 사람과 본 개인 컷(인생을 넘어 남는다) */}
     <div class="card" style="margin-top:8px"><div class="small"><b>같이 겪은 일</b></div>${ev.length ? `<div class="pp-ev">${ev.map((t) => `<span style="--gc:${G.c}">${esc(t)}</span>`).join("")}</div>` : `<div class="tiny muted" style="margin-top:4px">아직 큰 일은 없었어요. 호감 20·45·70에서 이야기가 열려요.</div>`}</div>
-    <div class="tiny muted" style="margin-top:6px">${o[1] >= 35 ? `좋아함: ${(c.likes || []).map(esc).join(", ")} · 성격: ${(c.personality || []).map(esc).join(", ")}` : "성격과 취향은 더 친해지면(호감 35) 여기에 적혀요"}</div>`;
+    ${lvHide(id) && X.lv.likes(id) ? X.lv.likes(id).replace('style="margin-top:4px"', 'style="margin-top:6px"') : ""}<div class="tiny muted" style="margin-top:${lvHide(id) && X.lv.likes(id) ? 2 : 6}px">${lvHide(id) && X.lv.likes(id) ? `성격: ${o[1] >= 35 ? (c.personality || []).map(esc).join(", ") : "더 친해지면 알게 돼요"}` : o[1] >= 35 ? `좋아함: ${(c.likes || []).map(esc).join(", ")} · 성격: ${(c.personality || []).map(esc).join(", ")}` : "성격과 취향은 더 친해지면(호감 35) 여기에 적혀요"}</div>`;
 }
 function bindDex(el) {
   el.querySelectorAll("[data-dxtab]").forEach((b) => b.onclick = () => { V.tab = b.dataset.dxtab; openDex(); });
   el.querySelectorAll("[data-dxid]").forEach((b) => b.onclick = () => { V.sel = b.dataset.dxid; openDex(true); });
   el.querySelectorAll("[data-dxback]").forEach((b) => b.onclick = () => { V.sel = null; openDex(); });
+  if (V.sel && X.lv?.albumBind) try { X.lv.albumBind(el, V.sel); } catch (e) {}
 }
 let dexScroll = 0;
 function openDex(fromCard) {
@@ -129,14 +134,15 @@ const affC = (a) => (a >= 70 ? "#ff7eb6" : a >= 45 ? "#5fe0a0" : a >= 20 ? "#6aa
 function mapNodes() {
   const S = X.S, E = X.E, nodes = [];
   const rel = Object.entries(S.rel).filter(([id]) => E.CHAR[id]);
-  const pri = ([id, x]) => (x.spouse ? 400 : x.lover ? 300 : x.affair ? 250 : 0) + (x.mentee ? 40 : 0) + (x.helper ? 30 : 0) + (x.client ? 10 : 0) + (x.aff || 0);
+  const pri = ([id, x]) => (x.spouse ? 400 : x.lover ? 300 : x.affair ? 250 : 0) + (x.mentee ? 40 : 0) + (x.helper ? 30 : 0) + (x.client ? 10 : 0) + lvAff(id, x.aff || 0);
   rel.sort((a, b) => pri(b) - pri(a));
   const LIM = V.more ? 44 : 14, shown = rel.slice(0, LIM);
   for (const [id, x] of shown) {
     const c = E.CHAR[id];
     const g = x.spouse || x.lover || x.affair ? "love" : groupOf(c);
     const ics = [x.spouse ? "💍" : x.lover ? "♥" : x.affair ? "🤫" : "", x.mentee ? "🎓" : "", x.helper ? "🤝" : "", x.client && !x.mentee ? "🛎" : ""].filter(Boolean);
-    nodes.push({ id, g, name: c.name, aff: x.aff || 0, ic: ics.join(""), line: x.affair ? { c: "#b48cff", d: "3 3" } : x.spouse || x.lover ? { c: "#ff7eb6" } : { c: affC(x.aff || 0) }, sub: x.spouse ? "배우자" : x.lover ? "연인" : x.affair ? "비밀" : x.mentee ? "제자" : x.helper ? "조력" : x.client ? "손님" : "" });
+    const a = lvAff(id, x.aff || 0); // 12-02 연인 전 상대는 신호 단계의 대표값으로 그린다
+    nodes.push({ id, g, name: c.name, aff: a, ic: ics.join(""), line: x.affair ? { c: "#b48cff", d: "3 3" } : x.spouse || x.lover ? { c: "#ff7eb6" } : { c: affC(a) }, sub: x.spouse ? "배우자" : x.lover ? "연인" : x.affair ? "비밀" : x.mentee ? "제자" : x.helper ? "조력" : x.client ? "손님" : "" });
   }
   // 가족
   (S.fam.kids || []).forEach((k, i) => nodes.push({ id: "kid" + i, g: "love", name: k.name, aff: 90, emo: (S.t - k.born) / 12 >= 7 ? "🧒" : "👶", ic: "", line: { c: "#ff7eb6" }, sub: `${Math.floor((S.t - k.born) / 12)}살`, info: `${k.name} · ${Math.floor((S.t - k.born) / 12)}살 · 가족 행복 ${Math.round(S.fam.happy)}` }));

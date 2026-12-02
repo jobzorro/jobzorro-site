@@ -27,6 +27,7 @@ const CSS = `
 .a6und-row>.meter{margin-top:4px}
 .a6und-next{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:12px;line-height:1.6}
 .a6und-tg{font-style:normal;color:var(--gold);font-weight:700}
+.a6und>h3{word-break:keep-all}
 `;
 let cssDone = false;
 function css() { if (cssDone || typeof document === "undefined") return; cssDone = true; if (document.getElementById("a6und-css")) return; const st = document.createElement("style"); st.id = "a6und-css"; st.textContent = CSS; document.head.appendChild(st); }
@@ -64,7 +65,7 @@ const rowHtml = (I, withBar) => `<div class="a6und-row"><div class="a6und-rh"><b
 export function meCard(s) {
   if (!D.UND_ON) return ""; css();
   const L = UND.list(s);
-  return `<div class="card a6und" data-a6und="me"><h3>업의 이해도 <small>일을 하면 쌓여요 · 등급 눈금은 모든 투잡이 같아요</small></h3>${L.length ? `<div class="a6und-rows">${L.map((I) => rowHtml(I, true)).join("")}</div>` : `<div class="tiny muted">아직 없어요. 투잡을 시작해 일을 하면 쌓이고, 다음 회차에 일부를 가져갈 수 있어요.</div>`}</div>`;
+  return `<div class="card a6und" data-a6und="me"><h3>업의 이해도 <small>일을 하면 쌓여요 · 눈금은 투잡 공통</small></h3>${L.length ? `<div class="a6und-rows">${L.map((I) => rowHtml(I, true)).join("")}</div>` : `<div class="tiny muted">아직 없어요. 투잡을 시작해 일을 하면 쌓이고, 다음 회차에 일부를 가져갈 수 있어요.</div>`}</div>`;
 }
 
 // 엔딩: "이번 인생의 업의 이해도" 줄과 다음 회차(n)에 가져갈 수 있는 점수 미리 보기

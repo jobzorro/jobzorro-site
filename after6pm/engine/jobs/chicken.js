@@ -119,9 +119,10 @@ function payBig(s, st, v, out) {
 export const LOAN_MAX = 8000; // 창업대출(정책자금+은행) 한도
 export function capacity(s) { return Math.max(0, s.cash) + LOAN_MAX - (s.chicken?.loan || 0) + creditRoom(s) * 0.8; }
 // 단계 5개(levels)
+export const LV2_STAR = 4.75; // 12-01 대표 결정: Lv2 별점 조건 4.8 → 4.75(근무를 다 채운 매장의 별점 목표가 4.72~4.77이라 리뷰 이벤트가 사실상 강제였다). 엔진 판정·화면 글이 모두 이 값을 쓴다
 export const LV = [
   { n: "가맹 상담 중", need: "상담·정보공개서 → 점주 교육 → 오픈", open: "" },
-  { n: "가맹 계약서에 서명", need: "월매출 4,000만 3개월 연속 + 배달퉁 별점 4.8", open: "본사 매뉴얼·오픈 마케팅·배달퉁 입점" },
+  { n: "가맹 계약서에 서명", need: `월매출 4,000만 3개월 연속 + 배달퉁 별점 ${LV2_STAR}`, open: "본사 매뉴얼·오픈 마케팅·배달퉁 입점" },
   { n: "별점 관리 사장님", need: "한 달 매출 5,000만 + 순이익 600만", open: "자사 앱 주문 할인·재주문 쿠폰" },
   { n: "가족 경영", need: "1호점 투자금 회수(BEP)", open: "가족 투입·직원 인센티브" },
   { n: "BEP 돌파", need: "매장 3곳 + 치킨 순이익이 월급의 1.5배", open: "2·3호점 출점·영업양수도" },
@@ -626,7 +627,7 @@ export default {
     // 단계
     const st1 = C.stores[0], bepNeed = (st1?.invested || 0) - ((s.me?.traits || []).includes("cfo") ? Math.max(0, avgP(st1)) * 6 : 0);
     const up = (n, line) => { if (C.lv < n) { C.lv = n; notes.push(`치킨 단계 업! Lv${n} ${LV[n].n}: ${LV[n].open}`); log(s, `치킨 Lv${n} ${LV[n].n}`, "work"); if (line) notes.push(line); } };
-    if (C.lv === 1 && C.stores.some((x) => x.revOk >= 3 && x.rating >= 4.8)) up(2);
+    if (C.lv === 1 && C.stores.some((x) => x.revOk >= 3 && x.rating >= LV2_STAR)) up(2);
     if (C.lv === 2 && rev0 >= 5000 * P && total >= 600 * P) up(3);
     if (C.lv === 3 && st1 && st1.cum >= bepNeed) up(4, "본사 다점포 상담이 열렸어요(창업·출점 준비)");
     if (C.lv === 4 && C.stores.length >= 3 && C.hiRun >= 1) up(5);
@@ -666,7 +667,7 @@ export default {
   migrate(s, T) { if (!T.v) T.v = 1; T.seen = T.seen || {}; delete T.seen.undefined; /* 11-28 장면이 겹치던 버그가 남긴 찌꺼기 */ T.stores = T.stores || []; if (T.v < 2) { T.v = 2; for (const st of T.stores) { st.flags ??= CH_F30.flag.def; st.rv ??= CH_F30.flag.def; st.revEv = !!st.revEv; st.revM = st.revM || 0; st.revOff = st.revOff || 0; st.renewAt ??= Math.floor(st.months / CH_F30.renew.every) * CH_F30.renew.every; } } if (T.v < 3) { T.v = 3; for (const st of T.stores) if (st.luck == null) { st.pre = true; st.luck = 1; } } }, // 11-28 QA: 표시 이름을 pre 로(old 는 '리뉴얼 거부' 표시라 겹치면 주문 −3%·우대 제외·꼬리표가 붙었다) // v3(11-27): 현실화 전에 문 연 매장은 예전 규칙(꺼짐·초보 로스 없음, 자리 운 1)
   milestones: [
     { key: "ch_sign", title: "가맹 계약서에 서명", test: (s) => (s.chicken?.lv || 0) >= 1, lines: ["두꺼운 계약서 마지막 장에 이름을 썼다. 손에 땀이 났다.", "\"축하드립니다, 점주님.\" 점주님. 처음 듣는 호칭이다."] },
-    { key: "ch_lv2", title: "별점 관리 사장님", test: (s) => (s.chicken?.lv || 0) >= 2, lines: ["배달퉁 별점 4.8. 리뷰 알림이 울릴 때마다 심장이 먼저 뛴다.", "\"사장님 답글 보고 시켰어요.\" 답글도 장사다."] },
+    { key: "ch_lv2", title: "별점 관리 사장님", test: (s) => (s.chicken?.lv || 0) >= 2, lines: [`배달퉁 별점 ${LV2_STAR}. 리뷰 알림이 울릴 때마다 심장이 먼저 뛴다.`, "\"사장님 답글 보고 시켰어요.\" 답글도 장사다."] },
     { key: "ch_lv3", title: "가족 경영", test: (s) => (s.chicken?.lv || 0) >= 3, lines: ["월매출 5,500만. 토요일 저녁, 가족이 포장대에 섰다.", "엄마가 치킨무를 담으며 말했다. \"너 회사 다니는 거 맞니?\""] },
     { key: "ch_lv4", title: "BEP 돌파", test: (s) => (s.chicken?.lv || 0) >= 4, lines: ["1호점 투자금을 다 찾았다. 이제부터 튀기는 닭은 진짜 내 몫이다.", "엑셀의 빨간 숫자가 처음으로 검은색이 됐다."] },
     { key: "ch_lv5", title: "치킨 3형제", test: (s) => (s.chicken?.lv || 0) >= 5, lines: ["지도 앱에 황금닭 세 곳. 금요일 밤 세 매장 주문 알림이 동시에 울렸다.", "회사 월급의 1.5배. 사원증이 갑자기 가볍다."] },

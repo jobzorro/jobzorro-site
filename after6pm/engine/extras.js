@@ -208,11 +208,11 @@ export const NAG = { ages: [40, 45], months: 3, mental: -4, ap: -1 };
 export function nagScene(s, a) {
   const N = X.nag?.[a]; if (!N) return null;
   return { kind: "event", tag: "부모님", title: N.title, text: fill(s, N.text), spk: N.spk, bg: "parents", expr: "sad", onChoose: "x_nag", once: "big",
-    warn: { head: a === NAG.ages[0] ? "마흔, 아직 혼자" : "마흔다섯, 아직 혼자", sub: `부모님의 걱정이 ${NAG.months}달 간다 · 달마다 멘탈 ${NAG.mental} · 행동력 ${NAG.ap}` }, choices: N.choices.map((ch) => fillCh(s, ch)) };
+    warn: { head: a === NAG.ages[0] ? "마흔, 아직 혼자" : "마흔다섯, 아직 혼자", sub: `부모님의 걱정이 ${NAG.months}달 간다 · 달마다 멘탈 −${-NAG.mental} · 행동력 −${-NAG.ap}` }, choices: N.choices.map((ch) => fillCh(s, ch)) };
 }
 function nagMonth(s, notes, scenes) {
   if (RD.isR1(s)) return false; const V = st(s), nt = s.t + 1; V.nag = V.nag || {}; const nagging = V.nagLeft > 0;
-  if (V.nagLeft > 0) { V.nagLeft--; s.mental = Math.max(0, s.mental + NAG.mental); s.apNext = (s.apNext || 0) + NAG.ap; notes.push(`부모님의 걱정 전화: 멘탈 ${NAG.mental} · 다음 달 행동력 ${NAG.ap}${V.nagLeft ? ` (${V.nagLeft}달 더)` : " (이번 달까지)"}`); }
+  if (V.nagLeft > 0) { V.nagLeft--; s.mental = Math.max(0, s.mental + NAG.mental); s.apNext = (s.apNext || 0) + NAG.ap; notes.push(`부모님의 걱정 전화: 멘탈 −${-NAG.mental} · 다음 달 행동력 −${-NAG.ap}${V.nagLeft ? ` (${V.nagLeft}달 더)` : " (이번 달까지)"}`); }
   const age = (s.startAge || 27) + nt / 12, lover = Object.values(s.rel || {}).some((x) => x.lover);
   for (const a of NAG.ages) {
     if (V.nag[a] !== undefined || age < a || age >= a + 1) continue; V.nag[a] = nt;
@@ -224,8 +224,8 @@ function nagMonth(s, notes, scenes) {
   if (age >= EMPTY.from && !nagging && !(typeof process !== "undefined" && process.env?.NOEMPTY)) { // NOEMPTY=1: 봇으로 공허함 유무를 견줄 때
     if (!lover && !s.fam?.spouse) {
       V.emp = (V.emp || 0) + 1; s.mental = Math.max(0, s.mental + EMPTY.mental);
-      const L = X.empty || [], eff = `공허함: 스태미너 회복 −${EMPTY.rec} · 멘탈 ${EMPTY.mental}`;
-      notes.push((V.emp - 1) % EMPTY.gap === 0 && L.length ? `${L[Math.floor((V.emp - 1) / EMPTY.gap) % L.length]} ${eff}(연인이 생기면 사라져요)` : eff);
+      const L = X.empty || [], eff = `공허함: 스태미너 회복 −${EMPTY.rec} · 멘탈 −${-EMPTY.mental}`;
+      if ((V.emp - 1) % EMPTY.gap === 0) notes.push(L.length ? `${L[Math.floor((V.emp - 1) / EMPTY.gap) % L.length]} ${eff}(연인이 생기면 사라져요)` : eff); // 12-01 밤샘: 효과는 달마다, 알림은 석 달에 한 줄(마흔다섯부터 매달 같은 줄이 쌓이던 것)
     } else if (V.emp) { V.emp = 0; notes.push("현관에 신발이 두 켤레다. 공허함이 가셨다."); }
   }
   return false;

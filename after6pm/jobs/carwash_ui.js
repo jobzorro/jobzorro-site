@@ -238,7 +238,7 @@ export default {
       <div class="kv"><div><div class="k">법인 계약</div><div class="v">${C.corps.length}/${corpMax(S)}건</div></div><div><div class="k">지난달 법인</div><div class="v ${L && L.corpDone < L.corpDem * 0.9 ? "bad" : ""}">${L?.corpDone ?? 0}/${L?.corpDem ?? 0}대</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C) ? "good" : "bad"}">${C.care}/${careNeed(C)}</div></div></div>
       ${C.corps.map((k) => `<div class="tiny" style="margin-top:4px">· ${esc(k.n)} <span class="muted">월 ${k.cars}대 · 재입찰까지 ${Math.max(0, (k.end ?? S.t) - S.t)}달</span></div>`).join("")}
       <div class="tiny muted" style="margin-top:6px">직원 한 명이 한 달 ${B.co.per}대쯤 맡아요(월급 ${won(Math.round(B.co.wage * P))}). 법인 일은 실내 작업이 섞여 날씨를 덜 타요. 약속한 대수를 못 채우면 계약이 끊겨요. 계약은 2년마다 다시 입찰해요.</div>
-      <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_care")}${actRow("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${actRow("cw_hire", undefined, "직원 채용")}${actRow("cw_van")}${C.staff ? actRow("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div></div>` : "";
+      <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_care", undefined, "사람 챙기기 · 한 번에 그달 몫 모두")}${actRow("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${actRow("cw_hire", undefined, "직원 채용")}${actRow("cw_van")}${C.staff ? actRow("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div></div>` : "";
     const UI = UNDC.info(S, "carwash"), UD = { v: UI ? UI.v : X.understanding(S).v, stage: X.understanding(S).stage }; // 점수 · 등급 · 상위 % 는 공통 것(UI), 단계만 세차 것
     const undTop = undCardC(S, "carwash", { foot: X.STAGE_N[UD.stage], how: undHow(), extra: undExtra(S, UD) });
     const ak = ageK(S), W = X.waits(C), wn = X.wxNeed(S), top = X.tierTop(S), bagL = X.kit(S), nN = X.noteN(C), nextT = X.TIERS[top + 1];
@@ -281,7 +281,7 @@ export default {
           <div class="kv"><div><div class="k">법인 계약</div><div class="v">${C.corps.length}/${corpMax(S)}건</div></div><div><div class="k">지난달 법인</div><div class="v ${L && L.corpDone < L.corpDem * 0.9 ? "bad" : ""}">${L?.corpDone ?? 0}/${L?.corpDem ?? 0}대</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C) ? "good" : "bad"}">${C.care}/${careNeed(C)}</div></div></div>
           ${C.corps.map((k) => `<div class="tiny" style="margin-top:4px">· ${esc(k.n)} <span class="muted">월 ${k.cars}대 · 재입찰까지 ${Math.max(0, (k.end ?? S.t) - S.t)}달</span></div>`).join("")}
           <div class="cw-one">약속한 대수를 못 채우면 계약이 끊겨요.</div>
-          <div class="acts">${A("cw_care")}${A("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${A("cw_hire", undefined, "직원 채용")}${A("cw_van")}${C.staff ? A("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div>
+          <div class="acts">${A("cw_care", undefined, "사람 챙기기 · 한 번에 그달 몫 모두")}${A("cw_bid", undefined, `법인 계약 입찰 · ${Math.round(bidP(S) * 100)}%`)}${A("cw_hire", undefined, "직원 채용")}${A("cw_van")}${C.staff ? A("cw_hire", "out", "직원 한 명 내보내기(마지막 월급)") : ""}</div>
           ${more("직원과 계약은 어떻게 도나", `직원 한 명이 한 달 ${B.co.per}대쯤 맡아요(월급 ${won(Math.round(B.co.wage * P))}). 법인 일은 실내 작업이 섞여 날씨를 덜 타요. 계약은 2년마다 다시 입찰해요.`)}</div>` : "";
       // 4) 같이 도는 사람(2단계부터)
       const crewS = !co && (g >= 2 || C.staff) ? `<div class="card cw-stg" style="margin-top:10px"${at("crew")}><h3>같이 도는 사람${nw("crew")} <small>주말 알바 ${C.staff}/${staffCap(S)}명</small></h3>
@@ -293,7 +293,7 @@ export default {
       const gateS = !co && (g >= 3 || gateOpen(C)) ? `<div class="card cw-stg" style="margin-top:10px"${at("gate")}><h3>본업화 관문${nw("gate")}${g === 3 ? "" : ` <small>${gateDone(C)}/4 통과</small>`}</h3>
           <div class="cw-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
           ${gateOpen(C) ? (gs >= 0 ? `<div class="cw-one"><b>${GATES[gs][1]}</b>${GATES[gs][0] === "site" && C.siteT != null ? " · 신고 결과를 기다리는 중" : GATES[gs][0] === "bid" ? ` · 지금 ${Math.round(bidP(S) * 100)}%` : ""}</div><div class="acts">${A("cw_gate", undefined, `${GATES[gs][1]} 관문 풀기`)}</div>` : "")
-            : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">누적 대수를 채우면 첫 관문을 풀 수 있어요. 법인 입찰은 실적이 있어야 해요.</div>`}
+            : `<div class="row" style="margin-top:6px"><span class="tiny muted">누적 세차 ${C.washes.toLocaleString()}/${B.gate.washes.toLocaleString()}대</span><div class="grow">${meter(C.washes, B.gate.washes, "var(--gold)")}</div></div><div class="cw-one">${C.washes >= B.gate.washes ? `누적 대수는 채웠어요. 이번 달 거점 ${B.lv[2][0]}곳·정기 ${B.lv[2][1]}명을 다시 채우면 열려요(지금 ${C.bases.length}곳·${C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0)}명).` : "누적 대수를 채우면 첫 관문을 풀 수 있어요. 법인 입찰은 실적이 있어야 해요."}</div>`}
           ${more("관문을 풀면", `혼자 닦는 대수에는 한계가 있어요. 관문 넷을 풀면 차량 관리 회사가 돼요(법인 계약 · 직원 · 작업 차량). 푸는 동안에는 내 세차 건수가 줄어요.${gs >= 0 ? ` 지금 관문: ${esc(GATES[gs][2])}.` : ""}`)}</div>` : "";
       // 6) 단가표(2단계부터. 이미 직접 정하던 판 · 고급 거점이 있는 판은 그대로 보인다)
       const priceS = !X.priceLock(S) ? `<div class="card cw-stg" style="margin-top:10px"${at("price")}><h3>단가표${nw("price")} <small>상품마다 내 값</small></h3>

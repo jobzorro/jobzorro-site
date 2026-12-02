@@ -177,7 +177,7 @@ export function planScore(s, r, o, keep) {
   const tr = trendOf(s, o); if (tr.hot) add("hot", "유행을 탔다", P.hot); if (tr.cold) add("cold", "식는 장르", P.cold);
   if (W.scouted) add("scout", "취재", P.scout);
   const cond = (P.tired.find(([t]) => W.tired >= t)?.[1] || 0) + (P.mental.find(([m]) => s.mental < m)?.[1] || 0); if (cond) add("cond", "컨디션", cond);
-  const rn = Math.min(2, repN(s, o.g, o.sub)); if (rn) add("rep", "자기 복제", P.rep[rn]);
+  const rn = o.ser ? 0 : Math.min(2, repN(s, o.g, o.sub)); if (rn) add("rep", "자기 복제", P.rep[rn]); // 12-01 시리즈 다음 부는 같은 조합이어도 자기 복제가 아니다
   let luck = keep?.luck, god = keep?.god || false;
   if (luck === undefined) { const Lk = P.luck; luck = Math.round(clamp(Lk.mean + Lk.sd * r.normal(), Lk.lo, Lk.hi)); if (r.chance(Lk.godP)) { luck += Lk.god; god = true; } }
   add("luck", god ? "운(신들림)" : "운", luck);
@@ -278,9 +278,74 @@ export function stageTick(s, notes, scenes) { // 달 마감: 커진 달에 해�
 export function stageNext(s) {
   const W = s.webnovel, T = stg(s), it = (n, now, need) => ({ n, now, need, ok: now >= need });
   if (T && !T.big) { const items = [it("기획 확정", W.plan ? 1 : 0, 1), it("연재 시작", 0, 1)]; return { big: 0, name: "첫 연재 · 커진 보드", items, pct: Math.round(items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / items.length * 100), locks: STG_U.L.map((x) => x[0]) }; }
-  const N = lvNeed(s); if (!N) return { big: 1, name: null, pct: 100, locks: [] };
+  const N = lvNeed(s); if (!N) return S2_ON ? s2Next(s) : { big: 1, name: null, pct: 100, locks: [] }; // 12-01 마지막 단계 뒤에는 시리즈 목표
   const gN = Object.values(GENRES).filter((x) => x.lv === N.lv).length;
   return { big: 1, lv: N.lv, name: `Lv${N.lv} ${N.n}`, need: N.need, pct: Math.round(N.prog * 100), locks: [...(STG_LV[N.lv] || []).map((x) => x[0]), ...(gN ? [`새 장르 ${gN}개`] : [])] };
+}
+// ───────── 12-01 시리즈 2부(WN_S2_ON, 대표 답 6번): 마지막 단계(Lv5) 뒤에도 '다음 목표'가 늘 보이게 ─────────
+// 히트작(유료 완결 · 최고 독자 hitPeak 명 이상) 하나로 2부를 기획한다. 조합(장르·소재·주인공·독자층)은 1부 그대로, 자기 복제 감점은 없다. 운은 새로 굴린다.
+// 1부 독자 carry 만큼이 첫 독자로 따라온다(보통 차기작은 필명 팬의 절반 = 최고 독자의 약 20%).
+// 20화에 연독 판정(20화 독자 ÷ 첫 독자. 첫 독자 = 따라온 1부 독자): keep 밑이면 독자 × fail 로 한 번 더 빠진다. 시리즈 연재는 달마다 피로 +tired(설정·떡밥 관리).
+// 판정을 넘기고 완결하면 다음 부(maxP 부까지) 또는 외전·굿즈 중 고른다. 판정을 못 넘기면 시리즈는 거기서 끝, 다른 히트작으로 새 시리즈를 열 수 있다.
+// 돈은 새 계산을 만들지 않는다: 연재 수익 · 완결작 인세는 보통 작품과 같은 식. 외전·굿즈 계약금은 오디오북 제안(e12)과 같은 clamp(최고 독자 × 0.25, 60, 600)만 × 물가, 인세 +25%.
+// 저장: 완결작 줄(works[])의 ser(몇 부) · serOk(판정 통과) · serUsed(다음 부를 시작함) · sNext(다음 부가 열림), 작품 · 기획의 ser, W.s2 = { n 시작 · ok 통과 · fail · gd 외전·굿즈 }(t_oldsave STRIP).
+// 예전 저장은 이 칸들이 없으면 '아직 시리즈 없음'으로 읽는다. 스위치가 꺼져 있으면 s2Cand 가 늘 null 이라 아무것도 생기지 않는다.
+export const S2_ON = !!D.WN_S2_ON;
+export const WN_S2 = { hitPeak: 1000, carry: 0.35, keep: 1.2, fail: 0.8, tired: 2, maxP: 3 };
+export const baseTitle = (n) => String(n || "").replace(/ [23]부$/, "");
+const s2Row = (x) => !!(x && x.done && x.paid && !x.ser && !x.serUsed && x.sub); // 새 시리즈를 열 수 있는 완결작(예전 방식 작품은 조합이 없어 빠진다)
+export function s2Cand(s, anyWork) {
+  const W = s.webnovel; if (!S2_ON || !W || (W.lv || 1) < 5 || (W.work && !anyWork)) return null;
+  const L = W.works || [];
+  for (let i = L.length - 1; i >= 0; i--) { const x = L[i]; if (x.sNext && !x.serUsed && x.ser && x.ser < WN_S2.maxP && x.sub) return { i, x, p: x.ser + 1 }; }
+  let bi = -1; for (let i = 0; i < L.length; i++) { const x = L[i]; if (s2Row(x) && x.peak >= WN_S2.hitPeak && (bi < 0 || x.peak > L[bi].peak)) bi = i; }
+  return bi >= 0 ? { i: bi, x: L[bi], p: 2 } : null;
+}
+export const s2Carry = (x) => Math.round((x?.peak || 0) * WN_S2.carry);
+// 마지막 단계 뒤 '다음 목표' 칸(stageNext 가 부른다). items 의 t 는 숫자 대신 보여 줄 글
+export function s2Next(s) {
+  const W = s.webnovel, w = W.work, C = WN_S2, it = (n, now, need, t) => ({ n, now, need, ok: now >= need, ...(t ? { t } : {}) });
+  if (w?.ser) {
+    const p = w.ser.p, j = w.ser.ok !== undefined, rt = w.ser.base > 0 ? Math.round(w.fans / w.ser.base * 100) : 100;
+    return { big: 1, goal: 1, name: `시리즈 ${p}부 완결`, pct: Math.round(Math.min(1, w.ep / w.goal) * 100),
+      items: [it(`${p}부`, w.ep, w.goal), it("연독 판정", j && w.ser.ok ? 1 : 0, 1, j ? (w.ser.ok ? `${w.ser.rt ? Math.round(w.ser.rt * 100) : rt}% 통과` : "못 넘음 · 이번 부로 끝") : `첫 독자의 ${rt}% · 20화에 ${Math.round(C.keep * 100)}%`)],
+      locks: j && !w.ser.ok ? [] : [...(p < C.maxP ? [`${p + 1}부`] : []), "외전·굿즈"] };
+  }
+  const c = s2Cand(s, true);
+  if (c) return { big: 1, goal: 1, name: `시리즈 ${c.p}부 · '${baseTitle(c.x.n)}'`, pct: w ? 25 : W.plan?.ser ? 75 : 50,
+    items: [it(c.p > 2 ? `${c.p - 1}부 판정 통과` : "히트작", 1, 1, `'${c.x.n}' 최고 독자 ${Math.round(c.x.peak).toLocaleString()}명`), it(w ? "지금 작품 완결" : `${c.p}부 기획`, w ? 0 : W.plan?.ser ? 1 : 0, 1, w ? `${w.ep}/${w.goal}화` : undefined)],
+    locks: [`${c.p}부 연재 · 1부 독자 ${s2Carry(c.x).toLocaleString()}명`] };
+  const best = (W.works || []).filter(s2Row).reduce((a, x) => Math.max(a, x.peak || 0), 0);
+  return { big: 1, goal: 1, name: "히트작 하나 · 시리즈 2부", pct: Math.round(Math.min(1, best / C.hitPeak) * 100),
+    items: [it("유료 완결작 최고 독자", Math.round(best), C.hitPeak)], locks: ["시리즈 2부"] };
+}
+// 20화: 연독 판정(stageCheck 의 20화 장면 글 끝에 붙는다)
+function s2Judge(s, w) {
+  const S = w.ser, C = WN_S2, W = s.webnovel; if (!S || S.ok !== undefined) return "";
+  const rate = S.base > 0 ? w.fans / S.base : 1; S.rt = R2(rate); W.s2 =W.s2 || { n: 0, ok: 0, fail: 0, gd: 0 };
+  if (rate >= C.keep) { S.ok = 1; W.s2.ok++; return `\n\n${S.p}부 20화, 독자가 첫 독자의 ${Math.round(rate * 100)}%. 1부 독자가 남았고 새 독자도 붙었다. 시리즈가 된다.`; }
+  S.ok = 0; W.s2.fail++; const lost = Math.round(w.fans * (1 - C.fail)); w.fans = Math.max(0, w.fans - lost);
+  return `\n\n${S.p}부 20화, 독자가 첫 독자의 ${Math.round(rate * 100)}%. 1부만 못하다는 댓글이 달렸고, ${lost.toLocaleString()}명이 더 떠났다. 시리즈는 이번 부로 끝이다.`;
+}
+// 시리즈 완결 장면(판정을 넘긴 부만. 못 넘긴 부는 보통 완결 장면)
+function s2Fin(s, w, x, yrs, cmt) {
+  const p = w.ser.p, more = p < WN_S2.maxP, o = more ? ["next", "gd"] : ["gd", "boost"];
+  s._wnS2 = { i: s.webnovel.works.indexOf(x), o };
+  const ch = { next: { t: `${p + 1}부를 기획한다`, eff: {}, text: `작가의 말 마지막 줄: "${p + 1}부로 돌아옵니다." 댓글창이 느낌표로 찼다.` },
+    gd: { t: "외전·굿즈 펀딩을 연다", eff: { hp: -4 }, text: "아크릴 스탠드 시안을 열 번 고쳤다. 펀딩 첫날 목표를 넘겼다." },
+    boost: { t: "시리즈를 닫고 차기작으로", eff: {}, text: "세 권짜리 세계를 닫았다. 다음 세계는 백지에서 시작한다." } };
+  return { kind: "event", tag: "웹소설", title: `시리즈 ${p}부 완결`, onChoose: "wn_s2fin", text: `'${w.n}' ${w.ep}화 완결, ${yrs}년. 마지막 화 댓글 ${cmt}개. ${p}부도 1부만큼 좋았다는 댓글이 제일 많다.${more ? ` ${p + 1}부를 쓸지, 외전과 굿즈로 넓힐지.` : " 시리즈는 여기서 닫는다."}`, choices: o.map((k) => ch[k]) };
+}
+// 시험용(#auto3-webnovel-wns2 · -wns2run · -wns2fin): 지금 작품을 히트작으로 완결시키고 Lv5 로. run 이면 2부를 12화까지, fin 이면 2부 완결 장면을 돌려준다
+export function s2Test(s, r, mode) {
+  const W = ens(s.webnovel); if (!W.work) newWork(s, r, "hyun");
+  Object.assign(W.work, { ep: 100, goal: 100, paid: true, mgmt: true, fans: 1500, peak: 1640, rev3: [120, 130, 125] }); W.lv = 5; W.paidEver = true; W.maxEp = Math.max(W.maxEp, 100);
+  finish(s, r, [], []); W.burnAsk = 0;
+  if (!mode) return null;
+  const c = s2Cand(s); if (!c) return null; makePlan(s, r, { g: c.x.g, sub: c.x.sub, pro: c.x.pro, aud: c.x.aud, title: `${baseTitle(c.x.n)} ${c.p}부`, ser: { p: c.p, i: c.i } }, 2); startPlan(s);
+  const w = W.work; W.bank = 24;
+  if (mode === "run") { w.ep = 12; w.fans = Math.round(w.ser.base * 1.06); return null; }
+  w.ep = 100; w.ser.ok = 1; w.ser.rt = 1.12; w.paid = true; w.fans = 1800; w.peak = 1900; w.rev3 = [140, 150, 150]; const sc = []; finish(s, r, [], sc); return sc[0] || null;
 }
 // 작품 품질(0.5~1.5): 글쓰기·감각·플롯 정리
 export function quality(s) {
@@ -316,7 +381,10 @@ function finish(s, r, notes, scenes) {
   if (hasTr(s, "author")) W.pen = Math.round(W.pen * 1.15);
   W.work = null; W.sched = 12;
   log(s, `웹소설 '${w.n}' ${w.ep}화 완결`, "work");
-  scenes.push({ kind: "event", tag: "웹소설", title: "100화 완결", onChoose: "wn_fin", text: `새벽 1시, '완결' 버튼을 눌렀다. '${w.n}' ${w.ep}화. ${Math.max(1, Math.round((s.t - w.t0) / 12 * 10) / 10)}년이 걸렸다. 마지막 화 댓글이 ${Math.round(w.fans * 0.3 + 20)}개다. 처음으로 회사에서 졸지 않았다.`,
+  const yrs = Math.max(1, Math.round((s.t - w.t0) / 12 * 10) / 10), cmt = Math.round(w.fans * 0.3 + 20), nth = W.done; // 12-01 완결은 한 판에 스무 번 넘게 온다: 첫 완결만 길게, 그 뒤는 몇 번째인지와 짧은 한 줄. 회사를 그만둔 뒤에는 회사 이야기를 빼고
+  const finTail = nth <= 1 ? (working(s) ? "처음으로 회사에서 졸지 않았다." : "그날은 낮까지 잤다.") : ["책장에 완결작이 한 줄 늘었다.", "완결 공지 아래 \"다음 작품 언제예요?\"가 먼저 달렸다.", "끝을 내 본 사람만 다음 1화를 겁내지 않는다.", "축하한다는 댓글 사이에 외전 요청이 섞여 있다."][nth % 4];
+  if (w.ser?.ok) { scenes.push(s2Fin(s, w, W.works.at(-1), yrs, cmt)); if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; return; } // 12-01 시리즈: 판정을 넘긴 부의 완결은 다음 부 · 외전·굿즈를 고르는 장면으로
+  scenes.push({ kind: "event", tag: "웹소설", title: `${w.ep}화 완결`, onChoose: "wn_fin", text: nth <= 1 ? `새벽 1시, '완결' 버튼을 눌렀다. '${w.n}' ${w.ep}화. ${yrs}년이 걸렸다. 마지막 화 댓글이 ${cmt}개다. ${finTail}` : `${nth}번째 완결. '${w.n}' ${w.ep}화, ${yrs}년. 마지막 화 댓글 ${cmt}개. ${finTail}`,
     choices: [{ t: "외전 5화로 팬 서비스", eff: { hp: -4 }, text: "외전 공지에 \"작가님 사랑해요\"가 쏟아졌다. 필명 팬이 늘었다." }, { t: "바로 차기작 기획", eff: {}, text: "메모장에 새 제목을 적었다. 이번 독자들이 다음 작품으로 따라온다." }] });
   if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; // 용두사미·번아웃 → 필명 고민
 }
@@ -326,8 +394,9 @@ function dealScene(s) {
   const w = s.webnovel.work, D3 = WN_F30.deal, pi = SYN.pi(s);
   const adv = Math.round(clamp(w.fans * D3.adv[0], D3.adv[1], D3.adv[2]) * pi / 10) * 10, advW = Math.round(adv * D3.waitAdv / 10) * 10;
   s._wnDeal = { adv, advW };
+  const prev = [...(s.webnovel.works || [])].reverse().find((x) => x.deal); // 12-01 두 번째부터는 설명을 줄이고 지난 계약을 한 줄로
   return { kind: "event", tag: "웹소설", title: "독점이냐, 여러 곳이냐", onChoose: "wn_deal",
-    text: `매니지먼트 담당자가 두 안을 내밀었다. 큰 플랫폼 한 곳에 독점이면 메인 배너와 선인세 ${won(adv)}. 대신 다른 곳엔 못 올리고, 선인세는 내 몫에서 먼저 깎인다. 비독점이면 여러 곳에 동시에 올린다.`,
+    text: prev ? `'${w.n}' 계약 차례다. 이번 선인세는 ${won(adv)}. 지난 작품 ${jo(`'${prev.n}'`, "은", "는")} ${jo(DEAL_N[prev.deal] || "비독점", "으로")} 냈다${prev.earn ? `(연재 수익 ${won(prev.earn)})` : ""}.` : `매니지먼트 담당자가 두 안을 내밀었다. 큰 플랫폼 한 곳에 독점이면 메인 배너와 선인세 ${won(adv)}. 대신 다른 곳엔 못 올리고, 선인세는 내 몫에서 먼저 깎인다. 비독점이면 여러 곳에 동시에 올린다.`,
     choices: [
       { t: `독점 · 선인세 ${won(adv)} + 메인 배너`, eff: {}, text: "메인 배너에 표지가 걸렸다. 이제 선인세만큼 팔려야 내 몫이 생긴다." },
       { t: `독점 + '기다리면 무료' · 선인세 ${won(advW)}`, eff: {}, text: "하루 한 편 무료. 독자가 몰려온다. 한 명이 내는 돈은 줄었다." },
@@ -502,21 +571,24 @@ function uniqTitle(W, t, o) { const used = new Set(W.works.map((x) => x.n)); if 
 export function makePlan(s, r, o, eps = 0) {
   const W = ens(s.webnovel), p = planScore(s, r, o);
   p.title = uniqTitle(W, String(o.title || "").trim().slice(0, 40) || autoTitle(o.g, o.sub, o.pro, o.ti || 0), o); p.t = s.t; p.eps = eps;
+  if (o.ser) p.ser = { p: o.ser.p, i: o.ser.i }; // 12-01 시리즈 다음 부
   W.plan = p; W.stat.plans++;
   return p;
 }
 export function startPlan(s) {
   const W = ens(s.webnovel), p = W.plan, D2 = WN_CH.drop; if (!p || W.work) return { ok: false, msg: "확정한 기획이 없어요" };
   const lazy = W.drops >= D2.lazyFrom ? Math.max(D2.lazyMin, 1 - D2.lazyCut * (W.drops - D2.lazyFrom + 1)) : 1;
-  const start = Math.round((Math.max(W.pen * 0.5, W.carry || 0) * (W.nextBoost || 1) + (W.nextFlat || 0)) * lazy);
+  let start = Math.round((Math.max(W.pen * 0.5, W.carry || 0) * (W.nextBoost || 1) + (W.nextFlat || 0)) * lazy);
   const hit = R2(clamp(p.mult * (W.redeem ? 1.2 : 1), 0.2, 9));
+  let ser = null; const px = p.ser ? W.works[p.ser.i] : null; // 12-01 시리즈 다음 부: 1부(앞 부) 독자 carry 만큼이 따라온다
+  if (px) { start = Math.max(start, s2Carry(px)); px.serUsed = 1; px.sNext = 0; ser = { p: p.ser.p, from: px.n, base: start }; W.s2 = W.s2 || { n: 0, ok: 0, fail: 0, gd: 0 }; W.s2.n++; }
   W.work = { n: p.title, g: p.g, ep: 0, goal: 100, fans: start, peak: start, retain: 0.92 + (p.life ? WN_CH.life.ret : 0), hit, hit0: hit, paid: false, mgmt: false, share: 0.42, t0: s.t, slump: 0, title2: false, cover: false, rev3: [], mgmtNo: 0, ev: {},
-    sub: p.sub, pro: p.pro, aud: p.aud, fx: p.fx, sc: p.score, luck: p.luck, god: p.god, audV: p.audV, life: p.life, parts: p.parts, grow: 0, pk: 0, earn: 0, outN: 0, lazy: lazy < 1 };
+    sub: p.sub, pro: p.pro, aud: p.aud, fx: p.fx, sc: p.score, luck: p.luck, god: p.god, audV: p.audV, life: p.life, parts: p.parts, grow: 0, pk: 0, earn: 0, outN: 0, lazy: lazy < 1, ...(ser ? { ser } : {}) };
   W.note.push({ n: p.title, g: p.g, sub: p.sub, pro: p.pro, aud: p.aud, sc: p.score, gf: p.parts.find((x) => x.id === "gfit")?.v ?? 0, pf: p.parts.find((x) => x.id === "pfit")?.v ?? 0, av: p.audV, t: s.t }); if (W.note.length > 40) W.note.shift();
   W.bank += p.eps || 0; W.plan = null; W.draft = null; W.drawN++; W.scouted = false; W.carry = 0; W.nextBoost = 1; W.nextFlat = 0; W.redeem = false;
   if (W.t0 === null || W.t0 === undefined) W.t0 = s.t;
   log(s, `웹소설 새 작품 '${p.title}' 기획 완성도 ${p.score}`, "work");
-  return { ok: true, msg: `'${p.title}' 연재 시작${start ? ` · 첫 독자 ${start}명` : ""}${lazy < 1 ? " · '연중 작가' 딱지로 첫 독자가 줄었다" : ""}`, work: W.work };
+  return { ok: true, msg: `'${p.title}' 연재 시작${start ? ` · 첫 독자 ${start}명` : ""}${ser ? ` · 20화 연독 판정: 첫 독자의 ${Math.round(WN_S2.keep * 100)}%` : ""}${lazy < 1 ? " · '연중 작가' 딱지로 첫 독자가 줄었다" : ""}`, work: W.work };
 }
 export function scrapPlan(s) {
   const W = ens(s.webnovel), C = WN_CH.plan.scrap; if (!W.plan) return { ok: false, msg: "엎을 기획이 없어요" };
@@ -561,16 +633,16 @@ function stageCheck(s, r, w, notes, scenes) {
   const W = s.webnovel; if (w.sc === undefined) return; // 예전 방식 작품은 그대로
   if (!w.s5 && w.ep >= 5) { w.s5 = 1; w.react = comments5(r, w); notes.push(`웹소설 '${w.n}' 5화 첫 반응: "${w.react[0]}"`); }
   if (!w.s20 && w.ep >= 20) {
-    w.s20 = 1; const m = baseM(w), flop = m <= WN_CH.flop, big = m >= 1.6, favs = Math.round(w.fans);
+    w.s20 = 1; const m = baseM(w), flop = m <= WN_CH.flop, big = m >= 1.6, favs = Math.round(w.fans), sj = w.ser ? s2Judge(s, w) : ""; // sj: 12-01 시리즈 다음 부의 연독 판정(글 끝에 붙는다)
     w.shape = flop ? "쪽박" : big ? "대박 조짐" : "중박";
     if (flop) {
       const c = [{ t: "꾸준히 쓴다 (40화·70화·완결 때 역주행을 노린다)", eff: { mental: 2 }, text: "조회수 창을 닫고 원고 창을 열었다. 쌓인 화수는 배신하지 않는다고들 한다." }];
       if (!w.rw) c.push({ t: `고쳐 쓴다 (소재 한 장 교체 · 독자 ${Math.round(reworkKeep(s) * 100)}% 유지)`, eff: {}, text: "작업실에서 바꿀 소재 카드를 고르자. 비축분 절반을 버리고 한 달 쉰다." });
       c.push({ t: "접고 새로 쓴다 (독자 일부만 따라온다)", eff: { mental: -3 }, text: "연재 중단 공지를 올렸다. 댓글 하나. \"다음 작품에서 봬요.\"" });
-      scenes.push({ kind: "event", tag: "웹소설", title: "20화의 벽 · 쪽박", onChoose: "wn_flop", text: `'${w.n}' 20화. 선호작 ${favs}. 같은 날 시작한 옆 작품은 네 자리다. ${GENRES[w.g].n}에 ${SUBS[w.sub].n}, 이 조합은 아니었던 걸까. 댓글창 맨 위: "${fill(pickH(CMT.bad, w.n + "20"), w)}"`, choices: c });
+      scenes.push({ kind: "event", tag: "웹소설", title: "20화의 벽 · 쪽박", onChoose: "wn_flop", text: `'${w.n}' 20화. 선호작 ${favs}. 같은 날 시작한 옆 작품은 네 자리다. ${GENRES[w.g].n}에 ${SUBS[w.sub].n}, 이 조합은 아니었던 걸까. 댓글창 맨 위: "${fill(pickH(CMT.bad, w.n + "20"), w)}"${sj}`, choices: c });
     } else scenes.push({ kind: "story", tag: "웹소설", title: big ? "20화의 벽 · 심상치 않다" : "20화의 벽 · 윤곽", text: big
-      ? `'${w.n}' 20화. 선호작 ${favs}. 새벽에 올린 화에 아침까지 댓글이 서른 개다. "${fill(pickH(CMT.good, w.n + "20"), w)}" 손이 떨려서 다음 화가 안 써진다.`
-      : `'${w.n}' 20화. 선호작 ${favs}. 대박은 아니다. 쪽박도 아니다. "${fill(pickH(CMT.mid, w.n + "20"), w)}" 여기서부터는 버티는 사람이 이긴다.`,
+      ? `'${w.n}' 20화. 선호작 ${favs}. 새벽에 올린 화에 아침까지 댓글이 서른 개다. "${fill(pickH(CMT.good, w.n + "20"), w)}" 손이 떨려서 다음 화가 안 써진다.${sj}`
+      : `'${w.n}' 20화. 선호작 ${favs}. 대박은 아니다. 쪽박도 아니다. "${fill(pickH(CMT.mid, w.n + "20"), w)}" 여기서부터는 버티는 사람이 이긴다.${sj}`,
       choices: [{ t: "계속 쓴다", eff: { mental: big ? 4 : 1 }, text: "" }] });
   }
   if (!w.rv40 && w.ep >= 40) { w.rv40 = 1; revCheck(s, r, w, scenes, false); }
@@ -605,7 +677,7 @@ function shelfRow(s, w, done, tail) {
   const m = baseM(w) * (w.rev || 1);
   const star = done ? clamp(R1(3.1 + (w.retain - 0.75) * 5 + clamp(Math.log(Math.max(0.1, m)) * 0.45, -0.6, 0.7) - (w.pk || 0) * 0.06), 2.1, 4.9) : 0;
   const pool = !done ? REVIEW.drop : star >= 4.5 ? REVIEW.top : star >= 4 ? REVIEW.good : star >= 3.4 ? REVIEW.mid : REVIEW.low;
-  return { n: w.n, g: w.g, ep: w.ep, peak: Math.round(w.peak), paid: w.paid, tail, t: s.t, done, ret: R2(w.retain), sub: w.sub, pro: w.pro, aud: w.aud, sc: w.sc, m: R2(w.hit0 ?? w.hit), earn: Math.round(w.earn || 0), star, line: fill(pickH(pool, w.n + w.ep), w).replace("{ep}", w.ep), rev: w.rev ? 1 : 0, pk: w.pk || 0 };
+  return { n: w.n, g: w.g, ep: w.ep, peak: Math.round(w.peak), paid: w.paid, tail, t: s.t, done, ret: R2(w.retain), sub: w.sub, pro: w.pro, aud: w.aud, sc: w.sc, m: R2(w.hit0 ?? w.hit), earn: Math.round(w.earn || 0), ...(w.deal && DEAL_N[w.deal] ? { deal: w.deal } : {}), ...(w.ser ? { ser: w.ser.p, serOk: w.ser.ok ? 1 : 0 } : {}), star, line: fill(pickH(pool, w.n + w.ep), w).replace("{ep}", w.ep), rev: w.rev ? 1 : 0, pk: w.pk || 0 };
 }
 // 고쳐 쓰기: 소재 한 장을 바꿔 궁합을 다시 본다(운·독자층 결과는 그대로). 작품에 한 번
 export function canRework(s) { const w = s.webnovel?.work; return !w ? "연재 중인 작품이 없어요" : w.sc === undefined ? "예전 방식으로 시작한 작품은 고쳐 쓸 수 없어요" : w.rw ? "이 작품은 이미 한 번 고쳐 썼어요" : w.ep < WN_CH.rework.minEp ? `${WN_CH.rework.minEp}화는 올리고 나서` : null; }
@@ -705,7 +777,7 @@ export default {
   money: { inc: ["웹소설 연재 수익", "웹소설 완결작 인세", "웹소설 상금·선인세", "웹소설 2차 판권", "웹소설 강의료"], exp: ["웹소설 비용"] },
   can(s, id, arg) {
     const W = s.webnovel, w = W.work;
-    if (id === "wn_new") { if (w) return "연재 중인 작품이 있어요(완결하거나 중단해야 새로 써요)"; if (W.plan) return "확정한 기획이 있어요(연재를 시작하거나 엎으세요)"; if (W.planLock === s.t) return "엎은 기획은 다음 달에 다시 짤 수 있어요"; const g0 = String(arg ?? "").split(":")[0]; if (GENRES[g0] && !genreOpen(s, g0)) return `${GENRES[g0].n} 장르는 Lv${GENRES[g0].lv}부터 열려요`; return null; }
+    if (id === "wn_new") { if (w) return "연재 중인 작품이 있어요(완결하거나 중단해야 새로 써요)"; if (W.plan) return "확정한 기획이 있어요(연재를 시작하거나 엎으세요)"; if (W.planLock === s.t) return "엎은 기획은 다음 달에 다시 짤 수 있어요"; if ((arg === "s2" || arg === "s2go") && !s2Cand(s)) return `시리즈로 이을 작품이 없어요(Lv5 · 유료 완결 · 최고 독자 ${WN_S2.hitPeak.toLocaleString()}명)`; const g0 = String(arg ?? "").split(":")[0]; if (GENRES[g0] && !genreOpen(s, g0)) return `${GENRES[g0].n} 장르는 Lv${GENRES[g0].lv}부터 열려요`; return null; }
     if (id === "wn_scout") return W.scoutT === s.t ? "이번 달 취재는 다녀왔어요" : W.plan ? "기획을 확정한 뒤예요" : null;
     if (!w && ["wn_write", "wn_plot", "wn_reader", "wn_lunch"].includes(id)) return "먼저 새 작품을 기획하세요";
     if (id === "wn_reader" && w.ep < 1 && W.bank < 1) return "1화부터 써야 독자가 생겨요";
@@ -727,6 +799,11 @@ export default {
     if (id === "wn_new") {
       const eps = Math.max(1, Math.round(1.5 * boost)), a = String(arg ?? "");
       if (a === "plan") { const d = draftOf(s), p = makePlan(s, r, { g: d.g, sub: d.sub, pro: d.pro, aud: d.aud, title: d.title, ti: d.ti }, eps); return { lines: [`기획 확정: ${comboTag(p)}`, `가제 '${p.title}'`, "완성도는 작업실에서 확인"], msg: "기획서 마지막 줄에 마침표를 찍었다. 이제 이게 되는 기획인지 볼 차례다." }; } // 화면에서 온 기획: 완성도 연출 뒤에 연재 시작·엎기를 고른다
+      if (a === "s2" || a === "s2go") { // 12-01 시리즈 다음 부: 앞 부의 조합 그대로. s2 = 화면(완성도 연출 뒤 연재 시작·엎기), s2go = 봇(바로 연재 시작)
+        const C = s2Cand(s), x = C.x, base = baseTitle(x.n), p = makePlan(s, r, { g: x.g, sub: x.sub, pro: x.pro, aud: x.aud, title: `${base} ${C.p}부`, ser: { p: C.p, i: C.i } }, eps);
+        if (a === "s2go") { const res = startPlan(s); return { lines: [res.msg, `기획 완성도 ${p.score} · ${scoreWord(p.score)}`], msg: `'${base}' 설정 파일을 다시 열었다. ${C.p}부 1화 첫 문장은 1부 마지막 문장에서 시작한다.` }; }
+        return { lines: [`시리즈 ${C.p}부 기획 확정: ${comboTag(p)}`, `'${p.title}'`, "완성도는 작업실에서 확인"], msg: `'${base}' 설정 파일을 다시 열었다. ${C.p}부 1화 첫 문장은 1부 마지막 문장에서 시작한다.` };
+      }
       const [g, sub, pro, aud] = a.split(":"), nw = newWork(s, r, GENRES[g] ? g : undefined, { sub, pro, aud }); W.bank += eps; // 그 밖(장르만 넘기는 예전 호출 · 봇): 바로 연재 시작
       return { lines: [`새 작품 '${nw.n}'`, comboTag(nw), `기획 완성도 ${nw.sc} · ${scoreWord(nw.sc)}`, `비축 +${eps}화`, ...(nw.fans ? [`첫 독자 ${nw.fans}명이 따라왔다`] : [])], msg: r.pick(["제목을 열 번 바꿨다. 1화 첫 문장은 스무 번.", "\"눈을 떠 보니 입사 첫날이었다.\" 첫 문장이 정해졌다.", "장르 랭킹 1~20위 1화를 전부 읽고 나서 키보드에 손을 올렸다."]) };
     }
@@ -805,7 +882,7 @@ export default {
       if (w.paid) { rev = Math.round(up * w.fans * PER_FAN_EP * pi * (w.share / 0.42) * mod(s, "wnPay", 1) * dl.pay); w.rev3.push(rev); if (w.rev3.length > 3) w.rev3.shift(); w.earn = (w.earn || 0) + rev; }
       if (rev > 0 && w.adv > 0) { const cut = Math.min(w.adv, rev); w.adv -= cut; rev -= cut; w.advCut = (w.advCut || 0) + cut; if (w.adv <= 0) notes.push(`웹소설 '${w.n}' 선인세를 다 갚았다. 다음 달부터 연재 수익이 그대로 들어온다`); }
       // 피로·멘탈: 연재는 체력이다
-      W.tired = clamp(W.tired + dl.tired + up * 0.62 * mod(s, "wnTired", 1) - (need === 0 ? 28 : 9) - (s.fullJob === K ? 6 : 0), 0, 100);
+      W.tired = clamp(W.tired + dl.tired + (w.ser ? WN_S2.tired : 0) + up * 0.62 * mod(s, "wnTired", 1) - (need === 0 ? 28 : 9) - (s.fullJob === K ? 6 : 0), 0, 100);
       const mc = need === 20 ? 3 : need === 12 ? 2 : need === 8 ? 1 : -2;
       s.mental = clamp(s.mental - mc - (W.tired >= 70 ? 3 : 0) + (newF > 30 ? 1 : 0), 0, 100);
       if (SYN.on(s, "wn_night")) { s.hp = clamp(s.hp - 3, 0, s.hpMax); }
@@ -864,7 +941,7 @@ export default {
   passive(s) { const W = s.webnovel; if (!W || !s.sj?.active?.includes(K)) return 0; return Math.round(W.works.reduce((a, x) => a + (x.tail || 0), 0) * SYN.pi(s) + (W.ipPay.left > 0 ? W.ipPay.amt : 0)); },
   todos(s) {
     const W = s.webnovel, t = [];
-    if (!W.work) { t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지` } : { lv: 1, text: "웹소설: 새 작품 기획(장르·소재·주인공·독자층)" }); return t; }
+    if (!W.work) { const C2 = W.plan ? null : s2Cand(s); t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지` } : C2 ? { lv: 1, text: `웹소설: '${baseTitle(C2.x.n)}' ${C2.p}부 또는 새 작품 기획` } : { lv: 1, text: "웹소설: 새 작품 기획(장르·소재·주인공·독자층)" }); return t; } // C2: 12-01 시리즈(스위치가 꺼져 있으면 null)
     if (W.rwAsk && !W.work.rw && W.work.sc !== undefined) t.push({ lv: 1, text: "웹소설: 고쳐 쓸 소재 카드 고르기" });
     if (W.sched === 0) t.push({ lv: 1, text: `웹소설 휴재 중 · 비축분 ${W.bank}/10화 모이면 다시 연재` });
     if (W.sched > 0 && W.bank < W.sched) t.push({ lv: W.bank < W.sched / 2 ? 2 : 1, text: `웹소설 이번 달 ${W.sched}화 연재 · 비축분 ${W.bank}화 (원고 쓰기)` });
@@ -916,6 +993,12 @@ export default {
       if (i === 2 && o) { s.cash -= o.pen; addMoney(s, "exp", "웹소설 비용", o.pen); w.indie = true; w.adv = 0; w.share = WN_F30.edit.indieShare; log(s, `웹소설 '${w.n}' 매니지먼트 계약 해지(혼자 연재)`, "work");
         return [`위약금 −${won(o.pen)}`, `작가 몫 ${Math.round(WN_F30.edit.indieShare * 100)}%`, `노출 ×${WN_F30.edit.indieExpo} · 피로 +${WN_F30.edit.indieTired}/달`]; }
       return [];
+    },
+    wn_s2fin(s, r, i) { // 12-01 시리즈 완결: 다음 부 · 외전·굿즈(오디오북 제안과 같은 계산) · 차기작(완결 장면 '바로 차기작 기획'과 같은 +30%)
+      const W = s.webnovel, o = s._wnS2; s._wnS2 = null; const x = o ? W.works[o.i] : null; if (!x) return []; const k = o.o[i];
+      if (k === "next") { x.sNext = 1; return [`${x.ser + 1}부 기획이 열렸다 · 작업실에서 기획해요`]; }
+      if (k === "gd") { const lump = Math.round(clamp(x.peak * 0.25, 60, 600) * SYN.pi(s)); s.cash += lump; addMoney(s, "inc", "웹소설 2차 판권", lump); x.tail = Math.round((x.tail || 0) * 1.25 * 10) / 10; W.s2 = W.s2 || { n: 0, ok: 0, fail: 0, gd: 0 }; W.s2.gd++; log(s, `웹소설 '${x.n}' 외전·굿즈 펀딩 ${won(lump)}`, "work"); return [`외전·굿즈 계약금 +${won(lump)}`, `'${x.n}' 인세 +25%`]; }
+      W.nextBoost = 1.3; return ["차기작 첫 독자 +30%"];
     },
     wn_audio(s, r, i) { const W = s.webnovel, o = s._wnAu; if (!o) return []; const lump = i === 0 ? o.lump : Math.round(o.lump * 0.45); s.cash += lump; addMoney(s, "inc", "웹소설 상금·선인세", lump); const x = W.works.find((y) => y.n === o.n); if (x) x.tail = Math.round(x.tail * (i === 0 ? 1.25 : 1.12) * 10) / 10; return [`${i === 0 ? "오디오북·해외" : "해외 번역"} 계약금 +${won(lump)}`, `'${o.n}' 인세 +${i === 0 ? 25 : 12}%`]; },
   },

@@ -1,5 +1,5 @@
 // 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
-import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, undFx, PS_UND } from "../engine/jobs/petsit.js";
+import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest } from "../engine/jobs/petsit.js";
 const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
 function css() {
@@ -15,7 +15,13 @@ function css() {
 .a6ps-g{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
 .a6ps-g div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:11.5px;color:var(--muted)}
 .a6ps-g div.on{border-color:var(--green);color:var(--green)}.a6ps-g div.cur{border-color:var(--gold);color:var(--gold);font-weight:700}
-.a6ps-clash{border:1px solid var(--red);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--red);margin-top:8px}`;
+.a6ps-clash{border:1px solid var(--red);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--red);margin-top:8px}
+.a6ps-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:4px;vertical-align:middle}
+.a6ps-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.a6ps-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.a6ps-items b.ok{color:var(--green)}
+.a6ps-one{font-size:12px;color:var(--muted);margin-top:6px;word-break:keep-all;line-height:1.45}
+.a6ps-tip{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px;word-break:keep-all;line-height:1.45}
+.a6ps-stg .acts{padding:0;margin-top:6px}`;
   document.head.appendChild(st);
 }
 export default {
@@ -28,7 +34,8 @@ export default {
   cine: { ps_first: ["home", "펫시팅"], ps_trust: ["home", "펫시팅"], ps_company: ["home", "펫시팅"], ps_end_co: ["home", "펫시팅 엔딩"], ps_end_solo: ["home", "펫시팅 엔딩"], ps_end_lost: ["home", "펫시팅 엔딩"] },
   page(c) {
     css();
-    const { S, won, esc, actRow, meter } = c, C = S.petsit, L = C.last, B = PS_BAL, pro = isPro(S) && C.g.staff, cap = homeCap(S), U = undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
+    if (STG_ON && typeof location !== "undefined" && /^#auto\d+.*petsit/.test(location.hash || "") && c.S.petsit && !c.S.petsit._psdemo) { const m = /-psst(\d)/.exec(location.hash); if (m) { c.S.petsit._psdemo = 1; demoStage(c.S, +m[1]); UL = stageTest(c.S, +m[1], /-psul\b/.test(location.hash)); } } // 12-01 시험 주소: …-petsit-psst0 ~ -psst3 (-psul 을 더 붙이면 해금 장면부터)
+    const { S, won, esc, actRow, meter, boardHead } = c, C = S.petsit, L = C.last, B = PS_BAL, pro = isPro(S) && C.g.staff, cap = homeCap(S), U = undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
     const left = C.homes.reduce((a, h) => a + Math.max(0, h.wk - h.done), 0), gs = gateStep(C);
     const home = (h) => { const due = h.wk - h.done; return `<div class="a6ps-h ${due > 0 ? "due" : h.wk ? "ok" : ""}"><div class="row"><span class="nm grow">${esc(h.n)}${h.trust >= B.trust.regular ? '<span class="tg r">단골</span>' : ""}${h.pre ? "" : '<span class="tg n">사전 만남 안 함</span>'}${h.hard ? '<span class="tg r">까다로운 집</span>' : ""}</span>${due > 0 ? `<button class="btn sm gold" data-act="ps_visit" data-arg="${h.id}">방문 ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">신뢰 ${Math.round(h.trust)}</span><div class="grow">${meter(h.trust, 100, h.trust >= B.trust.regular ? "var(--gold)" : "var(--pink)")}</div></div>
@@ -40,10 +47,30 @@ export default {
       <div class="kv"><div><div class="k">유치원 회원</div><div class="v">${C.mem}/${C.staff * B.pro.per}</div></div><div><div class="k">지난달 호텔</div><div class="v">${L?.pro?.nights ?? 0}박</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C, S) ? "good" : "bad"}">${C.care}/${careNeed(C, S)}</div></div></div>
       <div class="tiny muted" style="margin-top:4px">직원 ${careEach(S)}명에 한 번씩 챙겨야 해요${U.pro ? ` ${UTAG}` : ""}. 못 챙기면 그만두거나 사고가 나요. 월급 1인 ${won(Math.round(B.pro.wage * (S.pi || 1)))}.</div>
       <div class="acts" style="padding:0;margin-top:6px">${actRow("ps_care", undefined, U.pro ? `사람 챙기기 (지금은 ${careEach(S)}명에 한 번)` : undefined)}${actRow("ps_mpromo")}${actRow("ps_hire")}${actRow("ps_branch")}</div></div>` : "";
-    return `<div class="card"><h3>${pro ? "돌봄 회사" : "방문 펫시팅"} <small>${LV_N[C.lv]}</small></h3>
+    if (STG_ON) { // ── 12-01 보드 단계화: 단계가 오르면 그제서야 칸이 나온다(끈 상태는 아래 예전 보드 그대로) ──
+      const N = stageNext(S), g = N.g, NX = N.next, nw = (...ks) => (ks.some((k) => N.nw[k]) ? '<span class="a6ps-new">새로</span>' : ""), at = (...ks) => { const K = ks.filter((k) => N.nw[k]); return K.length ? ` data-psnew="${K.join(",")}"` : ""; };
+      const visited = C.homes.some((h) => h.done > 0);
+      const kv = g >= 1 ? `<div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">가구</div><div class="v">${C.homes.length}/${cap}${U.skilled ? `<span class="tiny gold"> +${PS_UND.extra}</span>` : ""}</div></div><div><div class="k">단골</div><div class="v">${regulars(C)}</div></div><div><div class="k">별점</div><div class="v">★${C.rating.toFixed(2)}</div></div></div>`
+        : `<div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">맡은 집</div><div class="v">${C.homes.length}/${cap}</div></div></div>`;
+      const und = g >= 1 || U.skilled ? (U.skilled ? `<div class="a6ps-one">${UTAG} 까다로운 집(노령·대형) ${PS_UND.extra}곳 더 · 사고 수습 판정 −${PS_UND.dc}</div>` : U.on ? `<div class="a6ps-one" style="opacity:.7">잠김 · 업의 이해도 숙련(300점)부터 까다로운 집 한 곳 더 · 사고 수습이 쉬워져요. 지금 ${Math.round(U.v).toLocaleString()}점</div>` : "") : "";
+      const top = `<div class="card a6ps-stg"${at("book")}><h3>${pro ? "돌봄 회사" : "방문 펫시팅"}${nw("book")} <small>${g}단계${g === 3 ? "" : ` · ${STG_N[g]}`}</small></h3>${kv}${und}
+        <div class="a6ps-one">방문은 <b class="gold">약속</b>이에요. 안 가면 그 집 신뢰가 크게 깎여요.${g >= 1 ? " 명절·휴가철(1·2·7·8·9·12월)엔 예약이 몰려요." : ""}</div>
+        ${C.clash && left ? `<div class="a6ps-clash">이번 달은 회사 일이 방문 약속과 부딪칠 것 같아요.</div>` : ""}
+        ${g === 0 && C.inq < 1 && C.homes.length < cap ? `<div class="a6ps-tip">처음엔 나를 아는 사람이 없어요. <b class="gold">동네 소개 글</b>을 쓰면 다음 달 문의가 와요.</div>` : ""}</div>`;
+      const wk = `<div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
+        <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="a6ps-one">아직 맡은 집이 없어요. 문의가 오면 사전 만남부터 가요.</div>`}</div>`;
+      const inq = `<div class="card a6ps-stg" style="margin-top:10px"${at("acc", "edu")}><div class="row"><b>새 문의</b>${nw("acc", "edu")}<span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
+        <div class="acts">${C.inq >= 1 ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${UTAG} 기본 정원은 찼지만 까다로운 집 한 곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
+      const gateS = g >= 2 || gateOpen(C) ? (gateOpen(C) ? gates.replace('<div class="card"><h3>본업화 관문', `<div class="card"${at("gate")}><h3>본업화 관문${nw("gate")}`) : gates) : "";
+      const coS = proCard ? proCard.replace('<div class="card"><h3>돌봄 회사', `<div class="card"${at("co")}><h3>돌봄 회사${nw("co")}`) : "";
+      const next = `<div class="card a6ps-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
+        ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="a6ps-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="a6ps-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6ps-one">열 수 있는 것은 다 열었어요.</div>`}</div>`;
+      return `${boardHead ? boardHead("petsit") : ""}${top}${wk}${inq}${gateS}${coS}${next}`;
+    }
+    return `${boardHead ? boardHead("petsit") : ""}<div class="card"><h3>${pro ? "돌봄 회사" : "방문 펫시팅"} <small>${LV_N[C.lv]}</small></h3>
       <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</div></div><div><div class="k">가구</div><div class="v">${C.homes.length}/${cap}${U.skilled ? `<span class="tiny gold"> +${PS_UND.extra}</span>` : ""}</div></div><div><div class="k">단골</div><div class="v">${regulars(C)}</div></div><div><div class="k">별점</div><div class="v">★${C.rating.toFixed(2)}</div></div></div>
       ${U.skilled ? `<div class="tiny muted" style="margin-top:6px">${UTAG} 까다로운 집(노령·대형) ${PS_UND.extra}곳 더 받을 수 있음 · 사고 수습 판정 난이도 −${PS_UND.dc}</div>` : U.on ? `<div class="tiny muted" style="margin-top:6px;opacity:.7">잠김 · 업의 이해도 숙련(300점)부터 까다로운 집을 한 곳 더 맡을 수 있고 사고 수습이 쉬워져요. 지금 ${Math.round(U.v).toLocaleString()}점</div>` : ""}
-      <div class="tiny muted" style="margin-top:6px">방문은 <b class="gold">약속</b>이에요. 이번 달 약속을 안 가면 신뢰가 크게 깎이고, 대신 보낼 수 없어요. 명절·휴가철(1·2·7·8·9·12월)에 예약이 몰려요.</div>
+      <div class="tiny muted" style="margin-top:6px">방문은 <b class="gold">약속</b>이에요. 안 가면 그 집 신뢰가 크게 깎여요. 명절·휴가철(1·2·7·8·9·12월)엔 예약이 몰려요.</div>
       ${C.clash && left ? `<div class="a6ps-clash">이번 달은 회사 일이 방문 약속과 부딪칠 것 같아요.</div>` : ""}</div>
     <div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
     <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="tiny muted">아직 맡은 집이 없어요. 소개 글을 쓰면 문의가 와요.</div>`}</div>
@@ -51,4 +78,20 @@ export default {
       <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${UTAG} 기본 정원은 찼지만 까다로운 집 한 곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
     ${gates}${proCard}`;
   },
+  bind(c) {
+    if (!STG_ON || typeof document === "undefined") return;
+    document.querySelectorAll("[data-psnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.psnew.split(",")) stageSeen(c.S, k); el.querySelectorAll(".a6ps-new").forEach((x) => x.remove()); c.save(); }, { once: true })); // '새로' 표시: 그 칸을 누르면 사라진다
+    if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -psul: 해금 장면
+  },
 };
+// ───────── 12-01 보드 단계화 시험(-psst0 ~ -psst3): 그 단계의 그림이 나오게 상태를 맞춘다(시험 주소에서만) ─────────
+let UL = null;
+function demoStage(S, g) {
+  const C = S.petsit; stageOf(S); const mk = (n, trust, wk, done, pre = true) => ({ id: "H" + (++C.seq), n, trust, pre, since: S.t - 6, wk, done });
+  Object.assign(C, { g: { cert: false, place: false, reg: false, ins: false, staff: false }, staff: 0, care: 0, mem: 0, regT: null, ins: 0, br: 0, certN: 0, clash: 0 });
+  if (g === 0) Object.assign(C, { homes: [mk("공원 옆 아파트 · 겁 많은 고양이 집", 46, 1, 0)], inq: 0, lv: 0, reviews: 2, edu: 0 });
+  if (g === 1) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 78, 2, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 52, 1, 0), mk("복층 원룸 · 아기 고양이 집", 30, 0, 0, false)], inq: 1.2, lv: 1, reviews: 9 });
+  if (g === 2) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 88, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 81, 1, 0), mk("신축 아파트 12층 · 시바견 한 마리 집", 74, 1, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 55, 1, 0), mk("복층 원룸 · 아기 고양이 집", 40, 0, 0)], inq: 1.4, lv: 2, reviews: 31, certN: 1 });
+  if (g === 3) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 92, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 85, 1, 1), mk("신축 아파트 12층 · 시바견 한 마리 집", 80, 1, 0), mk("단지 끝 동 3층 · 고양이 세 마리 집", 76, 1, 0), mk("역 앞 오피스텔 · 고양이 두 마리 집", 58, 1, 0)], inq: 1.1, lv: 4, reviews: 140, g: { cert: true, place: true, reg: true, ins: true, staff: true }, ins: 2, staff: 2, care: 0, mem: 14, proT: S.t - 3 });
+  C.last = { ...(C.last || {}), profit: [12, 38, 64, 420][g] ?? 0, pro: g === 3 ? { nights: 18 } : null };
+}

@@ -596,8 +596,8 @@ export const SCALE = {
     cleanContract: { n: "청소 업체 계약", cost: 0, monthly: 0, desc: "직접 청소 대신 회당 비용. 관리 행동력 −(예약/12)", need: 1 },
     smartlock: { n: "스마트락·CCTV", cost: 60, per: true, desc: "지점마다 60만. 관리 행동력 −0.5/곳", need: 1 },
     booking: { n: "통합 예약관리", cost: 30, monthly: 6, desc: "월 6만. 지점당 관리 행동력 −0.5, 이중예약 사고 없음", need: 2 },
-    bulk: { n: "규모의 경제", cost: 0, monthly: 0, desc: "2호점부터 자동: 청소·비품·공과금·새 지점 공사비 단가가 내려가요(4호점에서 최대 −28%)", need: 2 },
-    manager: { n: "운영 매니저 고용", cost: 0, monthly: 180, desc: "월 180만(물가 반영). 지점당 관리 행동력 0.25만 필요", need: 3 },
+    bulk: { n: "단가 할인(자동)", cost: 0, monthly: 0, desc: "2호점부터 자동: 청소·비품·공과금·새 지점 공사비 단가가 내려가요(4호점에서 최대 −28%)", need: 2 },
+    manager: { n: "운영 매니저 고용", cost: 0, monthly: 180, desc: "월 180만(물가 반영). 관리 행동력이 지점당 0.25로 줄어요", need: 3 },
   },
 };
 
@@ -668,7 +668,16 @@ export const TU_STAGE_ON = _sw("TUSTG", "tustg"); // 11-30 기본 켬(v4.52.0). 
 export const BY_STAGE_ON = _sw("BYSTG", "bystg"); // 11-30 기본 켬(v4.53.0). 끄기: BYSTG=0 · 주소 -bystgoff
 export const CH_STAGE_ON = _sw("CHSTG", "chstg"); // 11-30 기본 켬(v4.53.0). 끄기: CHSTG=0 · 주소 -chstgoff
 export const WN_STAGE_ON = _sw("WNSTG", "wnstg"); // 11-30 기본 켬(v4.53.0). 끄기: WNSTG=0 · 주소 -wnstgoff
+export const WN_S2_ON = _sw("WNS2", "wns2"); // 12-01 웹소설 Lv5 뒤 "시리즈 2부" 목표(대표 답 6번). 기본 켬. 끄기: WNS2=0 · 주소 -wns2off
 export const VB_STAGE_ON = _sw("VBSTG", "vbstg"); // 11-30 기본 켬(v4.52.0). 끄기: VBSTG=0 · 주소 -vbstgoff
+export const PR_STAGE_ON = _sw("PRSTG", "prstg"); // 12-01 파티룸 보드 단계화(1 첫 파티룸 → 2 단골 생긴 방 → 3 2호점 사장 → 4 공간 사업가) · 꾸미기 단추 하나 · 모두 관리. 기본 켬. 끄기: PRSTG=0 · 주소 -prstgoff
+// 12-01 파티룸 파산 줄이기(2차 뒤 대표가 C안을 골라 기본 c). 바꾸기: 봇 PR_EASE=a|b|c|off(여럿이면 a,b) · 주소 -prease-a · -prease-off 처럼. 내용은 engine/pr.js PR_EASE
+export const PR_EASE = ((typeof process !== "undefined" && process.env?.PR_EASE) || (typeof location !== "undefined" && (/-prease-(off|[abc,]+)/i.exec(location.hash || "") || [])[1]) || "c").toLowerCase(); // 12-01 대표 결정: C안(회사로 돌아가기) 기본 켬. 끄기: 봇 PR_EASE=off · 주소 -prease-off
+export const CB_STAGE_ON = _sw("CBSTG", "cbstg"); // 12-01 취미 모임 보드 단계화(소모임 → 정기 모임 → 유료 커뮤니티 → 동네 브랜드). 기본 켬. 끄기: CBSTG=0 · 주소 -cbstgoff
+export const AB_STAGE_ON = _sw("ABSTG", "abstg"); // 12-01 에어씨앤씨 보드 단계화(대표 "오케이"). 기본 켬. 끄기: ABSTG=0 · 주소 -abstgoff
+export const TR_STAGE_ON = _sw("TRSTG", "trstg"); // 12-01 타로 보드 단계화(친구 봐주기 → 온라인 무료 상담 → 단골 상담가 → 전문 상담가 → 상담실). 기본 켬. 끄기: TRSTG=0 · 주소 -trstgoff
+export const PS_STAGE_ON = _sw("PSSTG", "psstg"); // 12-01 펫시팅 보드 단계화(대표 "오케이"). 기본 켬. 끄기: PSSTG=0 · 주소 -psstgoff
+export const LOVE_TENSION_ON = _sw("LVT", "lvt"); // 12-02 연애 1차 "결혼 전 긴장 묶음"(마음 가리기 · 고백 타이밍 · 경쟁자 · 위기·서운함 · 프러포즈 관문). 기본 켬. 끄기: 봇 LVT=0 · 주소 -lvtoff. 내용은 engine/love.js LVT
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {
   pr: { n: "파티룸", type: "투자", ic: "door", play: true, fit: ["num", "sense", "hands"], cap: "3,000만~", hours: "주 6~10시간", inc: "월 순수익 약 200만", line: "입지가 전부. 청소·민원은 덤.", hint: "러닝크루·와인·보드게임 모임 뒤풀이에서" },
@@ -1107,9 +1116,9 @@ export const PR_NEGO = {
   base: [0.08, 0.15], up: 0.25, hit: [0.55, 0.4], bluff: { hit: [0.35, 0.35], cut: [0.3, 0.5] }, rentMax: 0.08,
 };
 export const PR_COND = {
-  empty: { n: "빈 공실", cost: 1, key: 0.8, desc: "콘크리트 벽뿐. 다 새로 꾸며야 해요(꾸미기 비용 100%)" },
-  half: { n: "카페 하던 자리", cost: 0.7, key: 1, desc: "조명·주방이 남아 있어요(꾸미기 비용 70%)" },
-  turnkey: { n: "파티룸 시설 인수", cost: 0.35, key: 1.6, desc: "전 사장님 소품까지 그대로. 권리금이 비싸요(꾸미기 비용 35%)" },
+  empty: { n: "빈 공실", cost: 1, key: 0.8, desc: "콘크리트 벽뿐이라 인테리어비가 다 들어요" }, // 12-01 글만: "꾸미기 비용 n%"가 무엇의 몇 %인지 헷갈려 인테리어비로
+  half: { n: "카페 하던 자리", cost: 0.7, key: 1, desc: "조명·주방이 남아 인테리어비 30% 덜 들어요" },
+  turnkey: { n: "파티룸 시설 인수", cost: 0.35, key: 1.6, desc: "소품까지 그대로라 인테리어비 65% 덜 들어요. 대신 권리금이 비싸요" },
 };
 
 // ───────── 컨설팅 첨삭 미니게임(조로식 자소서 원칙) ─────────

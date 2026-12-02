@@ -59,6 +59,7 @@ img.face{image-rendering:pixelated;display:block}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px}
 .kv div{background:var(--panel2);border-radius:10px;padding:6px 8px;min-width:0}
 .kv .k{font-size:11px;color:var(--muted)} .kv .v{font-weight:900;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv.a6c-kvw .v{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all} /* 12-01 밤샘: 나·돈 투자·대출 칸에서 "5억 9,37…"처럼 대출 합계가 잘리던 것 */
 
 /* 홈: 주인공 무대 */
 .stage{position:relative;border-radius:16px;overflow:hidden;min-height:300px;background:#1d1b3c center/cover no-repeat;display:flex;flex-direction:column;justify-content:flex-end}
@@ -198,7 +199,7 @@ img.face{image-rendering:pixelated;display:block}
 #modal .bg{position:fixed;inset:0;z-index:50;background:rgba(5,6,15,.78);display:flex;align-items:flex-end;justify-content:center}
 #modal .win{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:var(--panel);border-radius:18px 18px 0 0;border:1px solid var(--line);padding:16px max(14px,env(safe-area-inset-left,0px)) calc(18px + env(safe-area-inset-bottom,0px));animation:up .2s ease-out}
 @keyframes up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
-.win h2{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.win h2{margin:0 0 6px;font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px;word-break:keep-all;overflow-wrap:anywhere} /* 12-01 밤샘: 375폭에서 창 제목 끝 글자 하나만 다음 줄로 넘어가던 것("시작됩니/다") */
 .win .x{width:32px;height:32px;border-radius:50%;background:var(--panel2);font-size:16px;flex:none}
 .scene .who{display:flex;gap:12px;align-items:flex-end;margin:4px 0 10px}
 .scene .who .pic{width:120px;height:132px;border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#3a3f78,#1b1f3a);flex:none}
@@ -560,7 +561,7 @@ body[data-page="insta"]{--gold:#ff8fc8;--gold2:#ffc4e2;--panel:#1e1522;--panel2:
 body[data-page="insta"] #app{background:linear-gradient(180deg,#ff8fc814,transparent 220px)}
 body[data-page="insta"] .card{border-radius:20px}
 /* 11-21 파산 직전 경고: 상단 바 버틸 수 있는 달·영수증 경고 상자 */
-.top .runway{display:block;width:100%;margin:6px 0 2px;padding:5px 8px;border-radius:8px;font-size:12px;line-height:1.35;text-align:center;border:1px solid rgba(255,159,90,.5);background:rgba(255,159,90,.12);color:var(--orange)}
+.top .runway{display:block;width:100%;margin:6px 0 2px;padding:5px 8px;border-radius:8px;font-size:12px;line-height:1.35;text-align:center;border:1px solid rgba(255,159,90,.5);background:rgba(255,159,90,.12);color:var(--orange);word-break:keep-all} /* 12-01 밤샘: keep-all(375폭 "121/만" 끊김) */
 .top .runway.bad{border-color:rgba(255,107,127,.7);background:rgba(255,107,127,.16);color:var(--red);animation:rwpulse 1.6s ease-in-out infinite}
 @keyframes rwpulse{50%{background:rgba(255,107,127,.3)}}
 .danger-box{margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,107,127,.7);background:rgba(255,107,127,.14);color:#ffd5db;font-size:13px;line-height:1.5}
@@ -976,6 +977,37 @@ select.btn{min-height:40px}
 .a6hv span{border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:11.5px;color:var(--muted)}
 .a6hv span.on{border-color:var(--gold);color:var(--gold)}.a6hv span.done{opacity:.55}
 
+/* 12-02 연애 1차 "결혼 전 긴장": 마음 신호 6단계 · 단서 한 줄 · 경쟁자 · 위기 · 서운함 · 프러포즈 관문 · 흐린 막대 */
+.a6lv-sig{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}
+.a6lv-sg{--sc:#9ea3c0;display:inline-block;font-size:13px;font-weight:800;color:var(--sc);border:1px solid color-mix(in srgb,var(--sc) 55%,transparent);background:color-mix(in srgb,var(--sc) 14%,transparent);border-radius:99px;padding:3px 11px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a6lv-sg.l0{--sc:#8a8fae}.a6lv-sg.l1{--sc:#9fb1d8}.a6lv-sg.l2{--sc:#7fc8e8}.a6lv-sg.l3{--sc:#f5c04e}.a6lv-sg.l4{--sc:#ff8fc0}.a6lv-sg.l5{--sc:#ff5fa2}
+.a6lv-sg.bl{--sc:#c9a8e8;border-style:dashed;filter:blur(.25px)}
+.a6lv-sg.mini{font-size:11px;padding:1px 7px;font-weight:700;white-space:normal;line-height:1.3;word-break:keep-all;text-align:center}
+.a6lv-trk{display:inline-flex;gap:3px;align-items:center}
+.a6lv-trk i{display:block;width:14px;height:6px;border-radius:3px;background:var(--panel3,#2a2f4e)}
+.a6lv-trk i.on{background:var(--pink)}
+.a6lv-trk i.alt{background:linear-gradient(90deg,var(--pink),#c9a8e8);opacity:.55;filter:blur(1px)}
+.a6lv-cl{margin-top:6px;font-size:12.5px;line-height:1.5;color:var(--fg);background:var(--panel2);border-left:3px solid var(--pink);border-radius:0 9px 9px 0;padding:6px 10px}
+.a6lv-cl i{font-style:normal;color:var(--muted);font-size:11.5px;margin-right:4px}
+.a6lv-rv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;margin-top:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,#ff6b7f 12%,transparent);border:1px solid #ff6b7f66;font-size:12.5px}
+.a6lv-rv b{color:#ff8d9c}.a6lv-rv span{flex:1 1 160px;min-width:0}
+.a6lv-rv em{font-style:normal;font-size:11.5px;color:var(--muted);opacity:.85}.a6lv-rv em.hot{color:#ff8d9c;opacity:1;font-weight:700}
+.a6lv-cr{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;margin-top:8px;padding:7px 10px;border-radius:10px;background:color-mix(in srgb,#f5a524 12%,transparent);border:1px solid #f5a52466;font-size:12.5px}
+.a6lv-cr b{color:#f5c04e}.a6lv-cr.l2,.a6lv-cr.l3{background:color-mix(in srgb,#ff4d6d 16%,transparent);border-color:#ff4d6d99}.a6lv-cr.l2 b,.a6lv-cr.l3 b{color:#ff7088}
+.a6lv-cr em{flex-basis:100%;font-style:normal;font-size:11.5px;color:var(--muted)}
+.a6lv-pip{display:inline-flex;gap:3px;margin-left:auto}.a6lv-pip i{display:block;width:10px;height:10px;border-radius:50%;border:1px solid #ff7088;background:transparent}.a6lv-pip i.on{background:#ff7088}
+.a6lv-so{margin-top:6px;font-size:12.5px;color:#ffc7dd}
+.a6lv-gt{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.a6lv-gh{display:flex;align-items:center;gap:6px;font-size:13px}.a6lv-gh span{margin-left:auto;font-size:12px;color:var(--muted);font-weight:700}
+.a6lv-gl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.a6lv-gl span{display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px;border-radius:9px;border:1px dashed var(--line);font-size:11.5px;min-width:0;text-align:center}
+.a6lv-gl span i{font-style:normal;font-size:13px;line-height:1.2}.a6lv-gl span b{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.a6lv-gl span em{font-style:normal;color:var(--muted);font-size:11px}
+.a6lv-gl span.ok{border:1px solid var(--green,#5fe0a0);background:color-mix(in srgb,#5fe0a0 10%,transparent)}.a6lv-gl span.ok em{color:var(--green,#5fe0a0)}
+.a6lv-gl span.wait{border-color:#f5c04e88}.a6lv-gl span.wait em{color:#f5c04e}
+.a6lv-gl span.fail{border:1px solid #ff708899;background:color-mix(in srgb,#ff7088 10%,transparent)}.a6lv-gl span.fail em{color:#ff7088}
+.a6lv-fog .meter i{filter:blur(3px);opacity:.75}.a6lv-fog .meter{overflow:hidden}
+.say.h.a6lv-say2{letter-spacing:0;font-size:10.5px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* 11-24 행동력 채우기 버튼 */
 .a6ap-plus{font:inherit;font-weight:900;font-size:15px;line-height:1;width:24px;height:24px;border-radius:50%;border:1px solid var(--gold);background:transparent;color:var(--gold);margin:0 2px 0 6px;padding:0;cursor:pointer;flex:0 0 auto}
 
@@ -1123,3 +1155,29 @@ select.btn{min-height:40px}
 .a6ag button.on{border-color:var(--gold)}
 .a6ag b{font-size:13.5px}.a6ag span{font-size:12px}.a6ag small{font-size:11px;color:var(--muted)}
 .a6ag i{font-style:normal;font-weight:900}
+.a6lv-tp{margin-top:8px;padding:7px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:12.5px}
+.a6lv-tp .q{margin-left:6px;color:var(--muted);font-size:12px}
+.a6lv-tpl{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}.a6lv-tpl span{border:1px solid color-mix(in srgb,var(--pink) 45%,transparent);color:#ffc7dd;border-radius:99px;padding:1px 9px;font-size:11.5px}
+.a6lv-tpn{margin-top:5px;font-size:12px;color:var(--muted);line-height:1.5}
+.a6lv-kn{display:flex;flex-direction:column;gap:2px;margin-top:4px}.a6lv-kn span{font-size:11.5px;color:var(--muted);line-height:1.45}
+/* 12-02 개인 컷 화보(가로 3:2 그림을 자르지 않고 가운데, 글은 그림 아래) · 인물 앨범 · 엔딩 배우자 컷 */
+.a6lv-cine .a6lv-cbg{position:absolute;inset:-20px;background:center/cover no-repeat;filter:blur(18px) brightness(.45) saturate(1.1)}
+.a6lv-cine .a6lv-cbox{position:absolute;left:0;right:0;top:50%;transform:translateY(-54%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:12px;padding:0 max(14px,env(safe-area-inset-left,0px))}
+.a6lv-cine .a6lv-cimg{width:100%;max-width:720px;aspect-ratio:3/2;border-radius:14px;overflow:hidden;box-shadow:0 14px 40px #000c;animation:fadein .8s ease-out both}
+.a6lv-cine .a6lv-cimg img{display:block;width:100%;height:100%;object-fit:cover;animation:kb 7s ease-out forwards}
+.a6lv-cine .a6lv-ccap{width:100%;max-width:720px;display:flex;flex-direction:column;gap:4px;text-shadow:0 2px 10px #000}
+.a6lv-cine .a6lv-ccap span{font-size:12px;letter-spacing:1px;color:#ffe9c4;opacity:0;animation:fadein .6s .5s forwards}
+.a6lv-cine .a6lv-ccap b{font-size:clamp(20px,6vw,28px);color:#fff;font-weight:900;opacity:0;animation:fadein .7s .8s forwards;word-break:keep-all}
+.a6lv-cine .a6lv-ccap p{margin:0;font-size:14px;line-height:1.6;color:#f3eefc;opacity:0;animation:fadein .7s 1.2s forwards;word-break:keep-all}
+.a6lv-cine .ctag{top:max(14px,env(safe-area-inset-top,0px))}
+.a6lv-cine.noimg .a6lv-cimg{display:none}
+.a6lv-al{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--panel2);border:1px solid var(--line)}
+.a6lv-alg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+.a6lv-alc{position:relative;display:block;aspect-ratio:3/2;border-radius:8px;border:1px solid var(--line);background:center/cover no-repeat #15172b;overflow:hidden;padding:0;font:inherit;color:#fff;cursor:pointer;min-width:0}
+.a6lv-alc em{position:absolute;left:0;right:0;bottom:0;font-style:normal;font-size:10.5px;padding:8px 4px 2px;background:linear-gradient(180deg,#0000,#000b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a6lv-alc.lock{cursor:default;background:radial-gradient(circle at 50% 38%,#2a2f4e,#101225 70%)}
+.a6lv-alc.lock i{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-style:normal;font-size:16px;opacity:.6}
+.a6lv-alc.lock em{color:var(--muted)}
+.a6lv-end{padding:0;overflow:hidden}
+.a6lv-endi{aspect-ratio:3/2;overflow:hidden}.a6lv-endi img{display:block;width:100%;height:100%;object-fit:cover}
+.a6lv-endc{padding:10px 12px;display:flex;flex-direction:column;gap:2px}.a6lv-endc b{font-size:17px}.a6lv-endc span{font-size:12px;color:var(--muted)}.a6lv-endc p{margin:4px 0 0;font-size:13px;line-height:1.6}

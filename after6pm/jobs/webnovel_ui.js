@@ -171,7 +171,8 @@ export default {
     wn_ip: ["gallery", "원작자"], wn_steady: ["desk", "성실한 완결 작가"], wn_ghost: ["home", "20화의 유령"],
   },
   auto(c) { const S = c.S, noNew = /wnplan/.test(location.hash); if (!noNew) { WN.newWork(S, c.E.R(S), "hyun"); S.webnovel.bank = 30; }
-    if (WN.STG_ON) wnStageTest(c); // 11-30 보드 두 가지 시험(-wnstg 와 함께): -wnplan 시작 보드 · -wns1 커진 보드(해금은 본 것으로) · -wnul 해금 장면 · -wnmerge 1화 업로드 화보와 합친 해금 · -wndone 완결 뒤 다음 작품 기획 S.st.write = Math.max(S.st.write, 70); S.hb.joined.includes("write") || S.hb.joined.length >= 2 || c.SJ.hbJoin(S, "write");
+    if (WN.S2_ON && /-wns2/.test(location.hash)) wnS2Test(c); // 12-01 시리즈 2부 시험(#auto3-webnovel-wns2 · -wns2run · -wns2fin)
+    else if (WN.STG_ON) wnStageTest(c); // 11-30 보드 두 가지 시험(-wnstg 와 함께): -wnplan 시작 보드 · -wns1 커진 보드(해금은 본 것으로) · -wnul 해금 장면 · -wnmerge 1화 업로드 화보와 합친 해금 · -wndone 완결 뒤 다음 작품 기획 S.st.write = Math.max(S.st.write, 70); S.hb.joined.includes("write") || S.hb.joined.length >= 2 || c.SJ.hbJoin(S, "write");
     const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = m[1] === "out" ? WN.outSceneTest(c.S, c.E.R(c.S)) : WN.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); }, // 장면 시험(#auto3-webnovel-f30deal|f30plag|f30edit|f30out) · 기획 화면 시험(#auto3-webnovel-wnplan)
   page(c) {
     css();
@@ -311,7 +312,7 @@ export default {
     // 서재 책등
     c.q("[data-wnbook]", (el) => { const x = c.S.webnovel.works[+el.dataset.wnbook]; if (!x) return;
       c.openWin(`<h2>'${c.esc(x.n)}' <button class="x" data-close>✕</button></h2>
-        <div class="tiny"><span class="tag ${x.done ? "green" : "red"}">${x.done ? "완결" : "연중"}</span>${x.paid ? '<span class="tag gold">유료</span>' : ""}${x.rev ? '<span class="tag gold">역주행</span>' : ""}</div>
+        <div class="tiny"><span class="tag ${x.done ? "green" : "red"}">${x.done ? "완결" : "연중"}</span>${x.paid ? '<span class="tag gold">유료</span>' : ""}${x.rev ? '<span class="tag gold">역주행</span>' : ""}${x.ser ? `<span class="tag gold">시리즈 ${x.ser}부${x.serOk ? "" : " · 판정 못 넘음"}</span>` : ""}</div>
         <div class="small" style="margin-top:6px">${c.esc(WN.comboTag(x))}</div>
         <div class="kv" style="margin-top:8px"><div><div class="k">화수</div><div class="v">${x.ep}화</div></div><div><div class="k">최고 독자</div><div class="v gold">${n0(x.peak)}명</div></div><div><div class="k">번 돈</div><div class="v">${c.won(x.earn || 0)}</div></div></div>
         <div class="kv" style="margin-top:6px"><div><div class="k">평점</div><div class="v">${x.star ? `★${x.star}` : "–"}</div></div><div><div class="k">기획 완성도</div><div class="v">${x.sc !== undefined && x.sc !== null ? `${x.sc}점` : "–"}</div></div><div><div class="k">지금 인세</div><div class="v">${x.tail ? `월 ${c.won(Math.round(x.tail))}` : "–"}</div></div></div>
@@ -355,6 +356,31 @@ const WN2_CSS = `
 function css2() { if (typeof document === "undefined" || document.getElementById("wn2-css")) return; const el = document.createElement("style"); el.id = "wn2-css"; el.textContent = WN2_CSS; document.head.appendChild(el); }
 const fold = (sum, body, open) => (body ? `<details class="wn2-box"${open ? " open" : ""}><summary>${sum} ▾</summary>${body}</details>` : "");
 
+// ───────── 12-01 시리즈 2부(WN.S2_ON): 마지막 단계 뒤 다음 목표. 숫자는 엔진 WN_S2 그대로 ─────────
+// 연재 중 작품 카드의 '연독 판정' 한 칸(시리즈 작품만)
+function s2Line(w) {
+  if (!w?.ser) return ""; const S2 = w.ser, keep = Math.round(WN.WN_S2.keep * 100), j = S2.ok !== undefined;
+  const rt = j && S2.rt ? Math.round(S2.rt * 100) : S2.base > 0 ? Math.round(w.fans / S2.base * 100) : 100;
+  return `<span>연독 판정 <b class="${j ? (S2.ok ? "good" : "bad") : rt >= keep ? "good" : "bad"}">${rt}%</b> <span class="tiny muted">${j ? (S2.ok ? "판정 통과" : "판정 못 넘음") : `첫 독자 대비 · 20화에 ${keep}%`}</span></span>`;
+}
+// 연재가 없을 때 새 작품 기획 위에: 이을 작품이 있으면 '시리즈 N부' 카드
+function s2Card(c) {
+  const { S, esc } = c, W = S.webnovel, C2 = W.plan ? null : WN.s2Cand(S); if (!C2) return "";
+  const X = WN.WN_S2, why = c.E.canAct(S, "wn_new", "s2"), base = WN.baseTitle(C2.x.n);
+  return `<div class="card"><div class="wn2-h"><b>시리즈 ${C2.p}부 · '${esc(base)}'</b></div>
+    <div class="tiny muted">${C2.p > 2 ? `${C2.p - 1}부 판정 통과` : "히트작을 잇는다"} · ${esc(WN.comboTag(C2.x))} · 1부와 같은 조합</div>
+    <div class="wn2-items"><span>따라올 1부 독자 <b class="ok">${n0(WN.s2Carry(C2.x))}명</b></span><span>자기 복제 감점 <b class="ok">없음</b></span><span>연재 피로 <b>+${X.tired}/달</b></span></div>
+    <div class="tiny muted" style="margin-top:4px">20화에 연독 판정: 독자가 첫 독자의 ${Math.round(X.keep * 100)}% 밑이면 독자가 ${Math.round((1 - X.fail) * 100)}% 더 빠지고 시리즈는 그 부로 끝. 넘기고 완결하면 ${C2.p < X.maxP ? `${C2.p + 1}부나 ` : ""}외전·굿즈.</div>
+    <div class="row" style="margin-top:6px"><button class="btn gold grow" data-act="wn_new" data-arg="s2"${why ? ` data-why="${esc(why)}" style="opacity:.5"` : ""}>${C2.p}부 기획 확정 ⚡1</button></div></div>`;
+}
+// 시험 상태(#auto3-webnovel-wns2 이을 작품이 생긴 보드 · -wns2run 2부 12화 · -wns2fin 2부 완결 장면)
+function wnS2Test(c) {
+  const S = c.S, h = location.hash, mode = /-wns2fin/.test(h) ? "fin" : /-wns2run/.test(h) ? "run" : undefined;
+  if (S.sj.active.includes("pr")) c.SJ.stop(S, "pr"); S.sj.tipNew = []; // 조사 노트가 보드 위에 뜨지 않게
+  if (WN.STG_ON) { WN.stg(S); S.webnovel.stg = { big: 1, sn: 1, lv: 5 }; }
+  const sc = WN.s2Test(S, c.E.R(S), mode); S.ap = Math.max(S.ap, 4);
+  if (sc) setTimeout(() => { c.E.openScene(S, sc); c.afterRes({}); }, 900);
+}
 function page2(c) {
   css2();
   const { S, esc, won, boardHead, actRow, meter } = c, W = S.webnovel, w = W.work, T = WN.stg(S), big = !!T.big, nwm = T.nw || {};
@@ -402,7 +428,7 @@ function page2(c) {
 
   // ── 새 작품 기획(시작 보드의 "오늘 할 일", 커진 보드에서 연재가 없을 때) ──
   const planCard = () => {
-    if (W.plan) { const p = W.plan; return `<div class="card"><h3>기획 완성도 <small>'${esc(p.title)}'</small></h3><div class="tiny muted">${esc(WN.comboTag(p))}</div><div style="text-align:center;margin-top:8px">${planResultHtml(c, p, false)}</div>${planBtns()}</div>`; }
+    if (W.plan) { const p = W.plan, px = p.ser ? W.works[p.ser.i] : null; return `<div class="card"><h3>기획 완성도 <small>'${esc(p.title)}'</small></h3><div class="tiny muted">${esc(WN.comboTag(p))}</div>${px ? `<div class="tiny gold">시리즈 ${p.ser.p}부 · 1부 독자 ${n0(WN.s2Carry(px))}명이 따라와요 · 자기 복제 감점 없음</div>` : ""}<div style="text-align:center;margin-top:8px">${planResultHtml(c, p, false)}</div>${planBtns()}</div>`; }
     const d = WN.draftOf(S), lockWhy = c.E.canAct(S, "wn_new", "plan"), G = WN.GENRES[d.g], ga = G.aud;
     const chips = (obj, cur, attr) => Object.entries(obj).map(([k, v]) => `<button class="wn-chip ${k === cur ? "on" : ""}" ${attr}="${k}" title="${esc(v.tip || "")}">${esc(v.n)}</button>`).join("");
     const h = WN.readerHint(S, d), rum = WN.rumors(S);
@@ -433,8 +459,8 @@ function page2(c) {
   // ── 다음 단계까지(늘 맨 아래) ──
   const X = WN.stageNext(S);
   const rules = fold("연재·유료 전환 규칙", `<div class="tiny muted">필명으로 쓰는 직장인 작가. 매달 연재 주기만큼 비축분이 빠져나가요. 모자라면 펑크, 독자가 빠져요. 50화 + 매니지먼트 계약이면 유료(한 화 100원, 플랫폼·회사 떼고 작가 몫 약 42원). 100화면 완결, 완결작은 인세가 조금씩 계속 들어와요.</div>`);
-  const nextC = `<div class="card"${at("next")}><div class="wn2-h"><b>${X.name ? `다음 단계: ${esc(X.name)}` : "끝 단계예요"}</b>${nw("next")}${big ? "" : `<span class="tiny muted">지금 Lv${W.lv} ${esc(WN.LEVELS[W.lv].n)}</span>`}</div>
-    ${X.name ? `${meter(X.pct, 100, "var(--gold)")}${X.items ? `<div class="wn2-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div>` : `<div class="small" style="margin-top:4px">${esc(X.need)}</div>`}<div>${X.locks.map((n) => `<span class="wn2-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
+  const nextC = `<div class="card"${at("next")}><div class="wn2-h"><b>${X.name ? `${X.goal ? "다음 목표" : "다음 단계"}: ${esc(X.name)}` : "끝 단계예요"}</b>${nw("next")}${big ? "" : `<span class="tiny muted">지금 Lv${W.lv} ${esc(WN.LEVELS[W.lv].n)}</span>`}</div>
+    ${X.name ? `${meter(X.pct, 100, "var(--gold)")}${X.items ? `<div class="wn2-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.t ? esc(x.t) : `${x.now.toLocaleString()}/${x.need.toLocaleString()}`}</b></span>`).join("")}</div>` : `<div class="small" style="margin-top:4px">${esc(X.need)}</div>`}<div>${X.locks.map((n) => `<span class="wn2-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
       : `<div class="small good" style="margin-top:4px">최고 단계 IP 작가. 작법 강의가 열렸어요.</div>`}
     ${!big && W.maxEp < 20 && ghostLeft <= 12 ? `<div class="small bad" style="margin-top:6px">20화의 유령까지 ${ghostLeft}개월 · 3년 안에 20화를 넘겨야 해요</div>` : ""}${rules}</div>`;
 
@@ -484,13 +510,13 @@ function page2(c) {
       <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : "AI 도구 월 5만"}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 15만</button>`}${w.ep >= 80 && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
       <div class="row" style="margin-top:8px"><span class="grow tiny muted">접으면 독자의 20~35%가 다음 작품으로 따라와요${W.drops >= WN.WN_CH.drop.lazyFrom - 1 ? " · 또 접으면 '연중 작가' 딱지" : ""}.</span><button class="btn sm danger" data-wndrop="1">연재 중단</button></div>`);
     main = `<div class="card"${at("work")}><div class="row"><div class="grow" style="min-width:0"><div class="nm">'${esc(w.n)}'${nw("work")}</div>
-        <div class="tiny"><span class="tag">${esc(G.n)}</span>${w.paid ? '<span class="tag gold">유료 연재</span>' : ""}${shapeTag}</div></div>
+        <div class="tiny"><span class="tag">${esc(G.n)}</span>${w.ser ? `<span class="tag gold">시리즈 ${w.ser.p}부</span>` : ""}${w.paid ? '<span class="tag gold">유료 연재</span>' : ""}${shapeTag}</div></div>
         <div style="text-align:right"><div class="gold" style="font-weight:900">${w.ep}/${w.goal}화</div></div></div>
       ${meter(w.ep, w.goal, "var(--gold)")}
-      <div class="wn2-core"><span>독자 <b class="gold">${n0(w.fans)}명</b></span><span>연독률 <b class="${w.retain < 0.82 ? "bad" : "good"}">${pct(w.retain)}</b></span>${need ? "" : '<span class="bad">휴재 중</span>'}</div>
+      <div class="wn2-core"><span>독자 <b class="gold">${n0(w.fans)}명</b></span><span>연독률 <b class="${w.retain < 0.82 ? "bad" : "good"}">${pct(w.retain)}</b></span>${need ? "" : '<span class="bad">휴재 중</span>'}${s2Line(w)}</div>
       <div class="row wrap" style="margin-top:8px;gap:4px">${actBtn(c, "wn_write", undefined, `원고 쓰기 +${WN.writeEps(S)}화`, "gold")}${actBtn(c, "wn_plot", undefined, "플롯 다듬기")}${actBtn(c, "wn_reader", undefined, "독자 소통")}${working ? actBtn(c, "wn_lunch", undefined, "점심에 몰래") : ""}</div>
       ${react}${sched}${manage}${rw}</div>`;
-  } else main = planCard();
+  } else main = s2Card(c) + planCard(); // 12-01 시리즈 다음 부(이을 작품이 있을 때만) 위에, 새 작품 기획은 그 아래
 
   // 3) 공모전·투고(Lv2부터, 또는 이미 냈거나 상을 받았으면) · 작법 강의(Lv5)
   const mx = Math.max(...WN.SEASON), onC = WN.CONTEST_M.includes(S.cal), nextCm = WN.CONTEST_M.find((m) => m > S.cal) || WN.CONTEST_M[0];

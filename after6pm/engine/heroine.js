@@ -332,6 +332,7 @@ export const forkDone = (s, id) => { const H = s.hl?.[id]; if (!H) return true; 
 export const hevCut = (s, id) => s.hl?.[id]?.hev || 0;
 // 회차를 끝낼 때 메타에 남긴다: hlPast{id:{end,love}} 지난 판 결말 · hlSeen{id:[사건]} 지금까지 전해 들은 사건(판을 거듭하며 쌓인다)
 export function metaOut(s, m) {
+  if (m && s?.lvSeen) { const A = (m.lvAlbum = m.lvAlbum || {}); for (const k of Object.keys(s.lvSeen)) { const i = k.indexOf("_"), id = k.slice(0, i), cut = k.slice(i + 1); if (["date", "night", "wed", "kid", "end50"].includes(cut)) A[id] = [...new Set([...(A[id] || []), cut])]; } } // 12-02 연애 개인 컷 앨범(회차를 넘는다. love.js albumOut 과 같은 꼴)
   if (!s.hl || !m) return; m.hlPast = m.hlPast || {}; m.hlSeen = m.hlSeen || {};
   for (const [id, H] of Object.entries(s.hl)) { const x = s.rel?.[id]; if (!x || !DEF[id]) continue;
     m.hlPast[id] = { end: H.end || "", love: x.spouse ? "spouse" : x.lover ? "lover" : x.exT != null ? "ex" : "" };

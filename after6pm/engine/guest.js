@@ -30,9 +30,10 @@ const JOB = {
   carwash: { ready: (s) => (s.carwash?.bases?.length || 0) > 0 }, // 11-28 출장 세차
   insta: { ready: (s) => (s.ins?.f || 0) >= 300 },
   webnovel: { ready: (s) => !!s.webnovel?.work && (s.webnovel.work.ep || 0) >= 5 },
-  vibe: { ready: (s) => !!s.vibe && (((s.vibe.app?.live && s.vibe.app.users > 0)) || (s.vibe.delivered || 0) >= 1) },
+  vibe: { ready: (s) => !!s.vibe && (appOn(s) || (s.vibe.delivered || 0) >= 1) },
 };
-const appOn = (s) => !!(s.vibe?.app?.live && s.vibe.app.users > 0);
+// 12-01 앱 공방: 앱이 여러 개(s.vibe.apps). 장터에 올라 사용자가 있는 앱이 하나라도 있으면
+function appOn(s) { return (s.vibe?.apps || []).some((A) => (A.st === "live" || A.st === "flop") && !(A.hold > 0) && (A.users || 0) > 0); }
 const clientOn = (s) => (s.vibe?.delivered || 0) >= 1;
 
 // ── 이벤트 목록 ──

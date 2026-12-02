@@ -19,9 +19,232 @@ const CSS = `
 @keyframes a6vb-unlock{0%{opacity:0;transform:scale(.94)}45%{opacity:1;transform:scale(1.02);box-shadow:0 0 0 3px rgba(245,192,78,.55)}100%{opacity:1;transform:none;box-shadow:0 0 0 0 rgba(245,192,78,0)}}
 [data-a6vbfx]{animation:a6vb-unlock .9s ease-out both}
 @media (prefers-reduced-motion: reduce){[data-a6vbfx]{animation:none}}
+/* 12-01 앱 공방: 앱 카드 여러 장 · 기획 창 · 앱 서랍 */
+.a6vb-app{margin-top:8px}
+.a6vb-app .nm{word-break:keep-all}
+.a6vb-vd{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.a6vb-vd.flop{color:var(--red);border-color:var(--red)}
+.a6vb-vd.meh{color:var(--muted)}
+.a6vb-vd.buzz{color:var(--green);border-color:var(--green)}
+.a6vb-vd.hit{color:#1a1208;background:linear-gradient(90deg,var(--gold),var(--gold2));border-color:var(--gold)}
+.a6vb-vd.pop{animation:a6vb-pop .7s ease-out both}
+@keyframes a6vb-pop{0%{transform:scale(.3);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:none}}
+.a6vb-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:12px;margin-top:6px}
+.a6vb-st > div{display:flex;justify-content:space-between;gap:6px;min-width:0}
+.a6vb-st span{color:var(--muted);white-space:nowrap}
+.a6vb-st b{font-variant-numeric:tabular-nums;text-align:right;min-width:0;overflow-wrap:anywhere}
+.a6vb-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.a6vb-btns .grow{flex:1}
+.a6vb-btns > [data-act]{margin-left:auto}
+.a6vb-cost{font-size:12.5px;margin-top:8px}
+.a6vb-cost b{color:var(--gold2)}
+.a6vb-plan .a6vb-lab{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.a6vb-plan .a6vb-lab b{color:var(--fg);font-size:13px}
+.a6vb-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.a6vb-chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px;color:var(--fg);min-height:32px;max-width:100%;line-height:1.2;font-family:inherit;cursor:pointer}
+.a6vb-chip.on{border-color:var(--gold);background:rgba(245,192,78,.14);color:var(--gold2);font-weight:800}
+.a6vb-chip.life{border-style:dashed;border-color:var(--green)}
+.a6vb-chip.life.on{border-style:solid;border-color:var(--gold)}
+.a6vb-chip small{font-size:10.5px;color:var(--muted);margin-left:3px}
+.a6vb-chip i{font-style:normal;font-size:10px;font-weight:800;padding:0 4px;border-radius:4px;background:var(--blue);color:#0b1020;margin-left:3px}
+.a6vb-sc{display:flex;align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap}
+.a6vb-sn{font-size:34px;font-weight:900;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums;transition:color .2s}
+.a6vb-sn.hot{color:var(--pink)} .a6vb-sn.cold{color:var(--muted)}
+.a6vb-sn small{font-size:13px;color:var(--muted);margin-left:2px}
+.a6vb-bump{animation:a6vb-bump .18s ease-out}
+@keyframes a6vb-bump{50%{transform:scale(1.18)}}
+.a6vb-bar{height:10px;border-radius:6px;background:var(--panel3);overflow:hidden;margin:8px 0 2px}
+.a6vb-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--gold),var(--gold2));transition:width .2s ease-out}
+.a6vb-parts{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:12.5px;margin-top:6px;min-height:18px}
+.a6vb-parts .v{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+.a6vb-parts .in{animation:a6vb-in .25s ease-out both}
+@keyframes a6vb-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.a6vb-hint{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;border:1px solid var(--line)}
+.a6vb-hint.good{color:#1a1208;background:var(--gold);border-color:var(--gold)}
+.a6vb-hint.bad{color:var(--red);border-color:var(--red)}
+.a6vb-drawer{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px 6px;margin-top:8px}
+.a6vb-ico{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;color:var(--fg);font-family:inherit;cursor:pointer;min-width:0}
+.a6vb-ico > b{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;font-size:20px;font-weight:900;color:#14162a;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);position:relative}
+.a6vb-ico > b.flop{filter:grayscale(.85);opacity:.6}
+.a6vb-ico > b.hit::after{content:"★";position:absolute;top:-6px;right:-6px;font-size:13px;color:var(--gold);text-shadow:0 0 3px #000}
+.a6vb-ico > span{font-size:10.5px;line-height:1.25;text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all}
+@media (prefers-reduced-motion: reduce){.a6vb-vd.pop,.a6vb-bump,.a6vb-parts .in{animation:none}.a6vb-bar i{transition:none}}
 `;
 function css() { if (typeof document === "undefined" || document.getElementById("a6vb-css")) return; const st = document.createElement("style"); st.id = "a6vb-css"; st.textContent = CSS; document.head.appendChild(st); }
 const more = (sum, body, cls = "") => (body ? `<details class="more ${cls}"><summary>${sum} ▾</summary><div class="more-b">${body}</div></details>` : "");
+
+// ───────── 12-01 앱 공방(여러 앱). 엔진 약속(brief.md): maxApps · liveApps · mainApp · planCards · planScore · startApp · appCost · closeApp(s,id) · sellApp(s,id) · setAppPrice(s,id,v) · appLog ─────────
+// 엔진이 아직 예전(V.app 하나)이면 그 앱을 한 장짜리 목록으로 보여 준다. 엔진 함수가 없으면 그 줄을 숨긴다.
+export const VD = { flop: "쪽박", meh: "미지근", buzz: "입소문", hit: "대박" };
+const fn = (k) => (typeof VB[k] === "function" ? VB[k] : null);
+export function appsOf(S) {
+  const V = S.vibe; if (Array.isArray(V.apps)) return V.apps;
+  const A = V.app; if (!A) return [];
+  return [{ ...A, id: "app", nm: A.nm || `${VB.INDS[A.ind]?.n || ""} 관리 앱`, st: "live", vd: A.vd || (A.users >= 80 ? "buzz" : "meh"), hold: A.live ? 0 : A.hold || 99, pay: A.pay || "sub", clW: A.clW || 0, clN: A.clN || 0, _old: 1 }];
+}
+const liveOf = (S) => (fn("liveApps") ? VB.liveApps(S) : appsOf(S).filter((a) => a.st === "live"));
+export const maxAppsOf = (S) => (fn("maxApps") ? VB.maxApps(S) : 1);
+export const mainAppOf = (S) => (fn("mainApp") ? VB.mainApp(S) : liveOf(S).slice().sort((a, b) => (b.users || 0) - (a.users || 0))[0] || null);
+// 기획 카드 이름(앱 카드 꼬리표용): 엔진 표가 있으면 쓰고, 없으면 그 달 기획 카드 · 도메인 · 업종 이름에서 찾는다
+function pname(S, kind, k) {
+  if (!k) return "";
+  const T = { who: VB.APP_WHO || VB.WHO, prob: VB.APP_PROB || VB.PROBS, pay: VB.APP_PAY || VB.PAYS }[kind];
+  const t = T?.[k]; if (t) return typeof t === "string" ? t : t.n || "";
+  if (kind === "pay") return { sub: "월 구독", once: "한 번 구매", buy: "한 번 구매", ad: "무료+광고", iap: "무료+기능 결제" }[k] || "";
+  return VB.DOMS[k]?.n || VB.INDS[k]?.n || "";
+}
+const payKind = (S, A) => { const n = pname(S, "pay", A.pay); return A.pay === "ad" || /광고/.test(n) ? "ad" : A.pay === "once" || A.pay === "buy" || /구매/.test(n) ? "once" : A.pay === "iap" || /기능/.test(n) ? "iap" : "sub"; };
+const PRICE_N = { sub: "한 달 구독료", once: "한 번 구매가", iap: "기능 결제가" };
+// 앱 하나의 숫자(엔진: appCap · mrr · appAiCall · appValue 가 앱 객체를 받는다). 한 번 구매 앱은 이번 달 새 사용자 매출(onceM)을 더해 보여 준다
+function appNums(S, A) {
+  const pk = payKind(S, A), one = A.vd === "flop" || A.st === "flop";
+  const cap = VB.appCap(S, A) || 0, rev = (VB.mrr(S, A) || 0) + (A.onceM || 0);
+  const call = fn("appAiCall") ? Math.round((VB.appAiCall(S, A) || 0) * 10) / 10 : A.ai ? Math.round((A.users || 0) * 0.1 * (S.pi || 1) * 10) / 10 : 0;
+  const val = fn("appValue") && !one ? VB.appValue(S, A) : null;
+  const cw = A.clW || 0;
+  return { pk, cap, rev, call, val, capCut: Math.round((1 - Math.pow(0.85, cw)) * 100), churnUp: Math.round(cw * 10) / 10 };
+}
+const vdTag = (A, pop) => (A.vd ? `<span class="a6vb-vd ${A.vd}${pop ? " pop" : ""}">${VD[A.vd] || ""}</span>` : A.hold > 0 ? '<span class="a6vb-vd meh">심사 중</span>' : ""); // 엔진: 심사 대기(hold) 동안 vd 는 null
+
+// 이번 달 AI 비용 한 줄(코디 구독 · 작업 · 호출 나눠 보기). 엔진 appCost 가 없으면 코디 구독만
+export function aiCostLine(c) {
+  const { S, won } = c, C = fn("appCost") ? VB.appCost(S) : { tool: VB.toolCost(S), work: 0, call: 0, total: VB.toolCost(S) };
+  const r = (v) => won(Math.round((v || 0) * 10) / 10);
+  return `<details class="more a6vb-box a6vb-cost" data-vbcost><summary>이번 달 AI 비용 <b>${r(C.total)}</b> ▾</summary><div class="more-b"><div class="a6vb-st">
+    <div><span>코디 구독</span><b>${r(C.tool)}</b></div><div><span>작업 사용량</span><b>${r(C.work)}</b></div><div><span>앱 AI 호출</span><b>${r(C.call)}</b></div><div><span>합계</span><b>${r(C.total)}</b></div></div>
+    <div class="tiny muted" style="margin-top:4px">무료 체험은 처음 석 달만이에요. 그 뒤로는 기본 구독이 나가요. 만들기 한 칸마다 작업 사용량이 붙고, AI 기능 앱(상담봇·자동 보고서)은 사용자마다 호출비가 나가요.</div></div></details>`;
+}
+
+// 내 앱 카드(여러 장) + [새 앱 기획]
+export function appsCard(c, { title = "내 앱", nw = "", at = "" } = {}) {
+  const { S, esc, won, meter, D } = c, V = S.vibe, all = appsOf(S), on = all.filter((a) => a.st === "live" || a.st === "flop"), mx = maxAppsOf(S), live = liveOf(S);
+  const building = V.projects.find((p) => p.own === "app");
+  const upAp = D?.ACTIONS?.vb_build?.ap ?? 1;
+  const cards = on.map((A) => {
+    const n = appNums(S, A), who = pname(S, "who", A.who), prob = pname(S, "prob", A.prob), pay = pname(S, "pay", A.pay), fresh = A.t0 === S.t;
+    const tags = [who && `<span class="tag">${esc(who)}</span>`, prob && `<span class="tag">${esc(prob)}</span>`, pay && `<span class="tag">${esc(pay)}</span>`, A.ai ? '<span class="tag">AI 기능</span>' : "", A.dom ? `<span class="tag ${fn("appIsDom") && VB.appIsDom(S, A) ? "green" : "gold"}">${esc(VB.DOMS[A.dom]?.n || "")}${fn("appIsDom") && VB.appIsDom(S, A) ? " 특화" : ""}</span>` : "", A.piv ? '<span class="tag">방향 튼 앱</span>' : "", A.hold > 0 ? `<span class="tag red">재심사 ${A.hold >= 99 ? "대기" : `${A.hold}달`}</span>` : "", A.noPay ? '<span class="tag red">바깥 결제</span>' : ""].filter(Boolean).join("");
+    const stats = [`<div><span>사용자</span><b>${(A.users || 0).toLocaleString("ko-KR")}명</b></div>`, `<div><span>월 매출</span><b class="good">${won(n.rev)}</b></div>`,
+      `<div><span>따라 만든 앱</span><b class="${A.clN ? "bad" : ""}">${A.clN ? `${A.clN}개${n.capCut ? ` −${n.capCut}%` : " · 대응 고르는 중"}` : "없음"}</b></div>`,
+      A.ai ? `<div><span>AI 호출비</span><b class="bad">${won(n.call)}</b></div>` : `<div><span>최고 사용자</span><b>${(A.best || A.users || 0).toLocaleString("ko-KR")}명</b></div>`].join("");
+    const price = n.pk === "ad" ? `<div class="tiny muted" style="margin-top:6px">무료 · 광고 수익(사용자는 많이, 돈은 적게)</div>`
+      : `<div class="row wrap small" style="margin-top:6px"><span class="grow">${PRICE_N[n.pk]}</span><div class="stepper"><button data-vbprice="${esc(A.id)}:-0.5">−</button><b>${A.price}만</b><button data-vbprice="${esc(A.id)}:0.5">+</button></div></div>`;
+    const flop = A.vd === "flop" || A.st === "flop", hold = A.hold > 0, spec = fn("canSpecApp") && VB.canSpecApp(S, A);
+    return `<div class="room a6vb-app" data-vbappid="${esc(A.id)}"><div class="body"><div class="row"><div class="grow" style="min-width:0"><div class="nm">${vdTag(A, fresh)}${esc(A.nm || "내 앱")}</div><div class="tiny">${tags}</div></div></div>
+      <div class="a6vb-st">${stats}</div>
+      ${n.cap > 0 && !flop ? `${meter(A.users || 0, Math.max(1, n.cap), "var(--green)")}<div class="a6vb-one">지금 닿을 수 있는 사용자 약 ${n.cap.toLocaleString("ko-KR")}명${A.clN && n.capCut ? ` · 따라 만든 앱 탓에 한도 −${n.capCut}% · 해지 +${n.churnUp}%p` : ""}</div>` : ""}
+      ${flop ? `<div class="a6vb-one">사용자가 한 자릿수예요. 접어도 되고, 그냥 두면 아주 가끔 역주행해요.</div>` : price}
+      <div class="a6vb-btns"><button class="btn sm danger" data-vbclose="${esc(A.id)}">접기</button>${flop || hold ? "" : `<button class="btn sm" data-vbsellapp="${esc(A.id)}">팔기${n.val ? ` · ${won(n.val)}` : ""}</button>`}<span class="grow"></span>${spec ? `<button class="btn sm" data-act="vb_build" data-arg="appdom:${esc(A.id)}">도메인 특화 ⚡${upAp}</button>` : ""}${flop || hold ? "" : `<button class="btn sm gold" data-act="vb_build" data-arg="${A._old ? "app" : `upd:${esc(A.id)}`}">기능 업데이트 ⚡${upAp}</button>`}</div>${hold ? `<div class="a6vb-one">앱 장터 심사 중이에요${A.hold >= 99 ? "" : `(${A.hold}달 남음)`}. 판정은 심사가 끝나면 나와요.</div>` : ""}</div></div>`;
+  }).join("");
+  const why = V.lv < 3 ? "3단계부터 열려요" : building ? `만드는 중인 앱이 있어요(${Math.min(building.done, building.need)}/${building.need}칸)` : live.length >= mx ? `운영 칸이 다 찼어요. 하나 접거나 팔면 새로 낼 수 있어요` : !fn("planCards") ? "새 기획 준비 중" : "";
+  const rev = on.reduce((a, A) => a + appNums(S, A).rev, 0);
+  const nAir = on.filter((A) => !(A.hold > 0) && A.vd !== "flop" && A.st !== "flop").length;
+  const split = nAir >= 2 ? `<div class="a6vb-one">앱이 늘면 손이 나뉘어 앱마다 사용자 한도가 줄어요(지금 ${nAir}개).</div>` : "";
+  const intro = on.length ? "" : `<div class="a6vb-one">사장님·실무자가 매달 쓰는 작은 앱. 대부분은 쪽박이고, 4~5개에 하나꼴로 터져요. 잘된 앱에는 따라 만든 앱이 붙어 결국 시드니, 다음 앱을 또 내야 해요.</div>`;
+  return `<div class="card"${at}><div class="a6vb-h"><span><b>${title}</b>${nw}</span><span class="tiny muted" style="flex:0 1 auto;text-align:right">운영 ${live.length}/${mx}${on.length ? ` · 월 ${won(rev)}` : ""}</span></div>
+    ${intro}${split}${cards}
+    <div class="a6vb-btns"><span class="grow tiny ${why ? "muted" : ""}">${why ? esc(why) : "누구 · 문제 · 수익 세 칸을 골라요"}</span><button class="btn sm gold" data-vbplan="1"${why ? ` disabled style="opacity:.5"` : ""}>새 앱 기획</button></div></div>`;
+}
+
+// 앱 서랍: 낸 앱(V.appLog). 웹소설 서재의 책등 대신 폰 홈 화면의 앱 아이콘
+const ICO_C = ["#f5c04e", "#6aa8ff", "#5fe0a0", "#ff7eb6", "#b48cff", "#ff9f5a", "#9ee0e6", "#e6d39e"];
+const hue = (str) => { let h = 0; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return ICO_C[h % ICO_C.length]; };
+export function drawerCard(c) {
+  const { S, esc } = c, L = S.vibe.appLog || []; if (!L.length) return "";
+  const hit = L.filter((x) => x.vd === "hit").length;
+  const icons = L.map((x, i) => `<button class="a6vb-ico" data-vblog="${i}"><b class="${x.vd || ""}" style="background:${hue(x.nm)}">${esc(String(x.nm || "앱").replace(/^내 앱:\s*/, "").slice(0, 1))}</b><span>${esc(String(x.nm || "앱").replace(/^내 앱:\s*/, ""))}</span></button>`).join("");
+  return `<div class="card"><details class="a6vb-box" data-vbdrawer><summary><b>앱 서랍</b> · 낸 앱 ${L.length}개 · 대박 ${hit}개 ▾</summary><div class="a6vb-drawer">${icons}</div><div class="tiny muted" style="margin-top:6px">아이콘을 누르면 그 앱의 기록이 보여요.</div></details></div>`;
+}
+function logWin(c, i) {
+  const { S, esc, won } = c, x = (S.vibe.appLog || [])[i]; if (!x) return;
+  const mo = x.t0 === undefined || x.t0 === null ? null : Math.max(0, (x.t1 ?? S.t) - x.t0), dur = mo === null ? "" : mo >= 12 ? `${Math.floor(mo / 12)}년${mo % 12 ? ` ${mo % 12}달` : ""}` : `${mo}달`;
+  const end = x.sold || x.soldFor ? `${won(x.sold || x.soldFor)}에 팔았어요` : x.st === "closed" || x.t1 !== undefined ? "접었어요" : "운영 중이에요";
+  const row = (k, v) => (v ? `<div><span>${k}</span><b>${v}</b></div>` : "");
+  c.openWin(`<h2>${esc(x.nm || "앱")} <button class="x" data-close>✕</button></h2>
+    <div>${vdTag(x)}</div>
+    <div class="a6vb-st" style="margin-top:8px">${row("누구", esc(pname(S, "who", x.who)))}${row("문제", esc(pname(S, "prob", x.prob)))}${row("수익", esc(pname(S, "pay", x.pay)))}${row("최고 사용자", `${(x.best || 0).toLocaleString("ko-KR")}명`)}${row("운영", dur)}${row("판 값", x.sold || x.soldFor ? won(x.sold || x.soldFor) : "")}</div>
+    <div class="small" style="margin-top:8px">${esc(end)}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>닫기</button></div>`);
+}
+
+// ───────── 새 앱 기획 창: 세 칸 카드 고르기 → 고를 때마다 점수가 하나씩 올라간다(웹소설 기획 완성도와 같은 맛) ─────────
+let AC = null;
+function tone(c, f, d = 0.12, type = "triangle", vol = 0.1) {
+  try { if (!c.FX?.get?.().sound || typeof window === "undefined") return; AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + d + 0.02); } catch (e) {}
+}
+const SCALE = [523, 587, 659, 698, 784, 880, 988, 1047, 1175, 1319];
+const sgn = (v) => (v > 0 ? "+" : v < 0 ? "−" : "±") + Math.abs(Math.round(v * 10) / 10);
+const HINT = { "대박 예감": "good", "쪽박 경고": "bad" };
+const qid = (s) => String(s).replace(/[^A-Za-z0-9_-]/g, ""); // 칸 id 는 영어 낱말(모듈 안 CSS 문자열이 전역 CSS 를 가려 CSS.escape 를 못 쓴다)
+export function openPlan(c) {
+  const S = c.S, { esc } = c; let cards = null;
+  try { cards = VB.planCards(S); } catch (e) {}
+  if (!cards?.who?.length || !cards?.prob?.length || !cards?.pay?.length) { c.toast([], "새 앱 기획은 곧 열려요"); return; }
+  const pick = { who: null, prob: null, pay: null }, reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  let shown = 0, partsNow = {}, timers = [];
+  const chip = (kind, x) => `<button class="a6vb-chip ${x.life ? "life" : ""}" data-vbpk="${kind}" data-k="${esc(x.k)}"${x.tip ? ` title="${esc(x.tip)}"` : ""}>${x.life ? "★ " : ""}${x.trend ? "🔥 " : ""}${esc(x.n)}${x.ai ? "<i>AI</i>" : ""}${x.life ? `<small>${esc(typeof x.life === "string" ? x.life : "내 인생")}</small>` : ""}</button>`;
+  const lifeN = cards.who.filter((x) => x.life).length, trend = cards.prob.find((x) => x.trend);
+  const UF = VB.undFx(S);
+  const html = `<div class="a6vb-plan"><h2>새 앱 기획 <button class="x" data-close>✕</button></h2>
+    <div class="tiny muted">운영 ${liveOf(S).length}/${maxAppsOf(S)} · 이번 달에 떠오른 카드예요. 다음 달이면 바뀌어요.</div>
+    <div class="a6vb-sc"><span class="a6vb-sn cold" data-vbsn>0<small>점</small></span><span data-vbhint></span></div>
+    <div class="a6vb-bar"><i data-vbbar></i></div>
+    <div class="a6vb-parts" data-vbparts><span class="muted" data-vbempty style="grid-column:1/-1">칸을 고를 때마다 점수가 올라가요. 운은 만들기 시작할 때 굴려요.</span></div>
+    <div class="a6vb-lab"><b>누구를 위한 앱</b><span>${lifeN ? `★ 인생 카드 ${lifeN}장 · 궁합이 좋을 때가 많아요` : "업종·도메인"}</span></div>
+    <div class="a6vb-chips">${cards.who.map((x) => chip("who", x)).join("")}</div>
+    <div class="a6vb-lab"><b>무슨 문제를 푸나</b><span>${trend ? `🔥 올해 유행: ${esc(trend.n)}` : "AI 표시는 호출비가 붙어요"}</span></div>
+    <div class="a6vb-chips">${cards.prob.map((x) => chip("prob", x)).join("")}</div>
+    <div class="a6vb-lab"><b>어떻게 돈을 받나</b><span data-vbpaytip>광고형은 사용자 많고 돈은 적게</span></div>
+    <div class="a6vb-chips">${cards.pay.map((x) => chip("pay", x)).join("")}</div>
+    ${UF.on && !(UF.v >= 300) ? `<div class="tiny muted" style="margin-top:8px;opacity:.75">업의 이해도 숙련(300점)부터 "대박 예감 · 무난 · 쪽박 경고"가 보여요. 지금 ${Math.round(UF.v).toLocaleString()}점</div>` : ""}
+    <div class="a6vb-btns" style="margin-top:12px"><span class="grow small" data-vbneed>세 칸을 다 고르면 작업 칸 수가 나와요</span></div>
+    <div class="row" style="margin-top:6px;gap:6px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-vbgo disabled style="opacity:.5">이걸로 만든다</button></div></div>`;
+  c.openWin(html, (w) => {
+    const $ = (s) => w.querySelector(s), sn = $("[data-vbsn]"), bar = $("[data-vbbar]"), parts = $("[data-vbparts]"), hint = $("[data-vbhint]"), go = $("[data-vbgo]");
+    const later = (ms, f) => timers.push(setTimeout(f, ms));
+    const showNum = (v) => { const x = Math.round(v); sn.firstChild.nodeValue = String(x); sn.classList.toggle("hot", x >= 80); sn.classList.toggle("cold", x <= 0); bar.style.width = `${Math.max(0, Math.min(100, x))}%`; sn.classList.remove("a6vb-bump"); void sn.offsetWidth; sn.classList.add("a6vb-bump"); };
+    const full = () => !!(pick.who && pick.prob && pick.pay); let lastR = null;
+    const update = () => {
+      timers.forEach(clearTimeout); timers = [];
+      let r = null; try { r = VB.planScore(S, { ...pick }); } catch (e) { r = null; } lastR = r;
+      if (!r) { if (full()) $("[data-vbneed]").textContent = "점수를 못 냈어요"; return; }
+      // 새로 생기거나 바뀐 항목만 하나씩 더한다
+      const P = (r.parts || []).filter((x) => x && x.v !== undefined), ch = P.filter((x) => partsNow[x.id] !== x.v);
+      if (P.length) parts.querySelector("[data-vbempty]")?.remove();
+      const gone = Object.keys(partsNow).filter((id) => !P.some((x) => x.id === id));
+      gone.forEach((id) => { parts.querySelectorAll(`[data-pid="${qid(id)}"]`).forEach((el) => el.remove()); delete partsNow[id]; });
+      const total = r.total ?? P.reduce((a, x) => a + x.v, 0), STEP = reduce ? 0 : 260;
+      let base = shown - ch.reduce((a, x) => a + (partsNow[x.id] || 0), 0);
+      ch.forEach((x, i) => later(i * STEP, () => {
+        let el = parts.querySelector(`[data-pid="${qid(x.id)}"]`);
+        const vcls = x.v > 0 ? "good" : x.v < 0 ? "bad" : "muted";
+        if (!el) { parts.insertAdjacentHTML("beforeend", `<span class="muted in" data-pid="${esc(x.id)}">${esc(x.n)}</span><span class="v ${vcls} in" data-pid="${esc(x.id)}">${sgn(x.v)}</span>`); }
+        else { const [a, b] = parts.querySelectorAll(`[data-pid="${qid(x.id)}"]`); a.textContent = x.n; b.textContent = sgn(x.v); b.className = `v ${vcls} in`; }
+        partsNow[x.id] = x.v; base += x.v; shown = base; showNum(base); tone(c, SCALE[Math.min(SCALE.length - 1, Math.max(0, Math.round(base / 12)))] * (x.v < 0 ? 0.5 : 1), 0.14, x.v < 0 ? "sine" : "triangle");
+      }));
+      later(ch.length * STEP + (reduce ? 0 : 120), () => {
+        shown = total; showNum(total);
+        hint.innerHTML = r.hint && full() ? `<span class="a6vb-hint ${HINT[r.hint] || ""}">${esc(r.hint)}</span>${UF.on ? ` ${UTAG}` : ""}` : "";
+        if (full() && r.hint === "대박 예감") tone(c, 1319, 0.25); else if (full() && r.hint === "쪽박 경고") tone(c, 220, 0.3, "sine");
+        $("[data-vbneed]").innerHTML = full() ? `만들기 작업 <b>${r.need ?? "?"}칸</b> · 다 만들면 출시 판정이 나와요` : "세 칸을 다 고르면 작업 칸 수가 나와요";
+        const ok = full() && r.done !== false; go.disabled = !ok; go.style.opacity = ok ? "" : ".5";
+      });
+    };
+    w.querySelectorAll("[data-vbpk]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const k = b.dataset.vbpk; pick[k] = b.dataset.k; w.querySelectorAll(`[data-vbpk="${k}"]`).forEach((x) => x.classList.toggle("on", x === b)); if (k === "pay") { const x = cards.pay.find((y) => y.k === pick.pay); if (x?.tip) $("[data-vbpaytip]").textContent = x.tip; } update(); }; });
+    setTimeout(update, reduce ? 0 : 350); // 창이 열리면 기본기(기획서·실력·평판·경험) 줄부터 오른다
+    go.onclick = (e) => { e.stopPropagation(); if (!full()) return; timers.forEach(clearTimeout); const r = VB.startApp(S, { ...pick }); c.closeWin(); if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
+  });
+}
+
+// 앱 칸 버튼(옛 보드 · 단계 보드 모두)
+export function bindApps(c) {
+  const S = c.S, done = (r) => { if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
+  const findA = (id) => appsOf(S).find((a) => String(a.id) === String(id));
+  c.q("[data-vbprice]", (el) => { const [id, d] = el.dataset.vbprice.split(":"), A = findA(id); if (!A) return; if (A._old) VB.setAppPrice(S, (A.price || 2) + +d); else { const r = VB.setAppPrice(S, A.id, (A.price || 2) + +d); if (r && r.ok === false && r.msg) c.toast([], r.msg); } c.save(); c.render(); });
+  c.q("[data-vbplan]", () => openPlan(c));
+  c.q("[data-vblog]", (el) => logWin(c, +el.dataset.vblog));
+  c.q("[data-vbclose]", (el) => { const A = findA(el.dataset.vbclose); if (!A) return; c.openWin(`<h2>'${c.esc(A.nm || "내 앱")}' 접기</h2><div class="small">사용자 ${A.users || 0}명에게 종료 안내를 보내고 서버를 내려요. 매출과 서버비가 같이 사라져요. 앱 서랍에 기록으로 남아요. 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn danger grow" data-vbyes>접기</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(A._old ? VB.closeApp(S) : VB.closeApp(S, A.id)); }; }); });
+  c.q("[data-vbsellapp]", (el) => { const A = findA(el.dataset.vbsellapp); if (!A || !fn("sellApp")) { c.toast([], "아직 팔 곳이 없어요"); return; } const v = appNums(S, A).val; c.openWin(`<h2>'${c.esc(A.nm || "내 앱")}' 팔기</h2><div class="small">${v ? `지금 값 약 <b class="gold">${c.won(v)}</b>. ` : ""}사는 쪽이 사용자와 코드를 넘겨받고, 이 앱의 매출은 끊겨요. 앱 서랍에 판 값이 남아요. 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-vbyes>판다</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(VB.sellApp(S, A.id)); }; }); });
+}
 
 export function page(c) {
   css();
@@ -30,9 +253,9 @@ export function page(c) {
   const nw = (k) => (G.nw[k] ? '<span class="a6vb-new">새로</span>' : ""), at = (k) => (G.nw[k] ? ` data-a6vbnew="${k}"${G.fx ? ' data-a6vbfxw="1"' : ""}` : "");
   const card = (k, title, small, body) => `<div class="card"${k ? at(k) : ""}><div class="a6vb-h"><span><b>${title}</b>${k ? nw(k) : ""}</span>${small ? `<span class="tiny muted" style="flex:0 1 auto;text-align:right">${small}</span>` : ""}</div>${body}</div>`;
   // 보이는 칸(단계 또는 이미 쓰고 있는 것)
-  const A = V.app, hasRet = V.rets.length > 0 || V.as > 0 || V.debt > 0 || need > 0 || V.agent;
+  const hasApp = appsOf(S).length > 0 || (V.appLog || []).length > 0, hasRet = V.rets.length > 0 || V.as > 0 || V.debt > 0 || need > 0 || V.agent; // 12-01 앱 공방: V.app 하나 → V.apps
   const showScope = g >= 2 || (V.scope || "std") !== "std";
-  const showRet = g >= 2 || hasRet, showApp = !!A || V.projects.some((p) => p.own === "app") || g >= 3, showAgent = g >= 4 || V.agent;
+  const showRet = g >= 2 || hasRet, showApp = hasApp || V.projects.some((p) => p.own === "app") || g >= 3, showAgent = g >= 4 || V.agent;
   const risk = (p) => (UF.pro && !p.own ? `<div class="tiny muted" style="margin-top:4px" data-vbund="risk">${UTAG} 범위가 늘 위험 달마다 ${Math.round(VB.creepP(S, p) * 100)}%${p.redo ? "" : ` · 재작업 위험 ${Math.round(VB.redoP(S, p) * 100)}%`}</div>` : "");
 
   // 1) 만드는 중(주 행동) + 코디 도구 · 공부는 펼치기
@@ -46,13 +269,13 @@ export function page(c) {
   const study = more(`기술 이해 ${Math.round(V.tech)} · 공부하기`, `<div class="acts" style="padding:0">${actRow("vb_study")}</div>`, "a6vb-box");
   const nPaid = V.projects.filter((p) => !p.own).length;
   const build = card("build", "만드는 중", `외주 ${nPaid}/${VB.maxProj(S)}건`,
-    `${proj || `<div class="a6vb-one">만들 게 없어요. 아래에서 의뢰를 맡으면 여기서 만들어요.</div>`}${proj ? `<div class="a6vb-one">만들기 한 번에 약 ${sp.toFixed(1)}칸. 마감이 가까운 것부터요.</div>` : ""}${tool}${study}`);
+    `${proj || `<div class="a6vb-one">만들 게 없어요. 아래에서 의뢰를 맡으면 여기서 만들어요.</div>`}${proj ? `<div class="a6vb-one">만들기 한 번에 약 ${sp.toFixed(1)}칸. ${V.projects.some((p) => p.own === "auto") ? "이걸 끝내면 다음은 내 소개 사이트예요." : "마감이 가까운 것부터요."}</div>` : ""}${aiCostLine(c)}${tool}${study}`);
 
   // 2) 일 받기: 의뢰함 + 영업(열린 채널만) + 계약서 범위(2단계부터, 펼치기)
   const offers = V.offers.map((o) => { const ch = VB.CH[o.ch]; return `<div class="room"><div class="body"><div class="row"><div class="grow"><div class="nm">${esc(o.nm)}</div>
-      <div class="tiny"><span class="tag">${esc(ch.n)}</span>${o.dom ? `<span class="tag gold">내 도메인 · ${esc(VB.DOMS[o.dom]?.n || "")}</span>` : `<span class="tag">${esc(VB.INDS[o.ind]?.n || "")}</span>${VB.domOn(S) ? '<span class="tag">도메인 밖</span>' : ""}`}${ch.fee ? `<span class="tag red">수수료 ${Math.round(ch.fee * 100)}%</span>` : ""}${o.exp <= 1 ? '<span class="tag red">답장 이번 달까지</span>' : ""}</div></div>
+      <div class="tiny"><span class="tag">${esc(ch.n)}</span>${o.dom ? `<span class="tag gold">내 도메인 · ${esc(VB.DOMS[o.dom]?.n || "")}</span>` : `<span class="tag">${esc(VB.INDS[o.ind]?.n || "")}</span>${VB.domOn(S) ? '<span class="tag">도메인 밖</span>' : ""}`}${ch.fee ? `<span class="tag red">수수료 ${Math.round(ch.fee * 100)}%</span>` : ""}${o.bid ? `<span class="tag red">경쟁 견적 ${o.bid}곳 · 따낼 확률 ${Math.round(VB.winP(S, o) * 100)}%</span>` : ""}${o.exp <= 1 ? '<span class="tag red">답장 이번 달까지</span>' : ""}</div></div>
       <div style="text-align:right"><div class="gold" style="font-weight:900">${o.price ? won(o.price) : "무료"}</div><div class="tiny muted">작업 ${o.need}칸 · 마감 ${o.due}달</div></div></div>
-      <div class="row" style="margin-top:6px"><span class="tiny muted grow">${o.price ? `착수금 ${won(Math.round(o.price * 0.3))} 바로` : "후기용 파일럿"}</span><button class="btn sm" data-vbdrop="${o.id}">거절</button><button class="btn sm gold" data-vbtake="${o.id}">맡기</button></div>${risk(o)}</div></div>`; }).join("");
+      <div class="row" style="margin-top:6px"><span class="tiny muted grow">${o.price ? `착수금 ${won(Math.round(o.price * 0.3))} 바로` : "후기용 파일럿"}</span><button class="btn sm" data-vbdrop="${o.id}">거절</button><button class="btn sm gold" data-vbtake="${o.id}">${o.bid ? "견적 넣기" : "맡기"}</button></div>${risk(o)}</div></div>`; }).join("");
   const open = ([k, ch]) => !(V.lv < ch.lv || (k === "pkg" && !V.niche));
   const sell = Object.entries(VB.CH).filter(open).map(([k, ch]) => `<button class="btn sm" data-act="vb_sell" data-arg="${k}">${esc(ch.n)} ⚡1</button>`).join("");
   const sc = VB.scopeOf(S);
@@ -73,16 +296,8 @@ export function page(c) {
     ${V.agent || !(need > 0 || V.as > 0) ? "" : `<div class="acts" style="padding:0;margin-top:6px">${actRow("vb_fix")}</div>`}
     ${showAgent ? `<div class="acts" style="padding:0;margin-top:6px"${at("agent")}>${actRow("vb_agent", undefined, V.agent ? "하청 계약 해지" : "하청 개발자 계약(반복 수입 30% + 월 50만, 투잡 칸 +1)")}${nw("agent")}</div>` : ""}`);
 
-  // 4) 내 앱(3단계부터, 또는 이미 있으면)
-  const app = !showApp ? "" : A?.live ? card("app", `내 앱 <span class="tag gold">${esc(VB.INDS[A.ind]?.n || "")}</span>${A.focus ? '<span class="tag green">업종 특화</span>' : ""}${A.web ? '<span class="tag">웹 서비스</span>' : ""}${A.noPay ? '<span class="tag red">바깥 결제</span>' : ""}${V.bigFree > 0 ? '<span class="tag red">대형 플랫폼 무료 기능</span>' : ""}`, "",
-    `<div class="kv"><div><div class="k">유료 사용자</div><div class="v">${A.users}명</div></div><div><div class="k">월 구독 매출</div><div class="v good">${won(VB.mrr(S))}</div></div><div><div class="k">해지율</div><div class="v ${(A.churn || 0) > 0.06 ? "bad" : ""}">${((A.churn || 0.06) * 100).toFixed(1)}%</div></div><div><div class="k">서버·DB</div><div class="v">${won(VB.appServer(S))}</div></div></div>
-    ${meter(A.users, Math.max(1, VB.appCap(S)), "var(--green)")}<div class="a6vb-one">지금 닿을 수 있는 사용자 약 ${VB.appCap(S)}명</div>
-    ${!VB.domOn(S) ? "" : VB.appIsDom(S) ? `<div class="tiny" style="margin-top:4px">앱: <b>${esc(VB.DOMS[A.dom]?.n || "")} 특화</b> · 이해도 ${Math.round(VB.domU(S, A.dom))} → 한도 ×${VB.appDomMul(S).toFixed(2)} · 구독료 상한 ${VB.appPriceMax(S)}만</div>`
-      : `<div class="row" style="margin-top:4px"><span class="tiny grow">앱: <b class="bad">범용</b>(한도 −${Math.round((1 - VB.VB_CH.x.appOutCap) * 100)}% · 해지 +${Math.round(VB.VB_CH.x.appOutChurn * 100)}%p)${A.sp ? ` · 특화 ${A.sp}/${VB.VB_CH.x.spN}` : ""}</span>${VB.canSpecApp(S) ? '<button class="btn sm gold" data-act="vb_build" data-arg="appdom">도메인 특화 ⚡1</button>' : ""}</div>${more("특화하면", `<div class="tiny muted">${V.dom?.picks?.length ? `특화는 ${VB.VB_CH.x.spN}번 걸리고, 그동안 안 맞는 사용자가 조금 떠나요. 끝나면 한도가 이해도를 따라 올라요(이해도 0 = ×${VB.VB_CH.x.appLo}, 100 = ×${VB.VB_CH.x.appHi}, 구독료 상한도 ${VB.VB_CH.x.priceMax + VB.VB_CH.x.priceUp}만까지)` : "도메인을 먼저 고르면 특화할 수 있어요"}</div>`, "a6vb-box")}`}
-    <div class="row wrap small" style="margin-top:6px"><span class="grow">한 달 구독료</span><div class="stepper"><button data-vbprice="-0.5">−</button><b>${A.price}만</b><button data-vbprice="0.5">+</button></div></div>
-    <div class="row" style="margin-top:6px"><button class="btn sm danger" data-vbclose="1">문 닫기</button><span class="grow"></span><button class="btn sm gold" data-act="vb_build" data-arg="app">기능 업데이트 ⚡1</button></div>`)
-    : A && !A.live ? card("app", `내 앱 <span class="tag red">재심사 대기</span>`, "", `<div class="a6vb-one">앱 장터 재심사 ${A.hold >= 99 ? "결정 대기" : `${A.hold}달 남음`} · 베타 신청 ${A.users}명이 기다려요.</div><div class="row" style="margin-top:6px"><span class="grow"></span><button class="btn sm danger" data-vbclose="1">문 닫기</button></div>`)
-    : V.projects.some((p) => p.own === "app") ? "" : card("app", "내 앱(구독)", "", `<div class="a6vb-one">사장님들이 매달 1~3만 원 내고 쓰는 작은 앱. 50명 × 2만 원이면 월 100만.</div>${more("대신", '<div class="tiny muted">새벽 장애와 해지율이 따라와요. 만들기 6번이면 완성이고, 앱 장터 심사에서 떨어질 수도 있어요.</div>', "a6vb-box")}<div class="row" style="margin-top:6px"><span class="grow"></span><button class="btn sm gold" data-vbapp="1">내 앱 만들기 시작</button></div>`);
+  // 4) 내 앱(3단계부터, 또는 이미 있으면). 12-01 앱 공방: 앱 카드 여러 장 + 새 앱 기획 + 앱 서랍
+  const app = !showApp ? "" : appsCard(c, { nw: nw("app"), at: at("app") }) + drawerCard(c);
 
   // 5) 도메인(시간으로 열린다: 3년 차 예고, 6년 차 본 사건). 이해도는 여기 한 곳에만(공통 카드의 도메인 막대는 숨김)
   const dm = V.dom || { pre: 0, on: 0, picks: [], u: {} }, DC = VB.VB_CH.dom;

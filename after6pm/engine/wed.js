@@ -8,6 +8,7 @@
 import * as GEN from "../gen/data.js";
 import * as RD from "./round.js";
 import * as HL from "./heroine.js";
+import * as LV from "./love.js"; // 12-02 긴장 묶음(관문)
 import { CHAR, addAff, addMoney, isRomanceable, creditRoom, ensureRel, log, jo, won } from "./core.js";
 
 const M = GEN.MARRY || {};
@@ -125,6 +126,7 @@ export function wedMonth(s, r, notes, scenes) {
   for (const [id, x] of Object.entries(s.rel)) {
     const c = CHAR[id]; if (!c || !x.lover || x.spouse || x.affair || !isRomanceable(s, c)) continue;
     const tp = typeOf(id); if (!WD.ask[tp]) continue; // 비혼은 먼저 꺼내지 않는다
+    if (LV.lvtOn() && !LV.canPropose(s, id)) continue; // 12-02 긴장 묶음: 관문 셋을 지나기 전에는 상대도 먼저 결혼 얘기를 꺼내지 않는다
     const H = s.hl?.[id]; if (H && (!HL.forkDone(s, id) || H.away != null || (H.lock?.propose ?? -1) > s.t)) continue; // 11-25 갈림길이 없는 사람(자료가 덜 찬 사람 포함)은 건너뛰지 않게 forkDone 으로 본다 · 히로인 열 명: 갈림길이 끝나기 전·멀리 있는 동안·기다리기로 한 동안은 건너뛴다
     const P = rec(s, id), months = s.t - (x.loverSince ?? s.t);
     let sc = null;
@@ -148,7 +150,7 @@ export function act(s, r, id, kind, H) {
   if (kind !== "propose") return null;
   const c = CHAR[id], x = s.rel?.[id]; if (!c || !x || !x.lover || x.spouse) return null;
   const tp = typeOf(id), P = rec(s, id), months = s.t - (x.loverSince ?? s.t);
-  if (months < WD.propose.months || x.aff < WD.propose.aff || s.ap < WD.ap) return null;
+  if (months < WD.propose.months || x.aff < (H?.minAff ?? WD.propose.aff) || s.ap < WD.ap) return null; // 12-02 긴장 묶음(켬)에서는 관문 셋을 지난 뒤 호감 75부터(H.minAff)
   const poor = (v) => s.cash - v < -creditRoom(s);
   const pay = (ring) => { s.ap -= WD.ap; if (ring) { s.cash -= WD.ring; addMoney(s, "exp", "프러포즈 반지", WD.ring); P.ring = s.t; } x.last = s.t; x.dateT = s.t; };
   const noRing = { ok: false, msg: `반지 살 돈이 모자라요(${WD.ring}만)` };

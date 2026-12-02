@@ -54,9 +54,10 @@ export function prPanels(c) {
   }).join("");
   const pk0 = PR.peakSel(S), pkAuto = S.pr.peak == null; // 성수기 가격(옛 성수기 카드)을 이 카드 하나로 합침(v4.27)
   return `<div class="card"><h3>동네 가격표 <small>${seasonTxt} · ${pkAuto ? "동네 시세 따라감" : `12월 ${pk0 === 1 ? "그대로" : `+${Math.round((pk0 - 1) * 100)}%`}`}</small></h3>${calendar(S, kind)}
-    <div class="seg" style="margin-top:8px">${D.PR_PEAK.map((v) => `<button class="${!pkAuto && pk0 === v ? "on" : ""}" data-peak="${v}">${v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`}</button>`).join("")}</div>${market}
-    ${more("경쟁사·관리비·성수기 가격 규칙: 경쟁사도 성수기엔 올리고 비수기엔 내려요. 표의 내 가격은 성수기 버튼까지 붙은 이번 달 실제 가격이에요. 관리비(전기·수도·온돌 난방)는 예약이 많을수록 늘어요. 12월엔 평일·주말 모두 값이 올라 동네가 평소의 1.5~2배를 받아요. 그래도 주말이 다 차고 평일도 차요. 버튼을 안 고르면 동네 시세를 따라가요(12월 +50%, 1·7·8·11월 +20%, 2월 +10%). 버튼은 12월 배율이고, 고르면 1·7·8·11월에는 그 절반이 붙어요. 2월은 늘 +10%, 나머지 달은 지점별 기본 가격 그대로예요.")}</div>
-  <div class="card"><h3>후기 관리 <small>후기 ${RK.top.n}개·별점 ${RK.top.star}면 상위 노출(예약 +${Math.round(RK.top.occ * 100)}%)</small></h3>${revSeg(S, "pr")}
+    <div class="tiny muted" style="margin-top:8px">12월에 올려 받을 값 <span class="gold">(안 누르면 동네처럼 +${Math.round((D.PR_DEC.def - 1) * 100)}%)</span></div>
+    <div class="seg" style="margin-top:4px">${D.PR_PEAK.map((v) => `<button class="${!pkAuto && pk0 === v ? "on" : ""}" data-peak="${v}">${v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`}</button>`).join("")}</div>${market}
+    ${more("12월엔 동네가 평소의 1.5~2배를 받아도 다 차요. 고른 값의 절반이 1·7·8·11월에 붙고, 2월은 늘 +10%, 나머지 달은 기본 가격이에요. 안 누르면 동네를 따라가요(1·7·8·11월 +20%). 표의 내 가격은 이번 달 실제 가격, 관리비(전기·수도·난방)는 예약이 많을수록 늘어요.")}</div>
+  <div class="card"><h3>후기 관리 <small>후기 ${RK.top.n}개·별점 ${RK.top.star} 이상이면 상위 노출(예약 +${Math.round(RK.top.occ * 100)}%)</small></h3>${revSeg(S, "pr")}
     ${more(`후기 규칙: 후기가 적으면 예약이 최대 ${Math.round((1 - RK.cntLo) * 100)}% 덜 들어와요. 답글이 ${RK.unrep.max}개 넘게 밀리면 별점이 깎이고, 답글을 단 달은 별점이 올라요. 악성 후기·별점 테러는 사건으로 와요. 지점별 후기·답글은 지점 카드에 있어요.`)}</div>
   ${prRules(c)}`;
 }

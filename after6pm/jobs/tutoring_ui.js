@@ -88,7 +88,7 @@ export default {
       const fee = TU.TU2 ? TU.leadFee(S, l) : TU.feeOf(S, { ...l, grp: false }), p = TU.trialP(S, l), full = ua + l.wk > T.open;
       return `<div class="room"><div class="body"><div class="row"><div class="grow" style="min-width:0"><div class="nm">${esc(TU.leadLabel(l))}</div>
         <div class="tiny"><span class="tag ${["isl", "ovs"].includes(l.reg) ? "purple" : ""}">${esc(TU.regName(l.reg))}</span> <span class="tag ${l.how === "ref" ? "green" : ""}">${esc(TU.howName(l.how))}</span> <span class="tag">주 ${l.wk}회</span> <span class="tag">${esc(l.mood)}</span></div></div>
-        <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(fee)}</div><div class="tiny muted">성공 ${Math.round(p * 100)}%</div></div></div>
+        <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(fee)}</div><div class="tiny muted">${TU.firstTrial && TU.firstTrial(S) ? "첫 수업은 성공" : `성공 ${Math.round(p * 100)}%`}</div></div></div>
         <div class="row"><span class="grow tiny muted">${full ? "시간표가 꽉 찼어요. 타임을 늘리세요" : l.how === "app" ? `과외온 수수료 ${Math.round(T.cut * 100)}%` : "수수료 없음"}</span><button class="btn sm gold" data-act="tu_trial" data-arg="${esc(l.id)}">시범수업 ⚡1</button></div></div></div>`;
     }).join("")}` : "";
     // 5) 학생 카드

@@ -263,7 +263,7 @@ function rollBangs(s) {
   const n = BANG.n[0] + Math.floor(rnd() * (BANG.n[1] - BANG.n[0] + 1)), used = new Set(), out = [];
   const fresh = (x) => !used.has(x.id) && (s.seen[x.id] === undefined || s.t - s.seen[x.id] >= BANG.fresh), ok = (x) => { try { return sceneOk(s, x); } catch (e) { return false; } };
   const plain = (sp) => SCENES.filter((x) => (x.where === sp.loc || x.where === "any") && !x.bang && !x.mate && !/\{[가-힣]+\}/.test(x.text || "") && fresh(x) && ok(x));
-  const add = (rg, sp, sc) => { used.add(sc.id); out.push({ id: `b${s.t}_${out.length}`, rg, sp: sp.id, spN: sp.n, sc: sc.id, title: sc.title }); };
+  const add = (rg, sp, sc) => { used.add(sc.id); out.push({ id: `b${s.t}_${out.length}`, rg, sp: sp.id, spN: sp.n, sc: sc.id, title: sc.byAge?.filter((v) => s.age >= v.ageMin).pop()?.title ?? sc.title }); }; // 12-01 2차: 나이대별 제목(byAge)
   if (coSp.length) { // 회사: 종류별 개수. 회식이 뜬 달은 그중 하나가 회식(행동력 2)
     const [lo, hi] = BANG.co[s.co.type] || [1, 2]; let left = lo + Math.floor(rnd() * (hi - lo + 1));
     if (partyOn(s)) { out.push({ id: `b${s.t}_party`, rg: "company", sp: "dinner", spN: D.CO_PARTY_SPOT.n, party: 1, ap: D.CO_PARTY.ap, title: `팀 회식 · ${s.co.party.title}` }); left--;
@@ -618,24 +618,30 @@ export function buyItem(s, id) {
 function socialMental(s) { s.mental = clamp(s.mental + mod(s, "socialMental", 0), 0, 100); }
 
 // ───────── 사람 ─────────
-export function isRomanceable(s, c) { return c.roles?.includes("romance") && c.single !== false && c.gender !== s.me.gender && c.age >= 24; }
+export function isRomanceable(s, c) { return c.roles?.includes("romance") && c.single !== false && c.gender !== s.me.gender && c.age >= 24 && !(D.LOVE_TENSION_ON && ageFar(s, c) && !s.rel?.[c.id]?.lover && !s.rel?.[c.id]?.spouse && !s.rel?.[c.id]?.affair); }
+// 12-02 나이 차이(긴장 묶음 켬): 주인공과 12살 넘게 차이 나면 연애 대상이 아니다. 인물 나이는 주인공과 같이 먹으니(charAge) 시작 나이 차이로 본다. 이미 연인·배우자면 그대로
+export const AGE_GAP = 12;
+const ageGap = (s, c) => (c?.age || 0) - Math.floor((s.startAge ?? 27) + 1e-9);
+const ageFar = (s, c) => Math.abs(ageGap(s, c)) > AGE_GAP;
 // 11-24 친분 마크: 회사 사람(rank 칸이 있는 사람 = 회사 인물 + '우리 회사' 4명)은 ◆(동료)로 시작한다. 업무 밖 말로 문턱을 넘어야(rel.heart) 두근두근·고백이 열린다.
 // 회사 밖 사람은 isRomanceable 과 같다. isRomanceable 은 '연애 자료가 있는 이성인가'만 본다(그대로 둔다).
 export const isCoP = (c) => !!c?.rank;
 export function heartOpen(s, id) { const c = CHAR[id]; if (!c || !isRomanceable(s, c)) return false; return c.rank ? s.rel?.[id]?.heart != null : true; }
-// 이름 옆 표시: 동성과 ◆인 회사 사람은 ◆◇(k "dia") + 작은 글자, 나머지는 ♥♡. 연애 가능 여부는 이 표시로 새지 않는다(성별·회사 사람인지·전환 여부만 본다)
+// 이름 옆 표시: 동성과 ◆인 회사 사람은 ◆◇(k "dia") + 작은 글자, 나머지는 ♥♡.
+// 12-02 대표 지시(긴장 묶음 켬): 연애 대상이 아닌 사람(스승·기혼·나이 차이·연애 자료가 없는 사람)도 ◆로 보인다. 연애 가능 여부가 이 표시로 드러난다(꺼지면 예전처럼 성별·회사 사람만 본다)
 export function markOf(s, id) {
   const c = CHAR[id], x = s.rel?.[id]; if (!c) return { k: "heart" };
   if (x?.lover || x?.spouse || x?.affair) return { k: "heart" };
   if (c.rank && (c.gender === s.me.gender || x?.heart == null)) return { k: "dia", label: "동료" };
   if (c.gender === s.me.gender) return { k: "dia", label: "친구" };
+  if (D.LOVE_TENSION_ON && !isRomanceable(s, c)) { const g = ageGap(s, c); return { k: "dia", label: c.mentor ? "스승" : c.single === false ? "지인" : g > AGE_GAP ? "어른" : g < -AGE_GAP || c.age < 24 ? "동생" : "지인" }; }
   return { k: "heart" };
 }
 export function relOf(s, id) { return s.rel[id] || null; }
 export function addAff(s, id, v) {
   const rel = s.rel[id]; if (!rel) return 0;
   let g = v;
-  if (v > 0) { g *= mod(s, "affMult", 1); if (isRomanceable(s, CHAR[id])) g *= mod(s, "romanceMult", 1) * (D.MAJORS[s.me.major]?.rom || 1); }
+  if (v > 0) { g *= mod(s, "affMult", 1); if (isRomanceable(s, CHAR[id])) g *= mod(s, "romanceMult", 1) * (D.MAJORS[s.me.major]?.rom || 1); if (D.LOVE_TENSION_ON) g *= LOVE.preMult(s, id); } // 12-02 연인 전 50 넘은 뒤에는 천천히(긴장 묶음)
   rel.aff = clamp(rel.aff + g, 0, 100);
   return Math.round(g * 10) / 10;
 }
@@ -647,6 +653,7 @@ export const HINT_T = 24;
 const effScore = (e) => { if (!e) return 0; let v = (e.aff || 0) + (e.mental || 0) * 0.5 + (e.hp || 0) * 0.3 + (e.cash || 0) / 10 + (e.family || 0) * 0.6 + (e.pr_rating || 0) * 50 + (e.cs_rep || 0) + (e.shard || 0) * 3 + (e.item ? 5 : 0); for (const x of Object.values(e.stat || {})) v += x * 4; v += (e.ap || 0) * 6 + (e.fame || 0) + (e.boost ? e.boost.pct * e.boost.months * 40 : 0); if (e.flag && e.flag !== "wedding_planned") v += 6; return v; };
 export function choiceHints(s, sc) {
   if (sc?.tag === "고백" || /^lv_(way|back|ev|gift)/.test(sc?.onChoose || "")) return []; // 고백 장면은 길잡이를 달지 않는다(대표 11-24)
+  if (D.LOVE_TENSION_ON && loveSc(s, sc)) return []; // 12-02 연애·고백·까톡·19금·연애 중 장면은 추천을 달지 않는다(긴장 묶음)
   if (!sc?.choices?.length || s.t >= HINT_T || sc.kind === "year" || sc.kind === "story" || sc.choices.length < 2) return [];
   if (Array.isArray(sc.best)) return sc.choices.map((_, i) => (sc.best.includes(i) ? "추천" : null));
   const R = sc.choices.map((ch) => { if (ch.check) { const p = chk(s, ch.check), up = effScore(ch.ok?.eff), dn = effScore(ch.ng?.eff); return { ev: p * up + (1 - p) * dn, up, p, risky: p < 0.6 }; } const v = effScore(ch.eff); return { ev: v, up: v, p: 1, risky: false }; });
@@ -654,6 +661,8 @@ export function choiceHints(s, sc) {
   const tol = Math.max(0.5, Math.abs(mx) * 0.08), upMax = Math.max(...R.map((x) => x.up));
   return R.map((x) => { const best = x.ev >= mx - tol, gamble = x.risky && x.up >= upMax && x.up > 0 && R.some((y) => y !== x && y.up < x.up); return gamble ? "모 아니면 도" : best ? "추천" : null; }); // 위험이 걸린 큰 보상은 모 아니면 도, 위험 없는 좋은 선택은 추천(대표 11-24)
 }
+const LOVE_TAG = /연애|고백|까톡|19금|결혼|선물|질문|우리 이야기|관문|위기|경쟁자|화해|투잡 vs 연애|이별|놓침|대화|인연$/;
+function loveSc(s, sc) { if (!sc || sc.hev) return false; if (sc.chat || sc.kind === "wedding" || /^(lv_|wd_|hl_|talk_pick)/.test(sc.onChoose || "")) return true; if (sc.tag && LOVE_TAG.test(sc.tag)) return true; const c = sc.who && CHAR[sc.who]; return !!c && isRomanceable(s, c) && sc.kind === "arc"; }
 function chk(s, check) { if (!check) return null; const v = s.st[check.stat] ?? 30; return clamp(0.5 + (v - check.dc) / 40, 0.05, 0.95); }
 
 export function meetScene(s, id, pre = "") {
@@ -746,16 +755,18 @@ function plainTalk(s, r, id) {
   const off = TALK_STYLE.filter((x) => x !== fit)[r.int(0, 2)];
   const like = c.likes?.length ? r.pick(c.likes) : null, dis = c.dislikes?.length ? r.pick(c.dislikes) : null;
   const base = 3 + s.st.charm / 25;
+  const T12 = D.LOVE_TENSION_ON; // 12-02 켜면 좋아함·싫어함을 같은 말투로 묻는다(어느 쪽인지는 반응을 보고 알게 된다)
   const opts = [
-    like ? { t: `"요즘도 ${like} 자주 해요? 저도 관심 생겼어요."`, q: 2 } : { t: fit[2], q: 2 },
+    like ? { t: T12 ? `"요즘 ${like} 어때요? 저 요즘 관심 생겼어요."` : `"요즘도 ${like} 자주 해요? 저도 관심 생겼어요."`, q: 2, lk: like } : { t: fit[2], q: 2 },
     { t: like ? fit[2] : "\"오늘 날씨 좋네요. 점심 뭐 드셨어요?\"", q: 1 },
-    dis && r.chance(0.6) ? { t: `"${dis} 좋아하세요? 저 요즘 완전 빠졌어요."`, q: 0 } : { t: off[2], q: 0 },
+    dis && r.chance(0.6) ? { t: T12 ? `"요즘 ${dis} 어때요? 저 요즘 관심 생겼어요."` : `"${dis} 좋아하세요? 저 요즘 완전 빠졌어요."`, q: 0, dk: dis } : { t: off[2], q: 0 },
   ];
   // 순서 섞기(엔진 난수)
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  const tl12 = T12 ? LOVE.talkLine(s, id) : null; // 12-02 인물별 글(love_person talk)이 있으면 그 사람이 먼저 꺼내는 말
   const lines = { 2: [`"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`, "눈이 반짝였다. 이야기가 30분 넘게 이어졌다."], 1: [`${helloOf(c, rel, s) ? `"${helloOf(c, rel, s)}"` : "\"아, 네~\""}`, "무난하게 웃으며 이야기를 나눴다."], 0: ["\"…아, 네.\"", "대화가 어색하게 끊겼다. 다음엔 다른 얘기를 해 보자."] };
-  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
-    choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: lines[o.q].join(" ") })) };
+  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${tl12 ? `{${id}}"${tl12}" ` : ""}${rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
+    choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: lines[o.q].join(" "), ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
 }
 // ── 고백 과정(11-24). 호감이 찼다고 바로 사귀지 않는다: 내가 '고백하기'를 눌러 말하고, 상대가 답한다.
 // 답은 성격에 따라 다르다(인물마다 첫 고백 한 번만): yes 바로 승낙 · tease 싫다고 했다가 장난 · shy 거절 직후 "부끄러워서" · late 거절하고 다음 달 먼저 고백.
@@ -799,9 +810,80 @@ const CONFESS = GEN.CONFESS || {};
 const memLine = (L, i) => (Array.isArray(L) && L.length && i != null && L[Math.min(i, L.length - 1)] ? " " + L[Math.min(i, L.length - 1)] : "");
 function confessScene(s, id) {
   const c = CHAR[id], X = CONFESS[id], rel = s.rel[id];
-  return HL.confessFix(s, id, { kind: "event", who: id, expr: "blush", tag: "고백", cine: "arc3", title: `${c.name} · ${X.scene.title}`, text: X.scene.text + memLine(X.mem1, rel.mem?.[1]), onChoose: "lv_way",
-    choices: X.ways.map((w) => ({ t: w.t, eff: {}, text: "" })) }); // 11-25 히로인: 무대를 옮긴 한 벌·덧붙는 추억 줄
+  const ix = D.LOVE_TENSION_ON ? LOVE.wayOrder(s, id, X.ways.length) : null; // 12-02 고백 방식 순서를 섞는다(인생 씨앗 고정)
+  return HL.confessFix(s, id, { kind: "event", who: id, expr: "blush", tag: "고백", cine: "arc3", title: `${c.name} · ${X.scene.title}`, text: X.scene.text + memLine(X.mem1, rel.mem?.[1]), onChoose: "lv_way", ...(ix ? { wayIx: ix } : {}),
+    choices: (ix ? ix.map((k) => X.ways[k]) : X.ways).map((w) => ({ t: w.t, eff: {}, text: "" })) }); // 11-25 히로인: 무대를 옮긴 한 벌·덧붙는 추억 줄
 }
+// ── 12-02 연애 1차 "결혼 전 긴장 묶음"(D.LOVE_TENSION_ON). 숫자는 love.js LVT
+// 판정: 호감 < 문턱−10 진짜 거절 · 문턱−10~문턱 확률(가까울수록 높게, 붙으면 "낮은 통과") · 문턱 이상 지금 규칙
+function cfJudge(s, id) {
+  const a = s.rel[id].aff, th = LOVE.thOf(s, id), L = LOVE.LVT;
+  if (a < th - L.gap) return "real";
+  if (a < th) return LOVE.lvtRand(s, "cj", id, s.t) < 0.15 + 0.7 * (a - (th - L.gap)) / L.gap ? "low" : "soft";
+  return "pass";
+}
+function realReject(s, id, pre) {
+  const x = s.rel[id], T = (x.tn = x.tn || {}), L = LOVE.LVT; T.cool = s.t + L.cool; addAff(s, id, L.real); s.mental = clamp(s.mental - 4, 0, 100);
+  log(s, `${CHAR[id].name}에게 고백했다. 거절당했다.`, "love");
+  return { text: `${pre ? pre + " " : ""}${LOVE.rejectLine(s, id)}`, lines: ["진짜 거절이었다", "마음이 조금 멀어졌다", "멘탈 −4", `${L.cool}달 동안 고백할 수 없어요`] };
+}
+function confessT(s, r, id) {
+  const c = CHAR[id], rel = s.rel[id], L = LOVE.LVT;
+  if (!heartOpen(s, id) || rel.lover) return { ok: false, msg: "연애 가능 인연에게만" };
+  if (s.fam.spouse) return { ok: false, msg: "배우자가 있어요" };
+  if (LOVE.isTaken(s, id)) return { ok: false, msg: `${jo(c.name, "은", "는")} 다른 사람과 사귀고 있어요` };
+  if (!RD.loveOpen(s)) return { ok: false, msg: "연애는 만 5년 결산 뒤에 열려요. 지금은 마음을 쌓는 데까지예요" };
+  if (rel.aff < L.minAff) return { ok: false, msg: "아직 서로 잘 몰라요" };
+  if (rel.cfBack != null || rel.tn?.rj) return { ok: false, msg: "대답을 기다리는 중이에요" };
+  const cool = LOVE.confessCool(s, id); if (cool > 0) return { ok: false, msg: `지금은 말을 꺼낼 때가 아니에요(${cool}달 뒤)` };
+  if (rel.cfTry === s.t) return { ok: false, msg: "이번 달엔 이미 말을 꺼냈어요. 다음 달에 다시" };
+  if (s.pending) return { ok: false, msg: "장면을 먼저 끝내세요" };
+  if (s.ap < 1) return { ok: false, msg: "행동력이 부족해요" };
+  s.ap -= 1; rel.last = s.t; rel.cfTry = s.t; LOVE.onConfessTry(s, id);
+  if (CONFESS[id] && !rel.cfDone) return { ok: true, scene: openScene(s, confessScene(s, id)), lines: [] }; // 판정은 방식을 고른 뒤(lv_way)
+  const v = cfJudge(s, id);
+  if (v === "real") { const R0 = realReject(s, id); return { ok: true, lines: R0.lines, msg: R0.text }; }
+  if (v === "soft") { addAff(s, id, L.soft); (rel.tn = rel.tn || {}).cool = s.t + L.softCool; s.mental = clamp(s.mental - 3, 0, 100); return { ok: true, lines: ["대답을 미뤘다", "멘탈 −3"], msg: "\"조금만 더 시간을 주세요.\"" }; }
+  const arc3 = isLoverArc(c.arc?.find((a) => a.stage === rel.stage + 1)) ? nextArc(s, id, true) : null; if (arc3) return { ok: true, scene: openScene(s, arc3), lines: [] };
+  const p = clamp(0.55 + (rel.aff - LOVE.thOf(s, id)) / 30 + (s.st.charm - 40) / 150, 0.3, 0.95);
+  if (r.chance(p)) { const ans = confessAnswer(s, id, ""); const out = ans ? applyEff(s, ans.eff, id) : []; if (!ans) becomeLover(s, id, out); if (!ans || ans.eff.flag === "lover") out.push(stL(s, "charm", 1.5, "love")); const q0 = !s.pending && s.sceneQ[0]?.onChoose === "lv_ev" ? s.sceneQ.shift() : null, q = q0 ? openScene(s, { ...q0, text: (ans?.text ? ans.text + " " : "") + q0.text }) : null; return { ok: true, lines: out, scene: q || undefined, msg: ans ? ans.text : "사귀자고 말했다. 대답은 길지 않았다. \"저도 같은 마음이었어요.\"" }; }
+  addAff(s, id, L.soft); s.mental = clamp(s.mental - 6, 0, 100); return { ok: true, lines: ["대답을 미뤘다", "멘탈 −6"], msg: "\"조금만 더 시간을 주세요.\"" };
+}
+// 고백 방식을 고른 뒤: 문턱 판정 → 방식 궁합 → 거절 연출(문턱 밑이면 30%는 진짜, 다음 달에 안다)
+function lvWayT(s, r, i, sc) {
+  const id = sc.who, X = CONFESS[id], rel = s.rel[id], w = X.ways[sc.wayIx?.[i] ?? i], A = X.answer || {}, L = LOVE.LVT, n = CHAR[id].name;
+  const v = cfJudge(s, id);
+  if (w.fit === 0) rel.cfMiss = s.t;
+  if (v === "real") { const R0 = realReject(s, id, w.react); s._sceneText = R0.text; return R0.lines; }
+  if (v === "soft") { addAff(s, id, L.soft); (rel.tn = rel.tn || {}).cool = s.t + L.softCool; s._sceneText = `${w.react} ${X.fail}`; return ["대답을 미뤘다", `${L.softCool}달 뒤에 다시 말할 수 있어요`]; }
+  const pass = w.fit >= 2 || (w.fit === 1 && r.chance(clamp(0.45 + ((s.st.charm || 0) - 50) / 100 + (rel.aff - LOVE.thOf(s, id)) / 60, 0.2, 0.95)));
+  if (!pass) { addAff(s, id, w.fit === 0 ? -3 : -1); s._sceneText = `${w.react} ${X.fail}`; return ["말이 어긋났다", "다음 달에 다시 말할 수 있어요"]; }
+  const tp = confessType(CHAR[id]), fakeTp = ["tease", "shy", "late"].includes(tp), rejTxt = A.reject || `${jo(n, "은", "는")} 한참 말이 없다가 미안하다고 했다. 그게 거절인지 아닌지 알 수 없었다.`;
+  if (v === "low" && fakeTp) {
+    if (LOVE.lvtRand(s, "fk", id, s.t) < L.fake) { const T = (rel.tn = rel.tn || {}); T.rj = { t: s.t, tp }; T.cool = s.t + L.cool; s._sceneText = `${w.react} ${rejTxt}`; s.mental = clamp(s.mental - 3, 0, 100); return ["멘탈 −3", "대답을 듣지 못했다"]; } // 진짜 거절(다음 달에 안다)
+    if (tp !== "late") { rel.cfDone = tp; rel.cfBack = s.t; s._sceneText = `${w.react} ${rejTxt}`; s.mental = clamp(s.mental - 3, 0, 100); return ["멘탈 −3", "대답을 듣지 못했다"]; } // 연출 거절: 다음 달 첫머리에 그쪽이 온다
+  }
+  return SCENE_FN.lv_way0(s, r, i, null, sc, w);
+}
+// 프러포즈(켬): 관문 셋을 지난 뒤 · 실패하면 3~6달 냉각 · 반지값 절반 돌려받음
+function proposeT(s, r, id) {
+  const rel = s.rel[id], L = LOVE.LVT;
+  if (!rel.lover) return { ok: false, msg: "연인에게만" };
+  if (s.pending) return { ok: false, msg: "장면을 먼저 끝내세요" };
+  if (s.ap < 2) return { ok: false, msg: "행동력이 부족해요" };
+  const pc = LOVE.proposeCool(s, id); if (pc > 0) return { ok: false, msg: `지난번 대답을 아직 기다리는 중이에요(${pc}개월 뒤)` };
+  if (!LOVE.canPropose(s, id)) return { ok: false, msg: "아직 넘어야 할 이야기가 남았어요(부모님 첫인사 · 돈 이야기 · 서로의 인생)" };
+  { const hb = HL.beat(s, id, "propose"); if (hb) return { ok: true, scene: openScene(s, hb), lines: [] }; const lk = HL.lockMsg(s, id, "propose"); if (lk) return { ok: false, msg: lk }; }
+  { const W = WED.act(s, r, id, "propose", { weddingScene, minAff: L.prop.aff }); if (W) { if (W.ok && W.scene) W.scene = openScene(s, W.scene); return W; } }
+  if (s.cash - 300 < -creditRoom(s)) return { ok: false, msg: "반지 살 돈이 모자라요(300만)" };
+  s.ap -= 2; s.cash -= 300; addMoney(s, "exp", "프러포즈 반지", 300); rel.dateT = s.t;
+  const cr = LOVE.crisisOf(s, id)?.lv || 0, p = clamp(0.5 + (rel.aff - L.prop.aff) / 40 - 0.12 * cr + (netWorth(s) > 5000 ? 0.05 : 0) + (s.house.type === "own" ? 0.05 : 0), 0.25, 0.95);
+  if (r.chance(p)) return { ok: true, scene: openScene(s, weddingScene(s, id)), lines: [] };
+  const T = (rel.tn = rel.tn || {}), cool = L.prop.cool[0] + Math.floor(LOVE.lvtRand(s, "pf", id, s.t) * (L.prop.cool[1] - L.prop.cool[0] + 1)), back = Math.round(300 * L.prop.refund);
+  T.pf = s.t + cool; s.cash += back; addMoney(s, "inc", "반지 환불", back); addAff(s, id, -10); s.mental = clamp(s.mental - 10, 0, 100);
+  return { ok: true, lines: ["거절당했다", "멘탈 −10", `반지값 ${back}만 돌려받음`, `${cool}개월 동안 다시 말할 수 없어요`], msg: LOVE.proposeFailLine(s, id) };
+}
+
 // 거절 뒤 돌아오는 장면: shy 는 같은 날, late 는 다음 달(먼저 고백)
 function confessBack2(s, id, late) {
   const c = CHAR[id], X = CONFESS[id], B = X.answer.back, rel = s.rel[id], ch = B.choices || [];
@@ -857,7 +939,7 @@ export function personAct(s, id, kind, arg) {
   if (s.ap < cost) return { ok: false, msg: "행동력이 부족해요" };
   const likeHit = () => c.likes?.length && r.chance(0.5);
   if (kind === "meetup") {
-    if (rel.aff < 15) return { ok: false, msg: "아직 약속 잡을 사이가 아님(호감 15)" };
+    if (rel.aff < 15) return { ok: false, msg: D.LOVE_TENSION_ON && isRomanceable(s, c) ? "아직 약속 잡을 사이가 아님(예의상 단계부터)" : "아직 약속 잡을 사이가 아님(호감 15)" }; // 12-02 연애 상대는 숫자 대신 신호 단계로
     if ((rel.talks[s.t] || 0) >= 2) return { ok: false, msg: "이번 달엔 충분히 만났다" };
     s.ap -= 1; s.hp = clamp(s.hp - 3, 0, s.hpMax); s.cash -= 4; addMoney(s, "exp", "약속·데이트", 4); rel.talks[s.t] = (rel.talks[s.t] || 0) + 1; rel.last = s.t; socialMental(s);
     rel.meetN = (rel.meetN || 0) + 1; rel.meetT = s.t; // 11-24 회사 밖 약속 횟수·달(회사 사람의 진입장벽이 본다)
@@ -867,6 +949,7 @@ export function personAct(s, id, kind, arg) {
     s.mental = clamp(s.mental + 2, 0, 100);
     pvCount(s, id); { const tr = turnScene(s, id, "meetup"); if (tr) return { ok: true, scene: openScene(s, tr), lines: [`호감 +${g}`, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup")], msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` }; } // 11-24 약속 뒤에 문턱을 넘었으면 전환 장면
     if (!RD.loveOpen(s) && heartOpen(s, id) && rel.aff >= 70 && !rel.tz && !s.fam.spouse) { rel.tz = s.t; const T = TEASE[(Number(String(id).replace(/\D/g, "")) || 0) % TEASE.length](c.name); return { ok: true, lines: [`호감 +${g}`, "고백은 2회차부터 열려요"], msg: T }; }
+    if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = LOVE.talkLine(s, id); return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || c.lines?.date || "오늘 재밌었어요."}"` }; } // 12-02 긴장 묶음: "고백할 수 있어요" 안내 없음 · 좋아하는 것을 알게 됨 · 인물별 대사
     const cfHint = heartOpen(s, id) && !rel.lover && !rel.spouse && !s.fam.spouse && rel.aff >= 70 ? (RD.loveOpen(s) ? "마음이 닿은 것 같다 · 이제 고백할 수 있어요" : "마음이 닿은 것 같다 · 고백은 2회차부터 열려요") : "";
     return { ok: true, lines: [`호감 +${g}`, cfHint, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), hit ? `좋아하는 ${r.pick(c.likes)} 이야기로 신났다` : ""].filter(Boolean), msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` };
   }
@@ -885,11 +968,14 @@ export function personAct(s, id, kind, arg) {
     s.ap -= cost; s.hp = clamp(s.hp - (kind === "trip" ? 4 : 4), 0, s.hpMax); s.cash -= money; addMoney(s, "exp", "약속·데이트", money); rel.last = s.t; rel.dateT = s.t;
     const g = addAff(s, id, kind === "trip" ? 14 : 6 + (likeHit() ? 3 : 0)); s.mental = clamp(s.mental + (kind === "trip" ? 10 : 4), 0, 100);
     if (rel.spouse) s.fam.happy = clamp(s.fam.happy + (kind === "trip" ? 16 : 6), 0, 100);
-    const line0 = c.romance?.dates?.length ? r.pick(c.romance.dates) : (c.lines?.date || ""); if (kind === "trip") { rel.tripT = s.t; rel.tripN = (rel.tripN || 0) + 1; }
+    const line0 = (D.LOVE_TENSION_ON && kind === "date" && LOVE.dateLine(s, id)) || (c.romance?.dates?.length ? r.pick(c.romance.dates) : (c.lines?.date || "")); if (kind === "trip") { rel.tripT = s.t; rel.tripN = (rel.tripN || 0) + 1; } // 12-02 인물별 데이트 글(love_person date)이 있으면 먼저(12-02 QA: 묻혔던 여행 기록 줄을 앞으로)
     const line = HT?.lines?.length ? HT.lines[(rel.tripN - 1) % HT.lines.length] : line0;
     const sus = rel.affair ? affDate(s, id, kind) : "";
-    return { ok: true, lines: [`호감 +${g}`, rel.spouse ? "가족 행복 +" : "", ...(kind === "trip" ? [stL(s, "lang", 1, "trip"), stL(s, "sense", 0.6, "trip")] : [stL(s, "charm", 0.4, "date")]), sus].filter(Boolean), msg: kind === "trip" ? `둘이 2박 3일 여행을 다녀왔다. ${line}` : line };
+    const cut12 = D.LOVE_TENSION_ON && kind === "date" && rel.lover ? LOVE.cutFor(s, id, "date") : null; // 12-02 개인 컷: 연인이 된 뒤 첫 데이트
+    return { ok: true, ...(cut12 ? { lvCut: cut12 } : {}), lines: [`호감 +${g}`, rel.spouse ? "가족 행복 +" : "", ...(kind === "trip" ? [stL(s, "lang", 1, "trip"), stL(s, "sense", 0.6, "trip")] : [stL(s, "charm", 0.4, "date")]), sus].filter(Boolean), msg: kind === "trip" ? `둘이 2박 3일 여행을 다녀왔다. ${line}` : line };
   }
+  if (kind === "confess" && D.LOVE_TENSION_ON) return confessT(s, r, id); // 12-02 긴장 묶음: 숨은 문턱·진짜 거절·냉각
+  if (kind === "propose" && D.LOVE_TENSION_ON) return proposeT(s, r, id); // 12-02 긴장 묶음: 관문 셋 뒤에만
   if (kind === "confess") {
     if (!heartOpen(s, id) || rel.lover || rel.aff < 70) return { ok: false, msg: "호감 70 이상 연애 가능 인연에게만" }; // 11-24 ◆인 회사 사람(사수 포함)은 고백이 잠긴다
     if (s.fam.spouse) return { ok: false, msg: "배우자가 있어요" };
@@ -933,6 +1019,7 @@ export const helperPower = (s, effect) => helpers(s, effect).reduce((a, h) => a 
 function becomeLover(s, id, out) {
   for (const [oid, x] of Object.entries(s.rel)) if (x.lover && oid !== id) { endLove(s, oid, "새 사람이 생겼다는 걸 눈치챘다.", "left"); out.push(`${jo(CHAR[oid].name, "과", "와")} 이별`); }
   const rel = s.rel[id]; rel.lover = true; rel.loverSince = s.t; rel.dateT = s.t; if (rel.heart == null) rel.heart = s.t; // 11-24 연인이면 표시는 늘 ♥
+  if (D.LOVE_TENSION_ON) LOVE.onLover(s, id); // 12-02 경쟁자·늦음 정리, 위기·관문 새로
   s.mental = clamp(s.mental + 10, 0, 100); out.push(`${jo(CHAR[id].name, "과", "와")} 연인이 됐다`, "멘탈 +10");
   log(s, `${jo(CHAR[id].name, "과", "와")} 사귀기 시작했다.`, "love");
 }
@@ -1004,7 +1091,8 @@ export function weddingScene(s, id) {
   // 29번: '결혼 준비 견적' 장면에서 이미 낸 돈은 예식비에서 뺀다(옛 저장은 낸 돈을 몰라 가장 적은 500만으로 본다)
   const paid = s.flags.wedding_planned !== undefined ? (s.flags.wedPaid ?? 500) : 0;
   const cost = (v) => -Math.max(0, v - paid), more = (v) => (paid ? `, 더 낼 돈 ${won(Math.max(0, v - paid))}` : ""), pre = paid ? ` 준비하며 이미 낸 ${won(paid)}은 빼고 계산한다.` : "";
-  return { kind: "wedding", who: id, title: `프러포즈 · ${c.name}`, text: (HL.proposeText(s, id) || c.romance?.propose || "반지를 내밀었다. 대답 대신 눈물이 먼저 떨어졌다.") + " 결혼식은 어떻게 할까?" + pre, choices: [
+  const cut12 = D.LOVE_TENSION_ON ? LOVE.cutFor(s, id, "wed") : null; // 12-02 개인 컷: 결혼하는 달
+  return { kind: "wedding", who: id, ...(cut12 ? { lvCut: cut12 } : {}), title: `프러포즈 · ${c.name}`, text: (HL.proposeText(s, id) || c.romance?.propose || "반지를 내밀었다. 대답 대신 눈물이 먼저 떨어졌다.") + " 결혼식은 어떻게 할까?" + pre, choices: [
     ...HL.wedOpts(s, id), // 11-25 히로인: 그 사람만의 결혼 방식(예: 식 없는 결혼)
     { t: `스몰 웨딩 (800만${more(800)})`, eff: { cash: cost(800), family: 8 }, text: "가족끼리 조촐하게. 그래서 더 따뜻했다.", wed: true },
     { t: `평범한 예식장 (2,000만, 축의금으로 일부 회수${more(1200)})`, eff: { cash: cost(1200), family: 12 }, text: "300명 하객. 정신없었지만 행복했다.", wed: true },
@@ -1030,6 +1118,8 @@ function marry(s, id) {
 
 // ───────── 장면 ─────────
 export function openScene(s, sc) {
+  if (sc.byAge) { const v = sc.byAge.filter((x) => s.age >= x.ageMin).pop(); sc = { ...sc, byAge: undefined }; if (v) sc = { ...sc, title: v.title ?? sc.title, text: v.text ?? sc.text, choices: sc.choices.map((c, i) => ({ ...c, t: v.choices?.[i]?.t ?? c.t, text: v.choices?.[i]?.text ?? c.text })) }; } // 12-01 2차: 나이대별 글(byAge, ageMin 오름차순). 선택지 효과(eff)는 그대로 두고 글만 바꾼다
+  if (sc.alts) { const k = Math.floor(s.age || 0) % (sc.alts.length + 1), v = k ? sc.alts[k - 1] : null; sc = { ...sc, alts: undefined }; if (v) sc = { ...sc, title: v.title ?? sc.title, text: v.text ?? sc.text, choices: sc.choices.map((c, i) => ({ ...c, t: v.choices?.[i]?.t ?? c.t, text: v.choices?.[i]?.text ?? c.text })) }; } // 12-01 3차: 해마다 오는 장면(성과급·여름휴가)은 나이(해)마다 다른 글로 돈다. 난수·저장 없음, 효과는 그대로
   // 선택지별 성공 확률을 미리 계산해 둔다
   sc.choices = (sc.choices || []).map((ch) => ({ ...ch, pct: ch.check ? Math.round(chk(s, ch.check) * 100) : null }));
   s.pending = sc; s.stat.scenes++;
@@ -1057,15 +1147,16 @@ export function choose(s, i) {
   if (sc.kind === "event" && !/^(sj_|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_)/.test(sc.onChoose || "")) { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   return { text: res.text || "", lines, ok: okv, check: ch.check ? `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
 }
-// 장소 장면(v4.25): 최근 8달 안에 본 장면은 쉬고, 취업·자소서 장면은 컨설팅에 관심 없을 때 덜 나온다
+const LOC_REST = 12, LIFE_REST = 10; // 12-01 2차: 장소 장면 쉬는 기간 · 다시 나오는 생활 장면(where any, when.once false) 쉬는 기간
+// 장소 장면(v4.25): 최근 12달 안에 본 장면은 쉬고, 취업·자소서 장면은 컨설팅에 관심 없을 때 덜 나온다
 const CS_SCENE = new Set(SCENES.filter((x) => x.id.startsWith("loc_") && /자소서|면접|취준|취업|첨삭|이력서/.test(x.title + x.text)).map((x) => x.id));
 function pickLocScene(s, r, loc) {
   if (loc === "office") return pickOffice(s, r);
   let cands = SCENES.filter((x) => x.where === loc && !x.bang && sceneOk(s, x)); // 11-25 느낌표 전용 장면(회식 달 2차·기다리는 사람)은 장소 장면으로 안 뽑는다
-  const fresh = cands.filter((x) => s.seen[x.id] === undefined || s.t - s.seen[x.id] >= 8); if (fresh.length) cands = fresh;
+  cands = cands.filter((x) => s.seen[x.id] === undefined || s.t - s.seen[x.id] >= LOC_REST); // 12-01 2차: 8 → 12달. 12-01 밤샘: 8달 안에 본 장면뿐이면 이번엔 장면 없이(전에는 다시 돌려 헬스장 장면 셋이 한 판 26번씩 나왔다)
   const csOn = SJ.isFound(s, "cs") || (s.sj?.int?.cs || 0) >= 50;
   if (!csOn) { const rest = cands.filter((x) => !CS_SCENE.has(x.id)); if (rest.length && !r.chance(0.25)) cands = rest; }
-  return cands.length ? r.pick(cands) : null;
+  return cands.length ? { ...r.pick(cands), once: true } : null; // 12-01 밤샘: once 를 달아야 choose 가 s.seen 에 적는다(전에는 안 적혀 '8달 쉬기'가 한 번도 안 걸렸다)
 }
 // 회사 생활 장면: 다시 나오는 장면은 10달 쉬고, {동료} 장면은 아는 회사 동료 한 명을 넣는다
 function mates(s) { return Object.keys(s.rel).filter((id) => { const c = CHAR[id]; return c && (c.co || c.hangouts?.includes("office")) && !s.rel[id].spouse && (!c.hire || (s.co.hired || []).includes(id)); }); }
@@ -1095,6 +1186,7 @@ export function sceneOk(s, x) {
   if (w.co && (s.co.quit || s.co.fired || ![].concat(w.co).includes(s.co.type))) return false; // 11-25 조건 키 co: 그 회사 종류에 다닐 때만(big·fin·mid·public·startup)
   if (w.rankMin !== undefined || w.rankMax !== undefined) { if (s.co.quit || s.co.fired || s.co.retired) return false; const rk = s.co.rank || 0; if (rk < (w.rankMin ?? 0) || rk > (w.rankMax ?? 99)) return false; }
   if (w.once !== false && x.once !== false && s.seen[x.id] !== undefined && (w.once || x.where === "any")) return false;
+  if (w.once === false && s.seen[x.id] !== undefined && s.t - s.seen[x.id] < (w.rest ?? (x.where === "any" ? LIFE_REST : 0))) return false; // 12-01 2차: 다시 나오는 생활 장면(any)은 본 뒤 10달 쉰다(when.rest 로 장면마다 바꿈. 명절 잔소리 36달). s.seen 은 once:false 장면을 영구히 막지 않는다(위 줄)
   for (const q of w.req || []) { const neg = q.startsWith("!"); const k = neg ? q.slice(1) : q; const has = k.split("|").some((kk) => reqHas(s, kk)); if (neg ? has : !has) return false; } // "a|b" = 둘 중 하나
   return true;
 }
@@ -1104,16 +1196,19 @@ export function sceneOk(s, x) {
 const PACE_MAX = 2;
 function paceScenes(s, list, yearSc) {
   const big = (x) => x === yearSc || x.kind === "year" || x.kind === "wedding" || x.cine || x.kind === "perk" || x.once === "big";
-  const light = (x) => !big(x) && !x.onChoose && !x.now && (x.kind === "event" || x.kind === "story") && x.choices?.length > 1; // now: 글에 달이 박혀 있어 미루면 안 되는 장면(11-25)
+  const life = (x) => !x.kind && x.where === "any" && x.track !== "시대" && !String(x.id || "").startsWith("era") && !x.when?.months?.length; // 12-01 2차: 데이터 생활·회사 장면(kind 없음)도 미룬다. 달이 박힌 장면(명절·성과급·여름휴가)과 시대 사건은 그달에 뜬다
+  const light = (x) => !big(x) && !x.onChoose && !x.now && (x.kind === "event" || x.kind === "story" || life(x)) && x.choices?.length > 1; // now: 글에 달이 박혀 있어 미루면 안 되는 장면(11-25)
   const later = s.sceneLater || [];
   let n = list.filter((x) => !big(x)).length;
   const keep = [], defer = [];
   for (const x of list) { if (n > PACE_MAX && light(x)) { defer.push(x); n--; } else keep.push(x); }
-  while (n < PACE_MAX && later.length) { keep.unshift(later.shift()); n++; }
+  while (n < PACE_MAX && later.length) { const x = later.shift(); if (life(x) && !sceneOk(s, x)) continue; keep.unshift(x); n++; } // 미뤄 둔 생활 장면은 조건(결혼 여부·나이·쉬는 기간)을 다시 본다
   s.sceneLater = [...later, ...defer].slice(-4);
   return keep;
 }
 function reqHas(s, k) {
+  if (k === "lvt") return !!D.LOVE_TENSION_ON; // 12-02 긴장 묶음이 켜졌나(부모님 첫인사 생활 장면은 꺼졌을 때만: 관문이 대신한다)
+  if (k === "lvtGate") return !D.LOVE_TENSION_ON || Object.keys(s.rel).some((id) => s.rel[id].lover && LOVE.canPropose(s, id)); // 결혼 준비 견적은 관문 셋을 지난 뒤
   if (k === "married") return !!s.fam.spouse;
   if (k === "lover") return Object.values(s.rel).some((x) => x.lover);
   if (k === "kids") return s.fam.kids.length > 0;
@@ -1129,8 +1224,12 @@ function reqHas(s, k) {
 }
 const SCENE_FN = {
   lv_way(s, r, i, okv, sc) { // 고백 방식 고르기(11-24): 맞는 방식이면 통하고, 어긋나면 흐지부지된다
-    const id = sc.who, X = CONFESS[id], rel = s.rel[id], w = X.ways[i], A = X.answer || {}, m2 = memLine(X.mem2, rel.mem?.[2]);
-    const pass = w.fit >= 2 || (w.fit === 1 && r.chance(clamp(0.45 + ((s.st.charm || 0) - 50) / 100 + (rel.aff - 70) / 60, 0.2, 0.95)));
+    if (D.LOVE_TENSION_ON) return lvWayT(s, r, i, sc); // 12-02 긴장 묶음: 숨은 문턱 먼저
+    return SCENE_FN.lv_way0(s, r, i, okv, sc);
+  },
+  lv_way0(s, r, i, okv, sc, w0) { // 원래 고백 판정(꺼졌을 때 그대로 · 켰을 때는 문턱을 지난 뒤 w0 로 들어온다)
+    const id = sc.who, X = CONFESS[id], rel = s.rel[id], w = w0 || X.ways[i], A = X.answer || {}, m2 = memLine(X.mem2, rel.mem?.[2]);
+    const pass = w0 ? true : w.fit >= 2 || (w.fit === 1 && r.chance(clamp(0.45 + ((s.st.charm || 0) - 50) / 100 + (rel.aff - 70) / 60, 0.2, 0.95)));
     if (w.fit === 0) rel.cfMiss = s.t; // 11-25 어긋난 방식으로 말한 적이 있다(히로인 장면의 조건 cfMiss)
     if (!pass) { const g = addAff(s, id, w.fit === 0 ? -3 : -1); s._sceneText = `${w.react} ${X.fail}`; return [`${CHAR[id].name} 호감 ${sgn(g)}`, "다음 달에 다시 말할 수 있어요"]; }
     const tp = confessType(CHAR[id]); rel.cfDone = tp; if (isLoverArc(CHAR[id].arc?.find((a) => a.stage === 3))) rel.stage = Math.max(rel.stage, 3); /* 11-24 3단계가 고백이 아닌 사람(후배의 첫 후배·첫 발표)은 그 이야기를 건너뛰지 않는다 */ const out = [];
@@ -1145,6 +1244,7 @@ const SCENE_FN = {
     const q = sc?.tq?.[i] ?? 1, out = [];
     if (q === 2 && r.chance(0.18)) { const k = r.pick(["talk", "charm", "sense"]); out.push(`대화가 잘 풀렸다 · ${D.STATS[k]} +${gainStat(s, k, 1).toFixed(1)}`); }
     if (q >= 1) { const l = SJ.hearInfo(s, r, "people", sc.who); if (l) out.push(l); }
+    { const L = sc?.choices?.[i]?.lvLearn; if (L && D.LOVE_TENSION_ON) { const w = LOVE.learn(s, sc.who, L[0], L[1]); if (w) out.push(L[0] === "l" ? `알게 됐다 · 좋아하는 것: ${w}` : `알게 됐다 · 싫어하는 것: ${w}`); } } // 12-02 반응을 보고 좋아함·싫어함을 알게 된다
     if (sc?.pv === i && s.rel[sc.who]) { s.rel[sc.who].pvAsk = s.t; pvCount(s, sc.who); const tr = turnScene(s, sc.who, "talk"); if (tr) s.sceneQ.unshift(tr); } // 11-24 업무 밖 말: 횟수를 세고, 문턱을 넘었으면 말 걸기 뒤에 전환 장면이 이어진다
     return out;
   },
@@ -1164,6 +1264,7 @@ const SCENE_FN = {
   },
   lv_cfshow(s, r, i, okv, sc) { const x = s.rel[sc.who]; if (x) x.cfShow = s.t; return []; },
   lv_shield(s, r, i, okv, sc) { const p = sc.choices?.[i]?.perf || 0; if (!p) return []; s.co.perf = clamp(s.co.perf + p, 0, 100); return [`회사 성과 ${sgn(p)}`]; }, // 사수의 귀띔: 성과(perf)만 여기서 넣는다
+  fam_cr(s, r, i, okv, sc) { if (i > 1) return []; const to = sc?.famLast ? 50 : 40; s.fam.happy = Math.max(s.fam.happy, to); s.fam.lowHappy = 0; return [`가족 행복 ${to}까지 회복 · 위기가 풀렸다`]; }, // 12-02 부부 위기를 잘 넘기면 행복이 40(마지막 대화는 50)까지 오르고 위기 달 수가 처음부터
   fam_oppose(s, r, i, okv) { if (i === 2 || (i === 0 && okv === false)) { s.fam.opposeUntil = s.t + 6; return ["6개월 동안 배우자 도움 없음(행동력 −1)"]; } return []; },
   baby(s, r, i) { if (i === 0) { s.fam.pregnant = s.t + 10; return ["10개월 뒤 아기가 온다"]; } s.flags.noKidUntil = s.t + 18; return []; },
   house_buy(s, r, i) { const o = s.pending?.opts?.[i] || s._houseOpts?.[i]; if (!o) return []; return buyHouse(s, o); },
@@ -1195,8 +1296,9 @@ for (const [k, fn] of Object.entries({ ...PR.PR_CHOOSE, ...AB.AB_CHOOSE, ...UC.U
 for (const [k, fn] of Object.entries(WV_CHOOSE)) SCENE_FN[k] = fn;
 for (const k of ["x_pe", "x_cross", "x_nick", "x_burn"]) if (!SCENE_FN[k]) SCENE_FN[k] = () => []; // 11-25 조연 장면 처리 이름: 효과는 선택지에 다 들어 있다. 이름만 등록해 둔다
 SCENE_FN.sp_ev = (s, r, i, okv, sc) => SPO.choose(s, r, i, okv, sc); // 11-25 배우자 "그만둘까"·"다시 일해 볼까"
-SCENE_FN.x_nag = () => [`부모님의 걱정이 ${XR.NAG.months}달 간다: 달마다 멘탈 ${XR.NAG.mental} · 행동력 ${XR.NAG.ap}`]; // 마흔·마흔다섯 잔소리(11-24). 벌점은 extras.js nagMonth 가 달마다 준다
+SCENE_FN.x_nag = () => [`부모님의 걱정이 ${XR.NAG.months}달 간다: 달마다 멘탈 −${-XR.NAG.mental} · 행동력 −${-XR.NAG.ap}`]; // 마흔·마흔다섯 잔소리(11-24). 벌점은 extras.js nagMonth 가 달마다 준다
 for (const [k, fn] of Object.entries(LOVE.LV_CHOOSE)) SCENE_FN[k] = fn; // 연애 확장(11-24)
+LOVE.setHooks({ endLove }); // 12-02 긴장 묶음: 위기 끝의 이별은 core 의 endLove 로
 for (const k of ["wd_ask", "wd_wait", "wd_nv", "wd_glad"]) { if (SCENE_FN[k]) console.warn(`[결혼 성향] onChoose ${k} 이름 확인`); else SCENE_FN[k] = (...a) => WED.WD_CHOOSE[k](...a, { weddingScene, endLove }); } // 11-25 결혼 성향(wed.js). 늦게 찾기 + 결혼식 고르기·이별은 여기 것을 넘겨 쓴다
 for (const [k, fn] of Object.entries(HL.HL_CHOOSE)) SCENE_FN[k] = fn; // 히로인·히어로 이야기(11-25)
 for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
@@ -1426,7 +1528,7 @@ export function endMonth(s) {
 }
 export function ymLabel(s) { return `${s.year}년 ${s.cal}월`; }
 export function nextQueuedScene(s) { // 달 마감 뒤 장면을 하나씩 띄운다
-  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (sc.choices?.length) return openScene(s, sc); }
+  while (s.sceneQ.length) { const sc = s.sceneQ.shift(); if (LOVE.lvStale?.(s, sc)) continue; /* 12-02 QA: 헤어진·연인이 된 사람의 남은 연애 장면은 건너뛴다 */ if (sc.onChoose === "fam_cr" && sc.who !== s.fam.spouse) continue; /* 12-02 QA: 같은 달 바람 이혼 뒤 남은 부부 위기 장면 */ if (sc.choices?.length) return openScene(s, sc); }
   return null;
 }
 
@@ -1591,7 +1693,8 @@ function peopleMonth(s, r, notes, scenes) {
     if (x.cfBack != null && s.t >= x.cfBack) { delete x.cfBack; if (Object.values(s.rel).some((q) => q.lover)) { if (CHAR[id]) notes.push(`${CHAR[id].name}에게서 연락이 왔지만, 지금은 만나는 사람이 있다고 답했다`); } else if (!x.lover && !s.fam.spouse && CHAR[id] && isRomanceable(s, CHAR[id])) scenes.push(CONFESS[id]?.answer?.back ? confessBack2(s, id, true) : confessBackScene(s, id)); }
     if (x.cfShow === -1) { const q = x.lover && CHAR[id] ? confessShow(s, id) : null; if (q) scenes.push(q); else delete x.cfShow; } // 11-24 사수가 넘어온 다음 날 장면을 아직 못 봤다
     if (x.day1 && x.lover && x.loverSince < s.t + 1) { notes.push(x.day1); delete x.day1; }
-    if (x.lover) { const far = HL.isAway(s, id) ? 1 : 0, dg = s.t - (x.dateT ?? x.last); /* 11-25 멀리 있는 연인은 석 달 연락이 없을 때부터 */ if (dg >= 2 + far) { x.aff = clamp(x.aff - 3, 0, 100); if (dg === 2 + far) notes.push(`${CHAR[id].name}: "요즘 우리 얼굴 본 지 오래됐다?"`); } if (x.aff < 25) { endLove(s, id, "\"너는 늘 바빴어.\" 이별 통보."); scenes.push(story("이별", `${CHAR[id].name}에게서 긴 까톡이 왔다. "너는 늘 바빴어." 답장을 쓰다 지웠다.`)); } }
+    if (x.lover && D.LOVE_TENSION_ON) LOVE.loverDecayT(s, id, scenes); // 12-02 서운함·위기는 love.js(긴장 묶음)가 본다. 여기서는 25 밑 이별만
+    else if (x.lover) { const far = HL.isAway(s, id) ? 1 : 0, dg = s.t - (x.dateT ?? x.last); /* 11-25 멀리 있는 연인은 석 달 연락이 없을 때부터 */ if (dg >= 2 + far) { x.aff = clamp(x.aff - 3, 0, 100); if (dg === 2 + far) notes.push(`${CHAR[id].name}: "요즘 우리 얼굴 본 지 오래됐다?"`); } if (x.aff < 25) { endLove(s, id, "\"너는 늘 바빴어.\" 이별 통보."); scenes.push(story("이별", `${CHAR[id].name}에게서 긴 까톡이 왔다. "너는 늘 바빴어." 답장을 쓰다 지웠다.`)); } }
     else if (gap >= 3 && x.aff > 10) x.aff = clamp(x.aff - 1, 0, 100);
   }
   // 고객으로 찾아오는 인연(파티룸 예약)
@@ -1601,12 +1704,13 @@ function peopleMonth(s, r, notes, scenes) {
   }
   // 가족
   if (s.fam.spouse) {
-    s.fam.happy = clamp(s.fam.happy - (3 + 2 * s.fam.kids.length) * mod(s, "familyDecay", 1), 0, 100);
+    s.fam.happy = clamp(s.fam.happy - (3 + (D.LOVE_TENSION_ON ? FAMCR.kid : 2) * s.fam.kids.length) * mod(s, "familyDecay", 1), 0, 100); // 12-02 대표 "이혼이 너무 심하면 안 된다": 아이 한 명당 빠지는 몫 2 → 1.5
     if (s.fam.spouseType === "응원형") s.mental = clamp(s.mental + 2, 0, 100);
     if (s.fam.spouseType === "불안형" && debt(s) > 10000) s.mental = clamp(s.mental - 2, 0, 100);
     if (mod(s, "needFamily", 0) && s.flags.familyThisMonth !== s.t) s.mental = clamp(s.mental - 3, 0, 100);
     if (s.fam.happy < 20) { s.mental = clamp(s.mental - 3, 0, 100); s.fam.lowHappy++; if (s.fam.lowHappy === 1) notes.push("집안 공기가 차갑다(가족 행복 20 미만)"); } else s.fam.lowHappy = 0;
-    if (s.fam.lowHappy >= 8) divorce(s, scenes);
+    if (D.LOVE_TENSION_ON) famCrisis(s, scenes); // 12-02 부부 위기: 경고 장면 두 번, 배우자 기질만큼 더 버틴다
+    else if (s.fam.lowHappy >= 8) divorce(s, scenes);
     // 아이 계획
     if (s.fam.spouse && !s.fam.pregnant && s.fam.kids.length < D.KID_AID.max && s.t - s.fam.marriedT >= 6 && (s.flags.noKidUntil ?? -1) < s.t && r.chance(s.fam.kids.length ? 0.025 : 0.06) && s.age < 44) {
       scenes.push({ kind: "event", title: s.fam.kids.length ? "둘째 이야기" : "아이 이야기", text: `${jo(CHAR[s.fam.spouse].name, "이", "가")} 조심스럽게 물었다. "우리... ${s.fam.kids.length ? "둘째" : "아이"} 가져 볼까?" 아이가 어리면 육아가 행동력을 가져가고, 배우자도 손을 보태기 어려워진다. 대신 아이 얼굴을 보면 힘이 난다.`, onChoose: "baby", choices: [{ t: "그래, 가져 보자", eff: { family: 10 }, text: "손을 꼭 잡았다." }, { t: "조금만 더 있다가", eff: { family: -4 }, text: "\"그래, 아직 바쁘니까.\"" }] });
@@ -1617,7 +1721,7 @@ function peopleMonth(s, r, notes, scenes) {
       const p = (risky ? 0.05 : 0.012) * (s.fam.spouseType === "불안형" ? 2 : s.fam.spouseType === "응원형" ? 0.6 : 1);
       if (r.chance(p)) { s.flags.opposeT = s.t; const nm = CHAR[s.fam.spouse].name; scenes.push({ kind: "event", who: s.fam.spouse, title: "배우자의 반대", text: `밤 11시, 노트북을 켜는데 ${jo(nm, "이", "가")} 식탁에 앉았다. "${risky ? "이번 달도 마이너스야. 이거 계속하는 게 맞아?" : "요즘 주말에 우리 얼굴 본 적 있어? 투잡 좀 줄이면 안 돼?"}" 배우자는 지금까지 손을 보태 줬다(행동력 +${spouseAp(s)}).`, onChoose: "fam_oppose", choices: [{ t: "숫자를 보여 주며 차근차근 설득한다", check: { stat: "charm", dc: 40 }, ok: { text: "한참 표를 들여다보더니 \"6개월만 더 보자\"고 했다.", eff: { family: 2 } }, ng: { text: "\"숫자 말고 당신 얼굴을 보고 싶다고.\" 대화가 끊겼다.", eff: { family: -8 } } }, { t: "알겠어, 한 달은 투잡을 쉰다", eff: { family: 10, ap: -3 }, text: "다음 달 행동력 −3. 둘이 오랜만에 저녁을 먹었다." }, { t: "못 들은 척 노트북을 켠다", eff: { family: -15 }, text: "방문이 조용히 닫혔다. 6개월 동안 도움 없음(행동력 −1)." }] }); }
     }
-    if (s.fam.pregnant !== null && s.t >= s.fam.pregnant) { s.fam.kids.push({ born: s.t, name: r.pick(["하린", "도윤", "서아", "이준", "지안", "시우", "유나", "건우"]) }); s.fam.pregnant = null; if (s.seen.life_postpartum !== undefined && !s.flags.ppUsed) s.flags.ppUsed = s.t; /* 조리원 장면에서 이미 냄 */ else { s.cash -= 300; addMoney(s, "exp", "출산·산후조리", 300); } s.fam.happy = clamp(s.fam.happy + 20, 0, 100); scenes.push(story("아이가 태어났다", "새벽 3시 수유, 새벽 5시 기저귀. 투잡에 쓰던 시간이 사라졌다. 그런데 이상하게 힘이 난다.")); log(s, `아이 ${jo(s.fam.kids[s.fam.kids.length - 1].name, "이", "가")} 태어났다.`, "life");
+    if (s.fam.pregnant !== null && s.t >= s.fam.pregnant) { s.fam.kids.push({ born: s.t, name: r.pick(["하린", "도윤", "서아", "이준", "지안", "시우", "유나", "건우"]) }); s.fam.pregnant = null; if (s.seen.life_postpartum !== undefined && !s.flags.ppUsed) s.flags.ppUsed = s.t; /* 조리원 장면에서 이미 냄 */ else { s.cash -= 300; addMoney(s, "exp", "출산·산후조리", 300); } s.fam.happy = clamp(s.fam.happy + 20, 0, 100); { const kc = D.LOVE_TENSION_ON ? LOVE.cutFor(s, s.fam.spouse, "kid") : null; scenes.push({ ...story("아이가 태어났다", "새벽 3시 수유, 새벽 5시 기저귀. 투잡에 쓰던 시간이 사라졌다. 그런데 이상하게 힘이 난다."), ...(kc ? { lvCut: kc, who: s.fam.spouse } : {}) }); } /* 12-02 개인 컷: 첫 아이(배우자 컷 kid) · 12-02 QA: 줄 주석이 아래 로그를 삼켜 블록 주석으로 */ log(s, `아이 ${jo(s.fam.kids[s.fam.kids.length - 1].name, "이", "가")} 태어났다.`, "life");
       try { const ln = SPO.onBirth(s); if (ln) notes.push(ln); } catch (e) { console.warn(e); } // 11-25 배우자 육아휴직
       { const A = D.KID_AID, n = s.fam.kids.length, amt = A.birth[Math.min(n, A.birth.length) - 1] || 0; if (amt) { s.cash += amt; addMoney(s, "inc", "출산 지원금", amt); } // 11-25 나라 지원: 출산 지원금, 둘째면 다자녀 장면
         if (n === 1) notes.push(`나라 지원: 출산 지원금 +${won(amt)} · 부모 급여 달마다 ${A.parent[0]}만(첫돌까지, 그다음 한 해는 ${A.parent[1]}만) · 아동 수당 달마다 ${A.child}만(${A.childTo}세 전까지)`);
@@ -1638,6 +1742,17 @@ function peopleMonth(s, r, notes, scenes) {
   s.fam.parents = clamp(s.fam.parents - (s.age > 38 ? 0.28 : 0.14) - (s.t - s.fam.lastVisit > 6 ? 0.1 : 0), 0, 100);
   if (s.fam.parents < 45 && !s.flags.parentCare) { s.flags.parentCare = s.t; scenes.push(story("부모님 간병", "어머니가 입원하셨다. 주말마다 병원에 간다. 투잡보다 중요한 게 있다. (매달 행동력 −1, 간병비 40만)")); }
   if (s.fam.parents <= 0 && !s.flags.parentGone) { s.flags.parentGone = s.t; const inh = r.int(0, 6) * 1000; if (inh) { s.cash += inh; addMoney(s, "inc", "상속", inh); } s.mental = clamp(s.mental - 20, 0, 100); scenes.push(story("작별", `장례식장 복도에서 오래 앉아 있었다. ${inh ? `남겨 주신 ${won(inh)}. ` : ""}"밥은 먹고 다니니?" 그 말이 계속 들린다.`)); log(s, "부모님을 떠나보냈다.", "life"); }
+}
+// 12-02 부부 위기(대표 "좀 더 잘 버티게"): 가족 행복 20 미만이 이어지면 석 달째 "집이 조용하다", 이혼 석 달 전 "마지막 대화"가 뜬다.
+// now: 미루지 않고 그달에 띄운다(미루면 이혼 뒤에 뜬다). 이혼까지 달 수 = base + 배우자 기질(서운함 한계: 잘 버티는 사람 +4 · 보통 +2 · 빨리 서운한 사람 0). 장면에서 고르면 행복이 올라 위기가 풀린다
+export const FAMCR = { kid: 1.5, base: 10, pat: { high: 4, mid: 2, low: 0 }, warn: 3, last: 3 };
+export function famLimit(s) { const id = s.fam.spouse; let p = "mid"; try { p = LOVE.temperRaw(id)?.patience || "mid"; } catch (e) {} return FAMCR.base + (FAMCR.pat[p] ?? 2); }
+function famCrisis(s, scenes) {
+  const L = famLimit(s), n = s.fam.lowHappy, id = s.fam.spouse, nm = CHAR[id]?.name || "배우자", pi = s.pi || 1;
+  if (n >= L) return divorce(s, scenes);
+  const W = [["집이 조용하다", `저녁 식탁에 숟가락 소리만 난다. ${jo(nm, "이", "가")} 먼저 일어나 방으로 들어갔다. 요즘 둘이 웃은 게 언제였더라.`], ["각자의 방", `${jo(nm, "이", "가")} 요즘 ${s.fam.kids.length ? "아이 방" : "작은 방"}에서 잠든다. 거실에는 내 노트북 불빛만 켜져 있다.`], ["지나간 기념일", `달력에 동그라미가 쳐져 있었다. ${jo(nm, "은", "는")} 아무 말도 하지 않았다. 그게 더 아팠다.`]][(s.fam.crN || 0) % 3]; // 같은 글이 되풀이되지 않게 세 가지를 돌린다
+  if (n === FAMCR.warn) { s.fam.crN = (s.fam.crN || 0) + 1; scenes.push({ kind: "event", who: id, now: true, onChoose: "fam_cr", tag: "부부 위기", title: W[0], text: W[1], choices: [{ t: "둘만 1박 여행을 잡는다", cost: Math.round(80 * pi), eff: { cash: -Math.round(80 * pi), cashAs: "부부 여행" }, text: "바닷가 숙소에서 오랜만에 밤늦게까지 이야기했다." }, { t: "한 달은 투잡을 줄이고 저녁마다 집에 있는다", eff: { ap: -3 }, text: "다음 달 행동력 −3. 같이 장을 보고 같이 설거지를 했다." }, { t: "바쁜 시기만 지나면 괜찮아질 거다", eff: { family: -3 }, text: `${jo(nm, "은", "는")} 대답하지 않았다.` }] }); }
+  else if (n >= L - FAMCR.last && !(s.fam.crLastT != null && s.t - s.fam.crLastT < n)) { s.fam.crLastT = s.t; scenes.push({ kind: "event", who: id, now: true, onChoose: "fam_cr", famLast: 1, tag: "부부 위기 · 마지막", title: "마지막 대화", text: `${jo(nm, "이", "가")} 식탁에 서류 봉투를 올려놓았다. "열어 보진 마. 그냥… 우리 이대로 괜찮은지 묻고 싶었어."`, choices: [{ t: "부부 상담을 같이 받자고 한다", cost: Math.round(150 * pi), eff: { cash: -Math.round(150 * pi), cashAs: "부부 상담" }, text: "상담실 소파에 나란히 앉았다. 처음으로 서로 끝까지 들었다." }, { t: "투잡을 줄이겠다고 약속하고 지킨다", eff: { ap: -4 }, text: "다음 달 행동력 −4. 봉투는 서랍 깊숙이 들어갔다." }, { t: "할 말이 떠오르지 않는다", eff: { family: -5 }, text: `봉투는 식탁 위에 그대로 있었다. 석 달 안에 바뀌지 않으면 끝이다.` }] }); } // 12-02 QA: 위기 도중의 예전 저장(이미 마지막 대화 달을 넘김)도 한 번은 마지막 대화를 본다
 }
 export function divorce(s, scenes, title = "이혼", text = "\"당신은 늘 바빴어.\" 서류에 도장을 찍는 손이 떨렸다. 통장 잔고가 절반이 됐다.") {
   const id = s.fam.spouse; const half = Math.max(0, Math.round(netWorth(s) / 2));

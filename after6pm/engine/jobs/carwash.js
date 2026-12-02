@@ -64,7 +64,10 @@ export const gateOpen = (C) => (C.lv >= CW_BAL.gate.lv && (C.washes || 0) >= CW_
 export const custAll = (C) => C.bases.reduce((a, b) => a + b.cust, 0);
 export const owedAll = (C) => C.bases.reduce((a, b) => a + (b.hold ? 0 : b.owed), 0);
 export const backAll = (C) => C.bases.reduce((a, b) => a + (b.back || 0), 0);
-export const careNeed = (C) => Math.ceil((C.staff || 0) / CW_BAL.careEach);
+const coOf = (C) => { const g = C?.g; return !!(g && g.site && g.bid && g.crew && g.ins); }; // isCo 와 같은 판정(C 만으로)
+const CARE_MODE = (typeof process !== "undefined" && process.env?.CWCARE) || "one"; // 12-01 대표 "한 번에 묶기" → one 기본(van 은 봇 파이어 56%로 튀어 뺌). 봇 시험 손잡이: van(회사면 차량 한 대 단위) · one(기본, 한 번 누르면 그달 몫을 다 챙김, 행동력은 예전만큼) · two(예전: 늘 두 명에 한 번)
+export const careUnit = (C) => (CARE_MODE === "van" && coOf(C) ? CW_BAL.co.vanStaff : CW_BAL.careEach); // 12-01 대표 결정: 회사가 되면 사람 챙기기를 차량 한 대(직원 세 명) 단위로 묶는다(알바 때는 예전처럼 두 명에 한 번)
+export const careNeed = (C) => Math.ceil((C.staff || 0) / careUnit(C));
 export const staffCap = (s) => (isCo(s) ? (s.carwash.vans || 1) * CW_BAL.co.vanStaff : CW_BAL.crew.max);
 export const baseMax = (s) => { const C = s.carwash, B = CW_BAL.bases; return Math.min(isCo(s) ? B.co : B.max, B.solo + (C.staff || 0)); };
 export const corpMax = (s) => (s.carwash.vans || 1) * CW_BAL.co.vanCorp; // 차량 한 대(직원 세 명)에 법인 계약 두 건
@@ -402,7 +405,7 @@ export default {
     cw_photo: { n: "작업 전 사진 찍기 켜기/끄기", ap: 0, hp: 0, desc: "차마다 네 면을 찍어 둬요. 조금 더 지치지만 흠집 시비에서 갈려요" },
     cw_deal: { n: "보험·처리업체 계약/해지", ap: 1, hp: 1, desc: "배상 보험과 폐수 처리업체. 달마다 돈이 나가요" },
     cw_hire: { n: "사람 구하기/내보내기", ap: 1, hp: 2, desc: "구하면 내가 못 돈 회차를 대신 돌고 거점을 한 곳 더 맡아요(한 명마다 챙길 일이 늘어요). 내보내면 맡을 수 있는 거점이 줄고, 회사 직원이면 마지막 월급이 나가요. 접으려면 먼저 내보내야 해요" },
-    cw_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "같이 돌며 가르치고, 사고를 되짚어요. 두 명에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
+    cw_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "같이 돌며 가르치고, 사고를 되짚어요. 알바는 두 명에 한 번, 회사가 되면 차량 한 대(세 명)에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
     cw_gate: { n: "본업화 관문 풀기", ap: 1, hp: 3, desc: "사업장·신고 → 법인 입찰 → 직원·차량 → 보험 한도. 거점 세 곳·정기 스무 명·누적 2,000대부터 열려요" },
     cw_bid: { n: "법인 계약 입찰", ap: 1, hp: 3, desc: "법인 차량 관리 계약을 하나 더 따요(말빨·숫자 판정). 낮 미팅이라 회사를 다니는 동안은 불리해요", stat: { num: 0.3, talk: 0.2 } },
     cw_van: { n: "작업 차량 늘리기", ap: 1, hp: 2, desc: "차량 한 대에 직원 세 명, 법인 계약 두 건을 더 맡을 수 있어요" },
@@ -491,7 +494,7 @@ export default {
     }
     if (id === "cw_hire" && arg === "out") { const co = isCo(s), c = co ? cost(B.co.wage * P) : 0; C.staff--; C.care = Math.min(C.care, careNeed(C)); const over = C.bases.length - baseMax(s); return { lines: [`${co ? "직원" : "주말 알바"} 한 명을 내보냈어요(남은 ${C.staff}명)`, ...(c ? [`마지막 월급 −${won(c)}`] : []), ...(over > 0 ? [`맡을 수 있는 거점이 ${baseMax(s)}곳으로 줄어요. 지금 거점은 그대로지만 새로 늘릴 수 없어요`] : []), ...(co && C.corps.length ? ["법인 대수를 못 채우면 계약이 끊길 수 있어요"] : [])], msg: "마지막 날 장비를 같이 닦았다. 타월은 가져가라고 했다." }; }
     if (id === "cw_hire") { const co = isCo(s), c = cost((co ? G.hire : B.crew.hire) * P); C.staff++; return { lines: [co ? `직원 ${C.staff}/${staffCap(s)}명` : `주말 알바 ${C.staff}/${staffCap(s)}명`, `${co ? `월급 ${won(Math.round(B.co.wage * P))}` : `한 대에 ${man1(B.crew.pay * P)}씩`} · 사람 챙기기 ${careNeed(C)}번 필요`, `비용 −${won(c)}`], msg: "첫 주는 같이 돌았다. 타월 접는 법부터 가르쳤다." }; }
-    if (id === "cw_care") { C.care++; return { lines: [`사람 챙기기 ${C.care}/${careNeed(C)}`], msg: r.pick(["한 대를 같이 닦았다. 손이 빨라졌다. 순서는 아직 틀린다.", "지난달 흠집 건을 같이 되짚었다. 탓하는 자리가 아니라고 먼저 말했다.", "밥을 샀다. 어느 건물이 제일 힘든지 들었다."]) }; }
+    if (id === "cw_care") { C.care++; let x = 0; if (CARE_MODE === "one") { x = Math.max(0, Math.min(careNeed(C) - C.care, Math.floor(s.ap), Math.floor(((s.hp || 0) - 3) / 2), Math.floor((s.mental || 0) - 2))); /* 기본 한 번 몫(스태미너 2·멘탈 1)이 따로 빠져도 1 위에 남게 */ s.ap -= x; s.hp -= 2 * x; s.mental -= x; C.care += x; } /* 12-01 QA: 스태미너·멘탈이 바닥 밑으로 가지 않게 자른다 */ return { lines: [`사람 챙기기 ${C.care}/${careNeed(C)}`, ...(x ? [`함께 챙김 ${x}번 더 · 행동력 −${x} · 스태미너 −${2 * x} · 멘탈 −${x}`] : [])], msg: r.pick(["한 대를 같이 닦았다. 손이 빨라졌다. 순서는 아직 틀린다.", "지난달 흠집 건을 같이 되짚었다. 탓하는 자리가 아니라고 먼저 말했다.", "밥을 샀다. 어느 건물이 제일 힘든지 들었다."]) }; }
     if (id === "cw_gate") {
       const k = GATES[gateStep(C)][0];
       if (k === "site") { const { dep, fit } = siteCost(s), tot = dep + fit; borrow(tot); C.place = true; C.dep = dep; C.invest = (C.invest || 0) + tot; C.siteT = s.t + G.mo; C.waste = 1; C.dump = 0; log(s, `세차 사업장을 구했다. ${won(tot)}`, "work");
@@ -592,7 +595,7 @@ export default {
     ensure2(C); const R = B.rx; let profit = (C.mRev || 0) - (C.mCost || 0), rev = 0, cost = 0; const mine = C.cars;
     // 사람: 못 챙기면 그만두거나 일이 거칠어진다
     const need = careNeed(C), lack = Math.max(0, need - C.care); let acc = false;
-    if (C.staff && lack > 0) { let q = 0; for (let i = 0; i < Math.min(C.staff, lack * B.careEach); i++) if (r.chance(B.crew.quitP)) q++; if (q) { C.staff = Math.max(0, C.staff - q); C.strike = (C.strike || 0) + q; notes.push(`출장 세차: 못 챙긴 사이 ${q}명이 그만뒀어요.`); } else if (r.chance(0.25)) { acc = true; const c = Math.round(50 * P * insCut(C)); cost += c; notes.push(`출장 세차: 혼자 보낸 사람이 휠에 흠집을 냈어요. 수리비 ${won(c)}${C.ins ? "(보험 적용)" : ""}.`); } else notes.push("출장 세차: 이번 달 사람 챙기기가 모자랐어요. 그만둘 사람이 생길 수 있어요."); }
+    if (C.staff && lack > 0) { let q = 0; for (let i = 0; i < Math.min(C.staff, lack * careUnit(C)); i++) if (r.chance(B.crew.quitP)) q++; if (q) { C.staff = Math.max(0, C.staff - q); C.strike = (C.strike || 0) + q; notes.push(`출장 세차: 못 챙긴 사이 ${q}명이 그만뒀어요.`); } else if (r.chance(0.25)) { acc = true; const c = Math.round(50 * P * insCut(C)); cost += c; notes.push(`출장 세차: 혼자 보낸 사람이 휠에 흠집을 냈어요. 수리비 ${won(c)}${C.ins ? "(보험 적용)" : ""}.`); } else notes.push("출장 세차: 이번 달 사람 챙기기가 모자랐어요. 그만둘 사람이 생길 수 있어요."); }
     // 직원이 도는 몫: 법인 계약(회사만, 실내 작업이 섞여 날씨를 절반만 탄다) → 남는 손으로 거점의 남은 회차
     let capS = Math.round(C.staff * (co ? B.co.per : B.crew.per) * (lack ? 0.85 : 1)), corpDem = 0, corpDone = 0, resDone = 0;
     if (co && C.corps.length) { corpDem = C.corps.reduce((a, c) => a + c.cars, 0); const effC = C.corps.reduce((a, c) => a + c.cars * (corpOk(C, c) ? 1 : R.corpNo), 0) / Math.max(1, corpDem), wf = (0.5 + 0.5 * dry / 4) * effC; // 노트에 없는 차(신형 포함)를 맡은 계약은 직원 손이 느리다

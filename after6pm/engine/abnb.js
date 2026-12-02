@@ -8,6 +8,7 @@ import * as DF from "./decofx.js"; // 방 꾸미기 감성 점수 효과(사진 
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
+import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 11-21 밸런스: 공개 게임이라 미등록이 정답이 되면 안 된다. 합법이 기대값이 조금 더 낫게.
@@ -169,6 +170,7 @@ export function act(s, r, id, arg, boost = 1) {
 // 한 달 정산
 export function month(s, r, notes, scenes) {
   const A = s.ab, pi = SYN.pi(s); let total = 0, abX = 0; fillA(A);
+  ABS.stg(s); // 12-01 예전 저장: 지금 단계까지 본 것으로(이번 달에 오르기 전에 잰다)
   if (A.units.length && A.t0 == null) A.t0 = s.t;
   if (A.fx > 0) A.fx--;
   const n0 = scenes.length; lawMonth(s, r, notes, scenes, n0); // v4.28 법 개정·명의 팀·용돈
@@ -246,6 +248,7 @@ export function month(s, r, notes, scenes) {
   if (!sup && A.super) notes.push("슈퍼호스트 배지를 잃었다(별점 4.8·후기 10개)");
   A.super = !!sup; A.superM = A.super ? (A.superM || 0) + 1 : 0; // 엔딩용: 슈퍼호스트 연속 달
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
+  ABS.tick(s, notes, scenes); // 12-01 단계 해금 장면(돈·확률은 안 건드린다)
   return total;
 }
 // ───────── 가격 전쟁 ─────────
@@ -301,12 +304,12 @@ function lawMonth(s, r, notes, scenes, n0 = 0) {
     L.phase = 1; L.warnT = s.t; L.deadline = s.t + K.grace;
     const n = A.units.length, parOk = (s.fam?.parents || 0) > 0 && n <= K.parentsMax && n >= 2, opts = [];
     if (n >= 2) opts.push({ k: "team", t: `동료를 모은다: 유예 ${K.grace}달 안에 명의 ${n - 1}개 (설득 퀘스트)` });
-    else opts.push({ k: "me", t: "내 명의로 1채 등록한다" });
+    else if (A.units[0].house) opts.push({ k: "me", t: "내 명의로 1채 등록한다" }); // 12-01: 등록 안 되는 집(오피스텔)이면 이 선택지를 빼고 '버틴다'만
     if (parOk) opts.push({ k: "parents", t: `부모님 주소를 쓴다 (빠름, 부모님 두 분 = 명의 ${Math.min(2, n - 1)}개, 가족 위험)` });
     if (n >= 2) opts.push({ k: "shrink", t: "줄인다: 제일 잘되는 1채만 남기고 정리" });
     opts.push({ k: "hold", t: "버틴다: 미등록 그대로 (법 시행 뒤 단속 ×" + K.holdRaid + ")" });
     s._abLaw = { opts: opts.map((o) => o.k) };
-    scenes.push({ kind: "event", tag: "에어씨앤씨", title: "법이 바뀐다", onChoose: "ab_law", text: `뉴스 속보. "${K.grace}개월 뒤부터 공유숙박은 합법 등록만 가능, 한 사람당 1채." 호스트 단톡방이 난리다. 내 숙소는 ${n}채. ${n >= 2 ? `내 명의로는 1채만 된다. 나머지 ${n - 1}채는 남의 명의가 필요하다. 명의를 빌리면 매달 용돈(사례비)을 줘야 한다.` : "1채라 내 명의로 등록하면 된다."}`, choices: opts.map((o) => ({ t: o.t, eff: {}, text: "" })) });
+    scenes.push({ kind: "event", tag: "에어씨앤씨", title: "법이 바뀐다", onChoose: "ab_law", text: `뉴스 속보. "${K.grace}개월 뒤부터 공유숙박은 합법 등록만 가능, 한 사람당 1채." 호스트 단톡방이 난리다. 내 숙소는 ${n}채. ${n >= 2 ? `내 명의로는 1채만 된다. 나머지 ${n - 1}채는 남의 명의가 필요하다. 명의를 빌리면 매달 용돈(사례비)을 줘야 한다.` : A.units[0].house ? "1채라 내 명의로 등록하면 된다." : "그런데 등록 요건이 안 되는 집이라 내 명의로도 안 된다."}`, choices: opts.map((o) => ({ t: o.t, eff: {}, text: "" })) });
     return;
   }
   // 2) 유예 기간: 동료 모으기 퀘스트는 달마다 한 명씩 부탁 장면
@@ -522,7 +525,7 @@ export const AB_CHOOSE = {
   ab_law(s, r, i) {
     const A = s.ab, K = D.AB_NAME, k = s._abLaw?.opts?.[i]; s._abLaw = null; if (!A.law) return [];
     A.law.path = k || "hold";
-    if (k === "me" || k === "team") { const u = A.units.find((x) => x.house); if (k === "me" && u) { u.reg = "legal"; return [`${u.name} 내 명의로 합법 등록`]; } return [`명의 모으기 시작: ${legalSlots(s)}/${A.units.length} (유예 ${A.law.deadline - s.t}달)`, "달마다 한 명씩 부탁 장면이 와요. 보드에서 직접 부탁할 수도 있어요"]; }
+    if (k === "me" || k === "team") { const u = A.units.find((x) => x.house); if (k === "me" && u) { u.reg = "legal"; return [`${u.name} 내 명의로 합법 등록`]; } if (k === "me") { A.law.path = "hold"; return ["등록 요건이 안 되는 집이라 내 명의로도 안 돼요", "미등록 그대로 버텨요. 법 시행 뒤 단속이 세져요"]; } /* 12-01: 등록 안 되는 집인데 '명의 모으기 시작'이 뜨던 것 */ return [`명의 모으기 시작: ${legalSlots(s)}/${A.units.length} (유예 ${A.law.deadline - s.t}달)`, "달마다 한 명씩 부탁 장면이 와요. 보드에서 직접 부탁할 수도 있어요"]; }
     if (k === "parents") { const n = Math.min(2, A.units.length - 1); for (let j = 0; j < n; j++) A.names.push({ id: "parents" + j, kind: "parents", label: j ? "어머니 주소" : "아버지 주소", t0: s.t, mult: 1, owed: 0, debt: 0 }); log(s, "부모님 주소로 숙소 명의를 맞췄다.", "work"); return [`부모님 주소 명의 ${n}개`, `매달 용돈 ${won(feeTotal(s))}`, "실거주 점검에 걸리면 가족이 곤란해져요"]; }
     if (k === "shrink") { const keep = [...A.units].sort((a, b) => avg(b) - avg(a))[0]; const out = []; for (const u of [...A.units]) if (u !== keep) out.push(close(s, u.id).msg); if (keep.house) keep.reg = "legal"; A.law.phase = 2; return [...out, `${keep.name} 하나만 남김${keep.house ? "(합법 등록)" : ""}`]; }
     return ["미등록 그대로 버틴다. 법 시행 뒤 단속이 세져요"];
@@ -582,9 +585,9 @@ function abEvent(s, r, u, dmgOnly) {
   s._abEv = { id: u.id };
   const L = [
     { t: "체크인 대소동", x: `밤 11시, ${u.name} 게스트가 도어락 앞에서 메시지를 보냈다. "The code doesn't work!!" 게스트는 스페인어만 쓴다.`, c: [{ t: "영상통화로 직접 안내한다", check: { stat: "lang", dc: 50 }, ok: { text: "손짓 반, 영어 반. 문이 열렸다. 후기에 'Super kind host' 가 달렸다.", eff: { mental: 2 } }, ng: { text: "결국 택시 타고 달려갔다. 새벽 1시 귀가.", eff: { hp: -12, mental: -5 } } }, { t: "근처 호텔을 잡아 주고 환불", eff: { cash: -Math.round(u.adr * 3), mental: -2 }, text: "돈으로 해결했다. 별점은 지켰다." }] },
-    { t: "파티 금지 위반", dmg: 1, x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: { cash: 20 } }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: { mental: -3, cash: -5 }, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
+    { t: "파티 금지 위반", dmg: 1, x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: { cash: Math.round(20 * SYN.pi(s)) } }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: { mental: -3, cash: -Math.round(5 * SYN.pi(s)) }, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
     { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: {}, text: "답글 없는 숙소는 노출이 조금 준다." }] },
-    { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -3 }, text: "게스트가 웃으며 사진을 찍었다." }] },
+    { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text: /* 12-01 2차 10번: 사건 금액 셋(배상 +20 · 사과 −5 · 전기장판 −3)도 물가 배율을 탄다 */ "게스트가 웃으며 사진을 찍었다." }] },
   ];
   const e = r.pick(dmgOnly ? L.filter((x) => x.dmg) : L);
   return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c }, e.t === "파티 금지 위반" ? "ab_party" : "");
@@ -593,7 +596,7 @@ export function value(s) { return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }
 export function todos(s) {
   const t = [], A = s.ab;
-  for (const u of A.units) { const n = needAp(s, u); if (!A.cohost && u.ap < n && !u.banned) t.push({ lv: u.ap < n * 0.6 ? 2 : 1, text: `${u.name} 청소·관리 ${Math.round(u.ap * 10) / 10}/${n}`, go: "airbnb" }); }
+  for (const u of A.units) { const n = needAp(s, u); if (!A.cohost && u.ap < n && !u.banned && u.regT == null /* 12-01: 등록 기다리는 숙소는 손님이 없어 청소할 일이 없다 */) t.push({ lv: u.ap < n * 0.6 ? 2 : 1, text: `${u.name} 청소·관리 ${Math.round(u.ap * 10) / 10}/${n}`, go: "airbnb" }); }
   const L = A.law;
   if (L?.phase === 1) t.push({ lv: 2, text: `법 시행까지 ${L.deadline - s.t}달 · 명의 ${legalSlots(s)}/${A.units.length}${L.path === "hold" ? " (버티기)" : ""}`, go: "airbnb" });
   const owed = (A.names || []).filter((h) => h.debt > 0); if (owed.length) t.push({ lv: 2, text: `명의 용돈 밀림 ${owed.length}명 · ${won(owed.reduce((a, h) => a + h.debt, 0))}`, go: "airbnb" });

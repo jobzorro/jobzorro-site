@@ -225,7 +225,7 @@ export function render(c) {
     unlock(c, { btn: "이 인생을 이어 간다", line: `잠겨 있던 것들이 열렸습니다.${cr ? `<br><b style="color:#f6cf6b">${c.esc(c.E.CHAR[cr].name)}</b>에게 하지 못한 말이 있다.` : ""}`, done: () => c.render() });
     c.$app.innerHTML = `<div class="fk"></div>`;
   } });
-  const nw = Math.round(c.E.netWorth(S)), g = S.gradeUp ? "S" : S.grade;
+  const nw = Math.round(c.E.netWorth(S)), g = S.gradeUp ? "S" : (S.grade || c.RD.gradeOf(nw)); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
   c.$app.innerHTML = `<div class="fk"><div class="fk-sub" style="margin-top:8px;letter-spacing:.12em">${c.E.ageNow(S)}세 · 만 5년</div><h1>이제, 게임을 익히셨나요?</h1>
     <div class="fk-sub">현재까지의 5년을 들고 고릅니다.<br>어느 쪽을 골라도 잠겨 있던 연애·결혼·큰 사건이 열립니다.</div>
     <div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">5년 등급</div><div class="v">${g}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div><div><div class="k">인연</div><div class="v">${Object.keys(S.rel || {}).length}명</div></div></div>

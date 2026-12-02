@@ -200,7 +200,7 @@ function startPage(c) {
 function bigPage(c) {
   const { S, esc, won, boardHead, actRow, meter } = c, C = S.chicken, LV = CH.LV, lv = C.lv, last = C.hist.at(-1) || 0, N = CH.stageNext(S), nw = N.nw;
   const st1 = C.stores[0]; let prog = 0;
-  if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / 0.4)) * 0.5) : 0;
+  if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / (CH.LV2_STAR - 4.4))) * 0.5) : 0;
   else if (lv === 2) prog = Math.min(1, (st1?.last?.rev || 0) / (5000 * (S.pi || 1)));
   else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / st1.invested) : 0;
   else if (lv === 4) prog = Math.min(1, C.stores.length / 3);
@@ -210,7 +210,7 @@ function bigPage(c) {
   const rules = `${brandL}월매출에서 재료 47%(그 가운데 본사 물류 마진이 매출의 ${Math.round(CH.CH_REAL.hq * 100)}%쯤)·배달 수수료와 배달비 15~17%·인건비 17%·임차료 10%를 빼면 11% 남아요. 직접 튀기면 한 번에 인건비가 ${won(Math.round(CH.CH_REAL.self.save * (S.pi || 1)))} 줄고 별점이 올라요. 한 달에 ${CH.CH_REAL.self.hpFrom}번째부터는 몸이 상해요. 알바가 그만두면 그 빈자리는 내가 튀겨야 해요. 연말·여름이 성수기, 2월이 비수기. 매년 1월 최저임금이 올라요.<br>오픈 효과는 석 달이에요. 그 뒤 주문이 꺼졌다가 ${CH.CH_REAL.dip.end}달째까지 조금씩 돌아오고, ${Math.round(CH.CH_REAL.reg.from / 12)}년 차부터 단골이 붙어요. 첫 해는 대출 원금을 내면 남는 게 거의 없고, 투자금 회수는 보통 2~4년이 걸려요. ${Math.round(CH.CH_REAL.loyal.from / 12)}년을 넘긴 가맹점은 본사가 물류 단가를 내려 줘요(리뉴얼을 거부한 매장은 빼고).${C.stores.length ? `<br><br>깃발 하나에 월 ${won(Math.round(CH.CH_F30.flag.cost * (S.pi || 1)))}. 내 깃발 하나 = 주문 +3%(5개째부터 반), 옆 가게 깃발 하나 = −3%. 내가 더 꽂으면 옆 가게도 따라 꽂아요. 리뷰 이벤트는 별점 +0.12, 원가는 매출의 2%. 3달 넘게 하다 끊으면 4달 동안 별점이 내려가요. 가맹 5년마다 본사가 리뉴얼(배달형 2,500만·홀 4,000만)을 요구해요. 거부하면 1년 뒤 재계약이 거절될 수 있어요.` : ""}`;
   const top = `<div class="card chx-stg"${nw.sum ? ' data-chnew="sum"' : ""}><h3>${esc(BR.name(S))}${nw.sum ? '<span class="chx-new">새로</span>' : ""} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
     <div class="chx-sum"><span>지난달 순익 <b class="${last >= 0 ? "good" : "bad"}">${won(last)}</b></span><span>매장 <b>${C.stores.length}/3곳</b></span><span class="${A.k}">${A.k === "good" || A.k === "muted" ? "" : "⚠ "}${esc(A.t)}</span></div>
-    ${lv < 5 ? `<div class="small" style="margin-top:6px">다음 <b class="gold">Lv${lv + 1} ${esc(LV[lv + 1].n)}</b>: ${esc(LV[lv].need)}</div>${meter(prog * 100, 100, "var(--gold)")}` : `<div class="small good" style="margin-top:6px">치킨 3형제 완성. 법인 전환·본업 전환을 고를 수 있어요.</div>`}
+    ${lv < 5 ? `<div class="small" style="margin-top:6px">다음 <b class="gold">Lv${lv + 1} ${esc(LV[lv + 1].n)}</b>: ${esc(String(LV[lv].need).replace("4,000만", won(Math.round(4000 * (S.pi || 1)))))}</div>${meter(prog * 100, 100, "var(--gold)")}${lv === 1 && C.stores.length ? (() => { const b = C.stores.reduce((x, y) => (y.rating > x.rating ? y : x)), rk = Math.max(...C.stores.map((y) => y.revOk || 0)); return `<div class="tiny muted" style="margin-top:3px">별점 <b>${b.rating.toFixed(2)}</b>/${CH.LV2_STAR.toFixed(2)} · ${won(Math.round(4000 * (S.pi || 1)))} 넘긴 달 <b>${Math.min(3, rk)}</b>/3, 같은 달에 둘 다${b.rating < CH.LV2_STAR ? ` · 별점은 근무 채우기 · 직접 튀기기 · 리뷰 이벤트로 올라요` : ""}</div>`; })() : ""}` : `<div class="small good" style="margin-top:6px">치킨 3형제 완성. 법인 전환·본업 전환을 고를 수 있어요.</div>`}
     <details class="more"><summary>매출 100원 · 브랜드 · 상권 · 깃발 규칙 자세히 ▾</summary><div class="more-b tiny muted">${lv < 5 ? `Lv${lv + 1}에 열리는 것: ${esc(LV[lv + 1].open)}<br><br>` : ""}${rules}${C.stores.length && !areaOn ? areaCard(c, true) : ""}</div></details></div>`;
   const danger = (C.stores.length || C.loan > 0) && (() => { const d = CH.danger(S); return d.late > 0 || d.loss > 0 || d.flow < 0 || d.runway <= 6 || d.lv >= 2; })() ? dangerCard(c) : "";
   const area = C.stores.length && areaOn ? `${areaCard(c)}${BR.surveyOpen(S) ? `<div class="acts" style="padding:0">${actRow("ch_survey")}</div>` : ""}` : "";
@@ -251,7 +251,7 @@ export default {
     const st1 = C.stores[0];
     let prog = 0;
     if (lv === 0) prog = C.step / 3;
-    else if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / 0.4)) * 0.5) : 0;
+    else if (lv === 1) prog = st1 ? Math.min(1, (st1.revOk / 3) * 0.5 + Math.min(1, Math.max(0, (st1.rating - 4.4) / (CH.LV2_STAR - 4.4))) * 0.5) : 0;
     else if (lv === 2) prog = Math.min(1, (st1?.last?.rev || 0) / (5000 * (S.pi || 1)));
     else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / st1.invested) : 0;
     else if (lv === 4) prog = Math.min(1, C.stores.length / 3);

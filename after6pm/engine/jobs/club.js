@@ -3,7 +3,7 @@
 // 종목은 다녀 본 취미 중에서 고른다. 내 파티룸에서 열면 대관료가 0이고 투잡 칸을 안 쓴다(slot). 파티룸 2차 길 B("내가 채운다")의 감소를 푼다(wave.js prFill).
 // 돈 단위 만원. 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat } from "../core.js";
+import { addMoney, log, won, gainStat, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -58,7 +58,48 @@ export const venueOf = (s) => { const K = KINDS[s.club.kind]; return !K || !K.ve
 // 파티룸 2차 길 B: 유치한 모임 하나마다, 내 모임 회원 10명마다 감소의 4분의 1이 풀린다
 export function prFill(s) { const p = s.pr?.partners || 0, m = SJ.isActive(s, "club") && venueOf(s) === "mine" ? Math.floor((s.club?.members || 0) / 10) : 0; return clamp(0.25 * p + 0.25 * m, 0, 1); }
 
-const UND_NOTE = [[300, "다음 달에 나갈 것 같은 회원 수와 까닭이 미리 보이고, 정원을 10% 더 받을 수 있어요."]];
+// 12-01 모임을 접거나 멈출 때 한 모임에만 붙던 설정(부운영진 몫·선결제·회비 단계·연속 기록)을 지운다. 그래야 새로 연 모임이 옛 모임 것을 물려받지 않는다.
+// mine = 내가 접었다 → 최고 회원 수도 지워 '빈 방의 모임장'(멈춘 모임 엔딩)이 안 뜨게 한다. 회원이 다 나가 멈춘 것은 기록을 남긴다
+function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); if (mine) C.peak = 0; }
+// ───────── 12-01 보드 단계화(CB_STAGE_ON, 대표 "오케이") ─────────
+// 단계는 이미 있는 진행 지표(C.lv: 회원 8명 · 20명 · 20명 넘는 달 12달)로 판정한다: 0 모임 전 → 1 소모임(모임을 만듦) → 2 정기 모임(8명) → 3 유료 커뮤니티(20명) → 4 동네 브랜드(20명+ 12달)
+// 한번 오른 단계는 내려가지 않는다(C.stg.sg. 회원이 빠지거나 모임을 접었다 다시 열어도). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸
+// 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다. 화면만 바꾼다: 돈·확률·난수에 닿지 않는다(스위치가 꺼져 있으면 C.stg 도 만들지 않는다)
+export const STG_ON = D.CB_STAGE_ON;
+export const STG_N = ["모임 전", "소모임", "정기 모임", "유료 커뮤니티", "동네 브랜드"];
+const STG_U = {
+  2: { t: "회원이 여덟 명을 넘었다. 이제 한두 명이 빠져도 모임이 열린다.", L: [["회원 띠", "점 하나가 한 명. 8명·20명 눈금과 지난달 들고 난 사람", "band"], ["모임 장부", "회비·대관료·지난달 남은 돈", "book"]] },
+  3: { t: "단톡방이 스물을 넘었다. 회비를 받는 만큼 모임도 내 손을 떠나 굴러가야 한다.", L: [["회비 단계", "회비를 올리거나 내려요. 올리면 남는 돈이 늘고 나가는 사람도 늘어요", "fee"], ["부운영진", "모임 절반을 대신 진행해요(수고비)", "sub"]] },
+  4: { t: "스무 명 넘는 달이 열두 달 이어졌다. 동네에서 이 모임 이름을 안다.", L: [["모임 연혁", "운영한 달 · 최고 회원 · 지금까지 남긴 돈 · 최근 12달 막대", "hist"]] },
+};
+const STG_CINE = { 2: "cl_first", 3: "cl_full", 4: "cl_end_wait" }; // 같은 조건의 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
+const stgNow = (s) => { const C = s.club; return C.kind ? Math.min(4, (C.lv || 0) + 1) : 0; };
+export function stageOf(s) {
+  const C = s.club; if (!C) return 0; const g = stgNow(s); if (!D.CB_STAGE_ON) return g;
+  if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
+  return C.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 단계마다 해금 장면을 차례로 한 번씩(1단계 소모임은 모임 만들기 결과가 대신한다)
+  if (!D.CB_STAGE_ON || !s.club) return; const g = stageOf(s), T = s.club.stg;
+  while ((T.sn || 0) < g) { const n = (T.sn = (T.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
+    T.nw = { ...(T.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) };
+    notes.push(`취미 모임 ${n}단계 「${STG_N[n]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `취미 모임 ${n}단계 「${STG_N[n]}」에 올랐다.`, "work");
+    const title = `${n}단계 · ${STG_N[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "cafe", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], clUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+}
+export function stageSeen(s, k) { const T = s.club?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
+export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
+  const C = s.club, B = CL_BAL, g = stageOf(s), it = (nm, now, need) => ({ n: nm, now: Math.floor(now), need, ok: now >= need });
+  const N = g <= 1 ? { name: STG_N[2], items: [it("회원", C.members || 0, B.thin)] } : g === 2 ? { name: STG_N[3], items: [it("회원", C.members || 0, B.full)] } : g === 3 ? { name: STG_N[4], items: [it(`${B.full}명 넘은 달(이어서)`, C.fullRun || 0, 12)] } : null;
+  if (N) N.locks = STG_U[Math.max(2, g + 1)].L.map((x) => x[0]);
+  const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
+  return { g, name: STG_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
+}
+export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계까지 본 것으로(unlock 이면 바로 앞 단계까지만 본 것으로 두고 해금 장면을 돌려준다). 스위치가 켜졌을 때만
+  if (!D.CB_STAGE_ON || !s.club) return null; s.club.stg = { sg: unlock ? Math.max(0, g - 1) : g, sn: unlock ? Math.max(0, g - 1) : g };
+  if (!unlock) return null; s.club.stg.sg = g; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}
+const UND_NOTE = [[300,"다음 달에 나갈 것 같은 회원 수와 까닭이 미리 보이고, 정원을 10% 더 받을 수 있어요."]];
 function ev(s, r) {
   const C = s.club, P = pi(s), L = [
     { id: "villain", t: "분위기를 흐리는 회원", x: "한 회원이 모임마다 자기 얘기만 한다. 뒤풀이에서 다른 회원 둘이 조용히 말했다. \"그분 계속 나오면 저희는 좀…\"",
@@ -84,7 +125,7 @@ function ev(s, r) {
 
 export default {
   key: "club", prefix: "cl_", hubName: "취미 모임",
-  init: () => ({ v: 1, kind: null, members: 0, sat: 60, run: 0, promo: 0, after: 0, fi: 1, lv: 0, sub: false, share: false, prepay: false, wait: 0, months: 0, fullRun: 0, peak: 0, cum: 0, evT: -99, hist: [], last: null }),
+  init: () => ({ ...(D.CB_STAGE_ON ? { stg: { sg: 0, sn: 0 } } : {}), v: 1, kind: null, members: 0, sat: 60, run: 0, promo: 0, after: 0, fi: 1, lv: 0, sub: false, share: false, prepay: false, wait: 0, months: 0, fullRun: 0, peak: 0, cum: 0, evT: -99, hist: [], last: null }),
   money: { inc: ["모임 회비"], exp: ["모임 비용"] },
   actions: {
     cl_open: { n: "모임 만들기", ap: 1, hp: 3, desc: "다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요" },
@@ -123,13 +164,13 @@ export default {
       if (ok) { s.pr.partners = (s.pr.partners || 0) + 1; log(s, "다른 모임을 내 파티룸에 유치했다.", "work"); return { lines: [`정기 모임 유치 ${s.pr.partners}개`, "그 지점의 평일 밤이 찼어요"], msg: "\"매주 화요일 저녁, 여기로 할게요.\" 모임방장이 일정표에 내 지점을 적었다." }; }
       return { lines: ["이번엔 못 잡았어요"], msg: "\"지금 쓰는 곳이 있어서요.\" 명함만 주고받았다." };
     }
-    if (id === "cl_close") { const n = C.members; Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, sub: false, wait: 0 }); return { lines: ["모임을 접었어요"], msg: `회원 ${n}명에게 마지막 공지를 올렸다.` }; }
+    if (id === "cl_close") { const n = C.members; clReset(C, true); return { lines: ["모임을 접었어요"], msg: `회원 ${n}명에게 마지막 공지를 올렸다.` }; }
     return { lines: [], msg: "" };
   },
   choose: {
     cl_ev(s, r, i, ok) {
       const C = s.club, id = s._clEv?.id, out = [], lose = (f) => { const n = Math.min(C.members, Math.max(1, Math.round(C.members * f))); C.members -= n; out.push(`회원 −${n}명`); }, sat = (v) => { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : ""}${v}`); };
-      if (id === "villain") { if (i === 0) { C.members = Math.max(0, C.members - 1); sat(6); } else if (i === 1) { if (ok) sat(5); else { sat(-8); lose(0.1); } } else { sat(-6); lose(0.12); } }
+      if (id === "villain") { if (i === 0) { C.members = Math.max(0, C.members - 1); out.push("회원 −1명"); sat(6); } else if (i === 1) { if (ok) sat(5); else { sat(-8); lose(0.1); } } else { sat(-6); lose(0.12); } }
       else if (id === "couple") { if (i === 0) sat(2); else if (i === 1) { if (ok) sat(4); else lose(0.15); } else { lose(0.06); sat(-3); } }
       else if (id === "split") { if (i === 0) { C.share = true; out.push("회비의 15%를 나눠 줘요"); } else if (i === 1) { lose(0.33); sat(4); } else { sat(-10); lose(0.1); } }
       else if (id === "freerider") { if (i === 0) { C.prepay = true; out.push("선결제: 새 회원 −15%, 회비가 다 걷혀요"); } else { C.leak = 6; out.push("6달 동안 회비의 15%가 안 걷혀요"); } }
@@ -161,10 +202,11 @@ export default {
     const profit = rev - cost; C.cum += profit; C.months++; C.fullRun = C.members >= B.full ? C.fullRun + 1 : 0;
     C.last = { members: C.members, joined: Math.round(Math.max(0, join)), left: Math.round(leave), rev, cost, profit, hosted, rent, sat: Math.round(C.sat), cap };
     C.lv = C.fullRun >= 12 ? 3 : C.members >= B.full ? 2 : C.members >= B.thin ? 1 : 0;
+    stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
     if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
     if (C.wait > 0 && C.members >= cap) notes.push(`취미 모임: 정원이 찼어요. 대기 ${C.wait}명. 회비를 올리거나 더 큰 공간이 필요해요.`);
-    if (C.members === 0 && C.months >= 4) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); C.kind = null; }
+    if (C.members === 0 && C.months >= 4) { notes.push("취미 모임: 회원이 아무도 안 남았어요. 모임이 멈췄어요."); clReset(C, false); }
     else if (C.members >= B.thin && s.t - C.evT >= B.evGap && r.chance(B.evP) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r)); }
     C.run = 0; C.promo = 0; C.after = 0;
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
@@ -173,7 +215,7 @@ export default {
   },
   todos(s) { const C = s.club, B = CL_BAL, t = []; if (!C.kind) t.push({ lv: 1, text: "취미 모임: 종목을 골라 모임 만들기" }); else if (C.run < B.weeks - (C.sub ? 2 : 0)) t.push({ lv: C.run === 0 ? 2 : 1, text: `취미 모임: 이번 달 진행 ${C.run}/${B.weeks}` }); return t; },
   stopWhy: () => null,
-  onStop(s) { const C = s.club; if (C) Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, sub: false, wait: 0 }); },
+  onStop(s) { const C = s.club; if (C) clReset(C, true); },
   migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; },
   milestones: [
     { key: "cl_first", title: "여덟 번째 회원", test: (s) => (s.club?.members || 0) >= 8, lines: ["의자가 모자라 옆방에서 빌려 왔다.", "이제 한두 명이 빠져도 모임이 열린다."] },

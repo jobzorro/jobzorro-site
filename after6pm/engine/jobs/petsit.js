@@ -5,7 +5,7 @@
 // - 이 투잡만의 규칙: 방문은 약속이다. 회사 야근과 부딪치고, 대신 보낼 수 없다. 사전 만남을 건너뛰면 사고가 잦다.
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 PS_BAL 한곳에(봇 시험: 환경변수 PSB).
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel } from "../core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -99,6 +99,47 @@ function ev(s, r, home) {
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
 }
 
+// ───────── 12-01 보드 단계화(PS_STAGE_ON, 대표 "오케이") ─────────
+// 단계 넷: 0 첫 방문(문의 → 사전 만남 → 방문) → 1 첫 단골(단골 1가구) → 2 믿고 맡기는 시터(단골 3가구 · 본업화 관문이 열리는 때) → 3 돌봄 회사(첫 직원)
+// 이미 있는 진행 지표(C.lv · 관문)로 판정한다. 돈·확률·행동 조건(can)은 건드리지 않고 보드에 보이는 칸만 늘린다(봇 결과는 켜도 꺼도 같다)
+// 한번 오른 단계는 내려가지 않는다(C.stg.sg). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸. 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다. 스위치가 꺼져 있으면 C.stg 를 만들지 않는다
+export const STG_ON = D.PS_STAGE_ON;
+export const STG_N = ["첫 방문", "첫 단골", "믿고 맡기는 시터", "돌봄 회사"];
+const STG_U = {
+  1: { t: "한 집이 나를 다시 불렀다. 이제 남의 집 열쇠를 맡는 사람이다.", L: [["단골 장부", "단골 수 · 별점 · 후기를 한눈에", "book"], ["만남 없이 예약 받기", "바로 받지만 신뢰가 낮게 시작하고 사고가 잦아요", "acc"], ["돌봄 교육", "사고가 줄어요. 나중에 자격 관문에도 쌓여요", "edu"]] },
+  2: { t: "단골이 세 집. 명절 달력이 먼저 찬다. 혼자 도는 방문에는 끝이 보인다.", L: [["본업화 관문", "자격 → 영업장 → 등록 → 보험 → 첫 직원. 다 풀면 돌봄 회사", "gate"]] },
+  3: { t: "첫 직원이 첫 방문을 다녀왔다. 이제 내가 가지 않아도 약속이 지켜진다.", L: [["돌봄 회사", "유치원 회원 · 호텔 · 직원 방문으로 벌어요", "co"], ["사람 챙기기와 채용", "직원이 늘면 챙길 일도 늘어요. 못 챙기면 그만둬요", "co"], ["지점 늘리기", "영업장을 다 채우면 한 곳 더 낼 수 있어요", "co"]] },
+};
+const STG_CINE = { 1: "ps_first", 2: "ps_trust", 3: "ps_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
+const stgNow = (s) => { const C = s.petsit; return C.g?.staff || C.lv >= 4 ? 3 : C.lv >= 2 || Object.values(C.g || {}).some(Boolean) ? 2 : C.lv >= 1 ? 1 : 0; };
+export function stageOf(s) {
+  const C = s.petsit; if (!C) return 0; const g = stgNow(s); if (!D.PS_STAGE_ON) return g;
+  if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
+  return C.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 단계마다 해금 장면을 차례로 한 번씩(난수를 쓰지 않는다)
+  if (!D.PS_STAGE_ON || !s.petsit) return; const g = stageOf(s), T = s.petsit.stg;
+  while ((T.sn || 0) < g) { const n = (T.sn = (T.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
+    T.nw = { ...(T.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) };
+    notes.push(`펫시팅 ${n}단계 「${STG_N[n]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `펫시팅 ${n}단계 「${STG_N[n]}」에 올랐다.`, "work");
+    const title = `${n}단계 · ${STG_N[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "home", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], psUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+}
+export function stageSeen(s, k) { const T = s.petsit?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
+export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
+  const C = s.petsit, g = stageOf(s), reg = regulars(C), gd = GATES.filter(([k]) => C.g?.[k]).length, it = (n, now, need) => ({ n, now, need, ok: now >= need });
+  const N = g === 0 ? { name: STG_N[1], items: [it("단골(신뢰 70 넘은 집)", reg, PS_BAL.lv[0])] }
+    : g === 1 ? { name: STG_N[2], items: [it("단골", reg, PS_BAL.lv[1])] }
+    : g === 2 ? { name: STG_N[3], items: [it("본업화 관문", gd, GATES.length)] } : null;
+  if (N) N.locks = STG_U[g + 1].L.map((x) => x[0]);
+  const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
+  return { g, name: STG_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
+}
+export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계까지 본 것으로(unlock 이면 바로 앞 단계까지만 본 것으로 두고 해금 장면을 돌려준다). 스위치가 켜졌을 때만
+  if (!D.PS_STAGE_ON || !s.petsit) return null; const C = s.petsit, b = unlock ? Math.max(0, g - 1) : g; C.stg = { sg: b, sn: b };
+  if (!unlock) return null; C.stg.sg = g; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}
+
 export default {
   key: "petsit", prefix: "ps_", hubName: "펫시팅",
   init: () => ({ v: 1, homes: [], seq: 0, inq: 0, promo: 0, rep: 0, edu: 0, rating: 4.6, reviews: 0, lv: 0, clash: 0, missed: 0, evT: -99, months: 0, cum: 0, hist: [], last: null,
@@ -148,7 +189,7 @@ export default {
       h.trust = clamp(h.trust + B.trust.visit * boost, 0, 100); if (r.chance(Math.min(0.95, (0.35 + h.trust / 300) * boost))) C.reviews++; // 미니게임(명절 대작전) 점수 boost 가 신뢰·후기에 곱해진다
       return { lines: [`${h.n} 한 주 방문 완료`, `수입 +${won(rev - cost)}`, `신뢰 ${Math.round(h.trust)}`], msg: r.pick(["밥그릇을 씻고, 물을 갈고, 화장실을 치웠다. 본 것만 적어 보냈다.", "현관 앞에서 발소리를 죽였다. 문틈으로 먼저 안을 봤다.", "오늘은 먼저 다가와 다리에 머리를 비볐다. 보고서에 그대로 적었다."]) };
     }
-    if (id === "ps_report") { C.rep++; for (const h of C.homes) if (h.done > 0) h.trust = clamp(h.trust + B.trust.report * boost / Math.max(1, C.homes.filter((x) => x.done > 0).length) * 2, 0, 100); C.reviews += 1; C.rating = clamp(C.rating + 0.02, 3.5, 5); return { lines: ["다녀온 집의 신뢰 +", "후기 +1"], msg: "\"제공량 40g, 저녁에 확인했을 때 절반 남음.\" 먹었는지 모르는 건 모른다고 적었다." }; }
+    if (id === "ps_report") { C.rep++; for (const h of C.homes) if (h.done > 0) h.trust = clamp(h.trust + B.trust.report * boost / Math.max(1, C.homes.filter((x) => x.done > 0).length) * 2, 0, 100); C.reviews += 1; C.rating = clamp(C.rating + 0.02, 3.2, 5); /* 12-01: 바닥이 3.5라 3.2~3.5 별점이 보고서 한 번에 3.5로 뛰던 것 */ return { lines: ["다녀온 집의 신뢰 +", "후기 +1"], msg: "\"제공량 40g, 저녁에 확인했을 때 절반 남음.\" 먹었는지 모르는 건 모른다고 적었다." }; }
     if (id === "ps_promo") { C.promo += boost; return { lines: ["다음 달 문의 +"], msg: "동네 게시판에 소개 글을 올렸다. 할 수 있는 것과 안 하는 것을 같이 적었다." }; }
     if (id === "ps_edu") { C.edu++; return { lines: [`돌봄 교육 ${C.edu}회`, "사고가 줄어요"], msg: "고양이가 불안할 때 보이는 신호 열두 가지를 배웠다." }; }
     if (id === "ps_gate") {
@@ -231,6 +272,7 @@ export default {
     C.months++; C.cum += profit; C.last = { profit, homes: C.homes.length, reg, inq: Math.round(C.inq * 10) / 10, fix, pro, rating: C.rating };
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     UND.fxNote(s, "petsit", C, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
+    stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     return profit;
   },
   value(s) { const C = s.petsit; return C?.g?.place ? Math.round((C.dep || 0) + ((C.invest || 0) - (C.dep || 0)) * 0.35 + (isPro(s) ? Math.max(0, (C.hist.slice(-6).reduce((a, b) => a + b, 0) / 6) * 18) : 0)) : 0; },
@@ -243,7 +285,7 @@ export default {
     if (gateOpen(C) && gateStep(C) >= 0 && C.regT == null) t.push({ lv: 0, text: `펫시팅: 본업화 관문 ${gateStep(C) + 1}/5 · ${GATES[gateStep(C)][1]}` });
     return t;
   },
-  onStart(s) { const C = s.petsit; if (C && !C.homes.length && C.inq < 1) C.inq = 2; }, // 시작하면 지인 소개로 첫 문의 둘
+  onStart(s) { const C = s.petsit; if (C && !C.homes.length && C.inq < 1) C.inq = 2; if (C) stageOf(s); }, // 시작하면 지인 소개로 첫 문의 둘 · 12-01 단계 기록을 시작할 때 잡아 둔다(스위치가 켜졌을 때만 남는다)
   stopWhy: (s) => (s.petsit?.staff ? "직원이 있어요. 지금은 접을 수 없어요(직원을 먼저 정리해야 해요)" : null),
   onStop(s) { const C = s.petsit; if (C) { if (C.g.place && C.dep) { s.cash += C.dep; addMoney(s, "inc", "보증금 회수", C.dep); } Object.assign(C, { homes: [], inq: 0, staff: 0, mem: 0, g: { cert: C.g.cert, place: false, reg: false, ins: false, staff: false }, dep: 0, regT: null }); } },
   migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; T.g = T.g || { cert: false, place: false, reg: false, ins: false, staff: false }; T.homes = T.homes || []; },
@@ -253,7 +295,7 @@ export default {
     { key: "ps_company", title: "돌봄 회사", test: (s) => !!s.petsit?.g?.staff, lines: ["간판을 달았다. 등록 번호가 문 옆에 붙었다.", "이제 내가 없는 시간에도 누군가 약속을 지킨다."] },
     { key: "ps_end_co", end: true, kind: "good", epi: "내 이름을 건 돌봄 회사는 동네에 자리를 잡았다. 지금도 새 직원 면접에서는 같은 질문을 한다. \"고양이가 안 나오면 어떻게 하실 거예요?\"", title: "약속을 지키는 회사", test: (s) => isPro(s) && (s.petsit?.staff || 0) >= 2 && (s.petsit?.months || 0) >= 120, lines: ["간판을 단 지 여러 해가 지났다.", "직원들이 오늘도 남의 집 문을 조용히 연다."] },
     { key: "ps_end_solo", end: true, kind: "good", epi: "회사로 키우지는 않았다. 대신 열두 해를 본 고양이가 있다. 그 집 보호자는 지금도 명절마다 나를 부른다.", title: "열두 해의 단골", test: (s) => !s.petsit?.g?.place && regulars(s.petsit || { homes: [] }) >= 5 && (s.petsit?.months || 0) >= 120 && (s.petsit?.missed || 0) <= (s.petsit?.months || 0) / 4, lines: ["혼자서 다섯 집을 십 년 넘게 돌봤다.", "돈은 크지 않았다. 약속은 거의 어기지 않았다."] },
-    { key: "ps_end_lost", end: true, kind: "bad", epi: "약속을 세 번 어긴 시터에게 다시 열쇠를 주는 집은 없었다.", title: "돌려받은 열쇠", test: (s) => !isPro(s) && (s.petsit?.missed || 0) >= 12 && (s.petsit?.homes || []).length === 0 && (s.petsit?.months || 0) >= 12, lines: ["못 간 방문이 열두 번을 넘었다.", "마지막 단골이 다른 시터를 구했다."] },
+    { key: "ps_end_lost", end: true, kind: "bad", epi: "약속을 세 번 어긴 시터에게 다시 열쇠를 주는 집은 없었다.", title: "돌려받은 열쇠", test: (s) => !!s.sj?.active?.includes("petsit") /* 12-01: 내가 접어서 가구가 0이 된 것은 빼기 */ && !isPro(s) && (s.petsit?.missed || 0) >= 12 && (s.petsit?.homes || []).length === 0 && (s.petsit?.months || 0) >= 12, lines: ["못 간 방문이 열두 번을 넘었다.", "마지막 단골이 다른 시터를 구했다."] },
   ],
   synergy: [
     { id: "ps_clash", kind: "bad", n: "방문 약속 × 회사", need: "펫시팅 + 회사 다니는 중", desc: "야근이 방문 약속과 부딪쳐요. 대신 보낼 수 없어요", test: (s) => !!s.sj?.active?.includes("petsit") && !(s.co.quit || s.co.fired) },

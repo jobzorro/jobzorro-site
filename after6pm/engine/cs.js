@@ -933,7 +933,7 @@ function c2FullTick(s) { const c2 = c2of(s); if (!BIG.isFull(s)) { delete c2.ful
 function c2FullLine(S, esc) { const c2 = c2of(S), full = BIG.isFull(S), R0 = c2FullReady(S), mk = (x) => `<span class="${x.ok ? "good" : "muted"}">${x.ok ? "✔" : "✘"} ${esc(x.n)}${x.ok || x.now === undefined ? "" : `(지금 ${x.now})`}</span>`;
   if (full) return c2.fullOk === 0 ? `<div class="tiny bad" style="margin-top:6px">준비가 덜 된 채 본업이 됐어요. 인원은 절반만 더 열리고 본업 문의도 덜 와요. 채우면 다 열려요: ${R0.list.filter((x) => !x.ok && !x.pay).map(mk).join(" · ")}</div>` : "";
   if (!Object.keys(c2.open).length) return "";
-  return `<div class="tiny" style="margin-top:6px"><b>본업으로 가려면</b> ${R0.ok ? `<span class="good">준비가 됐어요</span>` : ""}<br>${R0.list.map(mk).join(" · ")}<br><span class="muted">다 채우기 전에 퇴사해도 막지는 않지만, 본업 인원이 절반만 더 열리고 문의가 모자라요.</span></div>`; }
+  return `<div class="tiny" style="margin-top:6px"><b>본업으로 가려면</b> ${R0.ok ? `<span class="good">준비가 됐어요</span>` : ""}<br>${R0.list.map(mk).join("<br>") /* 12-01 한 문단으로 이어져 읽기 힘들던 것: 한 줄에 하나씩 */}<br><span class="muted">다 채우기 전에 퇴사해도 막지는 않지만, 본업 인원이 절반만 더 열리고 문의가 모자라요.</span></div>`; }
 // 봇: 본업으로 가는 때. FULLAT=N 이면 컨설팅 N년 차에(준비가 덜 됐어도), 아니면 준비가 다 찼을 때
 export function c2FullGo(s) { if (!D.CS2_ON || !s.cs?.c2) return false; const at = typeof process !== "undefined" ? process.env?.FULLAT : undefined; return at !== undefined && at !== "" ? (s.cs.c2.mo || 0) >= +at * 12 : c2FullReady(s).ok; }
 const c2Cnt = (c2, tier) => c2.cases.filter((c) => c.tier === tier).length;

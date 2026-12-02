@@ -1,6 +1,6 @@
 // 파티룸 보드: 상권 → 매물(숨은 정보) → 계약·컨셉·인테리어 → 여러 지점 운영(규모의 경제)
 import * as D from "./defs.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R, pushUnl, runway } from "./core.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
@@ -160,7 +160,7 @@ export const staleOf = (rm) => rm.stale || 0;
 export function moveInfo(s, rm) {
   const key = keyQuote(s, rm), tr = Math.round(trend(s, rm) * 100), a = avg12(rm), y = Math.floor(rm.months / 12) + 1;
   const txt = rm.months < 12 ? "아직 1년이 안 됐어요" : a < 0 ? "1년 평균 적자" : tr <= -5 ? `1년 평균 이익이 고점보다 ${-tr}% 줄었어요` : "1년 평균 이익은 고점 근처";
-  const why0 = transferWhy(s, rm); if (why0) return { y, tr, txt, avg: Math.round(a), dep: rm.dep, key: 0, total: rm.dep, due: moveDue(s, rm), stale: Math.round(staleOf(rm) * 100), bad: true, why: why0 }; // 11-27 QA: 넘길 수 없으면 권리금 없이 보증금만
+  const why0 = transferWhy(s, rm); if (why0) return { y, tr, txt, avg: Math.round(a), dep: rm.dep, key: 0, total: closeValue(s, rm), rc: restoreCost(s, rm), due: moveDue(s, rm), stale: Math.round(staleOf(rm) * 100), bad: true, why: why0 }; // 11-27 QA: 넘길 수 없으면 권리금 없이 보증금만 · 12-01 원상복구비도 뺀다(shutRoom 과 같게)
   return { y, tr, txt, avg: Math.round(a), dep: rm.dep, key, total: rm.dep + key, due: moveDue(s, rm), stale: Math.round(staleOf(rm) * 100), bad: tr <= -PR_MV.move.drop * 100 || (rm.months >= 12 && a < 0), why: transferWhy(s, rm) };
 }
 // 11-25 히든 길 '시대보다 한발 빠른 컨셉'(hidden.js): 유행이 온 동안(36달) 그 컨셉 방은 예약 +40%(상한도 조금 위로)·권리금 2배. 위기로 멈춘 달엔 없다
@@ -513,9 +513,9 @@ export function cutAdvice(s, rm) {
 export function closeRoom(s, roomId) {
   const pr = s.pr; const rm = pr.rooms.find((x) => x.id === roomId); if (!rm) return { ok: false };
   const open = rm.status === "open", why = open ? transferWhy(s, rm) : null; // 11-27 QA: 넘길 수 없는 방은 폐업(보증금만). 전에는 카드의 [양도]로 권리금까지 다 받았다
-  const back = why ? rm.dep : resale(s, rm), key = back - rm.dep;
-  s.cash += back; addMoney(s, "inc", "지점 양도·보증금", back); pr.sold++; pr.soldSum += back - rm.dep; leave(s, rm, key);
-  if (why) { pr.rooms = pr.rooms.filter((x) => x !== rm); pr.sys.smartlock = pr.sys.smartlock.filter((x) => x !== rm.id); log(s, `${rm.name} 폐업. 보증금 ${won(rm.dep)} 회수(권리금 없음: ${why})`, "work"); return { ok: true, key: 0, back, closed: true, msg: `폐업했어요. 보증금 ${won(rm.dep)}만 돌려받았어요(${why})` }; }
+  const rc = why ? restoreCost(s, rm) : 0, back = why ? closeValue(s, rm) : resale(s, rm), key = why ? 0 : back - rm.dep; // 12-01 폐업은 원상복구비를 뺀다(장면 쪽 shutRoom 과 같게)
+  s.cash += back; addMoney(s, "inc", "지점 양도·보증금", back); pr.sold++; pr.soldSum += back - rm.dep; if (!why) leave(s, rm, key); else pr.shut = (pr.shut || 0) + 1; // 12-01 폐업(넘길 수 없는 방)은 leave() 주석대로 가구·후기를 남기지 않는다(shutRoom 과 같게). 전에는 폐업해도 '들고 가기'가 생겼다
+  if (why) { pr.rooms = pr.rooms.filter((x) => x !== rm); pr.sys.smartlock = pr.sys.smartlock.filter((x) => x !== rm.id); log(s, `${rm.name} 폐업. 보증금 ${won(rm.dep)} − 원상복구 ${won(rc)} = ${won(back)} 회수(권리금 없음: ${why})`, "work"); return { ok: true, key: 0, back, closed: true, msg: `폐업했어요. 보증금 ${won(rm.dep)} − 원상복구 ${won(rc)} = ${won(back)} 돌려받았어요(${why})` }; }
   pr.rooms = pr.rooms.filter((x) => x !== rm); pr.sys.smartlock = pr.sys.smartlock.filter((x) => x !== rm.id);
   log(s, `${rm.name} 양도. 보증금 ${won(rm.dep)} + 권리금 ${won(key)} = ${won(back)} 회수`, "work");
   return { ok: true, key, back, msg: `양도 완료, ${won(back)} 회수(보증금 ${won(rm.dep)} + 권리금 ${won(key)})${open ? ` · ${PR_MV.carry.mo}달 안에 다른 동네에 새 지점을 열면 가구·소품과 후기 일부를 들고 가요` : ""}` };
@@ -651,6 +651,8 @@ export function month(s, r, notes, scenes) {
   const lv = !nAll ? 1 : open.length >= 4 && avg3 >= 600 ? 5 : open.length >= 2 ? 4 : avg3 >= 150 ? 3 : open.some((x) => x.reviews >= 10 && x.rating >= 4.5) ? 2 : 1;
   if (lv > pr.lv) { notes.push(`파티룸 Lv${lv} 「${D.PR_LEVELS[lv - 1].n}」`); log(s, `파티룸 Lv${lv} 「${D.PR_LEVELS[lv - 1].n}」`, "work"); }
   pr.lv = Math.max(pr.lv, lv);
+  stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
+  easeMonth(s, notes, scenes); // 12-01 파산 줄이기 시안(D.PR_EASE 가 비면 아무 일도 안 한다)
   return total;
 }
 
@@ -960,6 +962,76 @@ export function todos(s) {
   return t;
 }
 
+// ───────── 12-01 파산 줄이기 시안(D.PR_EASE, 기본 끔 · 대표가 고른다) ─────────
+// 봇 600판으로 본 파산: 77판 중 75판이 회사를 그만두고(전업) 7~10년 뒤 45세 안팎에 망한다. 오픈 초반은 2판뿐.
+// 전업 뒤 지점이 늙고(식상함·재계약 인상) 적자 지점을 몇 년씩 들고 있는 사이 생활비가 투자금까지 다 먹는다. 망하는 달에도 지점 보증금이 그대로 묶여 있다.
+//   a 급매 출구: 카드값이 한 번 밀리면 가장 나쁜 지점을 급히 정리해 보증금을 돌려받는 장면(개인회생 전 마지막 출구)
+//   b 적자 경보: 전업인데 파티룸이 6달 합계 적자이고 버틸 달이 36달 밑이면, 1년 평균이 적자인 지점을 모두 정리하는 장면(6달에 한 번)
+//   c 회사로 돌아가기: 전업인데 버틸 달이 24달 밑이고 파티룸이 6달 합계 적자면 "다시 회사를 알아볼까" 장면. 고르면 전업 표시를 내려 재취업을 할 수 있다(12달에 한 번)
+export const PR_EASE_K = { b: { mo: 6, run: 36, gap: 6 }, c: { run: 24, gap: 12 } };
+const easeOn = (k) => (D.PR_EASE || "").includes(k);
+const worstRoom = (s, onlyRed) => s.pr.rooms.filter((x) => x.status === "open" && (!onlyRed || avg12(x) < 0)).sort((a, b) => avg12(a) - avg12(b))[0] || null;
+const sellOut = (s, rm) => (transferWhy(s, rm) ? { k: "close", v: closeValue(s, rm) } : { k: "transfer", v: transferValue(s, rm) });
+function easeMonth(s, notes, scenes) {
+  if (!D.PR_EASE || !(s.co.quit || s.co.fired) || scenes.some((x) => x.onChoose === "pr_ease")) return;
+  const P = s.pr; P.ease = P.ease || {};
+  if (easeOn("a") && (s.debtLate || 0) >= 1 && s.invest <= 0) { const rm = worstRoom(s, false); if (rm) { const o = sellOut(s, rm); s._prEase = { k: "a", id: rm.id, how: o.k };
+    scenes.push({ kind: "event", tag: "파티룸", title: "카드값이 밀렸다", onChoose: "pr_ease", text: `카드값이 ${s.debtLate}달째 밀렸다. 석 달이면 개인회생이다. ${rm.name} 보증금 ${won(rm.dep)}이 아직 묶여 있다. ${o.k === "transfer" ? `양도하면 ${won(o.v)}` : `폐업하면 원상복구비를 빼고 ${won(o.v)}`}을 돌려받는다.`,
+      choices: [{ t: `${rm.name}을 급히 정리한다 (+${won(o.v)})`, eff: {}, text: "급매로 내놨다. 아쉽지만 통장에 숨이 붙었다." }, { t: "버틴다", eff: {}, text: "다음 달엔 손님이 오겠지." }] }); return; } }
+  const R6 = (P.profitHist || []).slice(-PR_EASE_K.b.mo), red6 = R6.length >= PR_EASE_K.b.mo && R6.reduce((a, b) => a + b, 0) < 0, run = runway(s).months;
+  if (easeOn("b") && red6 && run < PR_EASE_K.b.run && s.t - (P.ease.b ?? -99) >= PR_EASE_K.b.gap) { const L = s.pr.rooms.filter((x) => x.status === "open" && x.months >= 12 && avg12(x) < 0).sort((a, b) => avg12(a) - avg12(b)); if (L.length) { const v = L.reduce((a, rm) => a + sellOut(s, rm).v, 0); P.ease.b = s.t; s._prEase = { k: "b", ids: L.map((x) => x.id) };
+    scenes.push({ kind: "event", tag: "파티룸", title: "통장 경보: 적자 지점", onChoose: "pr_ease", text: `회사 월급 없이 ${PR_EASE_K.b.mo}달째 파티룸이 적자다. 이대로면 ${run}달 버틴다. 1년 평균이 적자인 곳: ${L.map((x) => `${x.name}(월 ${won(Math.round(avg12(x)))})`).join(", ")}. 지금 정리하면 모두 ${won(v)}을 돌려받는다.`,
+      choices: [{ t: `적자 지점 ${L.length}곳을 정리한다 (+${won(v)})`, eff: {}, text: "숫자를 보고 결정했다. 남은 지점에 힘을 모은다." }, { t: "더 버틴다", eff: {}, text: "성수기까지만 보자." }] }); return; } }
+  if (easeOn("c") && s.fullJob && (P.profitHist || []).slice(-6).reduce((a, b) => a + b, 0) < 0 && run < PR_EASE_K.c.run && s.t - (P.ease.c ?? -99) >= PR_EASE_K.c.gap) { P.ease.c = s.t; s._prEase = { k: "c" };
+    scenes.push({ kind: "event", tag: "파티룸", title: "다시 회사를 알아볼까", onChoose: "pr_ease", text: `파티룸만으로는 생활비가 안 나온다. 이대로면 ${run}달 버틴다. 지점은 그대로 두고, 월급부터 다시 만드는 길도 있다.`,
+      choices: [{ t: "이력서를 다시 쓴다(재취업 알아보기)", eff: {}, text: "경력기술서를 열었다. 파티룸을 굴린 몇 년도 한 줄이 된다." }, { t: "파티룸에 다 건다", eff: {}, text: "물러설 데가 없으면 더 열심히 하게 된다." }] }); }
+}
+export function easeChoose(s, i) {
+  const o = s._prEase; s._prEase = null; if (!o || i !== 0) return [];
+  if (o.k === "c") { s.fullJob = null; s.sideStreak = 0; return ["재취업 알아보기: 행동에서 '재취업'을 할 수 있어요"]; } // sideStreak(투잡 ≥ 월급 연속 달, 기록용)도 0으로: 다시 월급 길로 돌아선다
+  const out = []; for (const id of o.ids || [o.id]) { const rm = s.pr.rooms.find((x) => x.id === id); if (!rm) continue;
+    out.push(...(transferWhy(s, rm) ? shutRoom(s, rm.id, o.k === "a" ? "급매 폐업" : "폐업(적자 경보)") : transferRoom(s, rm.id, o.k === "a" ? "급매 양도" : "양도(적자 경보)"))); }
+  return out;
+}
+
+// ───────── 12-01 보드 단계화(PR_STAGE_ON, 대표 "오케이") ─────────
+// 1 첫 파티룸(요약·지점 카드·관리) → 2 단골 생긴 방(별점 4.3·6달 영업: 운영 설정) → 3 2호점 사장(2곳: 규모의 경제·묶음·모두 관리) → 4 공간 사업가(3곳: 매니저·엑시트·창업 컨설팅·강의).
+// s.pr.stg = { sg: 지금 단계(내려가지 않음), sn: 해금 장면을 본 단계, nw: '새로' 표시가 남은 칸 }. 예전 저장은 지금 단계까지 본 것으로 친다.
+// 돈·난수에 닿지 않는다. 스위치가 꺼져 있으면 stageOf 는 9(모두 보임)이고 s.pr.stg 도 만들지 않는다.
+export const STG_ON = D.PR_STAGE_ON;
+export const STG_N = ["", "첫 파티룸", "단골 생긴 방", "2호점 사장", "공간 사업가"];
+export const STG_REQ = { rt: 4.3, mo: 6 };
+const STG_U = {
+  2: { t: "단골이 생겼다. 이제 가격과 후기를 직접 만질 때다.", L: [["운영 설정", "마케팅비 · 동네 가격표(12월 값) · 후기 관리", "ops"]] },
+  3: { t: "방이 둘. 한 방에서 넘친 예약이 옆 방으로 간다.", L: [["규모의 경제", "청소·비품 단가 할인, 통합 예약관리", "scale"], ["모두 관리", "모자란 지점을 한 번에 관리", "all"]] },
+  4: { t: "세 곳. 이제 방이 아니라 사업을 굴린다.", L: [["운영 매니저", "월급을 주고 관리를 맡긴다", "scale"], ["엑시트·창업 컨설팅·강의", "노하우 카드에서", "know"]] },
+};
+const stgNow = (s) => { const P = s.pr, n = P.rooms.length; if (n >= 3) return 4; if (n >= 2) return 3; return P.rooms.some((x) => x.status === "open" && x.months >= STG_REQ.mo && x.rating >= STG_REQ.rt) ? 2 : 1; };
+export function stageOf(s) {
+  const P = s.pr; if (!P) return 1; if (!D.PR_STAGE_ON) return 9; const g = stgNow(s);
+  if (!P.stg) P.stg = { sg: g, sn: g }; else if (g > P.stg.sg) P.stg.sg = g;
+  return P.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 달에 해금 장면 한 번(두 단계를 한꺼번에 올라도 한 장면)
+  if (!D.PR_STAGE_ON || !s.pr) return; const g = stageOf(s), T = s.pr.stg; if (T.nw && s.t > (T.nwT ?? -1) + 1) { delete T.nw; delete T.nwT; } /* '새로' 표시는 연 달 한 달만 */ if ((T.sn || 1) >= g) return;
+  const L = []; let t = ""; for (let n = (T.sn || 1) + 1; n <= g; n++) { const U = STG_U[n]; if (!U) continue; L.push(...U.L); t = U.t; }
+  T.sn = g; if (!L.length) return;
+  T.nw = { ...(T.nw || {}), ...Object.fromEntries(L.filter((x) => x[2]).map((x) => [x[2], 1])) }; T.nwT = s.t;
+  notes.push(`파티룸 ${g}단계 「${STG_N[g]}」 해금: ${L.map((x) => x[0]).join(" · ")}`);
+  const title = `${g}단계 · ${STG_N[g]} 해금`, LL = L.map((x) => [x[0], x[1]]);
+  if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: t + "\n\n" + LL.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "partyroom", once: "big", unl: { title, L: LL }, prUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
+}
+export function stageSeen(s, k) { const T = s.pr?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } }
+export function stageNext(s) { // 다음 단계까지: 채울 것과 열릴 칸 이름
+  const g = stageOf(s); if (g >= 4) return { g, next: null };
+  const P = s.pr, best = P.rooms.filter((x) => x.status === "open").sort((a, b) => b.rating - a.rating)[0];
+  const items = g === 1 ? [{ n: "영업", now: best ? Math.min(best.months, STG_REQ.mo) : 0, need: STG_REQ.mo, u: "달" }, { n: "별점", now: best ? +best.rating.toFixed(2) : 0, need: STG_REQ.rt }] : [{ n: "지점", now: P.rooms.length, need: g === 2 ? 2 : 3, u: "곳" }];
+  return { g, next: { n: g + 1, name: STG_N[g + 1], items, locks: STG_U[g + 1].L.map((x) => x[0]) } };
+}
+export function stageTest(s, g) { // 시험 화면용: 단계를 g 로(해금은 본 것으로)
+  if (!D.PR_STAGE_ON || !s.pr) return; s.pr.stg = { sg: g, sn: g };
+}
+
 // ───────── v4.29 파티룸 특이 요소: 12월 예약 오픈 전쟁 · 파손 보증금 · 미성년자 출입 ─────────
 // 효과 크기는 여기 모아 둔다(밸런스는 이 숫자만 고치면 된다)
 export const PR_F30 = {
@@ -1050,6 +1122,8 @@ const F30_CHOOSE = {
 export const PR_CHOOSE = {
   ...F30_CHOOSE,
   pr_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.pr.rooms); },
+  pr_ease(s, r, i) { return easeChoose(s, i); }, // 12-01 파산 줄이기 시안
+
   pr_war(s, r, i) {
     const o = s._prWar; s._prWar = null; if (!o) return []; const L = s.pr.rooms.filter((x) => x.dk === o.dk && x.status === "open");
     if (i === 0) { for (const x of L) { x.warBase = x.warBase || x.price; x.price = Math.max(5, Math.round(x.price * (1 - D.PRICE_K.war.follow))); } return [`${L.length}곳 가격 −${Math.round(D.PRICE_K.war.follow * 100)}% (전쟁 끝나면 원래대로)`]; }

@@ -129,6 +129,8 @@ export const regName = regionN;
 const HOW = { app: "과외온", ref: "소개", dir: "직거래", sns: "영상 보고" };
 export const howName = (k) => HOW[k] || k;
 
+// 12-01 대표 결정: 이 판 첫 시범수업은 꼭 성공(배우는 기간 램프 때문에 1단계에서 몇 달 모집만 누르던 것). 새 저장 항목 없음(기존 T.trials 를 센다)
+export const firstTrial = (s) => { const T = s.tutoring; return !!T && !(T.trials > 0) && !(T.studs || []).length; };
 // 시범수업 성공 확률
 export function trialP(s, L) {
   const T = T_(s);
@@ -1005,9 +1007,9 @@ export default {
       return { lines: [`과외온 캐시 −${won(c)}`, "답장 없음"], msg: r.pick(["읽음 표시만 40개. 답장은 0.", "\"이미 선생님 구했어요.\" 그나마 답장이 온 게 이거다.", "소개글을 다시 봤다. 내가 학부모라도 안 고를 것 같다."]) };
     }
     if (id === "tu_trial") {
-      const L = T.leads.find((x) => x.id === arg) || T.leads[0]; T.trials++;
+      const L = T.leads.find((x) => x.id === arg) || T.leads[0], first = firstTrial(s); T.trials++;
       const p = trialP(s, L) * (0.55 + 0.45 * SJ.ramp(s, "tutoring")); gainStat(s, "talk", 0.5); // 후기 없는 초반엔 시범수업 전환도 낮다
-      if (r.chance(p)) {
+      if (r.chance(p) || first) { // 12-01 대표 결정: 첫 시범수업 한 번은 꼭 성공(난수는 예전처럼 한 번 쓴다)
         const st = enroll(s, r, L);
         out.push(`정규 학생 등록: ${studLabel(st)}`, `월 수업료 ${won(st.fee)}${st.how === "app" ? ` (과외온 수수료 ${Math.round(T.cut * 100)}%)` : ""}`);
         lvCheck(s, out);

@@ -3,7 +3,7 @@
 // 돈은 문의(큐)를 내가 직접 읽어야 들어온다. 연말·연초에 문의가 몰리고, 리딩마다 멘탈이 깎인다.
 // 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod } from "../core.js";
+import { addMoney, log, won, gainStat, mod, pushUnl, creditRoom, addLoan } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -110,6 +110,47 @@ function checkLv(s, out) {
   return up;
 }
 
+// ───────── 12-01 보드 단계화(TR_STAGE_ON, 대표 "9번 오케이") ─────────
+// 단계 = 타로 Lv 그대로(1~5). 단계가 오르면 그제서야 보드에 칸이 나오고 해금 장면이 한 번 뜬다(같은 달 레벨업 화보와 합쳐짐).
+// T.stg = { sg 오른 단계(내려가지 않음), sn 해금 장면을 본 단계, nw '새로' 표시가 남은 칸 }. 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다
+// 엔진 숫자는 하나도 안 바꾼다(화면에 보이는 칸과 해금 장면만). 끄면(TRSTG=0 · 주소 -trstgoff) 예전 보드 그대로
+export const STG_ON = D.TR_STAGE_ON;
+export const STG_N = ["", "친구 봐주기", "온라인 무료 상담", "단골 상담가", "전문 상담가", "상담실"];
+const STG_U = {
+  2: { t: "'선착순 무료 리딩'을 올렸다. 모르는 사람이 DM을 보낸다.", L: [["무료 리딩 신청", "DM으로 들어온 신청을 읽고 후기를 모아요", "main"], ["오늘의 카드", "카드 한 장에 문장 하나. 팔로워가 모여요", "card"]] },
+  3: { t: "후기 열 개. 이제 돈을 받고 읽는다.", L: [["유료 리딩", "문의를 읽으면 돈이 들어와요. 그달 안 읽으면 대부분 떠나요", "main"], ["가격과 상담 방식", "입문가·표준·프리미엄, 상담 범위 안내문", "price"], ["플리마켓·카페 부스", "주말 대면 상담. 단골이 잘 생겨요", "booth"]] },
+  4: { t: "같은 이름이 매주 들어온다. 이제 내 분야를 정할 때다.", L: [["전문 분야", "연애·이직·금전 중 하나. 다음 단계 조건이에요", "niche"], ["꼬리 질문 · 월 구독", "리딩 하나에서 조금 더 버는 법", "price"], ["리딩 키트 · 위탁", "자는 동안 팔리는 키트, 후배에게 맡기기", "kit"]] },
+  5: { t: "한 달 매출 100만. 프로필 첫 줄을 바꿨다.", L: [["상담 공간", "주말 공간 대여나 상담실 계약. 대면 단가가 올라요", "room"]] },
+};
+const STG_CINE = { 2: "tr_lv2", 3: "tr_lv3", 4: "tr_lv4", 5: "tr_lv5" }; // 같은 단계의 레벨업 화보(milestones)
+export function stageOf(s) {
+  const T = s.tarot; if (!T) return 0; const g = clamp(T.lv | 0, 1, 5); if (!D.TR_STAGE_ON) return g;
+  if (!T.stg) T.stg = { sg: g, sn: g }; else if (g > T.stg.sg) T.stg.sg = g;
+  return T.stg.sg;
+}
+export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 단계마다 해금 장면을 차례로 한 번씩
+  if (!D.TR_STAGE_ON || !s.tarot) return; const g = stageOf(s), G = s.tarot.stg;
+  while ((G.sn || 0) < g) { const n = (G.sn = (G.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
+    G.nw = { ...(G.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) };
+    notes.push(`타로 ${n}단계 「${STG_N[n]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`);
+    const title = `${n}단계 · ${STG_N[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
+    if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "tarot", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], trUnlock: n, choices: [{ t: "확인", eff: {}, text: "" }] }); }
+}
+export function stageSeen(s, k) { const G = s.tarot?.stg; if (G?.nw?.[k]) { delete G.nw[k]; if (!Object.keys(G.nw).length) delete G.nw; } } // '새로' 표시를 누르면 지운다
+export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름
+  const T = s.tarot, g = stageOf(s), nn = g < 5 ? nextNeed(s) : [];
+  const N = g < 5 ? { name: STG_N[g + 1], items: nn.map((x) => ({ n: x.n, now: Math.floor(x.cur), need: x.goal, ok: x.cur >= x.goal })), locks: STG_U[g + 1].L.map((x) => x[0]) } : null;
+  const pct = N && N.items.length ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
+  return { g, name: STG_N[g], next: N, pct, nw: { ...(T.stg?.nw || {}) } };
+}
+export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계로 맞춘다(unlock 이면 바로 앞 단계까지만 본 것으로 두고 해금 장면을 돌려준다)
+  if (!D.TR_STAGE_ON || !s.tarot) return null; const T = s.tarot;
+  const P = { 1: { lv: 1, notes: 8, free: 2, reviews: 1 }, 2: { lv: 2, notes: 22, free: 4, reviews: 3, follow: 260, queue: 6 }, 3: { lv: 3, notes: 30, free: 10, reviews: 12, follow: 900, regulars: 3, rep: 45, queue: 12, paid: 12 }, 4: { lv: 4, notes: 40, free: 10, reviews: 40, follow: 3200, regulars: 9, rep: 58, queue: 18, paid: 140, rebuy: 24, subOn: true, subs: 2, kits: 1 }, 5: { lv: 5, notes: 50, free: 10, reviews: 80, follow: 6400, regulars: 16, rep: 66, queue: 24, paid: 420, rebuy: 31, subOn: true, subs: 4, kits: 2, niche: "career" } }[g];
+  if (P) Object.assign(T, P);
+  T.stg = { sg: unlock ? Math.max(1, g - 1) : g, sn: unlock ? Math.max(1, g - 1) : g };
+  if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}
+
 // ───────── 이벤트(기획 데이터 16개 + 타로 고유 골치 2개) ─────────
 // 효과 숫자는 그때그때 계산. 복잡한 결과는 onChoose "tr_ev" 에서.
 function evList(s) {
@@ -161,10 +202,12 @@ function evList(s) {
     { id: "e15", ph: "crisis", ok: () => T.lv >= 3 && s.cal === 1 /* 11-25: 1월 달 마감에 만들어 2월이 시작될 때 뜬다. 전에는 2라서 3월에 떴다 */, t: "2월의 정적", x: "신년 특수가 끝났다. 2월 둘째 주 문의는 하루 1건. 지난달 번 돈으로 산 조명이 방 한구석에서 빛난다.",
       c: [{ t: "비수기용 니치 콘텐츠 시리즈를 올린다", eff: { hp: -4, tr_follow: 200, stat: { write: 0.5 } }, text: "'퇴근길 1장 리딩' 시리즈. 저장이 조금씩 쌓인다." },
           { t: "지인 추천 50% 할인권을 뿌린다", eff: { tr_cost: Math.round(5 * pi), tr_q: 6 }, text: "할인권 들고 친구의 친구가 왔다." }] },
-    { id: "e16", ph: "crisis", ok: () => T.lv >= 4 && T.room === "none" && (T.wait >= 3 || T.lv >= 5), t: "상담실 임대 유혹", x: `예약 대기가 생기자 작은 상담실을 얻을까 싶다. 월세 ${won(Math.round(55 * pi))}, 인테리어 ${won(Math.round(300 * pi))}.${company(s) ? " 평일엔 회사에 있어야 한다." : ""}`, on: true,
+    // 12-01(2차 10번): 보드의 상담 공간 칸과 같은 Lv5부터(전엔 Lv4 + 예약 대기 3명이면 떠서 보드보다 먼저 열렸다). 계약금 800만 × 물가를 돈 확인 없이 빼던 것 → 모자라면 신용대출(한도 안) 단추, 한도도 없으면 계약 단추를 뺀다
+    ((lc, lack, room) => ({ id: "e16", ph: "crisis", ok: () => T.lv >= 5 && T.room === "none", t: "상담실 임대 유혹", x: `예약 대기가 생기자 작은 상담실을 얻을까 싶다. 보증금 ${won(Math.round(500 * pi))}, 인테리어 ${won(Math.round(300 * pi))}, 월세 ${won(Math.round(55 * pi))}.${company(s) ? " 평일엔 회사에 있어야 한다." : ""}${lack > 0 && room < lack ? ` 통장으로는 ${won(lc)}이 안 된다.` : ""}`, on: true,
+      k: lack > 0 && room < lack ? ["hourly", "none"] : ["hourly", "lease", "none"],
       c: [{ t: "시간제 공간 대여로 주말만", eff: {}, text: "주말 대면 상담 시작. 단가 +10%, 월 대여비가 나간다." },
-          { t: "상담실을 계약한다", eff: {}, text: "보증금·인테리어가 한 번에 나갔다. 대면 단가 +30%, 수수료 절반. 예약이 비면 월세가 아프다." },
-          { t: "아직은 온라인으로", eff: {}, text: "고정비 0원의 평화." }] },
+          ...(lack > 0 && room < lack ? [] : [{ t: lack > 0 ? `신용대출 ${won(lack)}을 받아 상담실을 계약한다` : `상담실을 계약한다 (−${won(lc)})`, eff: {}, text: "보증금·인테리어가 한 번에 나갔다. 대면 단가 +30%, 수수료 절반. 예약이 비면 월세가 아프다." }]),
+          { t: "아직은 온라인으로", eff: {}, text: "고정비 0원의 평화." }] }))(Math.round(800 * pi), Math.round(800 * pi) - Math.floor(s.cash), Math.round(creditRoom(s))),
     // e17 '탕비실의 손님'(회사 사람에게 들킴)은 뺐다 → 들키는 장면은 engine/caught.js 가 투잡별로 맡는다
     { id: "e18", ph: "crisis", ok: () => T.paid >= 40 && T.follow >= 300, t: "캡처된 점괘", x: "손님이 내 리딩 전문을 캡처해 익명 게시판에 올렸다. 제목은 '이 타로 소름'. 댓글이 300개다. 그런데 리딩 안에 손님 전 애인의 직장과 이니셜이 그대로 있다. 당사자라는 사람이 DM을 보냈다. \"이거 내려 주세요.\"",
       c: [{ t: "손님에게 글을 내려 달라고 하고, 리딩마다 '공유 금지'를 붙인다", eff: { tr_rep: 2, tr_reg: -1 }, text: "글은 내려갔다. 손님은 \"홍보해 준 건데요\" 하고 서운해했다." },
@@ -176,6 +219,7 @@ function evList(s) {
           { t: "좋은 말만 골라 해 준다", eff: { tr_cash: Math.round(u), mental: -4 }, text: "\"잘 될 거예요.\" 결과가 나쁘면 이 문장은 내 책임이 된다. 일주일 동안 알림이 무서웠다." }] },
   ];
 }
+export const evListTest = (s) => evList(s); // 시험용(sim/local_tests/tr_stage_oldsave.mjs)
 function pickEvent(s, r) {
   const T = s.tarot, L = evList(s).filter((e) => { try { return e.ok(); } catch (x) { return false; } });
   const fresh = L.filter((e) => !T.seen.includes(e.id));
@@ -189,7 +233,7 @@ function pickEvent(s, r) {
   if (!e && !fresh.length && r.chance(0.05)) { const rp = L.filter((x) => x.rep); if (rp.length) e = r.pick(rp); }
   if (!e) return null;
   if (!T.seen.includes(e.id)) T.seen.push(e.id);
-  T.evT = s.t; s._trEv = { id: e.id };
+  T.evT = s.t; s._trEv = { id: e.id, ...(e.k ? { k: e.k } : {}) }; // k: 선택지가 그때그때 빠지는 장면(e16)의 단추 순서
   return { kind: "event", tag: "타로", title: e.t, text: e.x, ...(e.on ? { onChoose: "tr_ev" } : {}), ...(["e05", "e15"].includes(e.id) ? { now: true } : {}), choices: e.c }; // now: 글에 달이 박힌 장면(12월 31일 밤·2월의 정적)은 다음 달로 미루지 않는다(11-25. 미뤄져서 6월에 '2월의 정적'이 뜨던 것)
 }
 
@@ -381,6 +425,7 @@ export default {
   monthStart(s, r) { const T = s.tarot; T.cardN = 0; T.practN = 0; T.served = 0; T.gross = 0; makeLeads(s, r); },
   onStart(s) {
     const T = s.tarot; if (T.started < 0) { T.started = s.t; const c = Math.round(3 * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "타로 비용", c); }
+    stageOf(s); // 12-01 단계 기록 시작(스위치가 꺼져 있으면 아무 일도 안 한다)
     T.bSeen = s.burnouts || 0; T.queue = Math.max(T.queue, T.lv >= 2 ? 3 : 0);
   },
   onStop(s) {
@@ -460,6 +505,7 @@ export default {
     // 번아웃(멘탈 0) 기록: 타로 하는 동안 생긴 것만
     const b = s.burnouts || 0; if (b > T.bSeen) { T.witch += b - T.bSeen; T.bSeen = b; }
     checkLv(s, notes);
+    stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     UND.fxNote(s, "tarot", T, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
     // 시즌 안내
     if (s.cal === 11 && T.lv >= 3) notes.push("타로: 다음 달부터 신년운세 시즌. 문의가 두 배 가까이 몰려요");
@@ -477,7 +523,7 @@ export default {
   todos(s) {
     const T = s.tarot, t = [];
     if (T.lv === 1 && T.notes < 20) t.push({ lv: 0, text: `타로 연습 노트 ${T.notes}/20` });
-    if (!T.agent && T.lv >= 2 && T.queue > 0) t.push({ lv: T.queue >= 10 ? 2 : 1, text: `타로 문의 대기 ${T.queue}건(이번 달 안 읽으면 떠나요)` });
+    if (!T.agent && T.lv >= 2 && T.queue > 0) t.push({ lv: T.queue >= 10 ? 2 : 1, text: `타로 문의 대기 ${T.queue}건(이번 달 안 읽으면 ${T.lv >= 3 ? "대부분 " : ""}떠나요)` });
     if (T.hv && s.mental < 45) t.push({ lv: 1, text: `매일 오는 손님 ${T.hv.m}달째: 선을 그을 때?` });
     if (pkOn(s)) t.push({ lv: 0, text: "신년 운세 패키지 판매 중(한 번에 더 많이 읽어요)" });
     if (s.mental < 30 && T.lv >= 3) t.push({ lv: 2, text: `멘탈 ${Math.round(s.mental)}: 리딩을 줄이고 쉬어요(감정 소진)` });
@@ -502,18 +548,23 @@ export default {
   choose: {
     ...F30_CHOOSE,
     tr_ev(s, r, i, ok) {
-      const T = s.tarot, ev = s._trEv?.id, pi = SYN.pi(s); s._trEv = null;
+      const T = s.tarot, ev = s._trEv?.id, ks = s._trEv?.k, pi = SYN.pi(s); s._trEv = null;
       if (ev === "e03" && i === 0) T.series = true;
       if (ev === "e06" && i === 0) { T.tail = true; return ["꼬리 질문 옵션 켜짐(리딩당 수입 +)"]; }
       if (ev === "e07" && i === 0) { T.subOn = true; T.subs = Math.max(1, T.subs); return [`월 구독 리딩 시작(1명 월 ${Math.round(3.5 * pi * 10) / 10}만)`]; }
       if (ev === "e08" && i === 0) { T.niche = "career"; return ["전문 분야: 퇴사·이직(단가 +25%, 문의 −10%)"]; }
       if (ev === "e09" && i === 0) { T.boundary = true; return ["상담 범위 안내문(멘탈 소모 −35%)"]; }
       if (ev === "e10" && i === 0) { T.partner = true; T.boothT = s.t; return ["북카페 협업: 부스 수수료 15%"]; }
-      if (ev === "e11" && i === 0) { T.kitProg = Math.max(T.kitProg, 50); return ["다음 키트 50%"]; }
+      if (ev === "e11" && i === 0) { if (T.kits >= (T.brand ? 5 : 3)) return ["키트는 이미 다 만들었어요"]; T.kitProg = Math.max(T.kitProg, 50); return ["다음 키트 50%"]; } // 12-01: 키트 상한에서 50%가 영영 남던 것
       if (ev === "e12") { if (i === 0) T.empathy = true; else T.bot = true; return [i === 0 ? "공감 상담: AI 앱 영향 없음" : "챗봇 상품: 월 6만 자동, 문의 −5%"]; }
       if (ev === "e16") {
-        if (i === 0) { T.room = "hourly"; return ["시간제 공간 대여(월 12만, 단가 +10%)"]; }
-        if (i === 1) { s.cash -= Math.round(800 * pi); addMoney(s, "exp", "타로 상담실", Math.round(300 * pi)); T.room = "lease"; return [`상담실 계약: 인테리어 ${won(Math.round(300 * pi))} + 보증금 ${won(Math.round(500 * pi))}`, `월세 ${won(Math.round(55 * pi))}`]; }
+        const key = (ks || ["hourly", "lease", "none"])[i];
+        if (key === "hourly") { T.room = "hourly"; return ["시간제 공간 대여(월 12만, 단가 +10%)"]; }
+        if (key === "lease") {
+          const c = Math.round(800 * pi), lack = c - Math.floor(s.cash), out = [];
+          if (lack > 0) { const a = Math.min(lack, Math.round(creditRoom(s))); if (a < lack) return [`돈이 모자라 계약하지 못했다(${won(c)} 필요)`]; addLoan(s, "신용대출", a, 0.065); s.cash += a; out.push(`신용대출 ${won(a)}`); } // 장면이 뜬 뒤 돈이 줄었을 때도 음수로 빼지 않는다
+          s.cash -= c; addMoney(s, "exp", "타로 상담실", Math.round(300 * pi)); T.room = "lease"; return [...out, `상담실 계약: 인테리어 ${won(Math.round(300 * pi))} + 보증금 ${won(Math.round(500 * pi))}`, `월세 ${won(Math.round(55 * pi))}`];
+        }
       }
       return [];
     },

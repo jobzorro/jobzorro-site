@@ -55,8 +55,8 @@ const FIT = {
   },
   // 바이브코딩: 3탄은 '떡상한 내 앱'. 내 앱이 있어야 맞다
   vibe(s, arg) {
-    const app = s?.vibe?.app;
-    return { vibe3: !app ? -1 : arg === "app" ? 1 : 0 };
+    const app = (s?.vibe?.apps || []).some((A) => A.st === "live" || A.st === "flop"); // 12-01 앱 공방: 앱이 여러 개
+    return { vibe3: !app ? -1 : arg === "app" || String(arg || "").startsWith("upd:") ? 1 : 0 };
   },
   // 치킨: 2탄은 배달 라이더. 길 A(홀·포장 중심)면 안 맞고 길 B(배달 전문)면 딱 맞다
   chicken(s) {
