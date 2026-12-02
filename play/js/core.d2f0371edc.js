@@ -412,7 +412,8 @@ function sfx(name) {
     var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     var ac = SND.ac || (SND.ac = new AC()); if (ac.state === 'suspended') ac.resume();
     var N = { coin: [[988, .07], [1319, .16]], jump: [[523, .04], [784, .07]], combo: [[784, .06], [988, .06], [1175, .06], [1568, .14]], wrong: [[220, .12], [165, .22]],
-      fanfare: [[523, .1], [659, .1], [784, .1], [1047, .24], [784, .08], [1047, .3]] }[name] || [], t = ac.currentTime + .01;
+      fanfare: [[523, .1], [659, .1], [784, .1], [1047, .24], [784, .08], [1047, .3]],
+      tick: [[1319, .025]], talk: [[392, .03]], drum: [[110, .09], [110, .09], [123, .09], [123, .09], [131, .09], [147, .16]], stamp: [[196, .05], [131, .2]] }[name] || [], t = ac.currentTime + .01;
     N.forEach(function (n) {
       var o = ac.createOscillator(), g = ac.createGain();
       o.type = name === 'wrong' ? 'sawtooth' : 'square'; o.frequency.setValueAtTime(n[0], t);
@@ -861,7 +862,8 @@ function todNow() {
 }
 
 
-var ART = {"city_day":"art/city_day.16d97f3e.png","city_evening":"art/city_evening.f4e495a9.png","city_morning":"art/city_morning.9ff93fe2.png","city_night":"art/city_night.3d71f770.png","cup_day":"art/cup_day.9e9a1e71.png","cup_evening":"art/cup_evening.80301e0f.png","cup_morning":"art/cup_morning.9815ec70.png","cup_night":"art/cup_night.3b6acda5.png","line_day":"art/line_day.03001f58.png","line_evening":"art/line_evening.05739f05.png","line_morning":"art/line_morning.fb5848c5.png","line_night":"art/line_night.5a6befb7.png","road_day":"art/road_day.331c9426.png","road_evening":"art/road_evening.72643bf7.png","road_morning":"art/road_morning.2785ccde.png","road_night":"art/road_night.1f8a6cd8.png","run_day":"art/run_day.1f36574a.png","run_evening":"art/run_evening.67205e71.png","run_morning":"art/run_morning.0aa9960a.png","run_night":"art/run_night.f9feb4f0.png","sniper_day":"art/sniper_day.1a87d5ab.png","sniper_evening":"art/sniper_evening.427b3ff0.png","sniper_morning":"art/sniper_morning.f64e2234.png","sniper_night":"art/sniper_night.8465d606.png","today_day":"art/today_day.cba28c1b.png","today_evening":"art/today_evening.ff3b3368.png","today_morning":"art/today_morning.e6a56af3.png","today_night":"art/today_night.95d67f73.png"};
+var ART = {"nego_broke":"art/nego_broke.1a8c37e3.png","nego_deal":"art/nego_deal.1167b6fb.png","nego_room":"art/nego_room.51eb1420.png","city_day":"art/city_day.16d97f3e.png","city_evening":"art/city_evening.f4e495a9.png","city_morning":"art/city_morning.9ff93fe2.png","city_night":"art/city_night.3d71f770.png","cup_day":"art/cup_day.9e9a1e71.png","cup_evening":"art/cup_evening.80301e0f.png","cup_morning":"art/cup_morning.9815ec70.png","cup_night":"art/cup_night.3b6acda5.png","line_day":"art/line_day.03001f58.png","line_evening":"art/line_evening.05739f05.png","line_morning":"art/line_morning.fb5848c5.png","line_night":"art/line_night.5a6befb7.png","road_day":"art/road_day.331c9426.png","road_evening":"art/road_evening.72643bf7.png","road_morning":"art/road_morning.2785ccde.png","road_night":"art/road_night.1f8a6cd8.png","run_day":"art/run_day.1f36574a.png","run_evening":"art/run_evening.67205e71.png","run_morning":"art/run_morning.0aa9960a.png","run_night":"art/run_night.f9feb4f0.png","sniper_day":"art/sniper_day.1a87d5ab.png","sniper_evening":"art/sniper_evening.427b3ff0.png","sniper_morning":"art/sniper_morning.f64e2234.png","sniper_night":"art/sniper_night.8465d606.png","today_day":"art/today_day.cba28c1b.png","today_evening":"art/today_evening.ff3b3368.png","today_morning":"art/today_morning.e6a56af3.png","today_night":"art/today_night.95d67f73.png"};
+function artURL(key) { return ART[key] || ''; }
 var SCN = {};
 function sceneURL(kind, tod) {
   var key = kind + '|' + tod; if (SCN[key]) return SCN[key];
@@ -1366,7 +1368,7 @@ function ac(inp, box, list, onPick) {
 
 
 
-var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.81ad68fcc0.js","cup":"js/cup.37a5d0b472.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
+var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.d574feef78.js","cup":"js/cup.37a5d0b472.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
 var LAZY_ST = {}, LAZY_CB = {};
 function lazyReady(k) { return !LAZY[k] || LAZY_ST[k] === 2; }
 function lazyLoad(k, cb) {

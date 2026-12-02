@@ -218,7 +218,7 @@ function r2Practice(d) { R2PR = { d: d, pz: PC.genRoad(d, ctx) }; RPZ = R2PR.pz;
 function r2Daily() { R2PR = null; RPZ = PC.genRoad(TODAY, ctx); RREV = false; renderRoad2(); window.scrollTo(0, 0); }
 function r2RandDay() { return PC.addDays(TODAY, 4000 + Math.floor(Math.random() * 3000)); }
 
-function r2At(p, k) { return PC.simRoad2(RPZ, ctx, p.picks, k); }
+function r2At(p, k) { return PC.simRoad2(RPZ, ctx, p.picks, k, p.ng); }
 function r2Hint(h, quiet) {
   var L = [['m', '연봉'], ['hp', '체력'], ['cr', '커리어'], ['hap', '행복']], out = [];
   L.forEach(function (a) { var v = h && h[a[0]]; if (v) out.push('<span class="' + (v > 0 ? 'up' : 'dn') + '">' + a[1] + ' ' + (v > 0 ? '▲' : '▼').repeat(Math.min(2, Math.abs(v))) + '</span>'); });
@@ -242,7 +242,7 @@ function r2Hud(S, y, o) {
   o = o || {};
   var mood = o.mood && o.mood !== 'normal' ? o.mood : S.hp < 35 ? 'sad' : 'normal';
   return '<div class="r2hud' + (PX.ok ? ' wf' : '') + '">' + (PX.ok ? '<div class="r2me' + (o.up ? ' up' : '') + '">' + r2Face(S, mood, 2, 'idle') + '<b>' + (S.c || S.su || S.retired ? (S.exec ? '임원' : RK[r2RankNow(S)]) : '취준생') + '</b>' + (o.up ? '<i>승진!</i>' : '') + '</div>' : '') +
-    '<div class="r2hb"><div class="r2top"><span class="lv">' + (R2PR ? (R2PR.short ? '짧은 판 · ' : '연습 · ') : '') + SEASON[Math.floor(Math.min(19, y) / 5)] + ' · ' + (y + 1) + '년째 · ' + r2Age(S.g, y) + '살</span><span class="co">' + esc(S.cname || '취준생') + r2Life(S) + '</span>' +
+    '<div class="r2hb"><div class="r2top"><span class="lv">' + (R2PR ? (R2PR.nego ? '협상 판 · ' : R2PR.short ? '짧은 판 · ' : '연습 · ') : '') + SEASON[Math.floor(Math.min(19, y) / 5)] + ' · ' + (y + 1) + '년째 · ' + r2Age(S.g, y) + '살</span><span class="co">' + esc(S.cname || '취준생') + r2Life(S) + '</span>' +
     '<span class="sal">' + (S.s ? man(S.s) + '만원' : '-') + '</span></div><div class="r2gs">' + r2Bars(S) + '</div></div></div>';
 }
 
@@ -298,14 +298,16 @@ function renderRoad2() {
   if (!p) {
     var sh = r2IsShort(), who = function (g, lb) { return '<button class="r2who" type="button" data-g="' + g + '">' + (g === 'r' ? icon('quest', 5) : zG(g, 0, 'normal', 2.5, 'idle')) + '<b>' + lb + '</b><small>' + (g === 'r' ? '아무나' : r2Age(g, 0) + '살 출발') + '</small></button>'; };
     $('road').innerHTML = '<div class="r2start">' +
-      '<p class="r2lead">' + (sh ? '<span class="tag">짧은 판 · 순위 없음</span> 10년만 살아 봐요. 8번 고르면 끝, 약 3분.'
+      '<p class="r2lead">' + (R2PR && R2PR.nego ? '<span class="tag">협상 판 · 순위 없음</span> 10년을 살아요. 이직할 때 <b>연봉을 직접 불러요.</b> 약 4분.'
+        : sh ? '<span class="tag">짧은 판 · 순위 없음</span> 10년만 살아 봐요. 8번 고르면 끝, 약 3분.'
         : R2PR ? '<span class="tag">연습 판 · 순위 없음</span> ' + (R2PR.d === TODAY ? '오늘과 같은 판을 다시 살아 봐요.' : '무작위로 고른 판이에요.')
         : '<b>20년</b>을 16번의 선택으로 살아요. 연봉 + 체력·커리어·행복 점수로 겨뤄요.') + '</p>' +
       '<p class="qline">누구로 <b>시작할까요?</b></p>' +
       '<div class="r2sex">' + who(0, '여자') + who(1, '남자') + who('r', '랜덤') + '</div>' +
       '<p class="src">성별에 따라 출발 나이와 만나는 사건이 달라요. 점수 기대값은 같아요.</p>' +
       (R2PR ? '<div class="row"><button class="btn ghost sm" id="r2Back" type="button">오늘의 판으로 돌아가기</button></div>'
-        : '<div class="row r2modes"><button class="btn ghost sm" id="r2Short" type="button">짧은 판 · 10년 (약 3분)</button><button class="btn ghost sm" id="r2Try" type="button">연습 판 · 20년</button></div>' +
+        : '<button class="ngentry" id="r2Nego" type="button"><span class="tag">새 방식 시험 중</span><b>협상 판 · 10년 ▶</b><small>이직할 때 연봉을 직접 불러요. 회사가 줄 수 있는 상한은 숨겨져 있어요.</small></button>' +
+          '<div class="row r2modes"><button class="btn ghost sm" id="r2Short" type="button">짧은 판 · 10년 (약 3분)</button><button class="btn ghost sm" id="r2Try" type="button">연습 판 · 20년</button></div>' +
           '<p class="src">짧은 판·연습 판은 순위에 안 들어가요.</p>' +
       '<details class="rules"><summary>규칙 보기 · 오늘의 팩</summary>' + scenLine() + '<ul>' +
       '<li>20년은 4장(봄·여름·가을·겨울), 장마다 4번 골라요. 이직 갈림길, 회사 사건, 연애·결혼·아이·부모님 같은 개인사가 나와요.</li>' +
@@ -318,11 +320,12 @@ function renderRoad2() {
       var g = b.dataset.g === 'r' ? (Math.random() < .5 ? 0 : 1) : +b.dataset.g;
       document.querySelectorAll('.r2sex button').forEach(function (z) { z.disabled = true; });
       if (b.dataset.g === 'r') toast((g ? '남자' : '여자') + '로 정해졌어요');
-      if (R2PR) { r2Save({ d: R2PR.d, picks: [g], v2: 1, sh: R2PR.short ? 1 : 0 }); RREV = false; renderRoad2(); return; }
+      if (R2PR) { r2Save({ d: R2PR.d, picks: [g], v2: 1, sh: R2PR.short ? 1 : 0, ng: R2PR.nego ? {} : null }); RREV = false; renderRoad2(); return; }
       startDaily('road').then(function (st) { setProg('road', { tok: st.tok, t0: st.t0, picks: [g], v2: 1, chSeen: -1 }); RREV = false; renderRoad2(); });
     }; });
     if ($('r2Try')) $('r2Try').onclick = function () { r2Practice(r2RandDay()); };
     if ($('r2Short')) $('r2Short').onclick = r2ShortStart;
+    if ($('r2Nego')) $('r2Nego').onclick = r2NegoStart;
     if ($('r2Back')) $('r2Back').onclick = r2Daily;
     return;
   }
@@ -390,6 +393,7 @@ function drawRoad2(p) {
   if ($('r2Quit')) $('r2Quit').onclick = function () { store.setJ('slp-r2pr', null); r2Daily(); };
   wrap.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () {
     wrap.querySelectorAll('[data-j]').forEach(function (z) { z.disabled = true; });
+    if (negoWanted(p, k, +b.dataset.j, sl)) return negoScene(p, k, +b.dataset.j, A);
     p.picks.push(+b.dataset.j); r2Save(p); RREV = true; drawRoad2(p); window.scrollTo(0, 0);
   }; });
 }
@@ -407,16 +411,18 @@ function r2ShortResult(p) {
   var A = r2At(p, R2_SHORT), S = A.S, W = PC.R2_W, n = A.years.length, total = A.years.reduce(function (a, b) { return a + b; }, 0);
   var parts = [['연봉', Math.round(total / 10000 * W.money), n + '년 수입 ' + eokS(total)], ['체력', Math.round(S.hp * W.hp), '지금 ' + Math.round(S.hp)], ['커리어', Math.round(S.cr * W.cr), '지금 ' + Math.round(S.cr)], ['행복', Math.round(S.hap * W.hap), '지금 ' + Math.round(S.hap)]];
   var score = Math.round(total / 10000 * W.money + S.hp * W.hp + S.cr * W.cr + S.hap * W.hap), mood = S.hp < 35 || S.hap < 35 ? 'sad' : S.hap >= 60 ? 'happy' : 'normal', done = !!r2Rec();
+  var ngMode = !!(R2PR && R2PR.nego);
   store.setJ('slp-r2pr', null);
-  $('road').innerHTML = '<div class="over"><span class="lv">짧은 판 · ' + n + '년 · 순위 없음</span>' +
+  $('road').innerHTML = '<div class="over"><span class="lv">' + (ngMode ? '협상 판' : '짧은 판') + ' · ' + n + '년 · 순위 없음</span>' +
     stage('<div class="pxrow">' + zG(S.g, r2RankNow(S), mood, 4, mood === 'happy' ? 'jump' : 'idle') + r2Bld(S, bS(true), 'grow') + '</div>', 'r2st sea1', n + '년 차의 나') +
     '<div class="ttl"><b>' + r2Age(S.g, n) + '살 · ' + esc(S.cname || '쉬는 중') + ' ' + (S.exec ? '임원' : RK[r2RankNow(S)]) + '</b></div>' +
     '<div class="big" style="font-size:clamp(44px,8vw,90px)">' + man(score) + '<small style="font-size:.4em">점</small></div>' +
     '<div class="r2sum">' + parts.map(function (a) { return '<div><span class="l">' + a[0] + '</span><b>' + man(a[1]) + '</b><small>' + a[2] + '</small></div>'; }).join('') + '</div>' +
+    (ngMode ? negoReport(A) : '') +
     '<p class="src">짧은 판은 순위·엔딩 도감에 안 들어가요. 20년 판은 여기서 가을·겨울 10년을 더 살고 엔딩이 나와요.</p>' +
-    '<div class="row">' + (done ? '<button class="btn" id="r2ShBack" type="button">오늘 결과로</button>' : '<button class="btn" id="r2ShBack" type="button">오늘의 20년 판 하기 ▶</button>') + '<button class="btn ghost" id="r2ShAgain" type="button">짧은 판 한 번 더</button></div>' +
+    '<div class="row">' + (done ? '<button class="btn" id="r2ShBack" type="button">오늘 결과로</button>' : '<button class="btn" id="r2ShBack" type="button">오늘의 20년 판 하기 ▶</button>') + '<button class="btn ghost" id="r2ShAgain" type="button">' + (ngMode ? '협상 판 한 번 더' : '짧은 판 한 번 더') + '</button></div>' +
     '<details class="more" open><summary>' + n + '년 이야기 · 고른 길</summary>' + r2Story(A).replace('class="r2tl"', 'class="r2tl" style="width:100%;text-align:left"') + '</details></div>';
-  $('r2ShBack').onclick = r2Daily; $('r2ShAgain').onclick = r2ShortStart;
+  $('r2ShBack').onclick = r2Daily; $('r2ShAgain').onclick = ngMode ? r2NegoStart : r2ShortStart;
   sfx('fanfare');
 }
 
@@ -428,6 +434,9 @@ function r2Note(n, L, S) {
     stock: '<b class="evg">스톡옵션이 터졌다.</b>', gap: '회사 밖에서 보낸 해.', re_auto: esc(L.co) + '에 다시 출근했다. 공백은 있었지만 몸이 기억하고 있었다.' }[n] || '';
 }
 function r2JobTxt(L) {
+  if (L.failed && L.ng) return L.ng.r === 'gone' ? '<b class="ev">협상이 깨졌다.</b> 한 번 더 밀어붙였지만 회사는 다른 후보를 택했다. 지금 자리에 남았다.'
+    : '<b class="ev">조건이 맞지 않아 거절했다.</b> 회사는 첫 제안에서 움직이지 않았다. 지금 자리에 남았다.';
+  if (L.moved && L.ng) return '<b class="evg">' + esc(L.co) + r2Ro(L.co) + ' 옮겼다.</b> ' + ({ ok: '부른 금액 그대로', counter: '역제안을 받아들여', push: '끝까지 밀어붙여 상한까지 받아', hard: '첫 제안을 그대로 받아' }[L.ng.r] || '협상 끝에') + ' 첫해 연봉 ' + man(L.s) + '만원.';
   if (L.failed) return '<b class="ev">최종 면접에서 떨어졌다.</b> 지금 자리에 남았다.';
   if (L.moved) return L.kind === 're' ? '<b class="evg">' + esc(L.co) + '에 다시 출근했다.</b> 첫해 연봉 ' + man(L.s) + '만원.' : L.kind === 'new' ? '<b class="evg">' + esc(L.co) + ' 입사.</b> 첫 연봉 ' + man(L.s) + '만원.'
     : '<b class="evg">' + esc(L.co) + r2Ro(L.co) + ' 옮겼다.</b> 협상 끝에 첫해 연봉 ' + man(L.s) + '만원.';
@@ -527,5 +536,173 @@ function resultRoad2(x, fresh) {
     else if (b && b.hid) $('rChart').insertAdjacentHTML('beforeend', '<p class="src">오늘 1위의 길은 점수를 낸 뒤에 보여요.</p>');
     var el = $('lbR'); if (el) el.innerHTML = lbAll(t, 'road') + '<p class="src"><a href="#hall">순위 · 명예의 전당 전체 보기 →</a></p>';
   });
+}
+
+
+
+
+
+var NG_STEP = 10;
+function r2NegoStart() { R2PR = { d: r2RandDay(), short: 1, nego: 1 }; R2PR.pz = PC.genRoad(R2PR.d, ctx); RPZ = R2PR.pz; store.setJ('slp-r2pr', null); RREV = false; renderRoad2(); window.scrollTo(0, 0); }
+
+function negoWanted(p, k, j, sl) {
+  if (!(R2PR && R2PR.nego) || !PC.r2NegoOn(sl, sl.opts[j])) return false;
+  var L = PC.simRoad2(RPZ, ctx, p.picks.concat([j]), k + 1, p.ng).log.filter(function (l) { return l.k === k; })[0];
+  return !!(L && L.moved);
+}
+function ngPct(v, b) { var x = (v / b - 1) * 100; return (x >= 0 ? '+' : '') + x.toFixed(1) + '%'; }
+
+function ngSay(txt, done) {
+  var el = $('ngSay'); if (!el) return;
+  clearInterval(ngSay.t); ngSay.fin = null;
+  if (REDUCE) { el.textContent = txt; if (done) done(); return; }
+  var i = 0, end = function () { clearInterval(ngSay.t); ngSay.fin = null; el.textContent = txt; if (done) done(); };
+  el.textContent = ''; ngSay.fin = end;
+  ngSay.t = setInterval(function () { i++; el.textContent = txt.slice(0, i); if (i % 4 === 1) sfx('talk'); if (i >= txt.length) end(); }, 30);
+}
+function ngArt(key) { var sc = $('ngSc'); if (!sc) return; var u = artURL('nego_' + key); sc.dataset.m = key; var a = sc.querySelector('.ngart'); if (a) a.style.backgroundImage = u ? 'url("' + u + '")' : ''; sc.classList.toggle('noart', !u); }
+function negoScene(p, k, j, A) {
+  var S = A.S, sl = A.slot, op = sl.opts[j], of = op.of, T = BYN[op.o.n], u = RPZ.u[k][j], N = ctx.nego, wrap = $('road');
+  var G0 = PC.r2Nego(S, of, u, N, null), H = PC.r2NegoHint(S, of, u, N);
+  var first = G0.first, cur = Math.round(S.s), lo = first, hi = Math.ceil(Math.max(of.hi, H.hi) * 1.08 / 50) * 50;
+  var st = { ask: Math.max(lo, Math.round(H.lo / NG_STEP) * NG_STEP) };
+  var src = ['채용 공고와 익명 게시판에서 본', '업계 지인에게 들은', '믿을 만한 현직자에게 들은', '미리 만나 둔 헤드헌터가 귀띔한'][H.lv];
+  var pos = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+  var title = op.o.kind === 'up' ? rankName(S.x + 4) + ' 제안 · 한 직급 위' : rankName(S.x) + ' 제안 · 같은 직급';
+  wrap.innerHTML = '<div class="r2wrap ngw">' + r2Hud(S, sl.y) +
+    '<p class="ngco">' + bld(T, 1, null, 'ngb') + '<b>' + esc(T.n) + '</b><small>' + esc(title) + ' · 처우 협의</small></p>' +
+    '<div class="ngsc" id="ngSc" data-m="room"><div class="ngart"></div>' +
+    '<div class="ngdlg"><b class="ngwho">인사팀장</b><p class="ngsay" id="ngSay" aria-live="polite"></p></div></div>' +
+    '<div id="ngPanel"></div></div>';
+  ngArt('room');
+  $('ngSc').onclick = function () { if (ngSay.fin) ngSay.fin(); };
+  var panel = $('ngPanel');
+  var commit = function (a) { p.ng = p.ng || {}; p.ng[k] = a; p.picks.push(j); r2Save(p); RREV = true; drawRoad2(p); window.scrollTo(0, 0); };
+
+  var track = function (marks) {
+    return '<div class="ngtrack"><i class="ngzone" style="left:' + pos(H.lo) + '%;width:' + (pos(H.hi) - pos(H.lo)) + '%"></i>' +
+      (marks || []).slice().sort(function (a, b) { return a[0] - b[0]; }).map(function (m, i) { return '<span class="ngmk ' + m[2] + (i % 2 ? ' up' : '') + '" style="left:' + pos(m[0]) + '%"><i></i><b>' + m[1] + '</b></span>'; }).join('') + '</div>';
+  };
+
+  var askPanel = function () {
+    panel.innerHTML = '<div class="nginfo"><div><span>지금 연봉</span><b>' + man(cur) + '</b></div><div><span>회사 첫 제안</span><b>' + man(first) + '</b><small>' + ngPct(first, cur) + '</small></div>' +
+      '<div class="hi"><span>들은 상한</span><b>' + man(H.lo) + '~<wbr>' + man(H.hi) + '</b></div></div>' +
+      '<p class="ngsrc">' + icon('fairy', 1.5, 'r2li') + src + ' 이야기로는, 이 자리는 <b>' + man(H.lo) + '~' + man(H.hi) + '만원</b>까지 준다고 해요.' + (H.lv < 2 ? ' 커리어가 높거나 미리 준비해 두면 범위가 좁아져요.' : '') + '</p>' +
+      '<div class="ngask"><p class="ngq">얼마를 <b>부를까요?</b></p>' +
+      '<div class="ngnum"><button type="button" class="ngst" id="ngDn" aria-label="50만원 내리기">−50</button><output id="ngV" for="ngR"></output><button type="button" class="ngst" id="ngUp" aria-label="50만원 올리기">+50</button></div>' +
+      '<p class="ngdelta" id="ngD"></p>' +
+      '<div class="ngsl"><i class="ngzone" style="left:' + pos(H.lo) + '%;width:' + (pos(H.hi) - pos(H.lo)) + '%"></i><input type="range" id="ngR" min="' + lo + '" max="' + hi + '" step="' + NG_STEP + '" value="' + st.ask + '" aria-label="부를 연봉(만원)"></div>' +
+      '<div class="ngscale"><span>첫 제안 ' + man(lo) + '</span><span class="z">색칠한 곳 = 들은 상한 범위</span><span>' + man(hi) + '</span></div>' +
+      '<p class="ngrisk" id="ngK"></p>' +
+      '<div class="row" style="justify-content:flex-start"><button class="btn" id="ngGo" type="button">이 금액을 부른다 ▶</button></div></div>' +
+      '<details class="rules"><summary>협상 규칙 보기</summary><ul>' +
+      '<li>회사에는 <b>줄 수 있는 상한</b>이 있어요. 상한 이하로 부르면 부른 만큼 그대로 받아요. 낮게 부르면 그만큼 남기는 거예요.</li>' +
+      '<li>상한을 넘기면 회사가 상한보다 조금 낮은 금액으로 <b>역제안</b>을 해요. 받거나, 한 번 더 밀어붙일 수 있어요. 밀어붙이다 실패하면 제안이 없던 일이 돼요.</li>' +
+      '<li>들은 범위 밖으로 크게 넘기면 회사가 굳어서 <b>첫 제안이 최종</b>이 돼요.</li>' +
+      '<li>이직할 때 연봉은 보통 ' + Math.round((N.p25 - 1) * 100) + '~' + Math.round((N.p75 - 1) * 100) + '% 올라요 (이직 사례 ' + N.n + '건 기준).</li></ul></details>';
+    var R = $('ngR'), set = function (v, quiet) {
+      v = Math.max(lo, Math.min(hi, Math.round(v / NG_STEP) * NG_STEP)); if (v !== st.ask && !quiet) sfx('tick');
+      st.ask = v; R.value = v;
+      $('ngV').innerHTML = '<b>' + man(v) + '</b><small>만원</small>';
+      $('ngD').innerHTML = '지금보다 <b>' + ngPct(v, cur) + '</b> · 첫 제안보다 <b>+' + man(v - first) + '만</b>';
+      var z = v < H.lo ? 0 : v <= H.hi ? 1 : 2, K = $('ngK');
+      K.className = 'ngrisk z' + z;
+      K.innerHTML = ['<b>안전한 금액.</b> 들은 범위보다 낮아요. 바로 도장을 찍겠지만 더 받을 수 있었을지도 몰라요.',
+        '<b>승부 구간.</b> 상한 아래면 그대로 받고, 넘으면 역제안이 와요.',
+        '<b>무리수.</b> 들은 범위를 넘었어요. 회사가 굳으면 첫 제안으로 돌아가요.'][z];
+    };
+    R.oninput = function () { set(+R.value); };
+    $('ngDn').onclick = function () { set(st.ask - 50); }; $('ngUp').onclick = function () { set(st.ask + 50); };
+    set(st.ask, 1);
+    $('ngGo').onclick = function () { panel.querySelectorAll('button, input').forEach(function (b) { b.disabled = true; }); think(function () { answer({ ask: st.ask }); }); };
+  };
+
+  var think = function (next) {
+    $('ngSc').classList.add('think'); sfx('drum'); ngSay('…');
+    setTimeout(function () { var sc = $('ngSc'); if (!sc) return; sc.classList.remove('think'); next(); }, REDUCE ? 200 : 1300);
+  };
+
+  var answer = function (a) {
+    var G = PC.r2Nego(S, of, u, N, a);
+    if (G.zone === 'ok') { ngArt('deal'); ngSay('좋습니다. ' + man(G.ask) + '만원으로 진행하겠습니다.', function () { result(a, G); }); return; }
+    if (G.zone === 'counter') {
+      ngSay('그 금액은 어렵습니다. ' + man(G.counter) + '만원까지는 맞춰 보겠습니다.', function () {
+        var odds = G.pp >= .6 ? ['승산 높음', 'g'] : G.pp >= .45 ? ['반반', 'm'] : ['승산 낮음', 'b'];
+        sfx('coin');
+        panel.innerHTML = '<div class="ngch"><p class="ngq">역제안이 <b>왔어요.</b></p>' +
+          '<p class="ngsrc">부른 금액 ' + man(G.ask) + '만원 → 회사 역제안 <b>' + man(G.counter) + '만원</b> (지금보다 ' + ngPct(G.counter, cur) + ')</p>' +
+          '<div class="ngbtns"><button type="button" class="ngb1" id="ngAcc"><b>받는다</b><small>' + man(G.counter) + '만원에 도장</small></button>' +
+          '<button type="button" class="ngb1 risk" id="ngPush"><b>한 번 더 밀어붙인다</b><small>성공하면 더 받고, 실패하면 제안이 없던 일 · <i class="od ' + odds[1] + '">' + odds[0] + '</i></small></button></div>' +
+          '<p class="src">커리어가 높을수록 버틸 힘이 있어요. 지금 커리어 ' + Math.round(S.cr) + '.</p></div>';
+        $('ngAcc').onclick = function () { ngArt('deal'); ngSay('좋습니다. ' + man(G.counter) + '만원으로 진행하겠습니다.'); result(a, G); };
+        $('ngPush').onclick = function () {
+          panel.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+          var a2 = { ask: a.ask, push: 1 }, G2 = PC.r2Nego(S, of, u, N, a2);
+          think(function () {
+            if (G2.out) { ngArt('broke'); ngSay('죄송합니다. 내부 논의 끝에 다른 후보자와 진행하기로 했습니다.', function () { result(a2, G2); }); }
+            else { ngArt('deal'); ngSay('…알겠습니다. ' + man(G2.s) + '만원. 여기가 정말 끝입니다.', function () { result(a2, G2); }); }
+          });
+        };
+      });
+      return;
+    }
+    $('ngSc').classList.add('cold');
+    ngSay('저희 생각과 차이가 너무 큽니다. 처음 말씀드린 ' + man(first) + '만원이 최종입니다.', function () {
+      sfx('wrong');
+      panel.innerHTML = '<div class="ngch"><p class="ngq">회사가 <b>굳었어요.</b></p>' +
+        '<p class="ngsrc">부른 금액 ' + man(G.ask) + '만원 → 회사 최종안 <b>' + man(first) + '만원</b> (지금보다 ' + ngPct(first, cur) + ')</p>' +
+        '<div class="ngbtns"><button type="button" class="ngb1" id="ngAcc"><b>받는다</b><small>' + man(first) + '만원에 도장</small></button>' +
+        '<button type="button" class="ngb1 risk" id="ngWalk"><b>거절하고 남는다</b><small>' + esc(S.cname) + '에 그대로</small></button></div></div>';
+      $('ngAcc').onclick = function () { $('ngSc').classList.remove('cold'); ngArt('deal'); ngSay('알겠습니다. ' + man(first) + '만원으로 진행하겠습니다.'); result(a, G); };
+      $('ngWalk').onclick = function () { var a2 = { ask: a.ask, walk: 1 }; ngArt('broke'); ngSay('아쉽습니다. 다음에 좋은 기회로 뵙겠습니다.'); result(a2, PC.r2Nego(S, of, u, N, a2)); };
+    });
+  };
+
+  var result = function (a, G) {
+    var out = !!G.out, s = out ? 0 : G.s, left = G.cap - s, best = !out && left <= G.cap * .015;
+    var head = { ok: '도장 쾅.', counter: '역제안에 도장.', push: '끝까지 받아 냈다!', hard: '첫 제안에 도장.', gone: '없던 일이 됐다.', walk: '거절하고 돌아섰다.' }[G.r];
+    var say = G.r === 'ok' ? (best ? '상한을 거의 다 받아 냈어요. 더 불렀으면 역제안이 왔을 거예요.' : '<b>' + man(left) + '만원</b>을 남겼어요. 이 회사에 5년 있으면 <b>' + man(left * 5) + '만원</b>이에요.')
+      : G.r === 'counter' ? '부른 금액이 상한보다 ' + man(G.ask - G.cap) + '만원 높았어요. 상한 바로 아래로 불렀다면 <b>' + man(left) + '만원</b>을 더 받았어요.'
+      : G.r === 'push' ? '회사가 줄 수 있는 끝까지 받아 냈어요. 버틴 보람이 있네요.'
+      : G.r === 'hard' ? '부른 금액이 상한보다 ' + ngPct(G.ask, G.cap).slice(1) + ' 높았어요. 범위 안에서 불렀다면 <b>' + man(left) + '만원</b>을 더 받았어요.'
+      : G.r === 'gone' ? '역제안 ' + man(G.counter) + '만원을 받았다면 옮길 수 있었어요. 욕심이 과했네요.'
+      : '상한은 ' + man(G.cap) + '만원이었어요. 범위 안에서 불렀다면 받을 수 있던 금액이에요.';
+    var mood = out || G.r === 'hard' ? 'sad' : best || G.r === 'push' ? 'happy' : 'normal';
+    panel.innerHTML = '<div class="ngres ' + mood + '"><div class="ngrh">' + (PX.ok ? r2Face(S, mood, 3, mood === 'happy' ? 'jump' : 'idle') : '') + '<div><span class="lv">' + (sl.y + 1) + '년째 협상 결과</span><p class="ngq">' + head + '</p></div></div>' +
+      (out ? '<p class="ngbig sm">' + esc(S.cname) + '에 남아요</p>'
+        : '<p class="ngbig"><b id="ngS" data-v="' + s + '">' + man(first) + '</b><small>만원</small><span' + (s < cur ? ' class="neg"' : '') + '>지금보다 ' + ngPct(s, cur) + '</span></p>') +
+      '<div class="ngcap wait" id="ngCap"><span class="l">회사가 준비한 상한</span><b>' + man(G.cap) + '<small>만원</small></b>' +
+      track((s === first ? [] : [[first, '첫 제안', 'f']]).concat(out ? [] : s === G.cap ? [[s, '받은 금액 = 상한', 's']] : [[s, '받은 금액', 's'], [G.cap, '상한', 'c']]).concat(out ? [[G.cap, '상한', 'c']] : []).concat(G.ask !== s ? [[G.ask, '부른 금액', 'a']] : [])) +
+      '<p class="ngsay2">' + say + '</p></div>' +
+      '<div class="row ngnx wait" style="justify-content:flex-start"><button class="btn" id="ngNx" type="button">' + (out ? '자리로 돌아간다 ▶' : '도장 찍고 출근 ▶') + '</button></div></div>';
+    if (!out) { sfx('stamp'); countUp($('ngS'), s, man, REDUCE ? 0 : 700); }
+    setTimeout(function () {
+      var c = $('ngCap'); if (!c) return;
+      c.classList.remove('wait'); panel.querySelector('.ngnx').classList.remove('wait');
+      sfx(mood === 'happy' ? 'combo' : mood === 'sad' ? 'wrong' : 'coin');
+      if (mood === 'happy' && !REDUCE) { var t = document.createElement('div'); t.innerHTML = confetti(); if (t.firstChild) panel.querySelector('.ngres').appendChild(t.firstChild); }
+      var nb = $('ngNx'); if (nb) nb.focus({ preventScroll: true });
+    }, REDUCE ? 0 : 1100);
+    $('ngNx').onclick = function () { $('ngNx').disabled = true; commit(a); };
+  };
+  ngSay(first < cur ? '최종 합격을 축하드립니다. 처우는 ' + man(first) + '만원으로 준비했습니다. 지금 연봉보다 낮은 점은 알고 있습니다. 생각하시는 금액이 있으실까요?'
+    : '최종 합격을 축하드립니다. 처우는 ' + man(first) + '만원으로 준비했습니다. 생각하시는 금액이 있으실까요?');
+  askPanel();
+  sfx('coin');
+}
+
+function negoReport(A) {
+  var L = A.log.filter(function (l) { return l.ng; });
+  if (!L.length) return '<div class="ngrep"><span class="lv">협상 성적표</span><p class="src">이번 판엔 협상을 한 번도 안 했어요. 이직 갈림길에서 제안을 고르면 협상 장면이 나와요.</p></div>';
+  var gain = 0, left = 0;
+  var rows = L.map(function (l) {
+    var g = l.ng, ok = !l.failed, got = ok ? g.got : 0, rate = ok ? Math.round(got / g.cap * 100) : 0;
+    if (ok) { gain += got - g.first; left += g.cap - got; }
+    return '<li class="' + (ok ? (rate >= 98 ? 'best' : '') : 'bad') + '"><span class="y">' + (l.y + 1) + '년째</span><b>' + esc(g.to) + '</b>' +
+      '<span class="v">부른 금액 ' + man(g.ask) + ' · 상한 ' + man(g.cap) + '</span>' +
+      '<span class="r">' + (ok ? '받은 금액 <b>' + man(got) + '만원</b> · 상한의 ' + rate + '%' : g.r === 'gone' ? '협상이 깨짐' : '거절하고 남음') + '</span></li>';
+  }).join('');
+  return '<div class="ngrep"><span class="lv">협상 성적표</span><ul>' + rows + '</ul>' +
+    '<p class="src">첫 제안보다 한 해 <b>' + man(gain) + '만원</b>을 더 받아 냈' + (left > 0 ? '고, 상한까지는 <b>' + man(left) + '만원</b>이 남았어요.' : '어요. 회사가 줄 수 있는 끝까지 받았어요.') + '</p></div>';
 }
 

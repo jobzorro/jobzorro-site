@@ -8,7 +8,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="취업조로"><meta property="og:title" content="연봉 놀이터 · 오늘의 도전"><meta property="og:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당."><meta property="og:url" content="https://job.jobzorro.kr/play/">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="연봉 놀이터 · 오늘의 도전"><meta name="twitter:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당.">
 <script>window.__playD = fetch('data/play.json', { cache: 'no-cache' }).then(function (r) { return r.json(); });</script>
-<link rel="modulepreload" href="./play_core.js?v=87b224125a"><link rel="preload" as="script" href="js/core.6739dc4a51.js">
+<link rel="modulepreload" href="./play_core.js?v=d5138de1c0"><link rel="preload" as="script" href="js/core.d2f0371edc.js">
 <title>연봉 놀이터</title>
 <style>
 :root { --bg:#ffffff; --ink:#0b0b0b; --soft:#45483f; --muted:#6f7268; --line:#e4e6df; --line2:#cfd2c8; --fill:#f4f5f1; --acc:#c6ff3d; --acc-ink:#0b0b0b; --mark:#c6ff3d; --warn:#b4453a; --good:#3f7d00; --card:#ffffff;
@@ -1493,6 +1493,101 @@ button:not(:disabled):active, a.btn:active { transform:translateY(1px) scale(.97
 @media (prefers-reduced-motion: reduce) { .band { overflow-x:auto; } .band .tr { animation:none; } }
 /* ── 그래픽 D (2026-11-01): 무대 배경 그림(--px-scene, page/01d_scene.js) + 시간대. 글자색은 하늘에 맞춰 (사이트 밝음·어둠과 상관없이) */
 .gp .pxst, #lkDrawer .pxst, .promoPop .ppSt { background:var(--px-scene, none) center bottom / auto 100% repeat-x, linear-gradient(var(--px-sky), var(--px-sky2)); }
+/* 2026-12-02 1단계 시안: 커리어 로드 협상 판 (page/07c_nego.js). 클래스는 모두 ng 로 시작 — 사이트 공통 CSS·다른 게임과 안 겹치게 */
+#road .ngentry { width:100%; max-width:520px; text-align:left; display:grid; gap:4px; padding:14px 16px; border:2px solid var(--ink); border-radius:16px; background:var(--acc); color:var(--acc-ink); box-shadow:0 4px 0 var(--ink); }
+#road .ngentry b { font-family:var(--display); font-weight:900; font-size:20px; letter-spacing:-.03em; }
+#road .ngentry small { font-size:13px; font-weight:600; line-height:1.45; }
+#road .ngentry .tag { justify-self:start; background:var(--acc-ink); color:var(--acc); border:0; }
+.ngw { display:grid; gap:0; }
+.ngsc { position:relative; aspect-ratio:3/2; max-height:360px; width:100%; max-width:540px; border:1.5px solid var(--ink); border-radius:16px; overflow:hidden; background:linear-gradient(#27314d, #141a2b); margin:0 0 12px; }
+.ngsc .ngart { position:absolute; inset:0; background:center top / cover no-repeat; image-rendering:pixelated; transition:filter .4s; }
+.ngsc.think .ngart { filter:brightness(.55) saturate(.8); }
+.ngsc.cold .ngart { filter:saturate(.3) brightness(.8); }
+.ngsc[data-m="broke"] .ngart { filter:saturate(.55) brightness(.8); }
+.ngco { display:flex; align-items:center; gap:6px; margin:0 0 6px; padding:0 2px; font-size:13px; min-width:0; }
+.ngco b { font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ngco small { color:var(--muted); white-space:nowrap; font-weight:700; }
+.ngco .ngb { flex:none; }
+.ngdlg { position:absolute; left:8px; right:8px; bottom:8px; background:rgba(11,11,11,.92); color:#f2f3ee; border:2px solid #f2f3ee; border-radius:10px; padding:15px 12px 10px; min-height:76px; box-shadow:0 3px 0 rgba(0,0,0,.5); cursor:pointer; }
+.ngwho { position:absolute; left:10px; top:-12px; background:#c6ff3d; color:#0b0b0b; font-size:12px; font-weight:900; border-radius:6px; padding:1px 8px; border:2px solid #0b0b0b; }
+.ngsay { margin:0; font-size:15px; line-height:1.55; font-weight:600; min-height:3.1em; word-break:keep-all; }
+.ngsc.think .ngsay { font-size:24px; letter-spacing:.3em; animation:ngBlink .5s steps(2) infinite; }
+@keyframes ngBlink { 50% { opacity:.35; } }
+.nginfo { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:0 0 8px; }
+.nginfo div { border:1.5px solid var(--line2); border-radius:12px; padding:8px 10px; display:grid; gap:1px; min-width:0; align-content:start; }
+.nginfo span { font-size:11.5px; color:var(--muted); font-weight:700; }
+.nginfo b { font-family:var(--display); font-weight:900; font-size:17px; letter-spacing:-.03em; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.nginfo small { font-size:11.5px; color:var(--good); font-weight:800; }
+.nginfo .hi { border-color:var(--ink); background:var(--mark); }
+.nginfo .hi span { color:var(--ink); }
+.nginfo .hi b { font-size:15px; white-space:normal; line-height:1.2; overflow-wrap:anywhere; }
+.ngsrc { margin:0 0 10px; font-size:13.5px; line-height:1.55; color:var(--soft); }
+.ngask, .ngch, .ngres { border:1.5px solid var(--ink); border-radius:16px; padding:14px; background:var(--card); display:grid; gap:8px; margin:0 0 10px; position:relative; overflow:hidden; animation:gpIn .28s ease-out both; }
+.ngch .ngsrc { margin:0; }
+.ngq { margin:0; font-family:var(--display); font-weight:900; font-size:22px; letter-spacing:-.04em; }
+.ngq b { background:linear-gradient(transparent 60%, var(--mark) 60%); }
+.ngnum { display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; }
+.ngnum output { text-align:center; font-family:var(--display); font-weight:900; font-size:clamp(40px,11vw,60px); letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; }
+.ngnum output small { font-size:.32em; letter-spacing:0; margin-left:2px; }
+.ngst { min-width:56px; min-height:48px; border:1.5px solid var(--ink); border-radius:12px; background:var(--card); color:var(--ink); font-weight:900; font-size:15px; font-variant-numeric:tabular-nums; }
+.ngst:active { transform:translateY(2px); }
+.ngdelta { margin:0; text-align:center; font-size:13px; color:var(--soft); }
+.ngsl { position:relative; height:44px; }
+.ngsl::before, .ngtrack::before { content:""; position:absolute; left:0; right:0; top:50%; height:12px; margin-top:-6px; border-radius:6px; background:var(--fill); border:1.5px solid var(--line2); }
+.ngzone { position:absolute; top:50%; height:12px; margin-top:-6px; background:var(--acc); border:1.5px solid var(--ink); border-radius:6px; pointer-events:none; }
+.ngsl input { position:absolute; inset:0; width:100%; height:44px; margin:0; padding:0; background:transparent; -webkit-appearance:none; appearance:none; cursor:pointer; touch-action:pan-y; }
+.ngsl input:focus-visible { outline:2px solid var(--ink); outline-offset:2px; border-radius:8px; }
+.ngsl input::-webkit-slider-runnable-track { background:transparent; height:44px; border:0; }
+.ngsl input::-webkit-slider-thumb { -webkit-appearance:none; width:26px; height:36px; margin-top:4px; border-radius:8px; background:var(--ink); border:3px solid var(--bg); box-shadow:0 0 0 1.5px var(--ink); }
+.ngsl input::-moz-range-track { background:transparent; border:0; }
+.ngsl input::-moz-range-thumb { width:20px; height:30px; border-radius:8px; background:var(--ink); border:3px solid var(--bg); box-shadow:0 0 0 1.5px var(--ink); }
+.ngscale { display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--muted); font-weight:700; }
+.ngscale .z { color:var(--ink); }
+.ngrisk { margin:0; font-size:13.5px; line-height:1.5; padding:8px 10px; border-radius:10px; border:1.5px solid var(--line2); min-height:4.4em; }
+.ngrisk.z1 { border-color:var(--ink); }
+.ngrisk.z2 { border-color:var(--warn); color:var(--warn); }
+.ngbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.ngb1 { text-align:left; display:grid; gap:3px; padding:12px; border:1.5px solid var(--ink); border-radius:14px; background:var(--card); color:var(--ink); min-height:84px; align-content:start; }
+.ngb1:active { transform:translateY(2px); }
+.ngb1 b { font-family:var(--display); font-weight:900; font-size:17px; letter-spacing:-.03em; }
+.ngb1 small { font-size:12.5px; color:var(--soft); line-height:1.45; }
+.ngb1.risk { border-color:var(--warn); }
+.ngb1 .od { font-style:normal; font-weight:900; white-space:nowrap; }
+.ngb1 .od.g { color:var(--good); }
+.ngb1 .od.b { color:var(--warn); }
+.ngrh { display:flex; align-items:center; gap:10px; }
+.ngrh .lv { font-size:12px; color:var(--muted); font-weight:700; letter-spacing:.06em; }
+.ngbig { margin:0; font-family:var(--display); font-weight:900; font-size:clamp(44px,12vw,68px); letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 8px; }
+.ngbig small { font-size:.3em; letter-spacing:0; }
+.ngbig span { font-size:14px; letter-spacing:0; color:var(--good); font-weight:800; }
+.ngbig.sm { font-size:24px; letter-spacing:-.03em; }
+.ngres.sad .ngbig span { color:var(--warn); }
+.ngcap { border-top:1.5px dashed var(--line2); padding-top:10px; display:grid; gap:4px; transition:opacity .35s, transform .35s; }
+.ngcap.wait, .ngnx.wait { opacity:0; transform:translateY(6px); pointer-events:none; }
+.ngnx { transition:opacity .35s; }
+.ngcap .l { font-size:12px; color:var(--muted); font-weight:700; }
+.ngcap > b { font-family:var(--display); font-weight:900; font-size:26px; letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+.ngcap > b small { font-size:.5em; margin-left:2px; }
+.ngtrack { position:relative; height:28px; margin:22px 26px 20px; }
+.ngmk { position:absolute; top:0; width:0; height:28px; }
+.ngmk i { position:absolute; left:-2px; top:0; width:4px; height:28px; background:var(--ink); border-radius:2px; }
+.ngmk b { position:absolute; left:0; top:31px; transform:translateX(-50%); font-size:11px; font-weight:800; white-space:nowrap; color:var(--soft); }
+.ngmk.c i { background:var(--warn); }
+.ngmk.up b { top:-18px; }
+.ngmk.c b { color:var(--warn); }
+.ngbig span.neg { color:var(--warn); }
+.ngmk.s i { background:var(--good); width:6px; left:-3px; }
+.ngmk.s b { color:var(--good); }
+.ngsay2 { margin:0; font-size:14px; line-height:1.55; color:var(--soft); }
+.ngrep { width:100%; max-width:560px; text-align:left; border:1.5px solid var(--ink); border-radius:14px; padding:12px; display:grid; gap:8px; }
+.ngrep ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+.ngrep li { display:grid; grid-template-columns:auto 1fr; gap:2px 8px; border-top:1px solid var(--line); padding-top:8px; font-size:13.5px; }
+.ngrep li .y { color:var(--muted); font-weight:700; }
+.ngrep li .v, .ngrep li .r { grid-column:1 / -1; color:var(--soft); }
+.ngrep li.best .r b { background:var(--mark); }
+.ngrep li.bad .r { color:var(--warn); font-weight:800; }
+@media (max-width:420px) { .nginfo b { font-size:15px; } .ngbtns { grid-template-columns:1fr; } .ngb1 { min-height:0; } }
+@media (prefers-reduced-motion: reduce) { .ngask, .ngch, .ngres { animation:none; } .ngsc.think .ngsay { animation:none; } .ngcap, .ngnx, .ngsc .ngart { transition:none; } }
 /* 2026-12-02 0단계 그림: 배경 도트 그림이 흐려지지 않게(칸이 또렷하게). 무대 안 회사 로고는 원래대로 부드럽게 */
 .gp .pxst, #lkDrawer .pxst, .promoPop .ppSt { image-rendering:pixelated; }
 .pxst .lg img, .ppSt .lg img { image-rendering:auto; }
@@ -1612,9 +1707,9 @@ button:not(:disabled):active, a.btn:active { transform:translateY(1px) scale(.97
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module">
-import * as PC from './play_core.js?v=87b224125a';
+import * as PC from './play_core.js?v=d5138de1c0';
 window.PC = PC; window.D = await window.__playD;
-const s = document.createElement('script'); s.src = 'js/core.6739dc4a51.js'; document.head.appendChild(s);
+const s = document.createElement('script'); s.src = 'js/core.d2f0371edc.js'; document.head.appendChild(s);
 </script>
 
 </body>

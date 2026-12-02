@@ -976,7 +976,35 @@ function r2Tune(S, op, u, before, L) {
   }
 }
 
-function simRoad2(pz, ctx, picks, stop) {
+
+
+
+
+const R2_NG = { head: .2, over: 1.06, counter: .94, base: .5 };
+function r2NegoOn(sl, op) { return !!(sl && op && op.job && !sl.first && (op.o.kind === 'same' || op.o.kind === 'up')); }
+function r2NegoCap(S, of, u, N) { return Math.round(of.O * negoMul(clamp(u[1] * .8 + R2_NG.head + (S.cr - 50) / 200 + (S.hunt ? .15 : 0), 0, 1), N) / N.p50 / 10) * 10; }
+function r2Nego(S, of, u, N, a) {
+  const r10 = v => Math.round(v / 10) * 10;
+  const cap = r2NegoCap(S, of, u, N), H = r2NegoHint(S, of, u, N);
+  const first = of.lo, counter = Math.max(first, r10(cap * R2_NG.counter)), pp = clamp(R2_NG.base + (S.cr - 50) / 100, .25, .8);
+  const ask = Math.max(first, Math.round(Number(a && a.ask) || first));
+  const B = { cap, first, counter, pp, ask };
+  if (ask <= cap) return Object.assign(B, { zone: 'ok', r: 'ok', s: ask });
+  if (ask <= Math.max(cap * R2_NG.over, H.hi)) {
+    if (!(a && a.push)) return Object.assign(B, { zone: 'counter', r: 'counter', s: counter });
+    return u[2] < pp ? Object.assign(B, { zone: 'counter', r: 'push', s: cap }) : Object.assign(B, { zone: 'counter', r: 'gone', out: 1 });
+  }
+  return a && a.walk ? Object.assign(B, { zone: 'hard', r: 'walk', out: 1 }) : Object.assign(B, { zone: 'hard', r: 'hard', s: first });
+}
+
+function r2NegoHint(S, of, u, N) {
+  const cap = r2NegoCap(S, of, u, N), span = of.hi - of.lo;
+  const lv = S.hunt ? 3 : S.cr >= 60 ? 2 : S.cr >= 40 ? 1 : 0, w = Math.max(100, span * [.7, .5, .35, .2][lv]);
+  const lo = Math.max(of.lo, Math.floor((cap - w * (.2 + .6 * u[0])) / 50) * 50), hi = Math.ceil((lo + w) / 50) * 50;
+  return { lo, hi: Math.max(hi, Math.ceil(cap / 50) * 50), lv };
+}
+
+function simRoad2(pz, ctx, picks, stop, ng) {
   picks = r2Picks(picks);
   const g = picks[0] === 1 ? 1 : 0, S0 = roadStart(pz, ctx), N = ctx.nego;
   const S = { g, y: 0, x: S0.x, s: S0.s, c: S0.c, cn: S0.c ? S0.c.n : '', cname: S0.c ? S0.c.n : '', hp: 70, cr: S0.c ? 30 : 25, hap: 55, raise: 1, mul: 1, bonus: 0, freeze: 0, hunt: 0,
@@ -1009,9 +1037,12 @@ function simRoad2(pz, ctx, picks, stop) {
       slotLog = { k, y, x: S.x, t: sl.t, id: sl.id, pick: p, lb: op.lb || '', txt: '', moved: false, failed: false };
       if (op.job) {
         const T = ctx.by[op.o.n], of = op.of, fp = clamp(.35 - (S.cr - 50) / 250, .1, .5);
-        if (of.reach && u[0] < fp) { slotLog.failed = true; S.fails++; r2Add(S, { hap: -3 }); slotLog.txt = 'fail'; }
+        const G = ng && ng[k] && r2NegoOn(sl, op) ? r2Nego(S, of, u, N, ng[k]) : null;
+        if (G) slotLog.ng = { r: G.r, ask: G.ask, cap: G.cap, first: G.first, was: Math.round(S.s), to: T.n, got: G.out ? 0 : Math.round(G.s) };
+        if (of.reach && u[0] < fp) { slotLog.failed = true; S.fails++; r2Add(S, { hap: -3 }); slotLog.txt = 'fail'; if (G) delete slotLog.ng; }
+        else if (G && G.out) { slotLog.failed = true; r2Add(S, { hap: G.r === 'gone' ? -4 : -1 }); slotLog.txt = G.r; }
         else {
-          const nego = sl.first || op.o.kind === 're' ? 1 : negoMul(clamp(u[1] + (S.cr - 50) / 200 + (S.hunt ? .15 : 0), 0, 1), N) / N.p50;
+          const nego = G ? G.s / of.O : sl.first || op.o.kind === 're' ? 1 : negoMul(clamp(u[1] + (S.cr - 50) / 200 + (S.hunt ? .15 : 0), 0, 1), N) / N.p50;
           const first = sl.first;
           r2Move(S, T, of.O * nego); if (first) S.moves = 0; else if (op.o.kind === 're') { S.moves--; S.off = 0; S.back = 1; }
           if (first) S.firstCo = T.n;
@@ -1271,4 +1302,4 @@ function gen(game, day, ctx) { return game === 'higher' ? genHigher(day, ctx) : 
 
 function score(game, pz, ans, ctx, rates) { return game === 'higher' ? scoreHigher(pz, ans, ctx) : game === 'today' ? scoreToday(pz, ans, ctx) : game === 'sniper' ? scoreSniper(pz, ans, ctx) : game === 'road' ? scoreRoad(pz, ans, ctx) : game === 'run' ? scoreRun(pz, ans) : game === 'cup' ? scoreCup(pz, ans, ctx, rates) : game === 'line' ? scoreLine(pz, ans) : null; }
 
-export { RULES, V6_FROM, v6, EPOCH, RK, DAILY, GAMES, hash32, rng, pickR, shuffleR, kstDay, addDays, dayIndex, dow, isoWeek, weekDays, msToMidnight, load, STATS, HIGHER_N, HIGHER_MS, higherWin, higherBonus, genHigher, endlessQ, scoreHigher, TODAY_N, TODAY_PICKS, TODAY_CLUES, TODAY_BASE, TODAY_CLUE, TODAY_MISS, TODAY_FLOOR, genToday, todayCands, sizeBand, ageBand, todayClues, simToday, todayPts, scoreToday, todayEmoji, firstChar, SNIPER_N, SN_LO, SN_HI, SN_STEP, genSniper, sniperErr, sniperPts, sniperVal, scoreSniper, curve, negoMul, ROAD_SC, ROAD_WEEK, ROAD_SC_FROM, roadScen, ROAD2_FROM, roadV, WEEK_OFF, weekOff, R2_SLOTS, R2_N, R2_W, R2_EV, ROAD3_FROM, R3_GRAD, R3_SU, r2Score, simRoad2, roadEnding2, ENDINGS1, ENDINGS2, devCo, genRoad, roadOffer, roadRisk, roadRiskSc, roadStart, simRoad, scoreRoad, ENDINGS, roadTotals, roadEnding, RUN_MONEY_MAX, RUN_BONUS_MAX, RUN_EL_MIN, genRun, scoreRun, THEMES, cupPool, cupSize, cupCheck, CUP_W, CUP_EYE, genCup, simCup, cupShare, cupMaj, cupMaj6, CUP_MIN, scoreCupAll, scoreCup, T3_N, T3_MAXQ, T3_FREE, T3_Q, T3_PRE, T3_PRE2, T3_PRE2_FROM, t3Premise, T3_EARLY, T3_EARLY_MAX, T3_FLOOR, t3Ask, t3Final, simToday3, today3Pts, t3Questions, T3_PRE3, T3_FIN, T3_PICK, t3Seed, t3Used, t3CanFin, T4_N, T4_TRIES, T4_STEP, simToday4, today4Pts, TODAY2_FROM, TODAY2_TRIES, TODAY2_STEP, TODAY2_COLS, today2Cell, today2Row, simToday2, today2Pts, today2Emoji, LINE_N, LINE_PT, LINE_PERF, lineRounds, genLine, lineCheck, scoreLine, LINE_GAP6, linePairs, lineMarks, linePts, bossOf, makeNick, nickCheck, NICK_A, NICK_B, gen, score };
+export { R2_NG, r2NegoOn, r2Nego, r2NegoHint, RULES, V6_FROM, v6, EPOCH, RK, DAILY, GAMES, hash32, rng, pickR, shuffleR, kstDay, addDays, dayIndex, dow, isoWeek, weekDays, msToMidnight, load, STATS, HIGHER_N, HIGHER_MS, higherWin, higherBonus, genHigher, endlessQ, scoreHigher, TODAY_N, TODAY_PICKS, TODAY_CLUES, TODAY_BASE, TODAY_CLUE, TODAY_MISS, TODAY_FLOOR, genToday, todayCands, sizeBand, ageBand, todayClues, simToday, todayPts, scoreToday, todayEmoji, firstChar, SNIPER_N, SN_LO, SN_HI, SN_STEP, genSniper, sniperErr, sniperPts, sniperVal, scoreSniper, curve, negoMul, ROAD_SC, ROAD_WEEK, ROAD_SC_FROM, roadScen, ROAD2_FROM, roadV, WEEK_OFF, weekOff, R2_SLOTS, R2_N, R2_W, R2_EV, ROAD3_FROM, R3_GRAD, R3_SU, r2Score, simRoad2, roadEnding2, ENDINGS1, ENDINGS2, devCo, genRoad, roadOffer, roadRisk, roadRiskSc, roadStart, simRoad, scoreRoad, ENDINGS, roadTotals, roadEnding, RUN_MONEY_MAX, RUN_BONUS_MAX, RUN_EL_MIN, genRun, scoreRun, THEMES, cupPool, cupSize, cupCheck, CUP_W, CUP_EYE, genCup, simCup, cupShare, cupMaj, cupMaj6, CUP_MIN, scoreCupAll, scoreCup, T3_N, T3_MAXQ, T3_FREE, T3_Q, T3_PRE, T3_PRE2, T3_PRE2_FROM, t3Premise, T3_EARLY, T3_EARLY_MAX, T3_FLOOR, t3Ask, t3Final, simToday3, today3Pts, t3Questions, T3_PRE3, T3_FIN, T3_PICK, t3Seed, t3Used, t3CanFin, T4_N, T4_TRIES, T4_STEP, simToday4, today4Pts, TODAY2_FROM, TODAY2_TRIES, TODAY2_STEP, TODAY2_COLS, today2Cell, today2Row, simToday2, today2Pts, today2Emoji, LINE_N, LINE_PT, LINE_PERF, lineRounds, genLine, lineCheck, scoreLine, LINE_GAP6, linePairs, lineMarks, linePts, bossOf, makeNick, nickCheck, NICK_A, NICK_B, gen, score };
