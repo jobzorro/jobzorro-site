@@ -1538,7 +1538,7 @@ function cinePlay(sc, key, done) {
   const expr = ["breakup", "fired", "burnout", "parents_bye"].includes(key) ? "sad" : COUPLE.has(key) ? "blush" : "smile";
   const meP = bodySrc("me", expr === "blush" ? "smile" : expr, "full");
   const people = cgf ? (NOPPL.has(cgf.replace(/\.webp$/, "")) ? [COUPLE.has(key) && who ? bodySrc(who, expr, "full") : null, meP] : []) : [who ? bodySrc(who, expr, "full") : null, (COUPLE.has(key) || !who || IGA.DUO.has(key)) && key !== "breakup" ? meP : null]; // v4.27 사람 없는 화보에도 내 캐릭터
-  const p = { k: key, img: imgU, cg: !!cgf, people, title: sc.title.replace(/^특전 카드 · /, ""), line: sc.kind === "story" ? String(sc.text || "").split("\n")[0] : String(sc.text || "").split(/(?<=[.!?])\s/).slice(0, 2).join(" "), when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: CINE_TAG[key], unl: sc.unl?.L?.length ? sc.unl : null }; // unl: 11-30 같은 달 단계 해금을 화보에 합친 것(core.js mergeUnlock)
+  const p = { k: key, img: imgU, cg: !!cgf, people, title: sc.title.replace(/^특전 카드 · /, ""), line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" "), when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: CINE_TAG[key], unl: sc.unl?.L?.length ? sc.unl : null }; // unl: 11-30 같은 달 단계 해금을 화보에 합친 것(core.js mergeUnlock)
   // 인생 앨범에 남기기(다음 인생에도 남는다)
   try { const m = meta(); m.album = [{ k: key, img: imgU, cg: !!cgf, who, ppl: people.filter(Boolean), title: p.title, line: p.line, when: p.when, tag: p.tag, run: S.ng?.n || 1, name: S.me.name }, ...(m.album || [])].slice(0, 300); setMeta(m); } catch (e) {}
   showCine(p, done);
@@ -1826,7 +1826,7 @@ function showScene() {
   if (sc.warn && !sc._warned) { sc._warned = 1; return warnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-23 큰 사건은 WARNING 화면부터
   if (sc.burn && !sc._burned) { sc._burned = 1; return burnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-24 버닝 이벤트(1회차 5년 차의 큰 건)는 금색 BURNING 화면부터
   if (sc.kind === "year") return yearShow(sc); // 연말 결산은 전용 화면(v4.24)
-  if (sc.lvCut && !sc._lvcut) { sc._lvcut = 1; const c = cutNorm(sc.lvCut, sc.who); if (c && lvCutPlay({ ...c, title: sc.title, line: sc.kind === "story" ? String(sc.text || "").split("\n")[0] : String(sc.text || "").split(/(?<=[.!?])\s/).slice(0, 2).join(" ") }, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }, sc.who)) { sc._cined = 1; return; } } // 12-02 장면에 붙은 개인 컷(엔진 lvCut)은 화보 cine 대신 이 그림. 이야기 장면은 컷을 보고 바로 넘어간다
+  if (sc.lvCut && !sc._lvcut) { sc._lvcut = 1; const c = cutNorm(sc.lvCut, sc.who); if (c && lvCutPlay({ ...c, title: sc.title, line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" ") }, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }, sc.who)) { sc._cined = 1; return; } } // 12-02 장면에 붙은 개인 컷(엔진 lvCut)은 화보 cine 대신 이 그림. 이야기 장면은 컷을 보고 바로 넘어간다
   { const ck = cineKey(sc); if (ck && !sc._cined) { sc._cined = 1; return cinePlay(sc, ck, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }); } }
   FX.play(sc.kind === "wedding" ? "win" : "scene");
   let segs = null; try { segs = XR.dialog(S, sc, sc.text); } catch (e) { console.warn(e); }

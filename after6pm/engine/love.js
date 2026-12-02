@@ -344,10 +344,12 @@ function crisisScene(s, id, kind, stage) {
   const tag = ["", "위기 · 경고 1", "위기 · 경고 2", "위기 · 마지막"][stage];
   return mkScene(s, id, base, { fn: "lv_crisis", tag, expr: stage >= 3 ? "sad" : "neutral", eff: EFF_CR, shuffle: true, data: { kind, stage } }) || mkScene(s, id, D_CRISIS[kind], { fn: "lv_crisis", tag, eff: EFF_CR, shuffle: true, data: { kind, stage } });
 }
+// 12-02 이별 한마디: 글이 이미 따옴표로 싸여 있으면(13명) 한 번 더 싸지 않는다(따옴표가 바탕 글에 남던 것). 글 속에 따옴표가 섞였으면 그대로 붙인다
+function oneSay(s, id, one) { const t = one ? lvtFill(s, id, one).trim() : ""; if (!t) return ""; return /^["“][^"“”]*["”]$/.test(t) ? ` {${id}}${t}` : /["“]/.test(t) ? ` ${t}` : ` {${id}}"${t}"`; }
 function breakupScene(s, id, kind) {
   const L = (LT().breakup || []).filter((b) => b && b.text && (!b.kind || b.kind === kind)), b = hpick(s, L, "bk", id, s.t), one = LPd(id)?.breakup;
   const n = CHAR[id]?.name || "그 사람";
-  return { kind: "story", who: id, tag: "이별", title: b?.title ? lvtFill(s, id, b.title) : `${n}와의 끝`, text: (b ? lvtFill(s, id, b.text) : `${jo(n, "이", "가")} 말했다. 여기까지 하자고. 붙잡을 말이 떠오르지 않았다.`) + (one ? ` "${lvtFill(s, id, one)}"` : ""), choices: [{ t: "계속", eff: {}, text: "" }] };
+  return { kind: "story", who: id, tag: "이별", title: b?.title ? lvtFill(s, id, b.title) : `${n}와의 끝`, text: (b ? lvtFill(s, id, b.text) : `${jo(n, "이", "가")} 말했다. 여기까지 하자고. 붙잡을 말이 떠오르지 않았다.`) + oneSay(s, id, one), choices: [{ t: "계속", eff: {}, text: "" }] };
 }
 function crRaise(s, id, out, why) { // 위기 단계 올리기(위기 장면 밖에서는 2까지만. 3은 마지막 위기 장면에서만)
   const x = s.rel[id], C = (tnOf(x).cr = x.tn.cr || { lv: 0 }); const was = C.lv || 0;

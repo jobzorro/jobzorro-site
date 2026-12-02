@@ -56,6 +56,7 @@ export function dialog(s, sc, text, prev = null) {
   while ((m = re.exec(text))) {
     const tag = m[1], q = m[2] ?? m[3] ?? m[4], single = m[4] !== undefined, before = text.slice(pos, m.index), after = text.slice(m.index + m[0].length);
     if (!tag && !isSpeech(q, single, after)) continue;
+    if (tag === "지문") { push(before); push(m[0].slice(tag.length + 2)); pos = m.index + m[0].length; last = null; continue; } // 12-02 {지문}"…" = 연인도 나도 아닌 사람(연인 부모·점장·손님)의 말: 말풍선 없이 바탕 글로
     let spk = null;
     if (tag) { const b = BITS.find((x) => x.name === tag); spk = tag === "나" ? { id: "me", kind: "me" } : EXTRA[tag] ? { id: tag, kind: "extra" } : CHAR[tag] ? { id: tag, kind: "char" } : b ? { id: b.id, kind: "bit" } : null; }
     if (!spk && ME_RE.test(before.trimEnd())) spk = { id: "me", kind: "me" };
