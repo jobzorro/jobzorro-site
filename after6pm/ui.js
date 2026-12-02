@@ -266,8 +266,8 @@ function toast(lines, msg) {
   const d = document.createElement("div"); d.className = "tjt";
   d.innerHTML = (msg ? `<div class="tjt-m">${esc(msg)}</div>` : "") + (L.length ? `<div class="tjt-c">${L.map((x) => `<span class="${toastKind(x)}">${esc(x)}</span>`).join("")}</div>` : "");
   const close = () => { if (d.isConnected) { d.classList.add("out"); setTimeout(() => d.remove(), 300); } };
-  d.onclick = close; $toast.appendChild(d); setTimeout(close, L.length >= 3 ? 2600 : 1800);
-  while ($toast.children.length > 2) $toast.firstChild.remove(); // 최대 두 장
+  d.onclick = close; d._t0 = Date.now(); $toast.appendChild(d); setTimeout(close, Math.min(7000, Math.max(2200, 1000 + ((msg || "").length + L.join("").length * 0.6) * 110 + L.length * 250))); // 12-02 점검: 글 길이에 맞춰(전에는 1.8~2.6초 고정이라 긴 알림을 못 읽었다)
+  while ($toast.children.length > 2) { const f = $toast.firstChild; if (f._t0 && Date.now() - f._t0 < 1200 && $toast.children.length <= 3) { setTimeout(() => f.isConnected && f.remove(), 1200 - (Date.now() - f._t0)); break; } f.remove(); } // 최대 두 장(방금 뜬 것은 1.2초는 보여 준다)
   toastHit(L);
 }
 
@@ -1098,11 +1098,11 @@ function prContract(f) {
   <div class="pick"><button class="${f.self ? "on" : ""}" data-self><b>셀프 공사 ${f.self ? "O" : "X"}</b><span class="tiny muted">비용 −35%, 대신 공사 행동 3번(감각·손재주가 별점에 영향)</span></button>
   <button class="${f.ondol ? "on" : ""}" data-ondol ${L.seen.ondolOk && !L.hid.ondolOk ? "disabled" : ""}><b>온돌 시공 ${f.ondol ? "O" : "X"}</b><span class="tiny muted">${won(Math.round(250 * scale))} · 겨울 예약 +, 난방비 −${L.seen.ondolOk ? "" : " · 가능 여부 ? (임장)"}</span></button></div>
   <div class="card"><div class="row"><span class="grow">보증금 ${won(L.dep)} + 권리금 ${won(L.key)} + 인테리어 ${won(interior)}${ondol ? ` + 온돌 ${won(ondol)}` : ""}${qt.kit ? ` + 장비 ${won(qt.kit)}` : ""} + 가구·비품 ${won(qt.furn)}</span></div>
-  <div class="tiny muted">${qt.sf < 1 ? `${S.pr.rooms.length + 1}호점 규모의 경제로 공사·비품 ×${qt.sf}. ` : ""}물가 ×${qt.pi.toFixed(2)}가 이미 들어가 있어요.</div><div class="row" style="margin-top:6px"><b class="grow" style="font-size:17px">합계 ${won(total)}</b><span class="small muted">현금 ${won(S.cash)}</span></div>
+  <div class="tiny muted">${qt.sf < 1 ? `${S.pr.rooms.length + 1}호점 규모의 경제로 공사·비품 ×${qt.sf}. ` : ""}물가 ×${jo(qt.pi.toFixed(2), "이", "가")} 이미 들어가 있어요.</div><div class="row" style="margin-top:6px"><b class="grow" style="font-size:17px">합계 ${won(total)}</b><span class="small muted">현금 ${won(S.cash)}</span></div>
   ${qt.carry ? `<div class="small good" style="margin-top:4px">${esc(qt.carry.name)}에서 쓰던 가구와 소품을 그대로 옮겨요: 인테리어·가구비 −${won(qt.carry.save)}(이미 뺀 값). 후기 ${qt.carry.reviews}개와 별점 ${qt.carry.rating.toFixed(2)}도 이어받아요.</div>` : PR.carryList(S).length ? `<div class="small muted" style="margin-top:4px">방금 넘긴 동네라 가구·후기를 들고 올 수 없어요(다른 동네에서만).</div>` : ""}
   ${total > S.cash ? `<div class="small bad">모자란 돈은 사업자대출(연 4.8%, 한도 6,000만)로 채운다.</div>` : ""}
   ${unseen ? `<div class="small gold">확인 안 한 정보 ${unseen}개. 그대로 계약하면 운영하다가 드러난다.</div>` : ""}
-  ${(() => { const rb = PR.reserveNeed(S, L.rent), left = S.cash - total; return `<div class="small ${left < rb ? "bad" : "muted"}" style="margin-top:4px">${left < rb ? "⚠ " : ""}계약 뒤 남는 현금 ${won(Math.max(0, left))}${left < 0 ? `(대출 ${won(-left)})` : ""}. 비수기(2~6·9·10월)를 버티려면 월세 ${PR.RESERVE_MONTHS}달 치 + 생활비 2달 치, 약 ${won(rb)}는 남기세요.${left < rb && S.pr.rooms.length ? " 지점을 늘리다 비수기에 신용대출까지 다 쓰면 개인회생이에요." : ""}</div>`; })()}
+  ${(() => { const rb = PR.reserveNeed(S, L.rent), left = S.cash - total; return `<div class="small ${left < rb ? "bad" : "muted"}" style="margin-top:4px">${left < rb ? "⚠ " : ""}계약 뒤 남는 현금 ${won(Math.max(0, left))}${left < 0 ? `(대출 ${won(-left)})` : ""}. 비수기(2~6·9·10월)를 버티려면 월세 ${PR.RESERVE_MONTHS}달 치 + 생활비 2달 치, 약 ${won(rb)}은 남기세요.${left < rb && S.pr.rooms.length ? " 지점을 늘리다 비수기에 신용대출까지 다 쓰면 개인회생이에요." : ""}</div>`; })()}
   ${(() => { const R0 = PR.rentRule(S, L); return !R0 ? "" : S.pr.rooms.length ? `<div class="small gold" style="margin-top:4px">⚠ 내가 찾아본 규칙 밖 매물이에요. ${esc(R0.why)} 그래도 계약은 돼요.</div>` : `<div class="small bad" style="margin-top:4px">"내가 찾아본 규칙에 어긋난다." ${esc(R0.why)} 첫 매물은 규칙 안에서 잡아요. 이 매물은 계약하지 않아요.</div>`; })()}
   ${prNego(L)}</div>`;
 }
@@ -1398,7 +1398,7 @@ function pgMe() {
     <div class="acts" style="padding:0">${actRow("house_search")}${actRow("visit_parents")}</div></div>
   <div class="card"><h3>기록 <small>순자산(금색)·투잡 수익(초록)</small></h3><svg class="spark" viewBox="0 0 300 80" preserveAspectRatio="none">${spark("nw", "#f5c04e")}${spark("side", "#5fe0a0")}</svg>
     ${(() => { const lr = (l) => `<div><span>${l.age}세 ${l.cal}월</span><span class="lt" style="color:var(--fg)" title="${esc(l.text)}">${esc(l.text)}</span></div>`, L = S.log.slice(0, 40); return `<div class="logl">${L.slice(0, 6).map(lr).join("")}</div>${more(`더 보기 ${L.length - 6}`, L.length > 6 ? `<div class="logl">${L.slice(6).map(lr).join("")}</div>` : "")}`; })()}</div>
-  <div class="row"><button class="btn sm" data-album>인생 앨범 ${(meta().album || []).length}장</button><button class="btn sm" data-newlife>이 칸에서 새 인생</button><button class="btn sm" data-toslots>저장 칸으로</button><span class="grow"></span><span class="tiny muted">${SLOT}번 칸 · 자동 저장${ST.isServer() ? "(계정)" : "(이 브라우저)"}</span></div>`;
+  <div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" style="white-space:nowrap" data-album>인생 앨범 ${(meta().album || []).length}장</button><button class="btn sm" style="white-space:nowrap" data-newlife>이 칸에서 새 인생</button><button class="btn sm" style="white-space:nowrap" data-toslots>저장 칸으로</button><span class="grow"></span><span class="tiny muted">${SLOT}번 칸 · 자동 저장${ST.isServer() ? "(계정)" : "(이 브라우저)"}</span></div>`;
 }
 
 // ───────── 인물 창 ─────────
@@ -1582,7 +1582,7 @@ function lvCutPlay(c0, done, id0, replay) {
   document.querySelector(".cine")?.remove();
   const wrap = document.createElement("div"); wrap.innerHTML = lvCutHtml(c, p); const el = wrap.firstElementChild; document.body.appendChild(el);
   try { FX.play("win"); } catch (e) {}
-  let ready = false; setTimeout(() => { ready = true; el.classList.add("ready"); }, 900);
+  let ready = false; setTimeout(() => { ready = true; el.classList.add("ready"); }, p.line || p.unl ? 2000 : 900); // 12-02 점검: 설명 줄은 1.9초, 해금 상자는 2.2초에 다 보인다
   el.onclick = () => { if (!ready) return; el.classList.add("out"); setTimeout(() => { el.remove(); done && done(); }, 260); };
   el._skip = () => { if (!el.isConnected) return; el.remove(); done && done(); };
   return true;
@@ -1598,7 +1598,7 @@ function showCine(p, done) {
   document.querySelector(".cine")?.remove();
   const wrap = document.createElement("div"); wrap.innerHTML = cineHtml(p); const el = wrap.firstElementChild; document.body.appendChild(el);
   try { FX.play("win"); } catch (e) {}
-  let ready = false; setTimeout(() => { ready = true; el.classList.add("ready"); }, 900);
+  let ready = false; setTimeout(() => { ready = true; el.classList.add("ready"); }, p.line || p.unl ? 2000 : 900); // 12-02 점검: 설명 줄은 1.9초, 해금 상자는 2.2초에 다 보인다
   el.onclick = () => { if (!ready) return; el.classList.add("out"); setTimeout(() => { el.remove(); done && done(); }, 260); };
   el._skip = () => { if (!el.isConnected) return; el.remove(); done && done(); }; // 시험용: 900ms 기다리지 않고 바로 넘기기
 }
@@ -1979,6 +1979,8 @@ function openWin(html, onBind, lock, center) {
   const bg = $modal.querySelector(".bg");
   bg.addEventListener("click", (e) => { if (e.target === bg && !lock) closeWin(); });
   $modal.querySelectorAll("[data-close]").forEach((b) => b.onclick = closeWin);
+  const t0 = performance.now(); // 12-02 점검: 결과 창 '확인'을 빠르게 두 번 누르면 바로 뜬 다음 장면의 선택지가 저절로 눌렸다 → 뜬 뒤 0.4초는 선택·확인을 막는다
+  $modal.querySelector(".win").addEventListener("click", (e) => { if (e.isTrusted && performance.now() - t0 < 400 && e.target.closest("[data-ch],[data-ok],[data-force],[data-close]")) { e.stopPropagation(); e.preventDefault(); } }, true);
   onBind && onBind($modal);
 }
 function closeWin() { $modal.innerHTML = ""; }
@@ -2034,7 +2036,7 @@ function bind() {
   q("[data-sign]", (el) => { const f = ui.prFlow; const r = PR.contract(S, el.dataset.sign, { concept: f.concept, interior: f.interior, self: !!f.self, ondol: !!f.ondol }); toast([], r.msg); if (r.ok) { ui.prFlow = null; if (r.room) ui.prSel = r.room.id; } save(); render(); if (r.ok && r.room) DK.decoAsk(dctx(), "pr", r.room.id); });
   q("[data-price]", (el) => { const [id, d] = el.dataset.price.split(":"); const rm = S.pr.rooms.find((x) => x.id === id); PR.setPrice(S, id, rm.price + +d); save(); render(); });
   q("[data-sys]", (el) => { const r = PR.buySystem(S, el.dataset.sys); toast([], r.msg); save(); render(); });
-  q("[data-close-room]", (el) => { const rmC = S.pr.rooms.find((x) => x.id === el.dataset.closeRoom), shut = !!(rmC && rmC.status === "open" && PR.moveInfo(S, rmC).why); /* 12-01 넘길 수 없는 방은 창 제목·단추도 '폐업' */ openWin(`<h2>${shut ? "지점 폐업" : "지점 양도"} <button class="x" data-close>✕</button></h2><div class="small">${(() => { const rm0 = rmC, I = rm0 && rm0.status === "open" ? PR.moveInfo(S, rm0) : null, C = PR.PR_MV.carry; return I && I.why ? `<b class="bad">지금은 넘길 수 없어요.</b> ${esc(I.why)}.<br>그래도 정리하려면 <b>폐업</b>이에요. 보증금 ${won(I.dep)}에서 원상복구비 ${won(I.rc || 0)}를 빼고 <b>${won(I.total)}</b>을 돌려받아요. 권리금은 없어요.` : I ? `보증금 ${won(I.dep)} + 권리금 ${won(I.key)} = <b>${won(I.total)}</b>을 받고 넘겨요. 파티룸 권리금은 낮아요(이익·별점·후기가 좋을수록 위쪽, 많아야 ${won(Math.round(PR.PR_MV.key.hi * SYN.pi(S)))}). 제안이 오면 조금 더 받을 수도 있어요.<br><span class="muted">넘기고 ${C.mo}달 안에 <b>다른 동네</b>에 새 지점을 열면 쓰던 가구·소품을 옮겨 인테리어·가구비가 ${Math.round(Math.min(0.8, C.cost * PR.PR_MV.ck) * 100)}% 줄고, 후기 ${Math.round(Math.min(0.9, C.rev * PR.PR_MV.ck) * 100)}%와 별점을 이어받아요. 새 자리는 그때 시세로 새 계약이고 식상함도 0에서 시작해요. 같은 동네에 다시 열면 이 혜택이 없어요.</span>` : `보증금과 권리금을 받고 넘겨요. 지금 시세 ${won(rm0 ? PR.resale(S, rm0) : 0)}.`; })()}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>${shut ? "폐업하기" : "양도하기"}</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = PR.closeRoom(S, el.dataset.closeRoom); closeWin(); toast([], r.msg); save(); render(); }); });
+  q("[data-close-room]", (el) => { const rmC = S.pr.rooms.find((x) => x.id === el.dataset.closeRoom), shut = !!(rmC && rmC.status === "open" && PR.moveInfo(S, rmC).why); /* 12-01 넘길 수 없는 방은 창 제목·단추도 '폐업' */ openWin(`<h2>${shut ? "지점 폐업" : "지점 양도"} <button class="x" data-close>✕</button></h2><div class="small">${(() => { const rm0 = rmC, I = rm0 && rm0.status === "open" ? PR.moveInfo(S, rm0) : null, C = PR.PR_MV.carry; return I && I.why ? `<b class="bad">지금은 넘길 수 없어요.</b> ${esc(I.why)}.<br>그래도 정리하려면 <b>폐업</b>이에요. 보증금 ${won(I.dep)}에서 원상복구비 ${won(I.rc || 0)}을 빼고 <b>${won(I.total)}</b>을 돌려받아요. 권리금은 없어요.` : I ? `보증금 ${won(I.dep)} + 권리금 ${won(I.key)} = <b>${won(I.total)}</b>을 받고 넘겨요. 파티룸 권리금은 낮아요(이익·별점·후기가 좋을수록 위쪽, 많아야 ${won(Math.round(PR.PR_MV.key.hi * SYN.pi(S)))}). 제안이 오면 조금 더 받을 수도 있어요.<br><span class="muted">넘기고 ${C.mo}달 안에 <b>다른 동네</b>에 새 지점을 열면 쓰던 가구·소품을 옮겨 인테리어·가구비가 ${Math.round(Math.min(0.8, C.cost * PR.PR_MV.ck) * 100)}% 줄고, 후기 ${Math.round(Math.min(0.9, C.rev * PR.PR_MV.ck) * 100)}%와 별점을 이어받아요. 새 자리는 그때 시세로 새 계약이고 식상함도 0에서 시작해요. 같은 동네에 다시 열면 이 혜택이 없어요.</span>` : `보증금과 권리금을 받고 넘겨요. 지금 시세 ${won(rm0 ? PR.resale(S, rm0) : 0)}.`; })()}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>${shut ? "폐업하기" : "양도하기"}</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = PR.closeRoom(S, el.dataset.closeRoom); closeWin(); toast([], r.msg); save(); render(); }); });
   $app.querySelectorAll("[data-concept]").forEach((el) => el.addEventListener("change", () => { const r = PR.setConcept(S, el.dataset.concept, el.value); if (r.msg) toast([], r.msg); save(); render(); }));
   q("[data-niche]", (el) => { const r = CS.setNiche(S, el.dataset.niche); toast([], r.msg || ""); save(); render(); });
   q("[data-nick]", (el) => { const r = CS.setNick(S, el.dataset.nick); toast([], r.msg); save(); render(); });
@@ -2107,7 +2109,7 @@ function hexStats() {
   const pt = (i, v) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2, rr = R * Math.min(1, v / scale); return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; };
   const poly = (f) => K.map((k, i) => pt(i, f(k)).map((x) => x.toFixed(1)).join(",")).join(" ");
   const star = (off) => K.filter((_, i) => i % 2 === off).map((k) => pt(K.indexOf(k), scale).map((x) => x.toFixed(1)).join(",")).join(" ");
-  const labels = K.map((k, i) => { const [x, y] = pt(i, scale * 1.42), v = Math.round(S.st[k] || 0), b = Math.min(v, Math.round(it[k] || 0)); return `<text x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="#cfd2ea">${D.STATS[k]}</text><text x="${x.toFixed(1)}" y="${(y + 9).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#f5c04e">${b ? `${v - b}<tspan fill="#7fe0a2">+${b}</tspan>` : v}</text>`; }).join("");
+  const labels = K.map((k, i) => { const [x, y] = pt(i, scale * 1.42), v = Math.round(S.st[k] || 0), b = Math.min(v, Math.round(it[k] || 0)); return `<text x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#cfd2ea">${D.STATS[k]}</text><text x="${x.toFixed(1)}" y="${(y + 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f5c04e">${b ? `${v - b}<tspan fill="#7fe0a2">+${b}</tspan>` : v}</text>`; }).join("");
   return `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}"><polygon points="${star(0)}" fill="none" stroke="#ffffff30"/><polygon points="${star(1)}" fill="none" stroke="#ffffff30"/><polygon points="${poly(() => scale * 0.5)}" fill="none" stroke="#ffffff18"/><polygon points="${poly((k) => S.st[k] || 0)}" fill="#f5c04e44" stroke="#f5c04e" stroke-width="1.6"/>${labels}</svg>`;
 }
 function radar(layers, size = 240) {
@@ -2659,7 +2661,7 @@ function autoTest(n) {
   if (/-lvcut-c\d+/.test(h)) lvCutDemo(h); /* 12-02 개인 컷 시험: #auto18-lvcut-c066-date(화보) · -album(앨범: date·night 본 판) · -wsc(장면에 붙은 컷) · -end(결혼한 판 엔딩). 여자 인물은 av=pM1 을 앞에(#auto18-av=pM1-lvcut-c001-album) */ /* 12-02 연애 1차 시험: #auto18-lvsome · -lvrival · -lvcool · -lvlate · -lvcrisis · -lvgate(-lvgateok) · -lvtemp · -lvask[번호] · -lvstory[번호]. 숫자 보기는 localStorage a6_love_num=1 */
   if (h.includes("hltest")) { const m = h.match(/hltest-(c\d+)-([A-Za-z0-9]+)/) || [], r = m[1] ? E.HL.demo(S, m[1], m[2]) : null; /* 11-25 히로인 시험: 장면 열쇠(RE·B1…·F·FS·EX·EXC) · 인생 사건(L1… 소식, LC1… 까톡) · visit(멀리 있는 연인 화면) */ if (r?.choices) { E.openScene(S, r); showScene(); } else if (r?.visit) { render(); charWin(m[1]); } else { render(); if (r?.note) toast([], r.note); else if (m[1] && E.CHAR[m[1]]) charWin(m[1]); } }
   if (h.includes("reltest")) { const m = h.match(/reltest-([a-z0-9]+)(?:-(c\d+))?/) || []; const r = E.relDemo(S, m[1], m[2], { male: h.includes("-relm") }); if (m[1] === "dashlock" && r) { render(); charWin(r); } else if (r) showScene(); else render(); } /* 인물 관계 시험(#auto18-reltest-first | talk-c101(역할 말투·업무 밖 말. 인물 id 를 바꿔 본다) | turn-c109(c070·c108, 남자판은 c104·c019·c107) | dash1 | dash2 | dash3 | dashlock(1회차 잠금 글) | shield | shieldsp(배우자판)). 자동 시험판은 여자 주인공이라 사수는 곽지헌이다. 끝에 -relm 을 붙이면 남자 주인공·윤가람 판으로 바꿔 본다 */
-  if (h.includes("chattest")) { const sc = LVX.chatDemo(S, h.includes("chattest-lover") ? "lover" : "crush"); if (sc) { E.openScene(S, sc); showScene(); } } /* 까톡 시험 */
+  if (h.includes("chattest")) { const sc = LVX.chatDemo(S, h.includes("chattest-lover") ? "lover" : h.includes("chattest-spouse") ? "spouse" : "crush"); if (sc) { E.openScene(S, sc); showScene(); } } /* 까톡 시험 */
   if (h.includes("xdemo")) { const k = (h.match(/xdemo-([a-z0-9]+)/) || [])[1]; if (/^(why|gag|boss)$/.test(k)) { if (!S.cs.niche) CS.setNiche(S, "newgrad"); CS.setNick(S, "nick", (h.match(/-nk-([a-z]+)/) || [])[1]); } const sc = XR.demo(S, k); if (sc) { E.openScene(S, sc); showScene(); } } /* 조연의 다른 얼굴·닉네임 이야기 시험(#auto18-xdemo-x03 · #auto18-cs-xdemo-why-nk-fairy|elder|fail|deliver|mask) */
   if (h.includes("dlgtest")) { const id = (h.match(/dlgtest-([a-z0-9_]+)/) || [])[1]; import("./gen/data.js").then((G) => { const x = G.SCENES.find((q) => q.id === id); if (x) { E.openScene(S, { kind: "event", ...x }); showScene(); } }); } /* 대화창 시험: 자료 장면 id 로 바로 열기(#auto18-dlgtest-co_new_lead) */
   if (h.includes("picktest")) { const sc = SJ.pickScene(S, (h.match(/picktest-([a-z]+)/) || [])[1] || "first"); if (sc) { E.openScene(S, sc); showScene(); } } /* 투잡 고르는 장면 시험(#auto6-questtest-3-picktest-first|again|add) */

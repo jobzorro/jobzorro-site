@@ -71,7 +71,7 @@ export function dzMult(s, rm) { const x = dzOf(s, rm.dk); return x ? 1 + x.v * (
 function dzMonth(s, r, notes, scenes) {
   const B = DZ_BAL, Z = dzS(s), rs = openRooms(s), t0 = s.sj?.rp?.pr?.t0; if (typeof t0 !== "number") return;
   if (Z.nextT == null) Z.nextT = Math.max(r.int(B.first[0], B.first[1]), t0 + 6);
-  for (const [dk, x] of Object.entries(Z.on)) if (s.t === x.until) { notes.push(`파티룸: ${dn(dk)} 상권 ${x.v > 0 ? "부흥" : "침체"}이 끝나고 예전으로 돌아왔어요.`); }
+  for (const [dk, x] of Object.entries(Z.on)) if (s.t === x.until) { notes.push(`파티룸: ${dn(dk)} 상권 ${x.v > 0 ? "부흥이" : "침체가"} 끝나고 예전으로 돌아왔어요.`); }
   if (s.t < Z.nextT) return;
   const free = Object.keys(D.DISTRICTS).filter((k) => !dzOf(s, k)); if (!free.length) { Z.nextT = s.t + 6; return; }
   const mine = [...new Set(rs.map((x) => x.dk))].filter((k) => free.includes(k));

@@ -199,9 +199,9 @@ export const CHB_CHOOSE = {
       if (c.chbA === "swap" && BRANDS[sc.choices[i].chbTo]) { const to = sc.choices[i].chbTo, old = name(s); C.brand = to; C.scandal = 0; C.bSwaps = (C.bSwaps || 0) + 1;
         for (const st of C.stores) { st.name = st.name.replace(old, BRANDS[to].n); st.lost = (st.lost || 0) + B.lost; st.rating = clamp(st.rating - B.star, 3.4, 5); st.freshM = Math.max(st.freshM || 0, B.fresh); st.old = false; }
         log(s, `계약 갱신: 간판을 ${old}에서 ${BRANDS[to].n}(으)로 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`]; }
-      if (c.chbA === "und") { C.cost = (C.cost || 0) - CHB_UND.mat; log(s, `${name(s)}와 장부를 펴 놓고 재계약했다.`, "work"); return [`재료비 −${Math.round(CHB_UND.mat * 100)}%`, "재계약비 절반", "재계약 · 업의 이해도 덕분"]; }
+      if (c.chbA === "und") { C.cost = (C.cost || 0) - CHB_UND.mat; log(s, `${jo(name(s), "과", "와")} 장부를 펴 놓고 재계약했다.`, "work"); return [`재료비 −${Math.round(CHB_UND.mat * 100)}%`, "재계약비 절반", "재계약 · 업의 이해도 덕분"]; }
       if (c.chbA === "nego" && okv) { C.cost = (C.cost || 0) - B.nego; return [`재료비 −${Math.round(B.nego * 100)}%`, "재계약"]; }
-      log(s, `${name(s)}와 재계약했다.`, "work"); return ["재계약"];
+      log(s, `${jo(name(s), "과", "와")} 재계약했다.`, "work"); return ["재계약"];
     }
     if (sc.chb === "pick") { const k = BRANDS[c.chbK] ? c.chbK : "gold"; C.brand = k; C.bf = C.bf || {}; log(s, `치킨 브랜드를 ${BRANDS[k].n}(으)로 정했다.`, "work"); return [`${BRANDS[k].n} 가맹 상담을 잡았어요`, "'창업 준비'를 한 번 더 누르면 상담실로 가요"]; }
     if (sc.chb === "offer") {

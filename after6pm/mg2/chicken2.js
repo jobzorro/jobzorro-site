@@ -490,7 +490,7 @@ function runGame(host, ez, finish, opts = {}) {
     quitDone = true; pendQuit = false; quitT = el; r.st = "quit"; r.path = [{ x: -14, y: R[3] }]; r.wait = 1.1;
     S.quit(); vib([40, 60, 40]);
     { const qt = document.createElement("div"); qt.className = "c2qt"; qt.innerHTML = `<i></i><span>사장님…<br>저 오늘까지만 할게요</span>`; const a = artOf(r.ck); qt.querySelector("i").style.backgroundImage = `url("${a.im.src}")`; wrap.appendChild(qt);
-      setTimeout(() => qt.classList.add("out"), RM() ? 900 : 1900); setTimeout(() => qt.remove(), RM() ? 1300 : 2400); }
+      setTimeout(() => qt.classList.add("out"), 1900); setTimeout(() => qt.remove(), 2400); }
     setTimeout(() => !over && F.msg("라이더 한 명이 그만뒀어요! 모자라면 배달대행 톡"), 600);
   };
   const callAgency = () => {
@@ -942,7 +942,7 @@ function runGame(host, ez, finish, opts = {}) {
     requestAnimationFrame(drw);
     requestAnimationFrame(() => el2.classList.add("on"));
     setTimeout(() => { say.textContent = score >= 0.7 ? "휴… 오늘도 잘 버텼다" : "알바가 그만두면… 내가 뛴다"; say.classList.add("on"); }, (START + DUR) * 1000 + 200);
-    setTimeout(then, (START + DUR) * 1000 + (RM() ? 600 : 1700));
+    setTimeout(then, (START + DUR) * 1000 + 1700);
   };
 
   if (typeof window !== "undefined" && window.__mgdbg) window.__mgdbg.chicken2 = {

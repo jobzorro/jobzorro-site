@@ -171,6 +171,8 @@ export function stop(s, job) {
   if (!isActive(s, job)) return { ok: false, msg: "하고 있지 않아요" };
   if (job === "pr" && s.pr.rooms.length) return { ok: false, msg: "지점을 모두 양도해야 접을 수 있어요" };
   if (job === "cs" && s.cs.queue.length) return { ok: false, msg: "대기 고객을 먼저 끝내야 해요" };
+  if (job === "ucafe" && s.uc?.stores?.length) return { ok: false, msg: "매장을 모두 양도해야 접을 수 있어요" }; // 12-02 QA: 매장을 가진 채 접으면 매장 값·대행 수입이 계속 잡혔다
+  if (job === "airbnb" && s.ab?.units?.length) return { ok: false, msg: "숙소 계약을 모두 정리해야 접을 수 있어요" };
   const P = REG.get(job); if (P?.stopWhy) { const why = P.stopWhy(s); if (why) return { ok: false, msg: why }; }
   s.sj.active = s.sj.active.filter((x) => x !== job);
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }

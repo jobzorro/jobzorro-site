@@ -374,7 +374,7 @@ function frame(host, job, title, stageCls = "", stageBg = "", foot = "") {
   const fxl = root.querySelector(".mg-fxl"), comboEl = root.querySelector(".mg-combo"), redf = root.querySelector(".mg-redf");
   bindSnd(root);
   let mt = 0, combo = 0;
-  const msg = (t) => { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(mt); mt = setTimeout(() => msgEl.classList.remove("on"), 1100); };
+  const msg = (t) => { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(mt); mt = setTimeout(() => msgEl.classList.remove("on"), Math.min(3200, Math.max(1100, 400 + String(t).length * 110))); }; // 12-02 점검: 긴 안내(18자+)가 1.1초에 꺼지던 것
   // p: 요소 또는 무대 기준 [x, y] 픽셀
   const at = (p) => { if (Array.isArray(p)) return p; const r = p.getBoundingClientRect(), s = stage.getBoundingClientRect(); return [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2]; };
   const burst = (p, color = "#ffd166", n = 10) => {
@@ -1802,7 +1802,7 @@ function gIN(host, ez, finish) {
     const dir = rnd() < 0.5 ? 1 : -1, speed = (0.22 + k * 0.08 + rnd() * 0.08) / ez; // 화면 폭 비율/초
     cur = { dir, speed, y0: 35 + rnd() * 30, amp: 4 + rnd() * 14, f: 1.2 + rnd() * 2.2, ph: rnd() * 6 };
     subj.textContent = subs[k][0]; subj.style.visibility = ""; passes = 0; t0 = performance.now(); busy = false; F.sc.textContent = `${k + 1}/${N}장`;
-    F.msg(`${subs[k][1]}이(가) 지나가요`);
+    F.msg(`${jo(subs[k][1], "이", "가")} 지나가요`);
   };
   const pos = () => {
     const t = (performance.now() - t0) / 1000, run = (t * cur.speed) % 1.3;

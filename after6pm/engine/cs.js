@@ -2,7 +2,7 @@
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl, jo } from "./core.js";
 import { jobEvent } from "./pr.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { EXTRAS } from "../gen/data.js";
@@ -258,7 +258,7 @@ export function agencyScene(s) {
   const L = Object.entries(CS_AGENCY.list);
   return { kind: "event", tag: "투잡", title: "마케팅 대행사를 고를 때", onChoose: "cs_ag", ag: "pick", bg: "cowork", best: [],
     text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a)}: ${a.d}`).join("\n")}`,
-    choices: [...L.map(([k, a]) => ({ t: `${a.n}와 계약한다 (월 ${a.fee}만)`, eff: {}, text: `${a.n}와 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
+    choices: [...L.map(([k, a]) => ({ t: `${jo(a.n, "과", "와")} 계약한다 (월 ${a.fee}만)`, eff: {}, text: `${jo(a.n, "과", "와")} 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
 }
 // 서다인(커리어노트 마케팅 브랜드 마케터) 사건 셋: 계약 다음 달 첫 미팅 · 4달째 제목 다툼 · 9달째 이직 고민
 const MK_EV = [
@@ -894,7 +894,7 @@ function c2LectNew(s, r, k) {
 function c2LectDo(s, i, yes) {
   const c2 = c2of(s), cs = s.cs, o = (c2.lect || [])[+i]; if (!o) return { ok: false, msg: "" };
   if (!yes) { c2.lect.splice(+i, 1); return { ok: true, msg: "이번 강의는 정중히 거절했어요." }; }
-  if ((s.ap || 0) < o.ap) return { ok: false, msg: `행동력 ${o.ap}이 필요해요` };
+  if ((s.ap || 0) < o.ap) return { ok: false, msg: `행동력 ${jo(o.ap, "이", "가")} 필요해요` };
   s.ap -= o.ap; c2.lect.splice(+i, 1); s.cash += o.fee; addMoney(s, "inc", "강의료", o.fee); cs.monthRev += o.fee; c2.lectSt = c2.lectSt || { n: 0, sum: 0 }; c2.lectSt.n++; c2.lectSt.sum += o.fee;
   const before = cs.lectN || 0; cs.lectN = before + o.n;
   if (o.k === "big") { s.fame = clamp((s.fame || 0) + B2.lect.bigFameUp, 0, 100); cs.refer += 2; applyEff(s, { eye: 4 }); return { ok: true, msg: `대형 토크콘서트 무대에 섰어요. 강의료 ${won(o.fee)} · 명성 +${B2.lect.bigFameUp} · 소개 +2` }; }
@@ -910,12 +910,12 @@ export function c2ChanX(s, f, tier) { const K = B2.chan; let sum = 0; for (const
 export const c2ChanN = (s) => Object.keys(C2D.CHANNELS).filter((id) => c2ChLive(s, id) >= B2.chan.live).length;
 const c2ChSee = (s, id) => !C2D.CHANNELS[id].at || (c2of(s).mo || 0) >= C2D.CHANNELS[id].at;
 function c2ChanTick(s, notes, scenes) { const c2 = c2of(s), ch = c2.ch || {}; for (const [id, x] of Object.entries(ch)) if (s.t >= x.on) x.heat = Math.max(0, Math.round((x.heat - (C2D.CHANNELS[id]?.decay ?? B2.chan.decay)) * 100) / 100);
-  for (const [id, CH] of Object.entries(C2D.CHANNELS)) if (CH.at && c2ChSee(s, id) && !(c2.chSeen || {})[id]) { c2.chSeen = c2.chSeen || {}; c2.chSeen[id] = 1; if ((c2.mo || 0) > CH.at + 1) continue; /* 예전 저장: 이미 나온 채널은 조용히 목록에 넣는다 */ notes.push(`컨설팅: 새 채널이 생겼어요 - ${CH.n}(상품과 가격 → 채널 넓히기)`); if (scenes) scenes.push(chStory("컨설팅", `새 채널: ${CH.n}`, CH.say, "consult", [`${CH.n}이 채널 목록에 생겼어요`, CH.d])); } }
+  for (const [id, CH] of Object.entries(C2D.CHANNELS)) if (CH.at && c2ChSee(s, id) && !(c2.chSeen || {})[id]) { c2.chSeen = c2.chSeen || {}; c2.chSeen[id] = 1; if ((c2.mo || 0) > CH.at + 1) continue; /* 예전 저장: 이미 나온 채널은 조용히 목록에 넣는다 */ notes.push(`컨설팅: 새 채널이 생겼어요 - ${CH.n}(상품과 가격 → 채널 넓히기)`); if (scenes) scenes.push(chStory("컨설팅", `새 채널: ${CH.n}`, CH.say, "consult", [`${jo(CH.n, "이", "가")} 채널 목록에 생겼어요`, CH.d])); } }
 function c2ChanDo(s, op, id) {
   const CH = C2D.CHANNELS[id], ch = c2Ch(s); if (!CH || !c2ChSee(s, id)) return { ok: false, msg: "" };
-  if (op === "chopen") { if (ch[id]) return { ok: false, msg: "" }; if (D.CSDESK_ON && deskStage(s) < 4) return { ok: false, msg: "채널 넓히기는 4단계 「브랜드」부터 열려요" }; if (CH.need && !s.cs.niches.includes(CH.need)) return { ok: false, msg: "이직 포지션이 있어야 해요" }; const cost = Math.round(CH.cost * SYN.pi(s)); if (s.cash < cost) return { ok: false, msg: `준비 비용 ${won(cost)}이 모자라요` }; if ((s.ap || 0) < CH.ap) return { ok: false, msg: `행동력 ${CH.ap}이 필요해요` };
+  if (op === "chopen") { if (ch[id]) return { ok: false, msg: "" }; if (D.CSDESK_ON && deskStage(s) < 4) return { ok: false, msg: "채널 넓히기는 4단계 「브랜드」부터 열려요" }; if (CH.need && !s.cs.niches.includes(CH.need)) return { ok: false, msg: "이직 포지션이 있어야 해요" }; const cost = Math.round(CH.cost * SYN.pi(s)); if (s.cash < cost) return { ok: false, msg: `준비 비용 ${won(cost)}이 모자라요` }; if ((s.ap || 0) < CH.ap) return { ok: false, msg: `행동력 ${jo(CH.ap, "이", "가")} 필요해요` };
     s.ap -= CH.ap; s.cash -= cost; addMoney(s, "exp", "채널 준비", cost); ch[id] = { on: s.t + CH.prep, heat: 1 }; return { ok: true, msg: `${CH.n} 준비를 시작했어요. ${CH.prep}달 뒤부터 문의가 와요.` }; }
-  const c0 = ch[id]; if (!c0 || s.t < c0.on) return { ok: false, msg: "" }; if ((s.ap || 0) < 1) return { ok: false, msg: "행동력 1이 필요해요" }; s.ap -= 1; c0.heat = 1; return { ok: true, msg: `${CH.n}을 다시 돌봤어요. 식었던 문의가 돌아와요.` };
+  const c0 = ch[id]; if (!c0 || s.t < c0.on) return { ok: false, msg: "" }; if ((s.ap || 0) < 1) return { ok: false, msg: "행동력 1이 필요해요" }; s.ap -= 1; c0.heat = 1; return { ok: true, msg: `${jo(CH.n, "을", "를")} 다시 돌봤어요. 식었던 문의가 돌아와요.` };
 }
 function c2ChanHtml(S, esc, W) { const ch = c2of(S).ch || {}, full = BIG.isFull(S), x0 = c2ChanX(S, "total", "std"), K = B2.chan;
   const rows = Object.entries(C2D.CHANNELS).filter(([id]) => c2ChSee(S, id)).map(([id, CH]) => { const c0 = ch[id], prep = c0 && S.t < c0.on, st = !c0 && CH.need && !S.cs.niches.includes(CH.need) ? `<span class="tag red">이직 포지션이 있어야 열 수 있어요</span>` : !c0 ? `<button class="btn sm" data-cspol="c2:chopen:${id}">열기 ${W(CH.cost)} · ⚡${CH.ap} · 준비 ${CH.prep}달</button>` : prep ? `<span class="tag">준비 중 · ${c0.on - S.t}달 남음</span>` : `<span class="tag ${c0.heat >= K.live ? "" : "red"}">${c0.heat >= 0.8 ? "잘 도는 중" : c0.heat >= K.live ? "식는 중" : "식었어요"} ${Math.round(c0.heat * 100)}%</span> <button class="btn sm" data-cspol="c2:chtend:${id}">돌보기 ⚡1</button>`;

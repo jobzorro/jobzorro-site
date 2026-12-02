@@ -924,7 +924,7 @@ export default {
     else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { wk.deal = "ask"; ev = dealScene(s); }
     else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; ev = { kind: "event", tag: "웹소설", title: "첫 정산서", onChoose: "wn_e08", text: `유료화 첫 달 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
       choices: [{ t: "AI 집필 도구를 결제한다 (월 5만)", eff: {}, text: "초안 속도가 확 빨라졌다. 대신 AI 티 나는 문장은 다 갈아엎어야 한다." }, { t: "표지 일러스트를 새로 맡긴다 (15만)", eff: { wn_cost: 15 }, text: "새 표지가 걸리자 신규 독자가 눈에 띄게 늘었다." }] }; }
-    else if (wk && need > 0 && up < need && working(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${Math.round(wk.fans)}이 됐다.`,
+    else if (wk && need > 0 && up < need && working(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${jo(Math.round(wk.fans), "이", "가")} 됐다.`,
       choices: [{ t: "비축분 10화를 만들 때까지 휴재 공지", eff: { wn_fans: -4, wn_tired: -15 }, text: "\"충전하고 오겠습니다.\" 공지에 응원 댓글이 붙었다. 다음 달은 휴재." }, { t: "새벽 3시에 억지로 한 화 올린다", eff: { hp: -12, wn_bank: 1, wn_ret: -2 }, text: "오타가 열두 개. 그래도 올렸다." }] }; }
     else if (W.burnAsk && s.t >= W.burnAsk) { W.burnAsk = 0; seen.e16 = s.t; ev = { kind: "event", tag: "웹소설", title: "번아웃과 필명", onChoose: "wn_pen", text: "용두사미라는 평과 함께 작품이 끝났다. 차기작에 대한 기대 댓글이 없다. 필명을 버리고 새로 시작할지 고민이다.",
       choices: [{ t: "새 필명으로 처음부터", eff: { mental: 8, wn_tired: -20 }, text: "아무도 나를 모르는 곳에서 1화를 쓴다. 팬도 0, 부담도 0." }, { t: "같은 필명으로 명예 회복", eff: { mental: -6 }, text: "\"다음 작품은 다를 겁니다.\" 공지를 올렸다. 손이 떨렸다." }] }; }
@@ -1017,7 +1017,7 @@ export default {
   ],
   perks: [
     { id: "p_wn_rhythm", n: "연재 근육", line: "밤 11시가 되면 손가락이 먼저 키보드에 간다", pro: "웹소설 연재 피로 −30%", m: { wnTired: 0.7 }, got: "누적 400화 + 한 작품 독자 3,000명", test: (s) => (s.webnovel?.ups || 0) >= 400 && (s.webnovel?.bestPeak || 0) >= 3000 },
-    { id: "p_wn_pen", n: "필명의 무게", line: "\"이 작가 신작이면 일단 본다\"", pro: "웹소설 작품 크기 +15%, 결제 +10%", m: { wnCap: 1.15, wnPay: 1.1 }, got: "4질 완결 + 한 작품 독자 4,000명", test: (s) => (s.webnovel?.done || 0) >= 4 && (s.webnovel?.bestPeak || 0) >= 4000 },
+    { id: "p_wn_pen", n: "필명의 무게", line: "이 작가 신작이면 일단 본다", pro: "웹소설 작품 크기 +15%, 결제 +10%", m: { wnCap: 1.15, wnPay: 1.1 }, got: "4질 완결 + 한 작품 독자 4,000명", test: (s) => (s.webnovel?.done || 0) >= 4 && (s.webnovel?.bestPeak || 0) >= 4000 },
   ],
   perkCine: { p_wn_rhythm: "wn_wall", p_wn_pen: "wn_done" },
   synergy: [

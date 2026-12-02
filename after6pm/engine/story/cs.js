@@ -124,7 +124,7 @@ function evList(s, who) {
       c: [{ t: "자주 쓰는 코멘트를 템플릿으로 묶는다 (다음 달 행동력 −1)", eff: { ap: -1, css_tpl: 0.5 }, text: "코멘트 40개, 예시 문장 20개. 다음 고객부터 30분씩 줄었다." },
           { t: "한 명 한 명 새로 쓴다", eff: { hp: -6, stat: { write: 0.8 }, css_rev: 0.5 }, text: "\"제 글만 봐 주신 느낌이에요.\" 손목은 더 아파졌다." }] },
     { id: "n02", ph: "mid", ok: () => cs.lv >= 2 && cs.passes >= 5 && cs.fails >= 3, t: "\"합격률이 몇 %예요?\"", on: true,
-      x: `상담 문의 첫마디가 늘 같다. "합격률이 몇 %예요?" 내 실제 숫자는 합격 ${cs.passes}명, 불합격 ${cs.fails}명(${rate}%). 경쟁 업체들은 90%를 쓴다.`,
+      x: `상담 문의 첫마디가 늘 같다. "합격률이 몇 %예요?" 내 실제 숫자는 합격 ${(cs.passes || 0).toLocaleString()}명, 불합격 ${(cs.fails || 0).toLocaleString()}명(${rate}%). 경쟁 업체들은 90%를 쓴다.`,
       c: [{ t: "나도 '합격률 90%'라고 쓴다", eff: { css_refer: 1 }, text: "문의가 확 늘었다. 마음 한구석이 계속 찜찜하다." },
           { t: "실제 숫자와 계산법을 공개한다", check: { stat: "talk", dc: 45 },
             ok: { text: "\"오히려 믿음이 가요.\" 숫자를 본 사람들이 남았다.", eff: { css_rev: 1.5, css_refer: 0.3 } },

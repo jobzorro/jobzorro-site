@@ -47,7 +47,7 @@ const LEAD_CAP = TR_BAL.leadCap;
 // v4.28 특이 요소(f30). 효과 크기는 여기 숫자만 바꾸면 된다
 export const TR_F30 = {
   // 매일 찾아오는 단골: 단골 reg명 이상·gap달 간격으로 등장. 계속 받으면 매달 pay건 × 단가, 멘탈 −(drain + drainUp×달수, 상한 drainMax), 가족 항의 확률 famP + famUp×달수
-  heavy: { reg: 3, gap: 10, p: 0.35, pay: 16, drain: 2, drainUp: 0.4, drainMax: 8, cutRep: 3, refRep: 4, refMent: 3, famP: 0.04, famUp: 0.01, famRep: 8 },
+  heavy: { reg: 3, gap: 18 /* 12-02 10 → 18달(같은 손님 장면 반복) */, p: 0.35, pay: 16, drain: 2, drainUp: 0.4, drainMax: 8, cutRep: 3, refRep: 4, refMent: 3, famP: 0.04, famUp: 0.01, famRep: 8 },
   // 적중 기록부: 이번 달 읽은 건의 share 만큼 결과가 돌아온다. 맞히면 입소문(buzz, 문의 +%), 빗나가면 평판 −. 말투(style)마다 배수
   style: {
     0: { n: "애매하게", d: "빗나가도 안전 · 재방문 ↓", buzz: 0.4, miss: 0.3, lead: 0.93, churn: 1.4 },

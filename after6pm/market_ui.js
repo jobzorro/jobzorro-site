@@ -11,7 +11,7 @@ const pc = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.round(Math.abs(x) *
 export function skillLine(S, k, inCard) {
   const q = skillInfo(S, k); if (!q || !q.learning) return "";
   // 화면 정리(v4.31): 결론(지금 수입 몇 %, 언제 오르나)만 먼저. 계산은 둘째 줄에 흐리게.
-  const head = `<b class="gold">배우는 기간</b> · 지금 수입 <b>${Math.round(q.mult * 100)}%</b>${q.next ? ` · 역량 ${q.next}이 되면 한 칸 올라요` : ""}`, sub = `지금 역량 ${q.N}(${esc(q.statN)} ${q.stat} + 경험 ${q.exp}) · ${q.M}이면 다 배운 거예요`;
+  const head = `<b class="gold">배우는 기간</b> · 지금 수입 <b>${Math.round(q.mult * 100)}%</b>${q.next ? ` · 역량 ${q.next}에 닿으면 한 칸 올라요` : ""}`, sub = `지금 역량 ${q.N}(${esc(q.statN)} ${q.stat} + 경험 ${q.exp}) · ${q.M}에 닿으면 다 배운 거예요`;
   if (inCard) return `<div class="tiny skline" style="font-size:11.5px;margin-top:4px;color:var(--muted)">${head}<div style="opacity:.75">${sub}</div></div>`;
   return `<div class="tiny skline" style="font-size:11.5px;margin:-2px 0 8px;color:var(--muted)">${head}<div style="opacity:.75">${sub}</div></div>`;
 }

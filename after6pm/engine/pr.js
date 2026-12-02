@@ -1,6 +1,6 @@
 // 파티룸 보드: 상권 → 매물(숨은 정보) → 계약·컨셉·인테리어 → 여러 지점 운영(규모의 경제)
 import * as D from "./defs.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R, pushUnl, runway } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R, pushUnl, runway, jo } from "./core.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
@@ -191,7 +191,7 @@ function wantListing(s, L) {
 export function wantScene(s) {
   return { kind: "event", tag: "투잡", title: "부동산 사장님께 말해야겠다", onChoose: "pr_want", bg: "realty", best: [],
     text: "두 번이나 부동산을 돌았는데 보여 준 건 다 그저 그랬다. 역에서 멀고, 계단만 있는 5층, 화장실은 복도 끝. 사장님은 \"요즘 다 이래요\"만 되풀이했다. 이번엔 내가 먼저 말해야겠다. 파티룸을 할 거고, 이건 꼭 필요하다고.",
-    choices: Object.entries(PR_WANT).map(([k, w]) => ({ t: `${w.n}을 꼭 찾아 달라고 한다`, eff: {}, text: `사장님이 수첩에 적었다. "${w.n}이라. 그런 건 나오면 바로 빠져요. 연락드릴게요." 다음 매물부터는 이 조건부터 맞춘 곳이 나온다. (${w.d})`, want: k })) };
+    choices: Object.entries(PR_WANT).map(([k, w]) => ({ t: `${jo(w.n, "을", "를")} 꼭 찾아 달라고 한다`, eff: {}, text: `사장님이 수첩에 적었다. "${jo(w.n, "이라", "라")}. 그런 건 나오면 바로 빠져요. 연락드릴게요." 다음 매물부터는 이 조건부터 맞춘 곳이 나온다. (${w.d})`, want: k })) };
 }
 export function wantChoose(s, i) { const k = Object.keys(PR_WANT)[i]; if (!k) return []; s.pr.want = k; s.pr.wantT = s.t; return [`부동산에 말한 조건: ${PR_WANT[k].n}`]; }
 export function monthStart(s) {
@@ -873,7 +873,7 @@ export function crisisChoose(s, i, ok) {
 function furnScene(s, rm) {
   const c = Math.round(D.INTERIORS[rm.interior].cost * D.PR_HARD.furnCost * (rm.size / 22) * SYN.pi(s) / 10) * 10;
   s._prFurn = { id: rm.id, c };
-  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", text: `${rm.name}을 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
+  return { kind: "event", title: "소파가 꺼지고 벽지가 들떴다", tag: "파티룸", text: `${jo(rm.name, "을", "를")} 연 지 ${Math.floor(rm.months / 12)}년. 소파는 꺼지고, 조명은 깜빡이고, 벽지 모서리가 들떴다. 후기에 "사진이랑 좀 달라요"가 늘었다. 전부 바꾸면 ${won(c)}.`, onChoose: "pr_furn", choices: [
     { t: `전부 새로 바꾼다 (${won(c)})`, eff: {}, text: "새집 냄새가 난다. 별점이 다시 오를 것 같다." },
     { t: `소파와 조명만 바꾼다 (${won(Math.round(c * 0.45))})`, eff: {}, text: "급한 불은 껐다. 1년 반쯤은 버틸 것 같다." },
     { t: "아직은 버틴다", eff: {}, text: "돈은 아꼈다. 별점은 조금씩 내려간다." },
@@ -977,7 +977,7 @@ function easeMonth(s, notes, scenes) {
   const P = s.pr; P.ease = P.ease || {};
   if (easeOn("a") && (s.debtLate || 0) >= 1 && s.invest <= 0) { const rm = worstRoom(s, false); if (rm) { const o = sellOut(s, rm); s._prEase = { k: "a", id: rm.id, how: o.k };
     scenes.push({ kind: "event", tag: "파티룸", title: "카드값이 밀렸다", onChoose: "pr_ease", text: `카드값이 ${s.debtLate}달째 밀렸다. 석 달이면 개인회생이다. ${rm.name} 보증금 ${won(rm.dep)}이 아직 묶여 있다. ${o.k === "transfer" ? `양도하면 ${won(o.v)}` : `폐업하면 원상복구비를 빼고 ${won(o.v)}`}을 돌려받는다.`,
-      choices: [{ t: `${rm.name}을 급히 정리한다 (+${won(o.v)})`, eff: {}, text: "급매로 내놨다. 아쉽지만 통장에 숨이 붙었다." }, { t: "버틴다", eff: {}, text: "다음 달엔 손님이 오겠지." }] }); return; } }
+      choices: [{ t: `${jo(rm.name, "을", "를")} 급히 정리한다 (+${won(o.v)})`, eff: {}, text: "급매로 내놨다. 아쉽지만 통장에 숨이 붙었다." }, { t: "버틴다", eff: {}, text: "다음 달엔 손님이 오겠지." }] }); return; } }
   const R6 = (P.profitHist || []).slice(-PR_EASE_K.b.mo), red6 = R6.length >= PR_EASE_K.b.mo && R6.reduce((a, b) => a + b, 0) < 0, run = runway(s).months;
   if (easeOn("b") && red6 && run < PR_EASE_K.b.run && s.t - (P.ease.b ?? -99) >= PR_EASE_K.b.gap) { const L = s.pr.rooms.filter((x) => x.status === "open" && x.months >= 12 && avg12(x) < 0).sort((a, b) => avg12(a) - avg12(b)); if (L.length) { const v = L.reduce((a, rm) => a + sellOut(s, rm).v, 0); P.ease.b = s.t; s._prEase = { k: "b", ids: L.map((x) => x.id) };
     scenes.push({ kind: "event", tag: "파티룸", title: "통장 경보: 적자 지점", onChoose: "pr_ease", text: `회사 월급 없이 ${PR_EASE_K.b.mo}달째 파티룸이 적자다. 이대로면 ${run}달 버틴다. 1년 평균이 적자인 곳: ${L.map((x) => `${x.name}(월 ${won(Math.round(avg12(x)))})`).join(", ")}. 지금 정리하면 모두 ${won(v)}을 돌려받는다.`,
@@ -1061,7 +1061,7 @@ function decScene(s) {
 function depoAskScene(s, rm, dmg) {
   const K = PR_F30.depo;
   return { kind: "event", tag: "파티룸", title: "보증금을 받을까", onChoose: "pr_depoask",
-    text: `${rm.name} 손님이 빔프로젝터 렌즈를 깨고 연락이 끊겼다. 수리비 ${won(dmg)}는 내 몫이다. 옆 가게 사장님은 보증금 ${K.amt}만 원을 받는다고 한다.`,
+    text: `${rm.name} 손님이 빔프로젝터 렌즈를 깨고 연락이 끊겼다. 수리비 ${won(dmg)}은 내 몫이다. 옆 가게 사장님은 보증금 ${K.amt}만 원을 받는다고 한다.`,
     choices: [
       { t: "지금처럼 안 받는다", eff: {}, text: "보증금 있는 곳은 예약이 덜 잡힌다. 이런 날도 있는 거다." },
       { t: `보증금 ${K.amt}만 원을 받는다 (파손 손해 −${Math.round((1 - K.dmg) * 100)}%, 예약 −${Math.round((1 - K.occ) * 100)}%, 돌려줄 때 분쟁)`, eff: {}, text: "예약 안내문에 한 줄을 더했다. '보증금은 퇴실 확인 후 돌려드립니다.'" },

@@ -16,7 +16,7 @@ export const PS_BAL = {
   peak: [1, 2, 7, 8, 9, 12], peakX: 1.6, // 명절·휴가철
   homes: [5, 7, 9, 10], inq: { base: 0.35, promo: 0.9, rev: 1 / 14, max: 3 },
   trust: { meet: 42, noMeet: 22, visit: 4, report: 6, miss: -22, cap: 100, regular: 70 },
-  miss: { refund: 1, star: 0.12 }, clash: 0.2, // 야근과 부딪칠 확률(회사 다니는 동안, 달마다)
+  miss: { refund: 1, star: 0.12 }, clash: 0.1, // 야근과 부딪칠 확률(회사 다니는 동안, 달마다). 12-02 대표 결정: 0.2 → 0.1(간격을 넣고도 판당 27번 떠서)
   ev: { p: 0.1, noMeetX: 2.2, gap: 4 },
   lv: [1, 3, 6], // 단골 수: 첫 단골 · 믿고 맡기는 시터 · 동네에서 유명한 시터
   gate: { lv: 2, certN: 4, certDc: 55, certCost: 30, dep: 2500, fit: 1800, rent: 260, regMo: 2, ins: [0, 12, 28], hireCost: 150 },
@@ -96,7 +96,8 @@ function ev(s, r, home) {
         { t: "산책 시간을 늘려 낮 소리를 줄인다", eff: { hp: -4 }, text: "직원들이 하루 두 번 더 나간다. 소리는 줄었고 일은 늘었다." },
         { t: "기준 안이라고 버틴다", eff: { mental: -3 }, text: "구청에서 사람이 나왔다. 이번에는 넘어갔다. 다음에는 모르겠다." }] },
   ];
-  const e = r.pick(L.filter((y) => y.ok()));
+  const e = r.pick(L.filter((y) => y.ok() && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
+  if (e.id === "late") C.lateT = s.t;
   s._psEv = { id: e.id, h: home?.id };
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
 }
@@ -245,7 +246,8 @@ export default {
     C.rating = clamp(C.rating + (4.7 + mod(s, "psStar", 0) - C.rating) * 0.04, 3.2, 5);
     // 사건: 사전 만남을 건너뛴 집이 있으면 잦다
     const risk = C.homes.filter((h) => h.wk > 0), bad = risk.filter((h) => !h.pre);
-    if (C.clash && risk.length && !(s.co.quit || s.co.fired) && !scenes.some((x) => x.kind === "event")) { const sv = s._psForce; s._psForce = "late"; scenes.push(evOf(s, r, r.pick(risk), "late")); s._psForce = sv; C.evT = s.t; }
+    if (C.clash && risk.length && !(s.co.quit || s.co.fired) && s.t - (C.lateT ?? -99) < 3) notes.push("펫시팅: 야근이 방문 약속과 부딪쳤어요. 대신 보낼 수 없어서 겨우 시간을 맞췄어요."); // 12-02 야근 장면은 3달에 한 번(저장 칸 petsit.lateT), 사이 달은 알림 한 줄
+    else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && !scenes.some((x) => x.kind === "event")) { C.lateT = s.t; const sv = s._psForce; s._psForce = "late"; scenes.push(evOf(s, r, r.pick(risk), "late")); s._psForce = sv; C.evT = s.t; }
     else if (risk.length && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (bad.length ? B.ev.noMeetX : 1) * Math.max(0.4, 1 - C.edu * 0.08) * mod(s, "psRisk", 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, bad.length ? r.pick(bad) : r.pick(risk))); }
     // 선배(온다정 c125)를 두 번 넘게 찾아갔으면 자기 단골 한 집을 넘겨준다(한 판에 한 번)
     if (!C.gift && (s.sj?.rp?.petsit?.sen || 0) >= 2 && C.homes.length < B.homes[Math.min(3, C.lv)]) { C.gift = s.t + 1; const h = { id: "H" + (++C.seq), n: "선배가 넘겨준 집 · 노령묘 한 마리 집", trust: 60, pre: true, since: s.t, wk: 0, done: 0 }; C.homes.push(h); const nm = CHAR.c125?.name || "선배"; notes.push(`펫시팅: ${nm} 선배가 자기 단골 한 집을 넘겨줬어요. "사진은 세 장이에요. 밥그릇, 화장실, 그리고 아이."`); log(s, `${nm} 선배에게 단골 한 집을 넘겨받았다.`, "work"); }

@@ -110,7 +110,7 @@ export function month(s, r, notes, scenes) {
     // 사건
     const breakP = breakOf(s, st, q, dX); // 11-25 지점 하나 늘 때마다 고장 +30% · 11-26 기계 나이
     if (r.chance(breakP)) { const fix = st.machine === "rent" ? 0 : Math.round(r.int(30, 120) * pi); cost += fix; st.broken = 1; notes.push(`${st.name}: 커피 머신 고장${fix ? `, 수리비 ${won(fix)}` : "(렌탈이라 수리는 무료, 대신 며칠 멈춤)"}`); }
-    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && r.chance(NK.p24)) scenes.push(nightScene(s, r, st)); // v4.29 24시간 매장의 새벽 사고
+    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= 3 && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); } // 12-02 새벽 사고 장면은 매장을 합쳐 3달에 한 번(저장 칸 uc.nightT) // v4.29 24시간 매장의 새벽 사고
     else if (r.chance(0.06)) scenes.push(ucEvent(s, r, st, rev));
     if (스크 === UC_F30.stock.bulk && [6, 7, 8].includes(s.cal) && r.chance(스크.damp)) { st.rating = clamp(st.rating - 0.03, 3.2, 4.95); notes.push(`${st.name}: 쟁여 둔 원두가 습기를 먹었다. "오늘 커피 왜 이래요" 별점 −0.03`); }
     // 11-26 챌린지: 과태료 · 기계 교체 · 월세 재계약

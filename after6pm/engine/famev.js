@@ -141,7 +141,7 @@ const EVS = [
     C("손편지를 쓴다", { family: 6, aff: 4, stat: { write: 1 } }, "세 번 고쳐 썼다. 읽다가 둘 다 웃었다. 맞춤법 하나 틀려서.", { famTime: 1 }),
     C("마감 때문에 다음 주로 미룬다", { family: -5, aff: -3 }, "\"응, 괜찮아.\" 전혀 괜찮지 않은 목소리였다."),
   ] }) },
-  { id: "s_sick", g: false, ok: married, mk: (s) => ({ who: s.fam.spouse, title: "배우자의 몸살", text: `${I(nm(s))} 몸살로 이틀째 누워 있다. 집안일${s.fam.kids.length ? "과 아이" : ""}가 전부 내 몫이 됐다.`, choices: [
+  { id: "s_sick", g: false, ok: married, mk: (s) => ({ who: s.fam.spouse, title: "배우자의 몸살", text: `${I(nm(s))} 몸살로 이틀째 누워 있다. ${s.fam.kids.length ? "집안일과 아이가" : "집안일이"} 전부 내 몫이 됐다.`, choices: [
     C("죽 끓이고 다 맡는다", { hp: -8, family: 6, aff: 6, ap: -1 }, "죽이 조금 탔다. \"맛있다\"는 거짓말을 들었다."),
     C("배달 죽 시키고 투잡을 한다", { cash: -M(s, 3), family: -3 }, "죽은 따뜻했다. 방 안 공기는 그렇지 않았다."),
     C(`${inlawM(s)}께 SOS`, { cash: -M(s, 20), mental: -1 }, "반찬 다섯 통과 잔소리 다섯 개가 같이 왔다."),

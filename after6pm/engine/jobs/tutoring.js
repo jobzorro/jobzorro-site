@@ -4,7 +4,7 @@
 // 최대 장점은 시공간 파괴: 지방·섬·해외 학생도 받는다. 현실 고생: 학부모 민원, 야근과 수업 겹침(펑크), 목 상함, 수수료.
 // 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod, salary, pushUnl } from "../core.js";
+import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
@@ -295,7 +295,8 @@ function tuEvent(s, r, rev) {
   const fresh = L.filter((e) => !T.seen[e.id]);
   return mkScene(T, r.pick(fresh.length ? fresh : L));
 }
-function crisisEvent(s, r, rev, id) { const e = evList(s, r, rev).find((x) => x.id === id); return e && e.ok() ? mkScene(T_(s), e) : null; }
+const TU_CD = { e14: 6, e15: 6 }; // 12-02 같은 위기 사건 쉬는 달(저장 칸 tutoring.cdT[id] = 마지막으로 띄운 달, 없으면 쉬지 않는다)
+function crisisEvent(s, r, rev, id) { const T = T_(s), cd = TU_CD[id]; if (cd && s.t - (T.cdT?.[id] ?? -99) < cd) return null; const e = evList(s, r, rev).find((x) => x.id === id); if (!(e && e.ok())) return null; if (cd) (T.cdT = T.cdT || {})[id] = s.t; const sc = mkScene(T, e); if (cd) sc.now = true; /* 쉬는 달이 있는 위기는 다음 달로 미루지 않는다(미루면 보이는 간격이 6달보다 짧아진다) */ return sc; }
 // e13 성적이 떨어졌다: 시험 결과로 부른다(학생 지정)
 function dropScene(s, st, from, to) {
   s._tuEv = { id: st.id };
@@ -644,7 +645,7 @@ function gateScene(s) {
 }
 function gradScene(st) {
   return { kind: "event", tag: "화상과외", title: "3년을 맡은 학생",
-    text: `${st.subj}를 3년 가르친 학생이 수능을 마쳤다. 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
+    text: `${jo(st.subj, "을", "를")} 3년 가르친 학생이 수능을 마쳤다. 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
     choices: [{ t: "노트 맨 앞에 이름 대신 별표를 그린다", eff: { mental: 4 }, text: "다음에 비슷한 아이가 오면 이 장부터 펼칠 것이다." }, { t: "\"밥은 네가 사라\"", eff: { mental: 3 }, text: "웃는 얼굴이 화면에서 사라졌다. 저녁 8시 타임이 비었다." }] };
 }
 // 달마다: 수업안 학생 한 명의 이번 달 효과. 돌려주는 값을 정산 식이 쓴다
@@ -702,7 +703,7 @@ function examSd(st) {
 function planExam(s, r, st, d, notes) {
   const X = X2(s), p = st.pl; if (!p.plan || p.shut) { if (d >= 7) addUnd(s, U2.upLight); return; }
   if (d >= B2.noteD) addUnd(s, U2.up * (byId(TD.BLOCKS, p.b[0])?.hard ? U2.hard : 1)); // 성적을 올린 학생
-  if (d >= B2.noteD && (p.m || 0) >= B2.noteM) { const isNew = saveNote(s, st); notes.push(`화상과외: ${studLabel(st)} +${d}점. 수업 노트에 ${isNew ? "새로 남겼다" : "한 번 더 확인했다"}: ${byId(TD.BLOCKS, p.b[0])?.n} × ${byId(TD.TRAITS, p.tr).n}`); }
+  if (d >= B2.noteD && (p.m || 0) >= B2.noteM && p.b[0]) { const isNew = saveNote(s, st); /* 12-02 막힌 곳이 다 풀려 p.b[0] 이 비면 노트 알림을 만들지 않는다(undefined × …) */ notes.push(`화상과외: ${studLabel(st)} +${d}점. 수업 노트에 ${isNew ? "새로 남겼다" : "한 번 더 확인했다"}: ${byId(TD.BLOCKS, p.b[0])?.n} × ${byId(TD.TRAITS, p.tr).n}`); }
   if (p.prog >= B2.solve && d >= 3 && p.b.length) {
     const done = byId(TD.BLOCKS, p.b.shift()); p.hb.shift(); p.prog = 0; X.solved = (X.solved || 0) + 1;
     if (p.hb.length) p.hb[0] = false;
@@ -710,7 +711,7 @@ function planExam(s, r, st, d, notes) {
     addUnd(s, U2.solve * (done?.hard ? U2.hard : 1));
     if (p.b.length < 2 && r.chance(0.7)) { const pool = TD.BLOCKS.filter((b) => !p.b.includes(b.id) && b.id !== done?.id && (b.id !== "gap" || st.sc < 85)); if (pool.length) { p.b.push(r.pick(pool).id); p.hb.push(p.b.length > 1 && r.chance(B2.hid.b2)); } }
     p.re = "next"; p.reT = s.t; p.dxDone = false;
-    notes.push(`화상과외: ${studLabel(st)}의 '${done?.n}'이 풀렸다.${done?.hard ? ` 어려운 조합을 풀어 수업료 +${Math.round(B2.hardUp * 100)}%를 받아들였다.` : ""} ${p.b[0] ? `다음 막힌 곳이 드러났다: ${byId(TD.BLOCKS, p.b[0]).n}. 수업안을 고칠 때` : "막힌 곳이 다 풀렸다"}`);
+    notes.push(`화상과외: ${studLabel(st)}의 ${jo(`'${done?.n}'`, "이", "가")} 풀렸다.${done?.hard ? ` 어려운 조합을 풀어 수업료 +${Math.round(B2.hardUp * 100)}%를 받아들였다.` : ""} ${p.b[0] ? `다음 막힌 곳이 드러났다: ${byId(TD.BLOCKS, p.b[0]).n}. 수업안을 고칠 때` : "막힌 곳이 다 풀렸다"}`);
   }
 }
 // 그룹반 · 자료집은 학생 수업 노트가 쌓여야 연다
@@ -770,7 +771,7 @@ function schoolUp(s, r, st, notes) {
   const p = st.pl; p.prog = 0;
   if (p.b.length < 2) { const pool = TD.BLOCKS.filter((b) => !p.b.includes(b.id) && (b.id !== "top" || st.sc >= 78) && (b.id !== "gap" || st.sc < 85)); if (pool.length) { p.b.push(r.pick(pool).id); p.hb.push(p.b.length > 1); } }
   if (p.plan) { p.re = "term"; p.reT = s.t; p.dxDone = false; }
-  notes.push(`화상과외: ${studLabel(st)}로 올라갔다. 배우는 내용이 달라져 수업안을 다시 볼 때`);
+  notes.push(`화상과외: ${jo(studLabel(st), "으로", "로")} 올라갔다. 배우는 내용이 달라져 수업안을 다시 볼 때`);
 }
 // ── 11-28 본업 전용 수입원: 낮 타임 종합반 · 조교가 맡는 반 ──
 const FX = B2.fullX;
@@ -909,7 +910,7 @@ function tu2Tick(s, notes, scenes, r) {
   if (wp && X.wg !== wp) { // 길 A 관리형 → 인증 사진·아이와 목표 정하기, 길 B 면접·논술 → 서술형 첨삭·구술 문답
     X.wg = wp; const got = [];
     for (const id of wp === "a" ? ["h_photo", "m_goal"] : ["r_essay", "r_oral"]) { const c = byId(TD.CARDS, id); if (c && !X.cards.includes(id)) { X.cards.push(id); delete X.lp[id]; got.push(c.n); } }
-    if (got.length) notes.push(`화상과외: ${wp === "a" ? "관리형 과외" : "면접·논술 전문"}로 수업을 갈면서 교수법을 익혔다: ${got.join(", ")}. 이 길의 꼬리표 카드는 수업안에서 더 통한다`);
+    if (got.length) notes.push(`화상과외: ${wp === "a" ? "관리형 과외로" : "면접·논술 전문으로"} 수업을 갈면서 교수법을 익혔다: ${got.join(", ")}. 이 길의 꼬리표 카드는 수업안에서 더 통한다`);
   }
 }
 function planTodos(s) {

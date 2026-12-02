@@ -8,7 +8,7 @@
 // 상태: s.wv = { [job](1차)·[job+"2"](2차): { t, mode: "shift"|"half"|"stay"|"prep"|"own", mt, askT, askN, path: "a"|"b"(1차에 탄 길), hit(2차에 맞은 길), dodge, prepFor }, _at, _hit, _pre }
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
-import { addMoney, log } from "./core.js";
+import { addMoney, log, won } from "./core.js";
 import { profitOf } from "./rival.js";
 import { CS_AI, aiDrop, c2Wave, c2PathA } from "./cs.js"; // c2*: 11-27 처방형 개편(스위치 CS2_ON 일 때만 쓴다)
 import { prWaveMonth } from "./prwave.js";
@@ -298,9 +298,9 @@ function scene(s, job, n, late) {
   const cur = pct(cut1(s, job, n)), H = halfOf(W), S2 = stayOf(W), c1 = H[2] ? M(s, H[2]) : 0;
   const tail = late && !rdy ? `(이 변화로 ${nm} 이익 −${cur}%. 하던 대로면 최대 −${pct(J.cap)}%까지 줄어요. ${(x.askN || 0) >= B.askMax ? "다시 고를 기회는 이번이 마지막이에요" : "늦게 갈아타면 돈이 더 들어요"})` : `(하던 대로면 ${nm} 이익이 올해 −${pct(J.first)}%, 해마다 ${pct(J.perYear)}%p씩 더, 최대 −${pct(J.cap)}%까지 줄어요. 갈아타면 ${B.shiftMo}달 동안 −${pct(B.shiftDip)}% 뒤 원래대로)`;
   const reqT = O.filter((o) => o.q).map((o) => `\n(${o.t.replace(/^길을 바꾼다: /, "")}: ${o.q.n} ${o.q.need} 필요 · 지금 ${o.q.cur}${o.q.ok ? " · 채웠어요" : ""})`).join("") + (no.length ? "\n(조건을 채우는 달에 다시 물어요. 그동안은 하던 대로와 똑같이 줄어요)" : "") + (n === 1 && O.length > 1 ? "\n(어느 길이 끝까지 안전할지는 아무도 몰라요. 몇 해 뒤 한쪽이 또 흔들려요)" : "");
-  const ch = can.map((o) => { const c0 = M(s, o.cost * (late && !rdy ? B.late : 1)); return { t: `${o.t} (${c0}만 원)`, eff: { cash: -c0, mental: -3, hp: -4 }, text: o.res, wv: "go", key: o.key }; });
+  const ch = can.map((o) => { const c0 = M(s, o.cost * (late && !rdy ? B.late : 1)); return { t: `${o.t} (${won(c0)})`, eff: { cash: -c0, mental: -3, hp: -4 }, text: o.res, wv: "go", key: o.key }; });
   if (no.length && !(rdy && can.length)) ch.push({ t: `갈아탈 준비를 한다 (${[...new Set(no.map((o) => `${o.q.n} ${o.q.need}`))].join(" 또는 ")} 필요)`, eff: {}, text: `아직은 실력이 모자라다. ${[...new Set(no.map((o) => o.q.n))].join(", ")} 능력치를 더 쌓아야 한다. 그날까지 버티기로 했다.`, wv: "prep", prepFor: no.map((o) => o.key) });
-  if (!late || x.mode === "stay" || x.mode === "prep") ch.push({ t: c1 ? `${H[0]} (${c1}만 원)` : H[0], eff: { cash: -c1, mental: -1 }, text: H[1], wv: "half" });
+  if (!late || x.mode === "stay" || x.mode === "prep") ch.push({ t: c1 ? `${H[0]} (${won(c1)})` : H[0], eff: { cash: -c1, mental: -1 }, text: H[1], wv: "half" });
   ch.push({ t: late ? "지금 방식을 그대로 둔다" : S2[0], eff: {}, text: late ? "바꾸지 않았다. 정산서는 내년에 또 얇아질 거다." : S2[1], wv: "keep" });
   const sub = rdy ? "준비가 끝났다" : late ? "아직 늦지 않았다" : n === 2 ? "판이 또 바뀐다" : "판이 바뀐다";
   const p = n === 2 && !W.ch ? pathNow(s, job) : null, hitT = p ? `\n내가 고른 길(${pathT(job, p)})이 정면으로 맞았다.` : "";

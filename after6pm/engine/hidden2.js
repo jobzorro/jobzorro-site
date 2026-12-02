@@ -145,7 +145,7 @@ export const P2 = {
     where: (s) => { const j = SPACE.find((k) => act(s, k)); return j ? [j] : null; },
     hintOk: (s, f) => f.who && SPACE.some((j) => act(s, j)), who: (s, f) => f.who,
     hint: { title: "세입자 걱정", text: (s, f) => `${CHAR[f.who]?.name || "건물주"}: "요즘 세입자들이 자꾸 바뀌어서 골치예요. 오래 있을 사람이면 월세는 안 올리고 싶은데."` },
-    open: (s, f) => `${CHAR[f.who]?.name || "건물주"}가 계약서를 내밀었다. "한 층 통으로 10년. 월세는 지금 그대로." 재계약 걱정이 사라졌다.`,
+    open: (s, f) => `${jo(CHAR[f.who]?.name || "건물주", "이", "가")} 계약서를 내밀었다. "한 층 통으로 10년. 월세는 지금 그대로." 재계약 걱정이 사라졌다.`,
     rew: () => `장기 고정 임대: 공간형 투잡 부대비용 −${Math.round(H2_REW.land.cut * 100)}%p`,
     R: (s) => ({ cut: Object.fromEntries(SPACE.filter((j) => act(s, j)).map((j) => [j, H2_REW.land.cut])) }) },
   era: { cat: "시대", n: "위기에 들어간 사람", bg: "street",
@@ -176,7 +176,7 @@ export const P2 = {
     where: () => null, live: (s) => !!s.fam?.spouse && (s.sj?.active || []).length > 0,
     hintOk: (s, f) => s.fam?.spouse && s.fam.spouseType === "동업형" && (f.togM || 0) >= 12, who: (s) => s.fam?.spouse,
     hint: { title: "식탁 위 사업 계획", text: (s) => `${CHAR[s.fam.spouse]?.name || "배우자"}: "우리 이거 아예 같이 해 볼까? 주말에 돕는 거 말고, 제대로."` },
-    open: (s) => `${CHAR[s.fam.spouse]?.name || "배우자"}와 공동 대표로 사업자를 다시 냈다. 한 사람이 회사에 있을 때 한 사람이 가게에 있다.`,
+    open: (s) => `${jo(CHAR[s.fam.spouse]?.name || "배우자", "과", "와")} 공동 대표로 사업자를 다시 냈다. 한 사람이 회사에 있을 때 한 사람이 가게에 있다.`,
     rew: () => `부부 사업: 행동력 +${H2_REW.famBiz.ap}(공유)·월 고정 수입`,
     R: () => ({ ap: H2_REW.famBiz.ap, fix: H2_REW.famBiz.fix }), risk: "famBiz" },
   fam_heir: { cat: "가족", n: "물려받기", bg: "home",
@@ -421,7 +421,7 @@ export const H2_ON = Object.keys(H2_CHOOSE);
 // 엔딩 때 meta.hidPast 에 쌓는 한 판 기록(ui.js renderEnding)
 export function runRecord(s, hid1Keys) { return { keys: [...(hid1Keys || []), ...openList(s)], jobs: Object.keys(s.sj?.rp || {}).filter((j) => s.sj.rp[j].t0 !== undefined && D.SIDEJOBS[j]), fire: !!s.fireAt, over: !!s.over }; }
 export const names = (s) => openList(s).map((k) => nameOf(s, k));
-export function epi(s) { const L = []; if (isOpen(s, "fam_heir")) { const f = s.h2.p.fam_heir.f; L.push(`${JN(f.job)}는 아이가 물려받았다. 간판 이름은 그대로다. (물려받기 엔딩)`); } if (isOpen(s, "long")) L.push("동네 지도에 내 가게 이름이 지명처럼 적혔다."); if (isOpen(s, "fail")) L.push("'나는 이렇게 망했다' 강연은 지금도 가끔 한다. 제일 앞줄엔 늘 망하기 직전 사장님이 앉는다."); return L; }
+export function epi(s) { const L = []; if (isOpen(s, "fam_heir")) { const f = s.h2.p.fam_heir.f; L.push(`${jo(JN(f.job), "은", "는")} 아이가 물려받았다. 간판 이름은 그대로다. (물려받기 엔딩)`); } if (isOpen(s, "long")) L.push("동네 지도에 내 가게 이름이 지명처럼 적혔다."); if (isOpen(s, "fail")) L.push("'나는 이렇게 망했다' 강연은 지금도 가끔 한다. 제일 앞줄엔 늘 망하기 직전 사장님이 앉는다."); return L; }
 export const h2Miss = (s, k) => (P2[k] ? condRows(s, k).filter((c) => !c.ok).map((c) => c.t) : []);
 // 시험(#...-h2test-<key>): 조건을 무시하고 바로 연다 · 낌새만(#...-h2line-<key>)
 export function h2Demo(s, k) {

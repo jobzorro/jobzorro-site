@@ -351,7 +351,7 @@ const WN2_CSS = `
 .wn2-sum .wn2-warn{flex-basis:100%;font-size:12.5px;font-weight:700}
 .wn2-core{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;margin-top:6px}
 .wn2-same{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
-.wn2-box > summary{font-size:12.5px;color:var(--muted);padding:6px 2px;cursor:pointer;min-height:24px}
+.wn2-box > summary{font-size:12.5px;color:var(--muted);padding:6px 2px;cursor:pointer;min-height:24px;list-style:none}.wn2-box > summary::-webkit-details-marker{display:none}
 `;
 function css2() { if (typeof document === "undefined" || document.getElementById("wn2-css")) return; const el = document.createElement("style"); el.id = "wn2-css"; el.textContent = WN2_CSS; document.head.appendChild(el); }
 const fold = (sum, body, open) => (body ? `<details class="wn2-box"${open ? " open" : ""}><summary>${sum} ▾</summary>${body}</details>` : "");

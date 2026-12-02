@@ -74,7 +74,7 @@ function dangerCard(c) {
   const { S, won } = c, d = CH.danger(S), C = S.chicken;
   const col = ["green", "gold", "red", "red"][d.lv];
   const tip = d.lv >= 3 ? "카드값을 3달 못 내면 개인회생(게임 끝)이에요. 가장 약한 매장 양수도·점장 해지·가격 조정을 지금 하세요."
-    : d.lv === 2 ? "통장이 줄고 있어요. 적자 매장은 양수도 예상가를 보고, 근무·알바 빈자리부터 막으세요."
+    : d.lv === 2 ? (d.flow >= 0 && d.loss ? `통장은 아직 버티지만 매장 적자가 ${d.loss}달째예요. 적자 매장은 양수도 예상가를 보고, 근무·알바 빈자리부터 막으세요.` : "통장이 줄고 있어요. 적자 매장은 양수도 예상가를 보고, 근무·알바 빈자리부터 막으세요.")
     : d.lv === 1 ? "아직 버틸 만해요. 그래도 창업대출 원금이 매달 나가요." : "현금 흐름이 플러스예요. 이 흐름을 지키세요.";
   return `<div class="card" style="border:1px solid var(--${col === "gold" ? "gold" : col})"><div class="row"><b>개인회생 위험 신호</b><span class="grow"></span><span class="tag ${col}">${d.n}</span></div>
     <div class="kv"><div><div class="k">한 달 현금 흐름</div><div class="v ${d.flow >= 0 ? "good" : "bad"}">${d.flow >= 0 ? "+" : ""}${won(d.flow)}</div></div>

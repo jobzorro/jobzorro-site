@@ -129,7 +129,7 @@ export function contract(s, id, reg) {
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 2000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= total; addMoney(s, "exp", "에어씨앤씨 오픈", total);
   const n = A.units.length + 1, R = D.AB_REGIONS[L.rk];
-  const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n} ${D.AB_TYPES[L.ty].n}`, reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * SYN.pi(s)), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
+  const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n}${R.n.includes(D.AB_TYPES[L.ty].n) ? "" : " " + D.AB_TYPES[L.ty].n}` /* 12-02 '제주 독채 독채'·'경주 한옥 한옥' 겹침 */, reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * SYN.pi(s)), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
   if (reg === "legal" && L.owner === true && L.trap !== undefined) { u.regT = s.t + AB_ENTRY.regWait; u.trapSeen = !!L.doc; if (!L.trap) delete u.trap; } else delete u.trap; // 11-24 전입·등록에 한 달
   A.units.push(u); A.listings = A.listings.filter((x) => x !== L);
   if (A.t0 == null) A.t0 = s.t;
@@ -237,7 +237,7 @@ export function month(s, r, notes, scenes) {
     }
     else if (!A.cohost && A.clean === "gig" && shortStays && scenes.length === n0 && s.t - (A.raceT ?? -99) >= 2 && r.chance(1 - Math.pow(1 - AB_F30.clean.gig.punk, shortStays))) { A.raceT = s.t; scenes.push(raceScene(s, u)); } // v4.29 청소 펑크
     else if (stays && scenes.length === n0 && r.chance(RK.evP)) { const sc = RVW.reviewEvent(s, r, "ab", u, A); if (sc) scenes.push(sc); }
-    else if (stays && (abX = r.next()) < 0.06 * dX) scenes.push(abEvent(s, r, u, abX >= 0.06)); // 11-25 지점 하나 늘 때마다 파손·고장 +30%(늘어난 몫은 파손·고장 사건만)
+    else if (stays && (abX = r.next()) < 0.06 * dX) { const sc = abEvent(s, r, u, abX >= 0.06); if (sc) scenes.push(sc); } // 11-25 지점 하나 늘 때마다 파손·고장 +30%(늘어난 몫은 파손·고장 사건만)
   }
   total += f30Month(s, r, notes, scenes, n0, shortSum); // v4.29 청소팀 고정비·이웃 인심·첫 안내 장면
   // 환율·국제 이슈
@@ -581,16 +581,20 @@ export function undWarn(s, sc, id) {
   sc.choices = [...sc.choices, { t: `${W.t} (업의 이해도 덕분)`, eff: W.eff, text: W.text }];
   return sc;
 }
+const AB_EV_CD = 6, AB_WINTER = [11, 12, 1, 2], AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1 }; // 12-02 지점 사건: 같은 사건은 6달 쉬고, 한 달에 하나만(여러 지점이 같은 달에 같은 사건 금지). 저장 칸 ab.evCd[제목] = 마지막으로 띄운 달
 function abEvent(s, r, u, dmgOnly) {
-  s._abEv = { id: u.id };
+  const A = s.ab, cd = A.evCd || {}; if (Object.values(cd).includes(s.t)) return null;
+  if ((s.sceneLater || []).some((q) => q?.tag === "에어씨앤씨" && q.title in AB_EV_T)) return null; // 다음 달로 미뤄 둔 지점 사건이 있으면 이번 달은 새로 안 만든다(같은 달에 둘이 뜨던 것)
   const L = [
     { t: "체크인 대소동", x: `밤 11시, ${u.name} 게스트가 도어락 앞에서 메시지를 보냈다. "The code doesn't work!!" 게스트는 스페인어만 쓴다.`, c: [{ t: "영상통화로 직접 안내한다", check: { stat: "lang", dc: 50 }, ok: { text: "손짓 반, 영어 반. 문이 열렸다. 후기에 'Super kind host' 가 달렸다.", eff: { mental: 2 } }, ng: { text: "결국 택시 타고 달려갔다. 새벽 1시 귀가.", eff: { hp: -12, mental: -5 } } }, { t: "근처 호텔을 잡아 주고 환불", eff: { cash: -Math.round(u.adr * 3), mental: -2 }, text: "돈으로 해결했다. 별점은 지켰다." }] },
     { t: "파티 금지 위반", dmg: 1, x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: { cash: Math.round(20 * SYN.pi(s)) } }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: { mental: -3, cash: -Math.round(5 * SYN.pi(s)) }, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
     { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: {}, text: "답글 없는 숙소는 노출이 조금 준다." }] },
     { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text: /* 12-01 2차 10번: 사건 금액 셋(배상 +20 · 사과 −5 · 전기장판 −3)도 물가 배율을 탄다 */ "게스트가 웃으며 사진을 찍었다." }] },
   ];
-  const e = r.pick(dmgOnly ? L.filter((x) => x.dmg) : L);
-  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c }, e.t === "파티 금지 위반" ? "ab_party" : "");
+  const L2 = L.filter((x) => (!dmgOnly || x.dmg) && s.t - (cd[x.t] ?? -99) >= AB_EV_CD && (x.t !== "고장 난 보일러" || AB_WINTER.includes(s.cal)));
+  if (!L2.length) return null;
+  const e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
+  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c, now: true /* 12-02 미루지 않는다(미루면 같은 사건의 보이는 간격이 6달보다 짧아진다) */ }, e.t === "파티 금지 위반" ? "ab_party" : "");
 }
 export function value(s) { return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }

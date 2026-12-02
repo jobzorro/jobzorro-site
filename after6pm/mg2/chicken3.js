@@ -943,7 +943,7 @@ function runGame(host, ez, finish, opts = {}) {
     const box = document.createElement("div"); box.className = "c3sum";
     box.innerHTML = `<h4>다음 주 영업 결과</h4><div>피크 지켜냄<b class="${r.pk === 4 ? "gd" : "rd"}">${r.pk} / 4</b></div><div>인건비<b class="${r.cost > BUDGET ? "rd" : "gd"}">${won(r.cost)} / ${won(BUDGET)}</b></div><div>사장님 직접 출동<b class="${r.boss ? "rd" : "gd"}">${r.boss}자리</b></div>`;
     wrap.appendChild(box);
-    setTimeout(() => finish(r.score, r.line, "", r.parts), RM() ? 900 : 1600);
+    setTimeout(() => finish(r.score, r.line, "", r.parts), 1600);
   };
   const result = () => {
     // 예산 점수는 실제로 채운 자리 비율만큼만(아무도 안 넣으면 돈이 안 드는 건 당연)

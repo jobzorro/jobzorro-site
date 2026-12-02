@@ -669,7 +669,7 @@ export default {
     { const A = MARKET.auto; for (let t = 0; t < SVC.length; t++) if (priceAuto(C, t)) C.rate[t] = Math.round(clamp(autoTarget(s, t), C.rate[t] - A.step, C.rate[t] + A.step) * 10) / 10; } // 오토: 조금씩만 움직여 고객이 떠나지 않는다
     C.months++; C.cum += profit; recon(C);
     { const U0 = understanding(s); if ([12, 36, 60, 120, 240].includes(C.months)) C.undAt[C.months / 12] = U0.v; // 이해도 곡선(1·3·5·10·20년 차)
-      if (U0.stage > C.undSt) { C.undSt = U0.stage; notes.push(U0.stage === 2 ? `출장 세차: 업의 이해도 ${U0.v}점(${U0.rank.n}). 이제 닦는 일은 손에 익었어요. 차마다 다른 답을 찾는 때가 왔어요.` : `출장 세차: 업의 이해도 ${U0.v}점(${U0.rank.n}). 아는 조합은 노트대로 풀려요. 이제 어려운 건 사람이에요. 까다로운 고객, 같이 일하는 사람, 민원, 재입찰.`); } } C.last = { profit, mine, staffCars: corpDone + resDone, corpDem, corpDone, back, gone, fix, wet, cust: custAll(C), waits: waits(C).length, notes: noteN(C) };
+      if (U0.stage > C.undSt) { C.undSt = U0.stage; notes.push(U0.stage === 2 ? `출장 세차: 업의 이해도 ${Number(U0.v).toLocaleString()}점(${U0.rank.n}). 이제 닦는 일은 손에 익었어요. 차마다 다른 답을 찾는 때가 왔어요.` : `출장 세차: 업의 이해도 ${Number(U0.v).toLocaleString()}점(${U0.rank.n}). 아는 조합은 노트대로 풀려요. 이제 어려운 건 사람이에요. 까다로운 고객, 같이 일하는 사람, 민원, 재입찰.`); } } C.last = { profit, mine, staffCars: corpDone + resDone, corpDem, corpDone, back, gone, fix, wet, cust: custAll(C), waits: waits(C).length, notes: noteN(C) };
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     return profit;
   },

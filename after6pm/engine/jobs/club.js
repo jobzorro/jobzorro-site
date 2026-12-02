@@ -3,7 +3,7 @@
 // 종목은 다녀 본 취미 중에서 고른다. 내 파티룸에서 열면 대관료가 0이고 투잡 칸을 안 쓴다(slot). 파티룸 2차 길 B("내가 채운다")의 감소를 푼다(wave.js prFill).
 // 돈 단위 만원. 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, pushUnl } from "../core.js";
+import { addMoney, log, won, gainStat, pushUnl, jo } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -151,7 +151,7 @@ export default {
     if (id === "cl_open") {
       const ks = myKinds(s), k = ks.includes(arg) ? arg : ks.sort((a, b) => (s.hb.cnt[b] || 0) - (s.hb.cnt[a] || 0))[0], K = KINDS[k];
       C.kind = k; C.members = clamp(Math.round((s.hb.cnt[k] || 0) * B.seed) + 2, 3, 10); C.sat = 65; C.months = 0;
-      log(s, `${K.n}을 만들었다. 첫 회원 ${C.members}명.`, "work");
+      log(s, `${jo(K.n, "을", "를")} 만들었다. 첫 회원 ${C.members}명.`, "work");
       return { lines: [`${K.n} 시작 · 첫 회원 ${C.members}명`, `월 회비 ${won(feeOf(s))} · ${venueOf(s) === "mine" ? "내 파티룸에서" : K.venue ? "공간을 빌려서" : "장소 없이"}`], msg: "같이 다니던 사람들에게 먼저 말했다. \"제가 하나 만들어 보려고요.\"" };
     }
     if (id === "cl_host") { C.run++; C.sat = clamp(C.sat + 1 * boost, 0, 100); return { lines: [`이번 달 진행 ${C.run}/${B.weeks}`, "만족도 +"], msg: C.run === B.weeks ? "이번 달 모임을 한 번도 안 빠졌다." : "단톡방에 오늘 사진이 올라왔다." }; }

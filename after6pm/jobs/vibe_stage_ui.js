@@ -15,7 +15,7 @@ const CSS = `
 .a6vb-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .a6vb-h > span{flex:1;min-width:0}
 .a6vb-head .a6und-dom{display:none}
-.a6vb-box > summary{font-size:12.5px;color:var(--muted);padding:6px 2px;cursor:pointer}
+.a6vb-box > summary{font-size:12.5px;color:var(--muted);padding:6px 2px;cursor:pointer;list-style:none}.a6vb-box > summary::-webkit-details-marker{display:none}
 @keyframes a6vb-unlock{0%{opacity:0;transform:scale(.94)}45%{opacity:1;transform:scale(1.02);box-shadow:0 0 0 3px rgba(245,192,78,.55)}100%{opacity:1;transform:none;box-shadow:0 0 0 0 rgba(245,192,78,0)}}
 [data-a6vbfx]{animation:a6vb-unlock .9s ease-out both}
 @media (prefers-reduced-motion: reduce){[data-a6vbfx]{animation:none}}

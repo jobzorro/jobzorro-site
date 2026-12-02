@@ -448,7 +448,7 @@ export function closeApp(s, id) {
   const V = s.vibe, A = appOf(s, id); if (!A || !liveApps(s).includes(A)) return { ok: false, msg: "앱이 없어요" };
   const pv = V.projects.find((p) => p.own === "app" && p.piv === A.id); if (pv) V.projects = V.projects.filter((p) => p !== pv);
   endApp(s, A, "closed"); V.closed++;
-  log(s, `바이브코딩: '${A.nm}' 서비스 종료(마지막 사용자 ${A.users}명)`, "work");
+  log(s, `바이브코딩: '${A.nm}' 서비스 종료(${A.users ? `마지막 사용자 ${A.users}명` : "남은 사용자 없음"})`, "work");
   return { ok: true, msg: `'${A.nm}' 서버를 내렸다. 사용자 ${A.users}명에게 종료 안내 메일을 보냈다.` };
 }
 // 지금 값에 팔기(월 순이익 × 12). 인수 제안(e11)은 × 20
@@ -570,7 +570,7 @@ function evPool(s) {
     { id: "e10", ph: "late", ok: V.lv >= 3 && !canStartApp(s) && emp, once: 1, onChoose: "vb_ev", t: "나를 위한 SaaS", x: "회사에서 매주 3시간씩 하던 보고서 정리를 자동화 툴로 만들어 쓰고 있다. 같은 팀 선배가 이거 돈 주고 쓰고 싶다고 한다.",
       c: [{ t: "회사 데이터는 빼고 월 2만 원 구독 서비스로 출시한다", eff: { stat: { num: 0.8 }, eye: 4 }, text: "다른 회사 사람들도 쓸 수 있게 처음부터 다시 만들었다. 선배가 첫 결제자다." },
         { t: "회사 자산 문제가 될까 봐 혼자만 쓴다", eff: { mental: -1 }, text: "안전하다. 가끔 아깝다." }] },
-    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${VB_APP.offer}배, 약 ${won(mo * VB_APP.offer)}를 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
+    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${VB_APP.offer}배, 약 ${won(mo * VB_APP.offer)}을 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
       c: [{ t: "매각하고 목돈을 쥔다", eff: {}, text: "계약서에 서명했다. 서버 알림이 더는 오지 않는다." },
         { t: "더 키우겠다며 거절한다", eff: { hp: -3, mental: 2 }, text: "\"생각 바뀌면 연락 주세요.\" 메일함에 그대로 남겨 뒀다." }] },
     { id: "e12", ph: "late", ok: V.lv >= 4 || V.rep >= 55, t: "기업 출강 요청", x: "한 중견기업 교육팀이 '비개발자 바이브코딩 1일 워크숍'을 부탁했다. 강사료는 하루 150만 원." + (emp ? " 평일이라 연차를 써야 한다." : ""),
@@ -918,7 +918,7 @@ export default {
       if (A.best >= 30 && A.users < 8 && !A.lowN) { A.lowN = 1; notes.push(`'${A.nm}' 사용자가 한 자릿수로 줄었다. 접을지 고민해야 할 때`); }
       logApp(s, A);
     }
-    if (outN) { notes.push(`새벽 3시 서버 장애${outN > 1 ? ` ${outN}번` : ""}: 앱 사용자 ${outLost}명 이탈${employed(s) ? ", 다음 날 회사에서 졸았다" : ""}`); if (employed(s)) applyEff(s, { eye: 1 }); }
+    if (outN) { notes.push(`새벽 3시 서버 장애${outN > 1 ? ` ${outN}번` : ""}: ${outLost ? `앱 사용자 ${outLost}명 이탈` : "이탈한 사용자는 없었다"}${employed(s) ? ", 다음 날 회사에서 졸았다" : ""}`); if (employed(s)) applyEff(s, { eye: 1 }); }
     const aiCall = Math.round(appAiCall(s));
     income(s, "바이브코딩 구독 매출", mr + onceIn); V.onceIn = onceIn; // 한 번 구매 매출은 반복 수입(5단계 조건)에 넣지 않는다
     if (V.bigFree > 0) V.bigFree--;
@@ -1001,7 +1001,7 @@ export default {
     if (V.dom?.on && !V.dom.picks.length) t.push({ lv: 1, text: "바이브코딩 도메인 고르기(화면의 '도메인' 칸)" });
     return t;
   },
-  stopWhy: (s) => (s.vibe.agent ? "하청 계약을 먼저 해지하세요" : null),
+  stopWhy: (s) => (s.vibe.agent ? "하청 계약을 먼저 해지하세요" : liveApps(s).some(onAir) ? "켜 둔 앱을 먼저 접으세요" : null), // 12-02 QA: 켜 둔 앱 값이 접은 뒤에도 순자산에 남았다
   eff(s, e, out) {
     const V = s.vibe; if (!V) return;
     if (e.vb_tech) { V.tech = clamp(V.tech + e.vb_tech, 0, 100); out.push(`기술 이해 +${e.vb_tech}`); }

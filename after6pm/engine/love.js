@@ -13,7 +13,7 @@ import { hashStr } from "./rng.js"; // 12-02 연애 1차: 긴장 묶음은 엔�
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const LV = {
   crush: 50, // 두근두근
-  chat: { loverP: 0.8, crushP: 0.33, friendP: 0.14, max: 2, q: { 2: 5, 1: 2, 0: -1 }, ignore: -3, again: 14, streak: 3 },
+  chat: { loverP: 0.8, crushP: 0.33, friendP: 0.14, max: 2, q: { 2: 5, 1: 2, 0: -1 }, ignore: -3, again: 14, streak: 3, spouseP: 0.25, againSp: 24 }, // 12-02 배우자 까톡(data/chats_spouse): 달마다 25%, 같은 편은 24달 뒤
   gift: { hit: 8, big: 12, ok: 3, miss: -4, price: [3, 10, 30] },
   drink: { aff: 6, cash: 6, hp: 6, min: 40 }, ping: { aff: 1.5 }, walk: { aff: 5, mental: 5, cash: 1 }, work: { aff: 5 },
   anniv: { ok: 10, miss: -8, cash: [5, 15], warn: 2 },
@@ -128,9 +128,9 @@ export function loveMonth(s, r, notes, scenes) {
 }
 const isJon = (c) => /요[.?!~ ]|요$|니다/.test(`${c.lines?.hello || ""} ${c.lines?.gift || ""}`);
 function chatScene(s, id, ch, friend) {
-  const c = CHAR[id], Q = LV.chat.q;
-  return { kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: !!friend, title: `${c.name} · ${HL.chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).join("\n"),
-    choices: [...ch.opts.map((o) => ({ t: o.t, eff: { aff: (o.q === 0 && !friend ? chatBadAff(s, id, ch.k) : null) ?? Q[o.q] ?? 0, mental: o.q === 2 ? 1 : 0 }, text: o.re, chatQ: o.q })), { t: "답하지 않는다", eff: { aff: friend ? -1 : LV.chat.ignore }, text: ch.ignore || "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] }; // 12-02 켜면 다툼·질투 까톡의 최악 답은 −6~−10
+  const c = CHAR[id], Q = LV.chat.q, f = (x) => lvtFill(s, id, x); // 12-02 QA3: 자리표({me}·{n})를 채운다(배우자 까톡 2편에 {me}가 그대로 보이던 것)
+  return { kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: !!friend, title: `${c.name} · ${HL.chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).map(f).join("\n"),
+    choices: [...ch.opts.map((o) => ({ t: f(o.t), eff: { aff: (o.q === 0 && !friend ? chatBadAff(s, id, ch.k) : null) ?? Q[o.q] ?? 0, mental: o.q === 2 ? 1 : 0 }, text: f(o.re), chatQ: o.q })), { t: "답하지 않는다", eff: { aff: friend ? -1 : LV.chat.ignore }, text: ch.ignore ? f(ch.ignore) : "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] }; // 12-02 켜면 다툼·질투 까톡의 최악 답은 −6~−10
 }
 function chatMonth(s, r, scenes, B) {
   if (scenes.filter((q) => q.chat).length) return; let n = 0, nc = 0; const K = LV.chat; // 한 달에 연인 1편 + 두근두근 1편까지
@@ -139,8 +139,10 @@ function chatMonth(s, r, scenes, B) {
     if (n >= K.max) break; const c = CHAR[id], st = stageOf(s, id), love = st === "lover" || st === "spouse";
     const dashed = !love && st !== "crush" && (x.dash || 0) >= 1 && x.heart == null && isRomanceable(s, c); // 11-24 사수는 ◆에서 바로 연인이 돼 두근두근 구간이 없다. 대시를 한 번이라도 했고 호감 50 이상이면 두근두근 까톡이 온다
     if (love || st === "crush" || dashed) {
-      const L = chatsOf(id).filter((ch) => (love ? ch.when !== "crush" : ch.when !== "lover") && s.t - (x.chatSeen?.[ch.k] ?? -99) >= K.again && HL.chatOk(s, id, ch)); // 11-25 hl 칸: 인생 사건 앞뒤로만 나오는 까톡
-      if (!love && nc >= 1) continue; if (!L.length || !r.chance(love ? K.loverP : K.crushP)) continue; if (!love) nc++;
+      const sp = st === "spouse" && chatsOf(id).some((ch) => ch.when === "spouse"); // 12-02 배우자 까톡이 있는 사람은 결혼 뒤 그것(과 인생 사건 까톡)만, 없는 사람은 전처럼 연인 까톡
+      const wOk = (ch) => sp ? ch.when === "spouse" || ch.when === "any" || (ch.when !== "crush" && !!(ch.hl || HL.DEF[id]?.chatHl?.[ch.k])) /* 12-02 QA3: 인생 사건 까톡(chats.json 의 chatHl 포함)은 결혼 뒤에도, 두근두근 까톡은 빼고 */ : love ? ch.when !== "crush" && ch.when !== "spouse" : ch.when !== "lover" && ch.when !== "spouse";
+      const L = chatsOf(id).filter((ch) => wOk(ch) && s.t - (x.chatSeen?.[ch.k] ?? -99) >= (sp ? K.againSp : K.again) && HL.chatOk(s, id, ch)); // 11-25 hl 칸: 인생 사건 앞뒤로만 나오는 까톡
+      if (!love && nc >= 1) continue; if (!L.length || !r.chance(sp ? K.spouseP : love ? K.loverP : K.crushP)) continue; if (!love) nc++;
       const ch = r.pick(L); (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++;
     } else if (n === 0 && FCHATS.length && r.chance(K.friendP)) {
       const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
@@ -209,7 +211,7 @@ export const LVT = {
   late: { aff: 65, after: 6, cut: -2 },
   rival: { aff: 50, after: 8, p: 0.7, lateP: 0.25, left: 4, keep: 45, push: 3 }, // 지시서: 기다림(50+)으로 8달 넘게 · 기한 4달
   pre: { cut: 35, x: 0.35, cut2: 50, x2: 0.17 }, // 연인 전: 호감 35 넘으면 오르는 폭 x, 50(기다림) 넘으면 x2(감질맛)
-  crisis: { gap: 2, bore: [12, 30], mis: 0.13, jeal: 0.06, jealEx: 0.09, eff: { good: 3, mid: -2, bad: -6 }, heal: 6, sore: -2, lastMid: 1 }, // lastMid: 마지막 위기에서 미지근한 답이 이별로 가는 몫
+  crisis: { gap: 2, goodGap: [4, 6] /* 12-02 '잘 넘긴' 대답으로 경고가 내려간 뒤 다음 위기까지 쉬는 달(저장 칸 rel[id].tn.cr.rest) */, bore: [12, 30], mis: 0.13, jeal: 0.06, jealEx: 0.09, eff: { good: 3, mid: -2, bad: -6 }, heal: 6, sore: -2, lastMid: 1 }, // lastMid: 마지막 위기에서 미지근한 답이 이별로 가는 몫
   clash: { gap: [8, 14], job: -8, date: 4, cash: 15 },
   gate: { months: 8, aff: 75, wait: 3, gap: 5, ok: 4, shaky: -6, debtX: 15000 }, // gap: 관문 하나를 넘고 다음 관문까지 쉬는 달
   prop: { aff: 75, cool: [3, 6], refund: 0.5 },
@@ -305,6 +307,12 @@ export function talkLine(s, id) {
   const [k, l] = L[Math.floor(hr(s, "talk", id, s.t, (T.tk || []).length) * L.length)] || all[0];
   T.tl = k; T.tk = [...(T.tk || []), k].slice(-Math.max(1, all.length - 1)); return lvtFill(s, id, l);
 }
+// 12-02 말 걸기 무난한 답: 그 사람 talk 글 가운데 하나(방금 꺼낸 말 avoid 는 빼고). 긴장 묶음이 꺼져 있어도 글이 있으면 쓴다. 없으면 null
+export function talkAny(s, id, avoid) {
+  const P = LPd(id)?.talk; if (!P || !s.rel?.[id]) return null;
+  const all = Object.values(P).filter(arrOk).flat().map((l) => lvtFill(s, id, l)).filter((l) => l && l !== avoid); if (!all.length) return null;
+  return all[Math.floor(hr(s, "tany", id, s.t, s.rel[id].talks?.[s.t] || 0) * all.length)];
+}
 export function dateLine(s, id) { if (!lvtOn()) return null; const L = LPd(id)?.date, x = s.rel?.[id]; if (!arrOk(L) || !x) return null; const T = tnOf(x); let i = Math.floor(hr(s, "date", id, s.t) * L.length); if (L.length > 1 && i === T.dl) i = (i + 1) % L.length; T.dl = i; return lvtFill(s, id, L[i]); }
 
 // ── core.js 가 넘겨 주는 손(이별·연인 되기 같은 core 안쪽 함수)
@@ -360,7 +368,7 @@ export const LVT_CHOOSE = {
   lv_crisis(s, r, i, okv, sc) {
     const id = sc.who, x = s.rel[id], k = sc.choices[i]?.key, C = (tnOf(x).cr = x.tn.cr || { lv: 0 }), st = sc.lvt?.stage || 1; C.kind = sc.lvt?.kind || C.kind; C.t = s.t; delete C.force;
     const fg = temperRaw(id).forgive;
-    if (k === "good") { C.lv = fg === "quick" ? 0 : Math.max(0, (C.lv || 0) - 1); return [C.lv ? `한 고비 넘겼다 · 경고 ${C.lv}/2` : "위기를 넘겼다"]; }
+    delete C.rest; if (k === "good") { const G = LVT.crisis.goodGap; C.rest = G[0] + Math.floor(hr(s, "rest", id, s.t) * (G[1] - G[0] + 1)); C.lv = fg === "quick" ? 0 : Math.max(0, (C.lv || 0) - 1); return [C.lv ? `한 고비 넘겼다 · 경고 ${C.lv}/2` : "위기를 넘겼다"]; }
     if (k === "mid" && st >= 3 && hr(s, "lm", id, s.t) < LVT.crisis.lastMid) { C.lv = 3; H.endLove?.(s, id, "마지막 대화에서 붙잡지 못했다.", "crisis"); s.sceneQ.unshift(breakupScene(s, id, C.kind)); delete x.tn.cr; delete x.tn.g; return ["미지근한 대답은 마지막엔 통하지 않았다", "이별"]; }
     if (k !== "bad") return [];
     const up = fg === "grudge" && hr(s, "gr", id, s.t) < 0.5 ? 2 : 1;
@@ -463,7 +471,7 @@ function tensionMonth(s, r, notes, scenes) {
     if (dg === Math.max(1, PAT - 1) + far && T.soreT !== s.t) { T.soreT = s.t; notes.push(`${CHAR[id].name}: ${lvtFill(s, id, hpick(s, LT().sore, "so", id, s.t) || "\"요즘 바쁘지? 그냥… 얼굴 본 지 좀 된 것 같아서.\"")}`); }
     if (dg >= PAT + far) addAff(s, id, LVT.crisis.sore);
     if (main || busy()) continue;
-    const gapOk = C.t == null || s.t - C.t >= LVT.crisis.gap;
+    const gapOk = C.t == null || s.t - C.t >= (C.rest ?? LVT.crisis.gap); // 12-02 잘 넘긴 뒤엔 4~6달(C.rest)
     let kind = null;
     if (C.force != null && s.t >= C.force) kind = C.kind || "misun";
     else if (gapOk && dg >= PAT + far) kind = T.boreAt >= 0 && s.t >= T.boreAt - 3 && !T.boreDone ? "bore" : "misun";

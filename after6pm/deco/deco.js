@@ -1351,7 +1351,7 @@ export function openDeco(host, opts = {}) {
   function endGuests() { guestOn = false; guests.length = 0; lay.querySelectorAll(".dc-bub").forEach((e) => e.remove()); if (revEl) { revEl.remove(); revEl = null; } $(".dc-play").classList.remove("on"); }
 
   // ── 메시지·메뉴 ──
-  let msgT = 0; function toast(t) { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.remove("on"), 1500); }
+  let msgT = 0; function toast(t) { msgEl.textContent = t; msgEl.classList.add("on"); clearTimeout(msgT); msgT = setTimeout(() => msgEl.classList.remove("on"), Math.min(3200, Math.max(1500, 400 + String(t).length * 110))); }
   let menuEl = null;
   function deselect() { sel = null; moveMode = null; if (menuEl) { menuEl.remove(); menuEl = null; } }
   function showMenu() {

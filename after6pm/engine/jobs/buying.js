@@ -272,7 +272,7 @@ export default {
     if (id === "by_smug") return B.mode !== 2 ? (B.mode < 2 ? m2 : "이제는 정식으로 들여올 수 있어요") : !B.items.length ? "아이템이 없어요" : s.cash < A.smug.cost * P ? `${won(A.smug.cost * P)}이 들어요` : null;
     if (id === "by_gate") {
       if (B.mode < 3) return "직접 매입형이 된 뒤에 열려요"; const gi = gateStep(B); if (gi < 0) return "관문을 모두 풀었어요";
-      if (!Object.values(B.g).some(Boolean) && !B.corpN && (s.t - (B.m3T ?? s.t) < G.mo || B.sold < G.sold || B.rating < G.star)) return `직접 매입 ${G.mo}달, 재고 판매 ${G.sold}개, 별점 ${G.star}이 되면 열려요(지금 ${s.t - (B.m3T ?? s.t)}달 · ${B.sold}개 · ★${B.rating.toFixed(2)})`;
+      if (!Object.values(B.g).some(Boolean) && !B.corpN && (s.t - (B.m3T ?? s.t) < G.mo || B.sold < G.sold || B.rating < G.star)) return `직접 매입 ${G.mo}달, 재고 판매 ${G.sold}개, 별점 ${jo(G.star, "이", "가")} 되면 열려요(지금 ${s.t - (B.m3T ?? s.t)}달 · ${B.sold}개 · ★${B.rating.toFixed(2)})`;
       const k = GATES[gi][0];
       if (k === "corp") return B.corpT != null ? `법인 등록을 처리 중이에요(${Math.max(1, B.corpT - s.t)}달 남음)` : s.cash < G.corpCost * P ? "등록 비용이 모자라요" : null;
       if (k === "cert") return s.cash < G.cert * P ? `인증에 ${won(G.cert * P)}이 들어요` : null;

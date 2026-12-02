@@ -4,6 +4,7 @@
 // 박스에 치킨무를 톡 넣으면 라이더가 가져간다. 가끔 불이 세져서 기름이 튄다(손잡이 톡).
 // 끝나면 배달퉁 리뷰 알림이 쏟아진다.
 import { frame, timer, SFX, tone, noise, vib, rnd, rint, pick, shuffle, clamp, RM } from "../mg.js";
+const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); }; // 12-02 받침 조사(다른 미니게임 파일과 같은 꼴)
 
 const W = 160, T = 30, FY = 30, OT = FY + 8;
 const BX = [6, 46, 86], BW = 36;
@@ -403,7 +404,7 @@ function runGame(host, ez, finish, opts = {}) {
   const pour = (s) => {
     if (!bowl.o || bowl.arr < 1) { F.msg("볼이 비었어요. 튀긴 닭이 오면 버무려요"); SFX.tok(); return; }
     if (bowl.sauce) { F.msg("이제 볼을 문질러 버무려요!"); SFX.tok(); return; }
-    if (s !== bowl.o.s) { if (tut < 0) { bowl.o.wrong = 1; wrongs++; } F.miss(stageXY(72, CY + 14)); F.msg(`주문표는 ${SAU[bowl.o.s].n}예요!`); return; }
+    if (s !== bowl.o.s) { if (tut < 0) { bowl.o.wrong = 1; wrongs++; } F.miss(stageXY(72, CY + 14)); F.msg(`주문표는 ${jo(SAU[bowl.o.s].n, "이에요", "예요")}!`); return; }
     bowl.sauce = true; bowl.pour = 0.6; S.pour(s); vib(10);
     if (tut === 3) tutNext(3.5);
   };
