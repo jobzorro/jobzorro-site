@@ -14,6 +14,7 @@ import { jo, won, addMoney, log, CHAR, ensureRel } from "./core.js";
 //   in_cheap·uc_roast·ch_craft 는 선배가 아닌, 얼굴 있는 라이벌(아는 사이면 등장 글 한 줄이 달라진다).
 export const SENIOR_RIVAL = { pr: "pr_new", cs: "cs_hr", insta: "in_rise", airbnb: "ab_next", ucafe: "uc_cheap", chicken: "ch_other", tarot: "ta_saju", webnovel: "wn_rook", tutoring: "tu_elite", vibe: "vb_cheap", petsit: "ps_darae" };
 export const RIVAL_WHO = { pr_new: "c094", cs_hr: "c030", in_rise: "c071", in_cheap: "c076", ab_next: "c049", uc_cheap: "c081", uc_roast: "c014", ch_other: "c120", ch_craft: "c066", ta_saju: "c121", wn_rook: "c122", tu_elite: "c123", vb_cheap: "c064", cw_somi: "c135" };
+RIVAL_WHO.pr_seah = "c141"; RIVAL_WHO.uc_seah = "c141"; // 12-02 원형 인물 윤세아(금발 아가씨 라이벌): 파티룸·무인카페의 옆 가게. 한 판에 한 투잡에만 나온다(seahMonth)
 SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON). 펫시팅처럼 라이벌은 인물 자료 없이 여기에만 둔다
 const BANMAL = new Set(["c094", "c049"]); // 반말하는 선배(석주원·예소라)
 const whoOk = (s, w) => !!w && !!CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
@@ -59,6 +60,7 @@ export const RIVALS = {
     { id: "pr_new", n: "스튜디오 오늘", d: "5분 거리 신축 파티룸", kind: "skill", sk: [50, 65], pc: 120, p: 0.08, intro: "5분 거리에 신축 파티룸이 문을 열었다. 통창, 대형 빔, 포토존 세 개. 사진만 봐도 손님들 눈이 돌아간다.",
       sr: { d: "선배의 네 번째 파티룸", a: "석주원 선배의 네 번째 방이 내 가게에서 5분 거리에 문을 열었다. 통창, 대형 빔, 포토존 세 개. 내가 커피를 사며 받아 적은 그 체크리스트 그대로다. 문자가 왔다. \"자리가 나서 들어왔어. 미안하단 말은 안 할게.\"", b: "파티룸 세 곳을 돌린다고 소문으로만 듣던 석주원. 그 사람이 네 번째 방을 냈다. 내 가게에서 5분 거리다. 통창, 대형 빔, 포토존 세 개. 사진만 봐도 손님들 눈이 돌아간다." } },
     { id: "pr_big", n: "파티팩토리", d: "역 앞 대형 파티룸", kind: "price", sk: [40, 55], pc: 70, p: 0.1, intro: "역 앞에 방이 열두 개인 대형 파티룸이 들어왔다. 평일 1시간 9,900원. 그 가격이 어떻게 나오는지 계산이 안 된다." },
+    { id: "pr_seah", n: "쇼룸 라운지 세아", d: "옆 건물 쇼룸 파티룸", kind: "skill", sk: [46, 60], pc: 150, p: 0.08, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "옆 건물 2층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "옆 건물 2층으로 화환이 줄지어 올라간다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 포토월이 세 개다. 흰 코트의 사장이 금발을 넘기며 내 파티룸 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" }, // 12-02 윤세아(c141). seahMonth 가 따로 부른다
   ] },
   cs: { max: 3, list: [
     { id: "cs_fac", n: "오만원 첨삭소", d: "저가 첨삭 공장", ow: "대표", kind: "price", sk: [30, 45], pc: 50, p: 0.09, intro: "'자소서 첨삭 5만 원, 24시간 완료' 광고가 내 광고 바로 위에 떴다. 첨삭하는 사람이 열 명, 후기가 천 개다." },
@@ -80,6 +82,7 @@ export const RIVALS = {
     { id: "uc_cheap", n: "천원커피", d: "맞은편 저가 커피", kind: "price", sk: [35, 50], pc: 60, p: 0.1, intro: "맞은편에 저가 커피가 생겼다. 아메리카노 천오백 원. 출근길 줄이 그쪽으로 섰다.",
       sr: { d: "선배의 무인카페 3호점", a: "염동규 선배가 무인카페 3호점을 냈다. 하필 내 매장 맞은편이다. 편의점 물류에 얹어 원가를 깎았다며 아메리카노가 천오백 원. 커피를 사며 손익분기 숫자까지 받아 적던 그 선배다. 출근길 줄이 그쪽으로 섰다.", b: "편의점을 하면서 무인카페 두 곳을 돌린다던 염동규. 말로만 듣던 그 사람이 3호점을 내 매장 맞은편에 냈다. 편의점 물류에 얹어 아메리카노가 천오백 원. 출근길 줄이 그쪽으로 섰다." } },
     { id: "uc_roast", n: "로스터리 숨", d: "골목 개인 로스터리", kind: "skill", sk: [50, 66], pc: 140, p: 0.07, intro: "골목 안쪽에 개인 로스터리 카페가 열었다. 원두 볶는 냄새가 큰길까지 나온다. 커피 좀 아는 손님들이 그쪽으로 간다." },
+    { id: "uc_seah", n: "쇼룸 카페 세아", d: "맞은편 1층 쇼룸 카페", kind: "skill", sk: [44, 58], pc: 160, p: 0.07, wl: (w, met) => `옆 가게 주인은 ${w}.${met ? " 아는 얼굴이다." : ""}`, introMet: "맞은편 1층 빈 점포로 화환이 줄지어 들어간다. 세어 보니 서른 개. 흰 코트에 금발, 아는 얼굴이다. 세아가 내 간판 앞에서 턱을 든다. \"우연이에요. 진짜로요. 이 거리 상권이 제일 좋아서예요. …이번엔 제가 이길 거예요.\"", intro: "맞은편 1층 빈 점포로 화환이 줄지어 들어온다. 세어 보니 서른 개. 대리석 바닥에 샹들리에, 원두 대신 꽃 냄새가 난다. 흰 코트의 사장이 금발을 넘기며 내 매장 간판을 올려다본다. \"여기 원래 창고 아니었어요? 간판 글씨가 귀엽네요.\"" }, // 12-02 윤세아(c141). seahMonth 가 따로 부른다
   ] },
   chicken: { max: 2, list: [
     { id: "ch_other", n: "바삭왕 치킨", d: "길 건너 다른 브랜드", kind: "price", sk: [40, 55], pc: 85, p: 0.1, intro: "길 건너에 다른 브랜드 치킨집이 오픈했다. '오픈 기념 한 마리 값에 두 마리'. 배달 앱 순위가 하룻밤 새 밀렸다.",
@@ -165,10 +168,15 @@ export function rivalMonth(s, r, notes, scenes) {
     for (const x of V.list) if (x.job === job && x.st === "on" && s.t - x.t >= 12 && r.chance(x.kind === "price" ? 0.008 : 0.005)) {
       x.st = "gone"; addMod(s, job, 0.06, 4); notes.push(`라이벌 ${U(x.n)} 조용히 ${ONLINE(job) ? "판을 떠났다" : "문을 닫았다"}(반사이익 +6% · 4개월)`); log(s, `라이벌 ${x.n} ${ONLINE(job) ? "떠남" : "폐업"}`, "work");
     }
+    // 12-02 윤세아: 옆 가게 성적표(경쟁 중일 때 매달 한 줄) · 등장(조용한 상권이어도 들어온다)
+    seahCard(s, job, prof, notes);
+    if (!busy && SEAH[job] && !V.list.some((x) => x.who === SEAH_ID) && whoOk(s, SEAH_ID) && s.t - V.since[job] >= AFTER && (V.ema[job] || 0) >= 30 && r.chance(SEAH_P)) {
+      const x = spawn(s, r, job, RIVALS[job].list.find((d) => d.id === SEAH[job])); x.win = 0; V.lastT[job] = s.t; scenes.push(meetScene(s, x)); busy = true;
+    }
     // 등장
     const used = V.list.filter((x) => x.job === job).length;
     if (!busy && used < V.cap[job] && s.t - V.since[job] >= AFTER && (V.ema[job] || 0) >= 30 && s.t - V.lastT[job] >= GAP_APPEAR && r.chance(P_APPEAR)) {
-      const cands = RIVALS[job].list.filter((d) => !V.list.some((x) => x.id === d.id) && !(RIVAL_WHO[d.id] && !whoOk(s, RIVAL_WHO[d.id])));
+      const cands = RIVALS[job].list.filter((d) => !SEAH_IDS.has(d.id) && !V.list.some((x) => x.id === d.id) && !(RIVAL_WHO[d.id] && !whoOk(s, RIVAL_WHO[d.id])));
       if (cands.length) { const d = r.pick(cands); const x = spawn(s, r, job, d); V.lastT[job] = s.t; scenes.push(meetScene(s, x)); busy = true; }
     }
   }
@@ -183,6 +191,20 @@ export function rivalMonth(s, r, notes, scenes) {
   for (const c of evs) { v -= c.w || 1; if (v <= 0) { e = c; break; } }
   V.evT = s.t; V.seen[e.id] = s.t;
   scenes.push(evScene(s, e, x));
+}
+// ── 12-02 윤세아(c141, 원형 인물 '금발 아가씨 라이벌') ──
+//   파티룸·무인카페를 하면 시작 4달 뒤부터 달마다 SEAH_P 확률로 옆 가게를 낸다(한 판에 한 번, 먼저 걸린 투잡 하나). 라이벌 수 제한(cap)과 조용한 상권에 안 묶인다.
+//   경쟁 중이면 매달 '옆 가게 성적표' 한 줄: 내 이번 달 이익 vs 세아 가게 어림(세아 실력 ÷ 내 품질 능력치로 0.6~1.3배). 내가 석 달 내리 이기면 화환이 하나 더 늘어난다(글만).
+const SEAH_ID = "c141", SEAH = { pr: "pr_seah", ucafe: "uc_seah" }, SEAH_IDS = new Set(Object.values(SEAH)), SEAH_P = 0.12;
+export function seahGuess(s, x, prof) { const q = s.st?.[wordsOf(x).q] || 40; return Math.round(prof * clamp(0.35 + 0.45 * (x.sk / Math.max(30, q)), 0.55, 1.15)); } // 손님은 세아가 많아도 장부를 못 봐서 이익은 대개 내가 앞선다(내 능력치가 세아 실력의 70%를 넘으면 내가 이긴다)
+function seahCard(s, job, prof, notes) {
+  const x = (st(s).list || []).find((q) => q.who === SEAH_ID && q.job === job && q.st === "on"); if (!x) return;
+  const R = s.rel?.[SEAH_ID]; if (R?.lover || R?.spouse) { x.st = "ally"; notes.push(`${x.n}와 이제 경쟁하지 않는다. 세아가 성적표 대신 손님 명단을 나눠 쓰자고 했다(협업 · 반사이익 +${pct(ALLY_BONUS)})`); log(s, `라이벌 ${x.n}: 연인이 되어 협업`, "work"); return; } // QA 12-02: 연인·배우자가 되면 옆 가게 경쟁을 끝낸다
+  if (!(prof > 0)) return;
+  const her = seahGuess(s, x, prof), win = prof >= her;
+  x.win = win ? (x.win || 0) + 1 : 0;
+  notes.push(`옆 가게 성적표 · 나 ${won(prof)} vs ${x.n} 어림 ${won(her)} → ${win ? "이번 달은 내가 이겼다" : "이번 달은 세아가 이겼다"}${win && x.win >= 3 ? `. 세아 가게 앞 화환이 하나 늘었다. "우연이에요."` : ""}`);
+  if (x.win >= 3) x.win = 0;
 }
 function spawn(s, r, job, d) {
   const yrs = Math.max(0, (s.t - (st(s).since[job] ?? s.t)) / 12);
@@ -224,7 +246,7 @@ function meetScene(s, x) {
   const d = defOf(x), Wd = wordsOf(x), on = ONLINE(x.job), h = callOf(x);
   const wn = x.who && CHAR[x.who]?.name, sr = x.sen && d.sr, knew = !!(sr && x.knew), ban = BANMAL.has(x.who);
   // 글: 선배 라이벌(찾아간 적 있음 / 소문으로만) · 얼굴 있는 라이벌(아는 사이 / 처음) · 이름 없는 라이벌
-  const intro = sr ? (knew ? sr.a : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + d.intro;
+  const intro = sr ? (knew ? sr.a : sr.b) : (wn ? (d.wl ? d.wl(wn, x.met) + "\n" : `'${x.n}'${on ? "의 주인" : " 주인"}은 ${wn}. ${x.met ? "아는 얼굴이다." : "처음 보는 얼굴이다."}\n`) : "") + (x.met && d.introMet ? d.introMet : d.intro); // 12-02 introMet: 이미 아는 사이일 때의 등장 글(윤세아)
   const spy = on ? { cs: "취준생인 척 상담을 넣어 본다", insta: "부계정으로 조용히 지켜본다", tarot: "손님인 척 상담을 받아 본다", webnovel: "1화부터 정주행해 본다", tutoring: "학부모인 척 문의해 본다", petsit: "보호자인 척 예약 문의를 넣어 본다", carwash: "고객인 척 예약을 넣어 본다", buying: "고객인 척 견적을 받아 본다", vibe: "고객인 척 견적을 넣어 본다" }[x.job] : "손님인 척 정찰을 간다";
   return { kind: "event", tag: "라이벌", title: `라이벌 등장 · ${x.n}`, ...(x.who ? { who: x.who, expr: "smile" } : {}), text: `${intro}\n(${KIND_N[x.kind]} · 실력 ${x.sk} · 가격 내 ${x.pc}% · ${D.SIDEJOBS[x.job].n} 이익 −${pct(x.p)} 압박)`, onChoose: "rv_meet", rv: x.id, cine: cine("rival_appear"),
     choices: fixChecks([

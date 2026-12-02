@@ -11,7 +11,7 @@
 // 상태: s.mk = { evT, seen:{id:t}, list:[{ id, job, v, until, n, hold }] }. 난수는 r 만.
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
-import { addMoney, log, jo } from "./core.js";
+import { addMoney, log, jo, CHAR } from "./core.js";
 import { profitOf } from "./rival.js";
 import * as SJ from "./sj.js"; // 시작 달 거꾸로 채우기(backT0)
 
@@ -290,15 +290,29 @@ export function marketMonth(s, r, notes, scenes) {
   }
   V.list = V.list.filter((x) => x.until > s.t - 1 || !x.over).slice(-12);
   // 3) 새 충격(한 달 최대 1개, 다른 사건과 안 겹치게)
-  if (scenes.some((x) => x.kind === "event") || s.t - V.evT < MK_BAL.gap) return;
+  if (scenes.some((x) => x.kind === "event")) return;
+  if (V.yh && V.yh.t <= s.t) { // 12-02 김윤후가 예고한 충격이 온다(그달에 다른 큰 장면이 있으면 한 달 늦게)
+    const Y = V.yh; delete V.yh; const e = BY_ID[Y.id];
+    if (e && isOn(s, Y.job)) { V.evT = s.t; const sc = evScene(s, r, e, Y.job); sc.text = `김윤후가 말한 그대로다.\n` + sc.text + `\n(미리 들은 덕분에 피해 −${pct(1 - YH_CUT)})`; sc.yh = 1; scenes.push(sc); return; }
+    notes.push(`김윤후가 예고한 '${e?.n || "시장 충격"}'은 그 투잡을 접어서 비켜 갔다`);
+  }
+  if (s.t - V.evT < MK_BAL.gap) return;
   const pool = [];
   for (const e of MK_EV) for (const job of jobsOf(e)) if (okEv(s, e, job)) pool.push({ e, job, w: (typeof e.w === "function" ? e.w(s) : e.w || 1) * (e.g ? 0.6 : 1) });
   if (!pool.length || !r.chance(MK_BAL.chance)) return;
   const tot = pool.reduce((a, x) => a + x.w, 0); let v = r.next() * tot, pk = pool[0];
   for (const x of pool) { v -= x.w; if (v <= 0) { pk = x; break; } }
   V.evT = s.t; V.seen[pk.e.id] = s.t;
+  if (!pk.e.g && yhOk(s)) { // 12-02 김윤후(c142, 원형 '회귀자'): 나쁜 충격은 세 번에 두 번 한 달 먼저 까톡으로 알려 준다. 틀린 달엔 그도 모르는 일
+    const nm = D.SIDEJOBS[pk.job]?.n || pk.job;
+    if (r.chance(YH_HIT)) { V.yh = { id: pk.e.id, job: pk.job, t: s.t + 1 }; notes.push(`까톡 · 김윤후: "곧 ${nm} 쪽으로 '${pk.e.n}' 와요. 이번엔 다르게 해 봐요."`); log(s, `[예고] 김윤후: ${pk.e.n} (${nm})`, "work"); return; }
+    const sc = evScene(s, r, pk.e, pk.job); sc.text += `\n김윤후에게서 까톡이 온다. "…어? 이건 처음 보는데."`; scenes.push(sc); return;
+  }
   scenes.push(evScene(s, r, pk.e, pk.job));
 }
+// ── 12-02 김윤후의 예고: 아는 사이(호감 30 이상)이거나 연인·배우자면 나쁜 시장 충격 셋에 둘을 한 달 먼저 알려 준다. 미리 들은 충격은 피해 ×YH_CUT
+const YH = "c142", YH_HIT = 2 / 3, YH_CUT = 0.85;
+export function yhOk(s) { const x = s.rel?.[YH]; return !!CHAR[YH] && !!x && (s.cast || []).includes(YH) && (!!x.lover || !!x.spouse || (x.aff >= 30 && x.exT == null)); } // 헤어진 뒤에는 예고하지 않는다
 
 function evScene(s, r, e, job) {
   const mo = r.int(e.m[0], e.m[1]), nm = D.SIDEJOBS[job]?.n || job;
@@ -317,6 +331,7 @@ export const MK_CHOOSE = {
     const k = c[0], V = st(s), job = sc.mkJob || jobsOf(e)[0];
     let f = F[k] ?? 1, mo = sc.mkMo || e.m[0];
     if (k === "switch") { if (okv) { f = 0.4; mo = Math.max(1, Math.round(mo * 0.7)); } else f = 1.15; }
+    if (sc.yh && e.v < 0) f *= YH_CUT; // 12-02 김윤후가 미리 알려 준 충격
     const v = Math.round(e.v * f * 1000) / 1000;
     V.list.push({ id: e.id, job, v, until: s.t + mo, n: e.n, hold: k === "hold" }); // 고르는 달부터 mo달
     const out = [`${D.SIDEJOBS[job]?.n || job} 이익 ${sgn(v)}${pct(v)} · ${mo}개월`];

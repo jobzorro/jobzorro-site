@@ -158,6 +158,7 @@ export function newGame(o) {
   const pool = CHARS.filter((c) => !c.celeb && !c.mentor && inPlay(c)).map((c) => c.id); // 유명인(인별)은 인별에서 만난다
   s.cast = r.shuffle(pool.filter((id) => !CHAR[id]?.co)).slice(0, Math.min(pool.length, Math.max(12, Math.round(pool.length * 0.7))));
   HL.castIn(s, inPlay); // 11-25 히로인·히어로 열 명은 매 판 꼭 나온다(무작위로 뽑힌 맨 뒤 사람과 자리를 바꾼다)
+  for (const c of CHARS) if (c.arche && inPlay(c) && !s.cast.includes(c.id)) s.cast.push(c.id); // 12-02 원형 인물(arche: 윤세아·김윤후·태하진)도 매 판 꼭 나온다(난수를 더 쓰지 않는다)
   s.cast.push(...CHARS.filter((c) => c.co && inPlay(c)).map((c) => c.id)); // 회사 동료(신입은 입사 사건 뒤에 나온다)
   if (CHAR[s.flags.sasu]) { const x = ensureRel(s, s.flags.sasu); x.aff = Math.max(x.aff, SASU_AFF); } // 사수는 첫날부터 아는 사이(호감 20). 일반 '첫 만남' 장면 대신 사수 첫 장면이 뜬다
   if (s.me.perks.includes("yr3") || s.me.gender === "F") for (const id of r.shuffle(CHARS.filter((c) => c.co && !c.hire && inPlay(c) && c.id !== s.flags.sasu).map((c) => c.id)).slice(0, 2)) { const x = ensureRel(s, id); x.aff = Math.max(x.aff, 25); } // 3년 차: 사내 인맥(사수는 따로 20을 받으니 뺀다)
@@ -1012,7 +1013,7 @@ export function personAct(s, id, kind, arg) {
   return { ok: false, msg: "?" };
 }
 export function helperPay(s, id) { const rel = s.rel[id]; if (rel?.spouse) return 0; const c = CHAR[id]; return Math.round(15 + (c.stats?.[helperStat(c)] || 50) / 4); }
-export function helperStat(c) { const e = c.helper?.effect || ""; return { pr_clean: "hands", pr_interior: "sense", pr_photo: "sense", pr_realty: "num", pr_landlord: "num", pr_repair: "hands", cs_coach: "write", cs_hr: "career", cs_headhunter: "career", cs_design: "sense", cs_video: "sense", cs_lecture: "talk", cs_writer: "write", tax: "num", invest: "num", health: "hands", mental: "talk" }[e] || "talk"; }
+export function helperStat(c) { const e = c.helper?.effect || ""; return { pr_clean: "hands", pr_interior: "sense", pr_photo: "sense", pr_realty: "num", pr_landlord: "num", pr_repair: "hands", cs_coach: "write", cs_hr: "career", cs_headhunter: "career", cs_design: "sense", cs_video: "sense", cs_lecture: "talk", cs_writer: "write", tax: "num", invest: "num", health: "hands", mental: "talk", ps_bigdog: "hands" }[e] || "talk"; }
 export function helpers(s, effect) { return Object.entries(s.rel).filter(([id, x]) => x.helper && CHAR[id]?.helper?.effect === effect).map(([id]) => ({ id, c: CHAR[id], power: (CHAR[id].stats?.[helperStat(CHAR[id])] || 50) / 70 })); }
 export const helperPower = (s, effect) => helpers(s, effect).reduce((a, h) => a + h.power, 0);
 
@@ -2034,6 +2035,7 @@ function fillState(s) {
   s.flags = s.flags || {}; if (!s.flags.sasu) s.flags.sasu = "c102";
   try { HL.ensure(s); } catch (e) { console.warn(e); } // 11-25 히로인·히어로의 인생 시계(옛 저장: 이미 지난 사건은 소식 없이 지난 것으로 적는다. 등장 인물은 바꾸지 않는다)
   for (const c of CHARS) if (c.co && !s.cast.includes(c.id) && (!c.only || c.id === s.flags.sasu)) s.cast.push(c.id);
+  for (const c of CHARS) if (c.arche && !s.cast.includes(c.id) && (!c.only || c.only === s.me?.gender)) s.cast.push(c.id); // 12-02 옛 저장에도 원형 인물(윤세아·김윤후·태하진)을 넣는다
   // 친분 마크(한 번만): 이미 하트였던 회사 사람이 ◆로 돌아가지 않게 rel.heart 를 채운다. 연인·배우자·고백 기록이 있거나, 연애 가능한 사람과 호감 50 이상. 사수는 대시로만 넘어오니 호감만으로는 안 채운다
   if (s.flags.rel2 === undefined) {
     for (const [id, x] of Object.entries(s.rel || {})) { const c = CHAR[id]; if (!c?.rank || x.heart != null) continue;

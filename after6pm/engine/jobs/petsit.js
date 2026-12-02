@@ -40,8 +40,10 @@ if (typeof process !== "undefined" && process.env?.PSU) Object.assign(PS_UND, JS
 const HARD_N = ["노령견 한 마리 집", "대형견 한 마리 집", "약을 챙겨야 하는 노령묘 집", "대형견 두 마리 집", "눈이 어두운 노령견 집"];
 export const undFx = (s) => ({ on: UND.jobs().includes("petsit"), v: UND.score(s, "petsit"), skilled: UND.at(s, "petsit", UND.TH.숙련), pro: UND.at(s, "petsit", UND.TH.전문) });
 const baseCap = (C) => PS_BAL.homes[Math.min(3, C.lv)];
-export const homeCap = (s, hard) => baseCap(s.petsit) + (hard && UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.extra : 0); // hard: 까다로운 집 자리까지 셀 때
-export const hardOpen = (s) => { const C = s.petsit; return UND.at(s, "petsit", UND.TH.숙련) && C.homes.length >= baseCap(C) && C.homes.length < homeCap(s, true); }; // 기본 정원이 찼고 까다로운 집 자리가 비었나
+export const bigDog = (s) => helperPower(s, "ps_bigdog") > 0; // 12-02 대형견 훈련사(태하진, 조력 효과 ps_bigdog)가 함께하면 까다로운 집을 한 곳 더 맡는다
+export const hardExtra = (s) => (UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.extra : 0) + (bigDog(s) ? 1 : 0);
+export const homeCap = (s, hard) => baseCap(s.petsit) + (hard ? hardExtra(s) : 0); // hard: 까다로운 집 자리까지 셀 때
+export const hardOpen = (s) => { const C = s.petsit; return hardExtra(s) > 0 && C.homes.length >= baseCap(C) && C.homes.length < homeCap(s, true); }; // 기본 정원이 찼고 까다로운 집 자리가 비었나
 export const careEach = (s) => (s && UND.at(s, "petsit", UND.TH.전문) ? PS_UND.careEach : PS_BAL.pro.careEach);
 export const careNeed = (C, s) => Math.ceil((C.staff || 0) / careEach(s)); // s 를 안 넘기면 기본(3명에 한 번)
 // 11-26 조력자: 옥서진(c127 동물보건사, ps_vet) 병·약 판정이 쉬워짐 · 라윤서(c128 승무원, ps_ref) 동료 소개로 단골 문의 + · 어동훈(c129 고양이 카페 사장, ps_biz) 영업장·등록 비용·기간 −

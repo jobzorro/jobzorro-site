@@ -1,6 +1,10 @@
 // 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
-import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest } from "../engine/jobs/petsit.js";
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest } from "../engine/jobs/petsit.js";
+const UTAG0 = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const DTAG = '<span class="tag gold" style="font-size:10.5px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
+const UTAG = UTAG0;
+const hardTag = (S) => { const u = undFx(S).skilled, d = bigDog(S); return d && u ? UTAG0 + " " + DTAG : d ? DTAG : UTAG0; };
+const hardN = (S) => homeCap(S, true) - homeCap(S);
 
 function css() {
   if (document.getElementById("a6ps-css")) return;
@@ -60,7 +64,7 @@ export default {
       const wk = `<div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
         <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="a6ps-one">아직 맡은 집이 없어요. 문의가 오면 사전 만남부터 가요.</div>`}</div>`;
       const inq = `<div class="card a6ps-stg" style="margin-top:10px"${at("acc", "edu")}><div class="row"><b>새 문의</b>${nw("acc", "edu")}<span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
-        <div class="acts">${C.inq >= 1 ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${UTAG} 기본 정원은 찼지만 까다로운 집 한 곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
+        <div class="acts">${C.inq >= 1 ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
       const gateS = g >= 2 || gateOpen(C) ? (gateOpen(C) ? gates.replace('<div class="card"><h3>본업화 관문', `<div class="card"${at("gate")}><h3>본업화 관문${nw("gate")}`) : gates) : "";
       const coS = proCard ? proCard.replace('<div class="card"><h3>돌봄 회사', `<div class="card"${at("co")}><h3>돌봄 회사${nw("co")}`) : "";
       const next = `<div class="card a6ps-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
@@ -75,7 +79,7 @@ export default {
     <div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
     <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="tiny muted">아직 맡은 집이 없어요. 소개 글을 쓰면 문의가 와요.</div>`}</div>
     <div class="card" style="margin-top:10px"><div class="row"><b>새 문의</b><span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
-      <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${UTAG} 기본 정원은 찼지만 까다로운 집 한 곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
+      <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
     ${gates}${proCard}`;
   },
   bind(c) {

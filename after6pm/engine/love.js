@@ -150,8 +150,8 @@ function chatMonth(s, r, scenes, B) {
   }
 }
 // 조력자 사건: 그 사람의 분야 투잡을 하고 있을 때만
-const jobOk = (s, board) => { const A = s.sj?.active || []; return board === "partyroom" ? A.includes("pr") : board === "consult" ? A.includes("cs") : A.length > 0; };
-export const helperGate = (c) => (c?.helper?.board === "partyroom" ? "파티룸을 할 때" : c?.helper?.board === "consult" ? "취업 컨설팅을 할 때" : "투잡을 할 때");
+const jobOk = (s, board) => { const A = s.sj?.active || []; return board === "partyroom" ? A.includes("pr") : board === "consult" ? A.includes("cs") : board === "petsit" ? A.includes("petsit") : A.length > 0; }; // 12-02 펫시팅 조력자(태하진)는 펫시팅을 할 때만
+export const helperGate = (c) => (c?.helper?.board === "partyroom" ? "파티룸을 할 때" : c?.helper?.board === "consult" ? "취업 컨설팅을 할 때" : c?.helper?.board === "petsit" ? "펫시팅을 할 때" : "투잡을 할 때");
 export function helperTiers(s, id) { const c = CHAR[id], x = s.rel?.[id]; if (!c?.helper?.effect || c.helper.effect === "none") return null; return ["small", "ap", "big"].map((t) => { const e = HEV.find((q) => q.effect === c.helper.effect && q.tier === t); return e ? { tier: t, aff: e.aff - HL.hevCut(s, id), done: x?.hev?.[t] != null, on: jobOk(s, c.helper.board) } : null; }).filter(Boolean); }
 function helperMonth(s, r, scenes, B) {
   if (!HEV.length || s.t - B.hevT < LV.hev.gap || s.t < LV.hev.first || scenes.some((q) => q.hev)) return;
