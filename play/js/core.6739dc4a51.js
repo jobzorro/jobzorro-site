@@ -424,9 +424,22 @@ function sfx(name) {
 
 function sndLbl() { return (SND.on ? em('spkon', '🔊', 2) : em('spkoff', '🔇', 2)) + '<span class="sl">' + (SND.on ? ' 효과음 켬' : ' 효과음 끔') + '</span>'; }
 function sndBtn(id) { if (!SND_UI) return ''; return '<button class="sndb" id="' + (id || 'sndT') + '" type="button" aria-label="효과음" aria-pressed="' + SND.on + '">' + sndLbl() + '</button>'; }
-function wireSnd() { document.querySelectorAll('.sndb').forEach(function (b) { b.onclick = function () {
-  SND.on = !SND.on; store.set('slp-sound', SND.on ? '1' : '0');
-  document.querySelectorAll('.sndb').forEach(function (x) { x.setAttribute('aria-pressed', SND.on); x.innerHTML = sndLbl(); }); sfx('coin'); }; }); }
+function sndSet(on) {
+  SND.on = !!on; store.set('slp-sound', SND.on ? '1' : '0');
+  document.querySelectorAll('.sndb').forEach(function (x) { x.setAttribute('aria-pressed', SND.on); x.innerHTML = sndLbl(); }); sfx('coin');
+}
+function wireSnd() { document.querySelectorAll('.sndb').forEach(function (b) { b.onclick = function () { sndSet(!SND.on); }; }); }
+
+
+function sndAsk() {
+  if (!SND_UI || SND.on || sndAsk.done || store.get('slp-sound') != null || +(store.get('slp-sndask') || 0) >= 2) return;
+  sndAsk.done = 1; store.set('slp-sndask', (+(store.get('slp-sndask') || 0)) + 1);
+  var el = document.createElement('div'), tm = 0, close = function () { clearTimeout(tm); if (el.parentNode) el.parentNode.removeChild(el); };
+  el.className = 'sndask'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', '효과음 켜기');
+  el.innerHTML = '<span class="sndaskT">' + em('spkon', '🔊', 2) + '효과음을 켤까요?</span><button type="button" class="btn sm" data-s="1">켜기</button><button type="button" class="btn ghost sm" data-s="0">괜찮아요</button>';
+  el.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-s]'); if (!b) return; sndSet(b.dataset.s === '1'); close(); };
+  setTimeout(function () { document.body.appendChild(el); tm = setTimeout(close, 9000); }, 700);
+}
 
 
 function countUp(el, to, fmt, ms) {
@@ -846,9 +859,13 @@ function todNow() {
   var h = new Date(Date.now() + 9 * 3600e3).getUTCHours();
   return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night';
 }
+
+
+var ART = {"city_day":"art/city_day.16d97f3e.png","city_evening":"art/city_evening.f4e495a9.png","city_morning":"art/city_morning.9ff93fe2.png","city_night":"art/city_night.3d71f770.png","cup_day":"art/cup_day.9e9a1e71.png","cup_evening":"art/cup_evening.80301e0f.png","cup_morning":"art/cup_morning.9815ec70.png","cup_night":"art/cup_night.3b6acda5.png","line_day":"art/line_day.03001f58.png","line_evening":"art/line_evening.05739f05.png","line_morning":"art/line_morning.fb5848c5.png","line_night":"art/line_night.5a6befb7.png","road_day":"art/road_day.331c9426.png","road_evening":"art/road_evening.72643bf7.png","road_morning":"art/road_morning.2785ccde.png","road_night":"art/road_night.1f8a6cd8.png","run_day":"art/run_day.1f36574a.png","run_evening":"art/run_evening.67205e71.png","run_morning":"art/run_morning.0aa9960a.png","run_night":"art/run_night.f9feb4f0.png","sniper_day":"art/sniper_day.1a87d5ab.png","sniper_evening":"art/sniper_evening.427b3ff0.png","sniper_morning":"art/sniper_morning.f64e2234.png","sniper_night":"art/sniper_night.8465d606.png","today_day":"art/today_day.cba28c1b.png","today_evening":"art/today_evening.ff3b3368.png","today_morning":"art/today_morning.e6a56af3.png","today_night":"art/today_night.95d67f73.png"};
 var SCN = {};
 function sceneURL(kind, tod) {
   var key = kind + '|' + tod; if (SCN[key]) return SCN[key];
+  if (ART[kind + '_' + tod]) return (SCN[key] = 'url("' + ART[kind + '_' + tod] + '")');
   var W = 160, H = 56, c = document.createElement('canvas'); c.width = W; c.height = H;
   var g = c.getContext('2d'), S = TOD_SKY[tod], r = PC.rng('scene|' + kind), night = tod === 'night', eve = tod === 'evening';
   var px = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); };
@@ -1349,7 +1366,7 @@ function ac(inp, box, list, onPick) {
 
 
 
-var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.81ad68fcc0.js","cup":"js/cup.37a5d0b472.js","run":"js/run.3d2ae2199f.js","line":"js/line.2f6a68aea2.js"};
+var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.81ad68fcc0.js","cup":"js/cup.37a5d0b472.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
 var LAZY_ST = {}, LAZY_CB = {};
 function lazyReady(k) { return !LAZY[k] || LAZY_ST[k] === 2; }
 function lazyLoad(k, cb) {
@@ -2243,6 +2260,7 @@ function show(k, how) {
     try { if (how === 'push') history.pushState({ pl: 1 }, '', url); else history.replaceState(history.state, '', url); } catch (e) { if (k !== 'lobby') location.hash = k; }
   }
   if (was && was !== k) window.scrollTo(0, 0);
+  if (G5.indexOf(k) >= 0) sndAsk();
 }
 function toLobby() { if (history.state && history.state.pl) { try { history.back(); return; } catch (e) {} } show('lobby', true); }
 function go(k) {

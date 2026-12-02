@@ -65,15 +65,19 @@ function renderLine() {
   var h = '<div class="cupbar"><span class="lv">ROUND ' + (LN.k + 1) + ' / ' + LN_N.length + '</span><span class="cupsc">점수 <b>' + man(LN.score) + '</b>' + (LN.mode === 'free' ? ' · 연습' : '') + '</span></div>';
 
   var sr = ph ? 1.4 : 2;
-  h += '<ol class="lnq' + (ok ? ' rev' : '') + '" aria-label="내가 세운 줄 (연봉 높은 순)">' + P.map(function (x, i) {
+
+  var rv = ok && LN.rv && !REDUCE, zf = [], vmax = Math.max.apply(null, P.map(function (x) { return x.v; }));
+  h += (ok ? '<div class="lnrevw">' : '') + '<ol class="lnq' + (ok ? ' rev' : '') + '" aria-label="내가 세운 줄 (연봉 높은 순)">' + P.map(function (x, i) {
     var j = LN.pick[i];
     if (j == null) return '<li class="lnslot"><span class="lnno">' + (i + 1) + '</span><span class="lnemp">' + (i ? '' : '연봉 1등') + '</span></li>';
     var p = P[j], m = ok ? (ok[i] ? 'happy' : 'sad') : 'happy';
-    return '<li class="lnslot on' + (ok ? ok[i] ? ' good' : ' bad' : '') + '"><span class="lnno">' + (i + 1) + '</span>' +
+    if (ok) zf[i] = PX.ok ? lnZ(p, m, sr, ok[i] ? 'jump' : 'oops') : '';
+    return '<li class="lnslot on' + (ok ? (ok[i] ? ' good' : ' bad') + (rv ? ' lnhid' : '') : '') + '"' + (ok ? ' style="--lnw:' + Math.max(8, Math.round(p.v / vmax * 100)) + '%"' : '') + '>' +
+      (ok ? '<span class="lnbar" aria-hidden="true"></span>' : '') + '<span class="lnno">' + (i + 1) + '</span>' +
       (LN.shown ? '' : '<button type="button" class="lnback" data-un="' + i + '" aria-label="' + esc(p.n + ' ' + RK[p.ri]) + ' 줄에서 빼기">') +
-      '<span class="lnz">' + (PX.ok ? (ok ? lnZ(p, m, sr, ok[i] ? 'jump' : 'oops') : lnZ(p, 'happy', ph ? 1.2 : 1.6, '', 1)) : '') + '</span>' + lnTag(p, ph) +
-      (ok ? '<span class="lnv">' + man(p.v) + '만</span><span class="lnmk" aria-label="' + (ok[i] ? '맞음' : '틀림') + '">' + (ok[i] ? '✅' : '❌') + '</span>' : '') + (LN.shown ? '' : '</button>') + '</li>';
-  }).join('') + '</ol>';
+      '<span class="lnz">' + (PX.ok ? (ok ? (rv ? lnZ(p, 'normal', sr, 'idle') : zf[i]) : lnZ(p, 'happy', ph ? 1.2 : 1.6, '', 1)) : '') + '</span>' + lnTag(p, ph) +
+      (ok ? '<span class="lnv"><b data-v="' + p.v + '">' + (rv ? '?,???' : man(p.v)) + '</b>만</span><span class="lnmk" aria-label="' + (ok[i] ? '맞음' : '틀림') + '">' + (ok[i] ? '✅' : '❌') + '</span>' : '') + (LN.shown ? '' : '</button>') + '</li>';
+  }).join('') + '</ol>' + (ok ? '</div>' : '');
   if (!LN.shown) {
     if (LN.pick.length < n) h += '<div class="lncrowd pxst" role="group" aria-label="줄 설 조로 고르기">' + lnOrd(n, LN.k).map(function (j, at) {
       var p = P[j]; if (LN.pick.indexOf(j) >= 0) return '';
@@ -84,11 +88,13 @@ function renderLine() {
       (LN.pick.length === n ? '<button class="btn" type="button" id="lnGo">이 줄로 확인! ▶</button>' : '<span class="src" style="margin:0">' + (LN.pick.length ? (LN.pick.length + 1) + '등을 골라요' : '연봉이 가장 높을 것 같은 조로부터 눌러요') + '</span>') + '</div>';
   } else {
     var perf = PC.lineCheck(P, LN.pick).every(Boolean), pts = PC.linePts(P, LN.pick, LNV), pr = PC.linePairs(P, LN.pick);
-    h += '<p class="lnres">' + (perf ? '🎉 완벽한 줄! +' + pts : LNV ? '순서 맞은 짝 ' + pr.ok + ' / ' + pr.tot + ' · +' + pts : PC.lineCheck(P, LN.pick).filter(Boolean).length + ' / ' + n + '명 자리 맞힘 · +' + pts) + '</p>' +
-      lnAnsLine(P, LN.pick, ph) +
-      '<div class="row"><button class="btn" type="button" id="lnNext">' + (LN.k + 1 < LN_N.length ? '다음 판 ▶' : '결과 보기 ▶') + '</button></div>';
+
+    h += '<div class="lnpost' + (rv ? ' lnwait' : '') + '"><p class="lnres">' + (perf ? '🎉 완벽한 줄! +' + pts : LNV ? '순서 맞은 짝 ' + pr.ok + ' / ' + pr.tot + ' · +' + pts : PC.lineCheck(P, LN.pick).filter(Boolean).length + ' / ' + n + '명 자리 맞힘 · +' + pts) + '</p>' +
+      lnFact(P) + (perf ? '' : lnAnsLine(P, LN.pick, ph)) +
+      '<div class="row"><button class="btn" type="button" id="lnNext">' + (LN.k + 1 < LN_N.length ? '다음 판 ▶' : '결과 보기 ▶') + '</button></div></div>';
   }
   el.innerHTML = h;
+  if (LN.shown && LN.rv) { var snd = LN.rv; LN.rv = 0; if (rv) lnReveal(el, zf, snd[0], snd[1]); else { sfx(snd[1]); if (snd[0] && !REDUCE) { var rw = el.querySelector('.lnrevw'); if (rw) rw.insertAdjacentHTML('beforeend', confetti()); } } }
   if (LN.walk) { LN.walk = 0; clearTimeout(renderLine.t); renderLine.t = setTimeout(function () {
     document.querySelectorAll('#line .lnp .lnz').forEach(function (z) { var b = z.parentNode; if (PX.ok && LN && !LN.shown) z.innerHTML = lnZ(P[+b.dataset.j], 'normal', s, 'idle'); }); }, 1100); }
   el.querySelectorAll('.lnp:not([disabled])').forEach(function (b) { b.onclick = function () {
@@ -106,7 +112,8 @@ function renderLine() {
     LN.score += pts; LN.res.push(lnEmo(PC.lineMarks(P, LN.pick, LNV))); LN.ans.push(LN.pick.slice());
     if (perf && LN.mode === 'day') store.set('slp-ln-perf', (+(store.get('slp-ln-perf') || 0)) + 1);
     if (LN.mode === 'day') { var p = prog('line'); if (p) { p.ans = LN.ans.slice(); setProg('line', p); } }
-    sfx(perf ? 'combo' : pts ? 'coin' : 'wrong'); renderLine(); var nb = $('lnNext'); if (nb) nb.focus({ preventScroll: true });
+    LN.rv = [perf, perf ? 'combo' : pts ? 'coin' : 'wrong'];
+    renderLine(); var nb = $('lnNext'); if (nb && !nb.closest('.lnwait')) nb.focus({ preventScroll: true });
   };
   var nx2 = $('lnNext'); if (nx2) nx2.onclick = function () {
     if (LN.k + 1 < LN_N.length) { LN.k++; LN.pick = []; LN.shown = false; LN.walk = 1; renderLine(); window.scrollTo(0, 0); return; }
@@ -184,6 +191,45 @@ function lnMove(z, slot, p, s, btn, done) {
   var an = g.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.6)' }], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)' });
   var fin = function () { if (!g.parentNode) return; g.parentNode.removeChild(g); done(); };
   LN.busy = fin; an.onfinish = fin; setTimeout(fin, 600);
+}
+
+
+function lnReveal(el, zf, perf, snd) {
+  var slots = [].slice.call(el.querySelectorAll('.lnq.rev .lnslot')), post = el.querySelector('.lnpost'), i = slots.length - 1, tm = 0, fin = false;
+  var open = function (k, quick) {
+    var li = slots[k], b = li.querySelector('.lnv b'), z = li.querySelector('.lnz');
+    li.classList.remove('lnhid'); if (z && zf[k]) z.innerHTML = zf[k];
+    if (b) { if (quick) b.textContent = man(+b.dataset.v); else countUp(b, +b.dataset.v, man, 380); }
+  };
+  var end = function () {
+    if (fin) return; fin = true; clearTimeout(tm); el.removeEventListener('click', end);
+    if (!slots.length || !slots[0].isConnected) return;
+    slots.forEach(function (li, k) { if (li.classList.contains('lnhid')) open(k, true); });
+    if (post) post.classList.remove('lnwait');
+    if (perf) { var w = el.querySelector('.lnrevw'); if (w) w.insertAdjacentHTML('beforeend', confetti()); }
+    sfx(snd); var nb = $('lnNext'); if (nb) nb.focus({ preventScroll: true });
+  };
+  var step = function () {
+    if (fin) return; if (!slots.length || !slots[0].isConnected) { fin = true; return; }
+    if (i < 0) return end();
+    open(i); sfx('jump'); i--; tm = setTimeout(step, i < 0 ? 560 : 430);
+  };
+  setTimeout(function () { if (!fin) el.addEventListener('click', end); }, 0);
+  tm = setTimeout(step, 260);
+}
+
+function lnFact(P) {
+  var s = P.slice().sort(function (a, b) { return b.v - a.v; }), gap = s[0].v - s[s.length - 1].v, up = null, same = null, li = [];
+  P.forEach(function (a) { P.forEach(function (b) {
+    if (a.n === b.n) return;
+    if (a.ri < b.ri && a.v > b.v) { var k = (b.ri - a.ri) * 1e6 + (a.v - b.v); if (!up || k > up.k) up = { k: k, a: a, b: b }; }
+    if (a.ri === b.ri && a.v > b.v) { var q = a.v / b.v; if (!same || q > same.k) same = { k: q, a: a, b: b }; }
+  }); });
+  if (up) li.push('<b class="lnfk">직급 역전</b> ' + esc(up.a.n) + ' ' + RK[up.a.ri] + (up.a.ri === 1 ? '가 ' : '이 ') + esc(up.b.n) + ' ' + RK[up.b.ri] + '보다 <b>' + man(up.a.v - up.b.v) + '만</b> 더 받아요');
+  else if (same && same.k >= 1.05) li.push('<b class="lnfk">같은 ' + RK[same.a.ri] + '</b> ' + esc(same.a.n) + ' ' + man(same.a.v) + '만 · ' + esc(same.b.n) + ' ' + man(same.b.v) + '만 · <b>' + Math.round((same.k - 1) * 100) + '%</b> 차이');
+  li.push('<b class="lnfk">1등과 꼴찌</b> 한 해 <b>' + man(gap) + '만</b> 차이 · <span class="lnnw">한 달로 치면 약 ' + man(gap / 12) + '만</span>');
+  return '<ul class="lnfact">' + li.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+    '<p class="lnmore"><span>연봉 더 보기</span>' + s.filter(function (p, i) { return s.findIndex(function (q) { return q.n === p.n; }) === i; }).map(function (p) { var c = BYN[p.n]; return c ? '<a href="' + link(c) + '" target="_blank" rel="noopener">' + esc(p.n) + '</a>' : ''; }).join('') + '</p>';
 }
 
 function lnAnsLine(P, pick, ph) {
