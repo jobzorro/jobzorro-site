@@ -85,7 +85,7 @@ export function act(s, r, id, kind, arg) {
     return { ok: true, lines: [`호감 +${g}`, x.lover && !D.LOVE_TENSION_ON ? "이번 달은 얼굴을 못 봐도 서운해하지 않아요" : ""].filter(Boolean), msg: `${c.name}에게 짧게 안부를 보냈다. 답장은 금방 왔다. "${HL.cur(s, id, "hello") || c.lines?.hello || "잘 지내요?"}"` };
   }
   if (kind === "walk" || kind === "showwork" || kind === "anniv") {
-    if (!RD.loveOpen(s)) return { ok: false, msg: "연애는 만 5년 결산 뒤에 열려요" };
+    if (!RD.loveOpen(s)) return { ok: false, msg: `연애는 ${RD.r1Name(s)} 결산 뒤에 열려요` }; // 12-03 첫 판 3년(예전 저장은 만 5년)
     if (!x.lover && !x.spouse) return { ok: false, msg: "연인이 아니에요" };
   }
   if (kind === "walk") {
@@ -225,6 +225,8 @@ const LT = () => GEN.LOVE_T || {}, LPd = (id) => (GEN.LOVE_P || {})[id] || null;
 const arrOk = (L) => Array.isArray(L) && L.length > 0;
 // 씨앗 해시 난수(0~1). 같은 판·같은 키면 늘 같은 값
 const hr = (s, ...k) => hashStr(String(s.seed) + ":lvt:" + k.join(":")) / 4294967296;
+// 12-03 hr 은 FNV 그대로라 마지막 글자(달)만 바뀌면 앞자리가 거의 같다(위기 글이 몇 번이고 같은 편). 새 고르기는 비트를 한 번 더 섞은 hmx 를 쓴다
+const hmx = (s, ...k) => { let h = hashStr(String(s.seed) + ":lvt2:" + k.join(":")); h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const hpick = (s, L, ...k) => (arrOk(L) ? L[Math.floor(hr(s, ...k) * L.length)] : null);
 const tnOf = (x) => (x.tn = x.tn || {});
 const gbox = (s) => (s.lvt = s.lvt || {});
@@ -348,7 +350,17 @@ const EFF_CL = { job: { aff: LVT.clash.job, mental: -2 }, date: { aff: LVT.clash
 
 function crisisScene(s, id, kind, stage) {
   const L = LT().crisis?.[kind], P = LPd(id)?.crisis?.[kind]; let base = (arrOk(L) && (L[stage - 1] || L[L.length - 1])) || D_CRISIS[kind];
-  if (stage === 1 && P) base = typeof P === "string" ? { ...base, text: P } : { ...base, ...P };
+  // 12-03 반복 줄이기: 같은 단계 글이 여럿이면(1단계 5편) 돌린다. 그 사람 글(P)이 있으면 첫 위기는 P, 그 뒤엔 P와 공통 변형(원래 공통 1편 대신) 가운데 바로 전과 다른 편(저장 칸 rel[id].tn.crL[갈래])
+  const SL = arrOk(L) ? L.filter((x) => x && x.stage === stage) : [];
+  const usP = (b) => (typeof P === "string" ? { ...b, text: P } : { ...b, ...P });
+  if (SL.length > 1) {
+    const x = s.rel?.[id], T = x ? tnOf(x) : {}, last = T.crL?.[kind];
+    const keys = P && stage === 1 ? ["P", ...SL.slice(1).map((o) => o.id)] : SL.map((o) => o.id);
+    let k = P && stage === 1 && last === undefined ? "P" : null;
+    if (!k) { const K = keys.filter((q) => q !== last); k = K[Math.floor(hmx(s, "crs", id, kind, s.t) * K.length)] || keys[0]; }
+    if (x) T.crL = { ...(T.crL || {}), [kind]: k };
+    base = k === "P" ? usP(SL[0]) : SL.find((o) => o.id === k) || base;
+  } else if (stage === 1 && P) base = usP(SL[0] || base);
   const tag = ["", "위기 · 경고 1", "위기 · 경고 2", "위기 · 마지막"][stage];
   return mkScene(s, id, base, { fn: "lv_crisis", tag, expr: stage >= 3 ? "sad" : "neutral", eff: EFF_CR, shuffle: true, data: { kind, stage } }) || mkScene(s, id, D_CRISIS[kind], { fn: "lv_crisis", tag, eff: EFF_CR, shuffle: true, data: { kind, stage } });
 }

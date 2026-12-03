@@ -10,6 +10,7 @@
 import * as D from "./defs.js";
 import { CHAR, jo, log, gainStat, ensureRel, giveBrk, helloOf } from "./core.js";
 import * as SJ from "./sj.js";
+import * as GEN from "../gen/data.js"; // 12-03 스승의 편지 추가 줄(extras.json letter)
 import { hidSee, hidReveal } from "./hidden.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -248,6 +249,12 @@ function turnGain(s, job, q, kind) {
   return out;
 }
 
+// 12-03 반복 줄이기: 첫 줄(LETTER) + extras.json letter 의 줄을 제자가 된 해부터 한 해에 한 줄씩 돌린다(5년 동안 같은 줄 없음)
+function letterOf(s, job, m) {
+  const L = [LETTER[job], ...((GEN.EXTRAS?.letter || {})[job] || [])].filter(Boolean); if (!L.length) return "";
+  const y0 = Math.floor((m.masterT ?? m.t ?? 0) / 12), yi = Math.max(0, Math.floor(s.t / 12) - y0);
+  return L[yi % L.length];
+}
 // ───────── 매달(core endMonth) ─────────
 export function mentorMonth(s, r, notes, scenes) {
   if (!s.sj) return;
@@ -260,7 +267,7 @@ export function mentorMonth(s, r, notes, scenes) {
       const E = SJ.ENTRY[job]; let extra = "";
       if ((m.g === "S" || m.g === "A") && E && SJ.isActive(s, job)) extra = ` (${D.STATS[E.st]} +${gainStat(s, E.st, 1, "mentor").toFixed(1)})`;
       else if (m.g === "B" && r.chance(0.5)) { const l = hidReveal(s, job, 1); if (l) extra = ` (${l})`; }
-      notes.push(`스승의 편지 · ${CHAR[m.id].name}: "${LETTER[job]}"${extra}`);
+      notes.push(`스승의 편지 · ${CHAR[m.id].name}: "${letterOf(s, job, m)}"${extra}`);
     }
   }
   if (M.cur) return; // 질문 장면이 이어지는 중

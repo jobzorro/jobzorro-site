@@ -624,20 +624,24 @@ export const CS_LEVELS = [
 ];
 
 // ───────── 인생 ─────────
-export const LIVING = { single: 130, married: 220, kid: [0, 120, 80, 110, 150] }; // 아이: 0~1세 120, 2~7세 80, 8~13세 110, 14~19세 150
+export const LIVING = { single: 95, single0: 130, married: 220, kid: [0, 120, 80, 110, 150] }; // 아이: 0~1세 120, 2~7세 80, 8~13세 110, 14~19세 150 · 12-03 혼자 생활비(월세 빼고) 130 → 95. single0: 예전 저장(s.ob 없음)은 130 그대로
 export const HOUSING = {
   oneroom: { n: "원룸 월세", rent: 55, dep: 1000 },
+  aunt: { n: "이모네 방", rent: 25, dep: 1000 }, // 12-03 중견·스타트업 신입의 첫 집: 월세 대신 식비·관리비 보탬 25. 보증금 1,000은 이모께 맡긴 돈(나갈 때 돌려받음, 순자산에 들어감)
   jeonse: { n: "전세", rent: 0, dep: 25000 },
   wolse2: { n: "투룸 월세", rent: 95, dep: 3000 },
   own: { n: "내 집", rent: 0 },
 };
+// 12-03 온보딩 재설계(새 게임 s.ob = 1): 이모네 방에서 시작하는 회사 · 부모님 생활비(본가 이벤트 t=3 뒤 ~ t=35) · 연금 이벤트(t=37: 현금 +1,000, 그 뒤 용돈 10)
+export const AUNT_CO = ["mid", "startup"];
+export const PARENTS = { sup: { fin: 120, big: 100, mid: 100, public: 80, startup: 60 }, from: 3, to: 35, penT: 37, penCash: 1000, allow: 10 };
 export const END_AGE = 50; // 11-23 남녀 모두 50세까지(27세 시작, 23년). 1회차는 34세 결산(engine/round.js)
 export const endAge = (g) => 50;
 export const FIRE_MULT = 25;
 // 아이와 나라 지원(대표 결정 11-25): 아이는 최대 2명. 나라에서 주는 돈으로 아이 비용이 덜 든다. 특히 둘째부터는 다자녀 지원이 크다. 금액(만원)은 봇으로 재서 조정한다(봇은 환경변수 KIDP 로 덮어쓴다).
 //   birth 출산 지원금(첫째·둘째, 한 번) · parent 부모 급여(0세·1세, 달마다) · child 아동 수당(childTo 세 전까지, 달마다) · multi 다자녀 수당(아이가 둘이고 막내가 multiTo 세 전까지, 달마다)
 export const KID_AID = { max: 2, birth: [200, 1000], parent: [100, 50], child: 10, childTo: 8, multi: 40, multiTo: 18 };
-export const FIRE_TARGET = { single: 300000, married: 400000 }; // 30억(집 12억 + 4%씩 꺼내 써도 안 줄어드는 돈 18억, 월 600만), 결혼하면 40억(집 15억 + 25억, 월 830만) (만원)
+export const FIRE_TARGET = { single: 310000, married: 410000, single0: 300000, married0: 400000 }; // 12-03 새 규칙 판(s.ob)은 31억·41억(봇 200판: 생활비 95·부양비 3년에서 30억이면 파이어 35% → 31억 32.5%, 라이브 31% 근처). 예전 저장은 single0·married0(30억·40억). // 30억(집 12억 + 4%씩 꺼내 써도 안 줄어드는 돈 18억, 월 600만), 결혼하면 40억(집 15억 + 25억, 월 830만) (만원)
 
 // ───────── 투잡 탐색 (21개, 지금은 파티룸·취업컨설팅만 플레이 가능) ─────────
 // type: 투잡연구소 유형. fit: 궁합 계산에 쓰는 능력치. cap: 시작 자본(만원). hours: 주당 시간. inc: 문서에 적힌 수익.

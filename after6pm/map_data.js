@@ -3,7 +3,7 @@ export const MAP = {
   w: 1024, h: 1536,
   files: { spring: "img/map/map_spring.webp", summer: "img/map/map_summer.webp", fall: "img/map/map_fall.webp", winter: "img/map/map_winter.webp", xmas: "img/map/map_xmas.webp" },
   // 왼쪽 위 기준 %. 핀의 아래 끝이 이 점에 온다
-  pins: { office: [44, 20], officest: [15, 14], seminar: [8, 26], newtown: [80, 17], cafe: [14, 43], hotplace: [52, 36], pub: [40, 50], univ: [80, 43], gym: [12, 66], home: [46, 70], library: [85, 64], realty: [11, 80], hobby: [74, 80] },
+  pins: { office: [44, 20], officest: [15, 14], seminar: [8, 26], newtown: [80, 17], cafe: [14, 43], hotplace: [52, 36], pub: [40, 50], univ: [80, 43], gym: [12, 66], home: [46, 70], library: [85, 64], realty: [11, 80], hobby: [74, 80], sjst: [63, 61] }, // 12-03 sjst: 투잡 골목(새 규칙 판 5개월 차부터, 투잡 장소 가 보기)
   partySpot: [44, 28],
   // 11-25 회사 자리는 회사 종류마다 다르다(이직하면 옮겨 간다). 없는 종류는 pins.office. 회식 핀(partySpots)은 회사 자리 바로 아래
   // 자리: 대기업 = 가운데 타워, 금융권 = 다리 옆 고층, 중견 = 타워 왼쪽 사옥, 공기업 = 아래쪽 주택가, 스타트업 = 성숲길 끝. 오른쪽 가운데(신도시~대학가 사이)는 핀이 겹쳐서 비워 둔다

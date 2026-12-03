@@ -431,6 +431,15 @@ const REVIEW = { 대성공: ["손이 기억하는 프로의 솜씨!", "이 정�
 // setRetryGate(async ({ job, score, grade }) => { …광고 보고 오면 true… }) 한 줄이면 된다(false 면 그대로 결과 화면).
 let retryGate = async () => true;
 export function setRetryGate(fn) { retryGate = typeof fn === "function" ? fn : async () => true; }
+// 12-03 온보딩 재설계(대표 확정): 미니게임을 안 하고 넘길 때 받는 결과.
+// 건너뛰기권(돈 버는 자리 mgSkip)을 쓰면 그 게임의 최고 결과(점수 1 · 대성공 · 효과 ×1.5)를 받는다.
+// 세 번 해 본 뒤 생기는 무료 건너뛰기는 그대로 보통 결과(능력치만큼 ×0.9~1.15).
+// 돌려주는 값: { score(0~1 또는 null), grade, boost(효과 배수), line(결과 한 줄) }. 점수 → 배수 식은 한 판 했을 때와 같다(0.7 + 점수 × 0.8)
+export const MG_BEST = { score: 1, grade: "대성공" };
+export function mgSkipResult(paid, normalB) {
+  if (paid) { const boost = +(0.7 + MG_BEST.score * 0.8).toFixed(2); return { ...MG_BEST, boost, line: `건너뛰기권: 최고 결과(${MG_BEST.grade} · 효과 ×${boost})` }; }
+  return { score: null, grade: "보통", boost: normalB, line: `건너뛰기: 보통 결과(효과 ×${normalB})` };
+}
 export function mgRun(job, host, opts = {}) {
   inject(); mg2Init();
   if (!MG[job]) return Promise.resolve({ score: 0.5, grade: "보통", line: "미니게임이 없어 보통 결과로 했어요" });

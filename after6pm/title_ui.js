@@ -178,7 +178,7 @@ export function draw(root, c) {
     <div class="a6t-pb">
       <h1 class="a6t-logo">After <span>6</span>PM</h1>
       <div class="a6t-sub">파이어족을 꿈꾸는 퇴근 후 사장님</div>
-      <div class="a6t-tag2">회사 다니며 투잡으로 ${won(target0)} 모아 은퇴하기. 5년 차에 갈림길이 오는 ${years}년짜리 인생 한 판.</div>
+      <div class="a6t-tag2">회사 다니며 투잡으로 ${won(target0)} 모아 은퇴하기. 3년 차에 갈림길이 오는 ${years}년짜리 인생 한 판.</div>
       <div class="a6t-marq" aria-label="투잡 ${jobs.length}개: ${jobs.map(esc).join(", ")}"><span aria-hidden="true">${marq}${marq}</span></div>
       ${ngLine}${contCard}${othCards}
       ${mode === "ng" ? ngBtn : mode === "first" ? `<button class="a6t-gold" data-new>새 인생 시작</button>` : ""}
@@ -285,7 +285,7 @@ function tourWin(c, onStart) {
     { bg: "img/bg/desk.webp", who: [], h: `낮에는 <span>회사원</span>`, t: `27세 직장인으로 시작해요. 한 달에 한 번씩 행동력을 받아 회사 일, 공부, 취미, 사람 만나기에 나눠 써요. 평가와 승진도 내 몫이에요.` },
     { bg: "img/bg/partyroom.webp", who: [], h: `퇴근 후에는 <span>사장님</span>`, t: `투잡은 ${nJobs}가지. 회사 소문이나 취미에서 발견하고, 두 개까지 굴릴 수 있어요. 투잡마다 규칙과 골칫거리가 달라요. 회사에 들키지 않는 것도 실력이에요.` },
     { bg: "img/bg/dinner.webp", who: ppl, h: `사람 <span>${nPpl}명</span>, 인생은 판마다 달라요`, t: `동네에서 사람을 만나 친구, 스승, 연인이 돼요. 결혼하면 목표가 커지지만 손도 늘어요. 큰 순간은 화보로 앨범에 남아요.` },
-    { bg: "img/keyvisual.webp", who: [], h: `목표는 순자산 <span>${target}</span> 파이어`, t: `내 집과, 꺼내 써도 줄지 않는 돈을 합쳐 ${target}. 1회차는 27세부터 34세까지 맛보는 7년이에요. 2회차부터 ${D.endAge("M")}세까지 ${D.endAge("M") - 27}년, 본격적인 삶을 살아요. 한번 재미지게 살아 보십시다!` },
+    { bg: "img/keyvisual.webp", who: [], h: `목표는 순자산 <span>${target}</span> 파이어`, t: `내 집과, 꺼내 써도 줄지 않는 돈을 합쳐 ${target}. 1회차는 27세부터 30세까지 3년이에요. 4개월 차에 투잡이 열리고, 30세에 역량·자산·인연 순위로 결산해요. 2회차부터 ${D.endAge("M")}세까지 ${D.endAge("M") - 27}년, 본격적인 삶을 살아요. 한번 재미지게 살아 보십시다!` },
   ];
   let at = 0;
   const paint = () => c.openWin(`<div class="a6t-tour"><h2>After 6PM은 이런 게임 <button class="x" data-close>✕</button></h2>

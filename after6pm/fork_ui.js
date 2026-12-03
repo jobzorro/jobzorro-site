@@ -1,4 +1,5 @@
-// 5년 차 갈림길 화면(11-26 대표 결정). 만 5년 결산에서 멈춘 첫 인생이 여기로 온다.
+// 갈림길 화면(11-26 대표 결정 · 12-03 3년으로). 첫 판 결산(새 게임 3년·30세, 예전 저장 만 5년)에서 멈춘 첫 인생이 여기로 온다.
+// 12-03 3년 결산: 역량·자산·인연 막대(상위 n%) → 종합 "1회차 플레이어 중 상위 n%" → 등급(순위를 먼저, 등급은 뒤에). 다시 살기(돌아간다)는 계정당 한 번(store.js restartUsed · markRestart).
 // - 이어 간다: 특성 하나 고르기(4장 · 다시 돌리기 1 · 되돌리기 1 · 투잡별 영향 전부 공개) → 자물쇠 해금 연출 → 같은 인생으로 50세까지
 // - 돌아간다: 보상 하나 + 기억 하나 고르기 → 결말 화면 → 2회차(시작할 때 해금 연출)
 // 규칙은 engine/round.js · engine/core.js(forkContinue·forkBack·addTrait). 여기는 화면만 그린다. 클래스 이름은 fk- 로 시작(사이트 공통 CSS와 안 겹치게)
@@ -74,10 +75,28 @@ const CSS = `
 @keyframes fkAura{0%,100%{opacity:.28}50%{opacity:.55}}
 @keyframes fkFlash{0%{opacity:.95}18%{opacity:.8}100%{opacity:0}}
 @keyframes fkQuake{0%,100%{transform:translate(0,0)}15%{transform:translate(-7px,4px)}30%{transform:translate(6px,-5px)}45%{transform:translate(-5px,-3px)}60%{transform:translate(4px,4px)}80%{transform:translate(-2px,1px)}}
+.fk-rank{background:#ffffff0d;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.fk-rk{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;font-size:12.5px}
+.fk-rk .k{color:#aab3c8;font-weight:700}.fk-rk b{font-size:13px;min-width:66px;text-align:right}
+.fk-rk .bar{height:10px;border-radius:6px;background:#ffffff14;overflow:hidden}
+.fk-rk .bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#5b8cff,#f2c14e);transform-origin:left;animation:fkBar 1s cubic-bezier(.2,.8,.3,1) both}
+.fk-rk .raw{grid-column:2/4;font-size:11px;color:#8f99b0;margin-top:-6px}
+.fk-tot{text-align:center;font-size:14px;line-height:1.6;padding-top:4px;border-top:1px dashed #ffffff24;animation:fkIn .6s ease .9s both}
+.fk-tot b{font-size:22px;color:#f6cf6b}
+.fk-grade{text-align:center;animation:fkIn .7s ease 1.8s both}.fk-grade b{font-size:46px;font-weight:900;line-height:1;color:#f6cf6b;display:block}
+.fk-big:disabled{opacity:.45;cursor:default}
+@keyframes fkBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@media (prefers-reduced-motion:reduce){.fk-rk .bar i,.fk-tot,.fk-grade{animation-duration:.01s!important;animation-delay:0s!important}}
 @media (prefers-reduced-motion:reduce){.fk,.fk-lock,.fk-lock .it .bind,.fk-lock .it .ic,.fk-lock .row{animation-duration:.01s!important;animation-delay:0s!important}}
 `;
 function css() { if (document.getElementById("fk-css")) return; const e = document.createElement("style"); e.id = "fk-css"; e.textContent = CSS; document.head.appendChild(e); }
 const domN = (c, d) => (d === "co" ? "회사" : c.D.SIDEJOBS[d]?.n || d);
+const yrsOf = (S) => (S?.ob ? 3 : 5); // 첫 판 결산 햇수(예전 저장 5년)
+// 등급: 새 게임은 3년 결산 순위(S.rk), 예전 저장은 순자산 등급. S등급 보상 받기(gradeUp)면 S
+function rankOf(c, S) { if (!S.ob || !c.E.rankNow) return null; if (!S.rk) { S.rk = c.E.rankNow(S); S.grade = S.rk.g; } return S.rk; } // 12-01 시험 주소(-fork)처럼 결산 기록 없이 온 판은 지금 값으로 매긴다
+function gOf(c, S) { const rk = rankOf(c, S); return S.gradeUp ? "S" : rk ? rk.g : (S.grade || c.RD.gradeOf(Math.round(c.E.netWorth(S)))); }
+// 다시 살기를 이미 썼나(계정 · 로그인 안 했으면 이 기기). 시험 주소에 rsfree 가 있으면 풀어 준다
+const backLocked = (c) => { try { return !!c.ST?.restartUsed?.() && !/rsfree/.test(location.hash || ""); } catch (e) { return false; } };
 const isNeg = (t) => /[−-]\s?\d|빠진다|이탈 \+|피해 \+|떨어진다/.test(t);
 
 // ── 자물쇠 해금 연출(이어 가기 직후 · 2회차 첫 화면). done(): 닫힌 뒤 ──
@@ -194,13 +213,13 @@ function traitPick(c, o) {
 
 // ── 돌아갈 때: 보상 하나, 기억 하나 ──
 function backPick(c) {
-  const S = c.S(), g = S.gradeUp ? "S" : S.grade, pk = c.RD.pickOf(g), B = st.bp = st.bp || { r: null, m: null, trait: null };
+  const S = c.S(), g = gOf(c, S), pk = c.RD.pickOf(g), Y = yrsOf(S), B = st.bp = st.bp || { r: null, m: null, trait: null };
   const top3 = Object.entries(S.st).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k);
-  const RW = [["cash", "종잣돈", `현금 ${c.won(pk.cash)}`, "시작하자마자 첫 매물을 볼 수 있어요"], ["stat", "몸에 밴 것", `${top3.map((k) => c.D.STATS[k]).join(" · ")} +${pk.stat3}`, "이번 5년에 가장 많이 쓴 능력치 셋"], ["trait", "특성 하나", B.trait ? `“${c.D.TRAITS.find((x) => x.id === B.trait).n}”` : "특성 카드 4장 중 1장", "투잡별 영향을 보고 골라요"]];
+  const RW = [["cash", "종잣돈", `현금 ${c.won(pk.cash)}`, "시작하자마자 첫 매물을 볼 수 있어요"], ["stat", "몸에 밴 것", `${top3.map((k) => c.D.STATS[k]).join(" · ")} +${pk.stat3}`, `이번 ${Y}년에 가장 많이 쓴 능력치 셋`], ["trait", "특성 하나", B.trait ? `“${c.D.TRAITS.find((x) => x.id === B.trait).n}”` : "특성 카드 4장 중 1장", "투잡별 영향을 보고 골라요"]];
   const ppl = Object.entries(S.rel || {}).filter(([id, x]) => c.E.CHAR[id] && x.aff >= 30).sort((a, b) => b[1].aff - a[1].aff).slice(0, 3);
   const jobs = S.sj.active.slice(0, Math.max(1, 4 - ppl.length));
-  const MM = [...ppl.map(([id, x]) => ({ k: "p:" + id, n: c.E.CHAR[id].name, a: `호감 ${Math.round(x.aff)}`, d: "2회차 첫해에 다시 만나요. 호감이 조금 쌓인 채로 시작해요", face: c.face(id) })), ...jobs.map((k) => ({ k: "j:" + k, n: `${c.D.SIDEJOBS[k].n}의 감`, a: "5년 해 본 투잡", d: "처음부터 알고 시작해요(이해도 +10)", face: null }))];
-  c.$app.innerHTML = `<div class="fk"><h1>스물일곱으로 돌아갑니다</h1><div class="fk-sub">5년의 성적 <b style="color:#f6cf6b">${g}등급</b> · 순자산 ${c.won(Math.round(c.E.netWorth(S)))}${pk.rescued ? "<br>C등급이지만 B등급 보상으로 올려 드려요(구원의 손길)" : ""}</div>
+  const MM = [...ppl.map(([id, x]) => ({ k: "p:" + id, n: c.E.CHAR[id].name, a: `호감 ${Math.round(x.aff)}`, d: "2회차 첫해에 다시 만나요. 호감이 조금 쌓인 채로 시작해요", face: c.face(id) })), ...jobs.map((k) => ({ k: "j:" + k, n: `${c.D.SIDEJOBS[k].n}의 감`, a: `${Y}년 해 본 투잡`, d: "처음부터 알고 시작해요(이해도 +10)", face: null }))];
+  c.$app.innerHTML = `<div class="fk"><h1>스물일곱으로 돌아갑니다</h1><div class="fk-sub">${Y}년의 성적 <b style="color:#f6cf6b">${g}등급</b>${S.rk ? ` · 1회차 상위 ${S.rk.top.tot}%` : ""} · 순자산 ${c.won(Math.round(c.E.netWorth(S)))}${pk.rescued ? "<br>C등급이지만 B등급 보상으로 올려 드려요(구원의 손길)" : ""}</div>
     <h2>보상 하나</h2><div class="fk-cards">${RW.map(([k, n, v, d]) => `<button class="fk-c ${B.r === k ? "on" : ""}" data-r="${k}"><b>${n}</b><span class="pro">${c.esc(v)}</span><i>${d}</i></button>`).join("")}</div>
     <h2>기억 하나</h2><div class="fk-cards">${MM.length ? MM.map((x) => `<button class="fk-c ${B.m === x.k ? "on" : ""}" data-m="${x.k}"><span class="fk-mem">${x.face ? `<img src="${x.face}" alt="">` : `<span class="ph">감</span>`}<span><b>${c.esc(x.n)}</b><br><i>${c.esc(x.a)}</i><br><span class="pro">${x.d}</span></span></span></button>`).join("") : `<div class="fk-note">들고 갈 기억이 아직 없어요. 보상만 들고 갑니다.</div>`}</div>
     <button class="fk-btn gold" data-ok ${B.r && (B.m || !MM.length) && (B.r !== "trait" || B.trait) ? "" : "disabled"}>이것만 들고 다시 시작한다</button>
@@ -212,29 +231,38 @@ function backPick(c) {
   c.$app.querySelector("[data-bk]").onclick = () => { st = { step: "ask" }; render(c); };
   c.$app.querySelector("[data-ok]").onclick = () => {
     const pick = { grade: g, reward: B.r, statKeys: B.r === "stat" ? top3 : null, trait: B.r === "trait" ? B.trait : null, memP: B.m?.startsWith("p:") ? B.m.slice(2) : null, memJ: B.m?.startsWith("j:") ? B.m.slice(2) : null };
-    if (!c.E.forkBack(S, pick)) return; st = null; c.save(true); c.render();
+    if (backLocked(c)) { st = { step: "ask" }; return render(c); }
+    if (!c.E.forkBack(S, pick)) return; try { c.ST?.markRestart?.({ g, round: S.ng?.n || 1, seed: S.seed }); } catch (e) { console.warn(e); } // 12-03 다시 살기는 계정당 한 번: 여기서 썼다고 적는다
+    st = null; c.save(true); c.render();
   };
 }
 
 // ── 갈림길 ──
 export function render(c) {
   css(); const S = c.S(); st = st || { step: "ask" };
+  if (st.step === "back" && backLocked(c)) st = { step: "ask" };
   if (st.step === "back") return backPick(c);
-  if (st.step === "trait") return traitPick(c, { title: "5년을 버틴 사람에게", sub: "특성 하나를 얻습니다.", ok: "이 특성으로 이어 간다", back: () => { st = { step: "ask" }; render(c); }, done: (id) => {
+  if (st.step === "trait") return traitPick(c, { title: `${yrsOf(S)}년을 버틴 사람에게`, sub: "특성 하나를 얻습니다.", ok: "이 특성으로 이어 간다", back: () => { st = { step: "ask" }; render(c); }, done: (id) => {
     if (!c.E.forkContinue(S, id)) return; const cr = c.E.forkCrush(S); st = null; c.save(true);
     unlock(c, { btn: "이 인생을 이어 간다", line: `잠겨 있던 것들이 열렸습니다.${cr ? `<br><b style="color:#f6cf6b">${c.esc(c.E.CHAR[cr].name)}</b>에게 하지 못한 말이 있다.` : ""}`, done: () => c.render() });
     c.$app.innerHTML = `<div class="fk"></div>`;
   } });
-  const nw = Math.round(c.E.netWorth(S)), g = S.gradeUp ? "S" : (S.grade || c.RD.gradeOf(nw)); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
-  c.$app.innerHTML = `<div class="fk"><div class="fk-sub" style="margin-top:8px;letter-spacing:.12em">${c.E.ageNow(S)}세 · 만 5년</div><h1>이제, 게임을 익히셨나요?</h1>
-    <div class="fk-sub">현재까지의 5년을 들고 고릅니다.<br>어느 쪽을 골라도 잠겨 있던 연애·결혼·큰 사건이 열립니다.</div>
-    <div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">5년 등급</div><div class="v">${g}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div><div><div class="k">인연</div><div class="v">${Object.keys(S.rel || {}).length}명</div></div></div>
-    <div class="fk-sub" style="font-size:11.5px">등급 기준: ${c.RD.RD.grades.map(([k, v]) => `${k} ${v / 10000}억`).join(" · ")}</div>
-    <button class="fk-big gold" data-go="cont"><b>이 인생을 이어 간다</b><span>지금 가진 것 그대로 50세까지. 5년을 버틴 보상으로 특성 하나를 골라 얻습니다.</span></button>
-    <button class="fk-big" data-go="back"><b>특전을 받고 다시 시작한다</b><span>보상 하나와 기억 하나를 들고 27세로. 2회차는 처음부터 전부 열려 있습니다.</span></button>
+  const nw = Math.round(c.E.netWorth(S)), rk = rankOf(c, S), g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
+  const AX = [["cap", "역량", (v) => `능력치 높은 셋의 합 ${v}`], ["nw", "자산", (v) => `순자산 ${c.won(v)}`], ["ppl", "인연", (v) => `호감 10 이상 ${v}명`]];
+  const board = rk ? `<div class="fk-rank">${AX.map(([k, n, f], i) => `<div class="fk-rk"><span class="k">${n}</span><div class="bar"><i style="width:${Math.max(3, rk.sc[k])}%;animation-delay:${0.15 + i * 0.2}s"></i></div><b>상위 ${rk.top[k]}%</b><span class="raw">${c.esc(f(rk.raw[k]))}</span></div>`).join("")}
+      <div class="fk-tot">당신은 1회차 플레이어 중<br><b>상위 ${rk.top.tot}%</b></div>
+      <div class="fk-grade"><span class="fk-sub">등급</span><b>${g}</b>${S.gradeUp && rk.g !== "S" ? `<span class="fk-sub">(순위 등급 ${rk.g} · S등급 보상으로 바꿈)</span>` : ""}</div></div>
+    <div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div></div>`
+    : `<div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">5년 등급</div><div class="v">${g}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div><div><div class="k">인연</div><div class="v">${Object.keys(S.rel || {}).length}명</div></div></div>
+    <div class="fk-sub" style="font-size:11.5px">등급 기준: ${c.RD.RD.grades.map(([k, v]) => `${k} ${v / 10000}억`).join(" · ")}</div>`;
+  c.$app.innerHTML = `<div class="fk"><div class="fk-sub" style="margin-top:8px;letter-spacing:.12em">${c.E.ageNow(S)}세 · ${Y === 3 ? "3년 결산" : "만 5년"}</div><h1>이제, 게임을 익히셨나요?</h1>
+    <div class="fk-sub">현재까지의 ${Y}년을 들고 고릅니다.<br>어느 쪽을 골라도 잠겨 있던 연애·결혼·큰 사건이 열립니다.</div>
+    ${board}
+    <button class="fk-big gold" data-go="cont"><b>이 인생을 이어 간다</b><span>지금 가진 것 그대로 50세까지. ${Y}년을 버틴 보상으로 특성 하나를 골라 얻습니다.</span></button>
+    <button class="fk-big" data-go="back" ${lock ? "disabled" : ""}><b>특전을 받고 다시 시작한다</b><span>${lock ? "다시 살기는 계정당 한 번이에요. 이미 한 번 돌아갔어요. 이어 가기는 언제든 됩니다." : "보상 하나와 기억 하나를 들고 27세로. 2회차는 처음부터 전부 열려 있습니다. 다시 살기는 계정당 한 번이에요."}</span></button>
     <div class="fk-note" data-slot>고르기 전의 이 시점을 다른 저장 칸에 남기는 중…</div></div>`;
   window.scrollTo(0, 0);
-  c.$app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { st = { step: b.dataset.go === "cont" ? "trait" : "back" }; render(c); });
+  c.$app.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { if (b.disabled) return; st = { step: b.dataset.go === "cont" ? "trait" : "back" }; render(c); });
   slotNote(c);
 }
 // 고르기 직전 상태를 다른 칸에 남긴다(대표 결정: 남김. 빈 칸이 없으면 묻는다)
