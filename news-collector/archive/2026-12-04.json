@@ -1,0 +1,542 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-04",
+  "generated_at": "2026-12-04 06:02",
+  "stats": {
+    "collected": 1736,
+    "deduped": 1630,
+    "recent": 794,
+    "fresh": 707,
+    "relevant": 88,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": [
+      "경력직 채용 OR 인턴 채용 OR 채용 확대",
+      "공장 신설 OR 증설 OR 인수합병 대기업"
+    ]
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "2027년 중소기업 계약학과 15기 신입생 모집 공고(단국대학교 경영대학원 글로벌e-SCM학과)",
+          "lead": "채용정보부터 지원사업, 교육훈련, 행사까지 필요한 정보만 빠르게 찾아보세요",
+          "summary": "",
+          "url": "https://www.incheon.go.kr/jobs/main/support/business/view.do?plcy_sprt_sn=5805&search=",
+          "source": "인천광역시",
+          "published": "2026-12-03 07:30",
+          "score": 17,
+          "keywords": [
+            "모집 공고",
+            "신입",
+            "모집"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "단국대 경영대학원 글로벌e-SCM학과가 중소기업 계약학과 15기 신입생을 모집한다.",
+          "ai_why": "중소기업에 다니는 구매·SCM 재직자라면 준비해 보세요. 학위 자체보다 다음 이직 때 내세울 직무 스토리가 생긴다는 게 핵심이거든요?",
+          "ai_tags": [
+            "구매"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "구로구, '겨울방학 청년 행정체험' 참여자 142명 모집",
+          "lead": "(서울=연합뉴스) 정준영 기자 = 서울 구로구(구청장 장인홍)가 '겨울방학 청년 행정체험 사업' 참여자 142명을 모집한다고 3일 밝혔다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261203128200004",
+          "source": "연합뉴스",
+          "published": "2026-12-03 14:24",
+          "score": 15,
+          "keywords": [
+            "명 모집",
+            "모집"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "서울 구로구가 겨울방학 청년 행정체험 참여자 142명을 모집한다.",
+          "ai_why": "방학 공백이 걱정되는 대학생 신입은 지원하세요. 다만 행정체험은 직무경험이 아니라 자소서 한 줄짜리라는 건 알고 가셔야 합니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "인턴 상·하반기 100명 채용…대구시, 현장 건의 반영해 공공 인턴 확대 재개",
+          "lead": "지역 청년 유출을 막고 양질의 일자리를 늘리기 위한 맞춤형 청년 고용·역량 강화 대책이 내년부터 본격 가동된다.대구시는 지난 1일 열린 제8차 비상경...",
+          "summary": "",
+          "url": "https://www.ajunews.com/view/20261202235213883",
+          "source": "아주경제",
+          "published": "2026-12-03 05:05",
+          "score": 13,
+          "keywords": [
+            "명 채용",
+            "채용",
+            "인턴"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "대구시가 현장 건의를 반영해 내년 공공 인턴을 상·하반기 100명으로 확대 재개한다.",
+          "ai_why": "대구에 사는 신입은 상반기 공고 일정을 지금 캘린더에 넣어두세요. 지역 기업 취업 전에 공공 경력 한 줄을 쌓을 기회입니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "\"불 끌 때 말고 논다\" 악플에…\"꿀 같이 빨자\" 현직 소방관이 한 말",
+          "lead": "소방관은 일하기 편한 직업이라는 일부 누리꾼의 비아냥에 현직 소방관이 채용 시험에 도전해 함께 근무하자며 재치 있게 응수했다.",
+          "summary": "이날 영상에서 나씨는 \"소방관 꿀 맞느냐?\"라는 질문을 받았다.",
+          "url": "https://www.mt.co.kr/society/2026/12/04/2026120405145144722",
+          "source": "머니투데이",
+          "published": "2026-12-04 05:37",
+          "score": 12,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "소방관이 편한 직업이라는 악플에 현직 소방관이 채용 시험에 도전하라며 응수했다.",
+          "ai_why": "공무원 직렬을 고민하는 신입이라면 남들이 말하는 꿀 이미지 말고 실제 근무 형태부터 확인하고 준비하세요. 직업은 남의 평가로 고르는 게 아니거든요?",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "\"13억 모았다\" 아내와 동반 퇴사 뒤...연봉 '절반'에 재취업, 왜",
+          "lead": "\"집에만 누워 있는데 요양원에 있는 듯한 느낌이 들었다.",
+          "summary": "아직 충분히 일할 수 있는 나이인데 이렇게 인생을 살아도 되나 싶었다. \" 지난해 순자산 13억원을 모아 파이어에 성공한 40대 투자자 '경자남'(경제적 자유를 꿈꾸는 남자)은 올해 다시 직장인이 됐다.",
+          "url": "https://www.mt.co.kr/stock/2026/12/04/2026120311430076346",
+          "source": "머니투데이",
+          "published": "2026-12-04 06:00",
+          "score": 30,
+          "keywords": [
+            "연봉",
+            "퇴사"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "순자산 13억원으로 은퇴했던 40대 투자자가 1년 만에 연봉 절반에 재취업했다.",
+          "ai_why": "퇴사를 고민하는 40대 재직자는 선퇴사부터 하지 마세요. 돈이 있어도 일이 없으면 버티기 어렵다는 사례입니다. 나가더라도 환승이직으로 나가세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "일터혁신으로 매출 48% 늘고 이직률 감소…우수기업 14곳 시상",
+          "lead": "(서울=연합뉴스) 옥성구 기자 = 고용노동부와 노사발전재단은 3일 서울 마포구 서울가든호텔에서 '2026년 일터혁신 콘퍼런스'를 열고, 우수기업...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261203078900530",
+          "source": "연합뉴스",
+          "published": "2026-12-03 13:00",
+          "score": 21,
+          "keywords": [
+            "이직"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "일터혁신 우수기업 14곳이 시상됐고 매출 48% 증가와 이직률 감소 사례가 소개됐다.",
+          "ai_why": "회사를 고르는 경력이직자라면 이런 수상기업 명단을 참고하세요. 이직률이 낮은 회사는 들어가서 오래 버틸 수 있는 회사라는 뜻이거든요?",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "국민연금, 기금운용 지원인력 96명 성과급 21억원 연내 지급",
+          "lead": "공단 내부 규정과 정부 지침의 차이로 지급이 미뤄졌던 국민연금 기금운용 지원·준법감시 인력의 성과급이 연내 지급된다.",
+          "summary": "지급 대상은 96명이며 금액은 총 21억5400만원이다. 3일 보건복지부와 국민연금공단에 따르면 국민연금기금운용위원회는 지난 1일 정부서울청사에서 제8차 회의를 열고 국민연금기금 성과평가보상지침 개정안을 의결했다. 개정안은 기금운용본부 일반",
+          "url": "https://www.mk.co.kr/news/economy/12224819",
+          "source": "매일경제",
+          "published": "2026-12-03 09:55",
+          "score": 20,
+          "keywords": [
+            "성과급"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "국민연금 기금운용 지원·준법감시 인력 96명에게 성과급 21억5400만원이 연내 지급된다.",
+          "ai_why": "공공기관을 노리는 재무 경력자라면 준비하세요. 다만 보상은 내부 규정과 정부 지침에 묶여 늦어질 수 있다는 점까지 알고 지원하셔야 합니다.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "AI 시장 구조조정 베팅…글레이드브룩 11억달러 조달",
+          "lead": "AI 시장 구조조정 베팅…글레이드브룩 11억달러 조달, 김주완 기자, 경제",
+          "summary": "",
+          "url": "https://www.hankyung.com/article/202612036188i",
+          "source": "한국경제",
+          "published": "2026-12-03 08:55",
+          "score": 20,
+          "keywords": [
+            "구조조정"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "글레이드브룩이 AI 시장 구조조정에 베팅하며 11억달러를 조달했다.",
+          "ai_why": "AI 스타트업으로 이직하려는 경력자는 잠깐 기다리세요. 구조조정에 돈이 몰린다는 건 버티지 못하는 회사가 나온다는 신호라서, 투자 현황부터 확인해야 합니다.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "SK스퀘어 '글로벌 AI' 방점 조직개편…하이닉스와 핵심인력 교류",
+          "lead": "(서울=연합뉴스) 오지은 기자 = SK스퀘어[402340]는 글로벌 인공지능(AI)·반도체 투자 실행력 강화에 초점을 맞춰 조직개편과 임원인사를...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261203112100017",
+          "source": "연합뉴스",
+          "published": "2026-12-03 13:54",
+          "score": 18,
+          "keywords": [
+            "조직개편"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "SK스퀘어가 글로벌 AI·반도체 투자에 초점을 둔 조직개편을 하고 하이닉스와 핵심인력을 교류한다.",
+          "ai_why": "투자·기획 경력자는 SK 계열 경력 공고를 준비해 두세요. 조직이 AI·반도체 쪽으로 기울면 그쪽 이해도가 있는 사람부터 뽑거든요?",
+          "ai_tags": [
+            "기획",
+            "재무"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "“매년 11만원 그냥 날릴뻔”…가입 창구 따라 평생 수수료 갈리는 ‘IRP 통장’",
+          "lead": "금감원, 퇴직연금 사업자 39곳 수수료 실태 점검온라인 개설 평균 수수료 창구보다",
+          "summary": "0.22%p 낮아내년 전 금융사 ‘온라인 계좌전환’ 전면 도입 추진",
+          "url": "https://www.mk.co.kr/news/economy/12224993",
+          "source": "매일경제",
+          "published": "2026-12-03 12:21",
+          "score": 18,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "금감원 점검 결과 온라인으로 개설한 IRP의 평균 수수료가 창구보다 0.22%p 낮았다.",
+          "ai_why": "이직을 앞둔 재직자는 퇴직금 받을 IRP를 온라인으로 미리 만들어 두세요. 연봉 협상만큼 새는 돈 막는 것도 중요합니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "강형구 교수 \"거래소 지분 20% 제한, 국가에 의한 적대적 인수합병\"",
+          "lead": "강형구 한앙대학교 경영학과 교수가 디지털자산기본법 제정안에 포함된 가상자산 거래소 대주주 지분 20%를 제한하는 것을 두고 '국가에 의한 적대적 인수합병'이라고 꼬집었다.",
+          "summary": "민간 자본으로 성장한 거래소의 지배권을 사후적으로 제한하는 것은 재산권과 경영권을 침해할 소지가 있으며, 시장 경쟁을 촉진하기보다 국내 디지털자산 산업의 경쟁력을 약화시킬 수 있다는 주장이다.강형구 교수는 3일 국회 정무위원회 제439회국회 제13차 전체회의에서 열린 '디지털자산 관련 법률안 공청회'에 진술인으로 참석해 정부안에 담긴 주요 쟁점을 지적했다. 강형구",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=158029",
+          "source": "테크M",
+          "published": "2026-12-03 22:55",
+          "score": 29,
+          "keywords": [
+            "인수",
+            "합병"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "가상자산 거래소 대주주 지분을 20%로 제한하는 정부안에 재산권 침해라는 비판이 나왔다.",
+          "ai_why": "가상자산 거래소 지원을 생각하는 분은 법안 결론까지 기다리세요. 지배구조가 흔들리는 회사는 조직도 같이 흔들릴 수 있습니다.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "홈플러스, 이달 M&A 실사 전망…가격차·자금력에 성사 '미지수'",
+          "lead": "(서울=연합뉴스) 정수연 기자 = 기업회생절차를 밟고 있는 홈플러스의 인수합병(M&A) 작업이 이달 현장 실사 단계로 넘어갈 전망이다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261203142600030",
+          "source": "연합뉴스",
+          "published": "2026-12-03 15:34",
+          "score": 27,
+          "keywords": [
+            "M&A"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "회생절차 중인 홈플러스의 M&A가 이달 실사에 들어가지만 가격차와 자금력 탓에 성사가 불투명하다.",
+          "ai_why": "유통 MD 지원자라면 지금은 피하세요. 회사가 직무보다 중요하거든요? 매각 윤곽이 나온 뒤에 다시 보셔도 늦지 않습니다.",
+          "ai_tags": [
+            "MD"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "현대차증권 “셀트리온, 옴리클로 앞세워 바이오시밀러 매출 5조1630억”",
+          "lead": "현대차증권은 3일 셀트리온에 대해 바이오시밀러 시장이 커지는 가운데 개발부터 생산과 판매까지 자체적으로 수행하는 구조가 가격 경쟁력으로 이어질 것이라며 목표주가를 30만원으로 유지했다.",
+          "summary": "이는 전날 종가(22만2500원)보다 34.8% 높다. 투자의견도 매수를 유지했다. 현대차증권은 셀트리온의 올해 바이오시밀러 매출이 전년보다 33.6% 늘어난 5조1630억",
+          "url": "https://www.mk.co.kr/news/stock/12224708",
+          "source": "매일경제",
+          "published": "2026-12-03 08:46",
+          "score": 26,
+          "keywords": [
+            "매출",
+            "증권",
+            "바이오",
+            "현대차"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "현대차증권은 셀트리온의 올해 바이오시밀러 매출이 33.6% 늘어난 5조1630억원이 될 것으로 봤다.",
+          "ai_why": "바이오 영업·마케팅을 노리는 신입과 경력자는 지원 리스트에 올려 두세요. 개발부터 판매까지 직접 하는 구조라 영업 조직의 역할이 큽니다.",
+          "ai_tags": [
+            "영업",
+            "마케팅"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "HD한국조선해양, LNG 운반선 3척 9천892억원에 수주",
+          "lead": "(서울=연합뉴스) 임성호 기자 = HD현대의 조선 중간 지주사인 HD한국조선해양은 최근 아시아 소재 선주와 액화천연가스(LNG) 운반선 3척에 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261203156500003",
+          "source": "연합뉴스",
+          "published": "2026-12-03 16:17",
+          "score": 23,
+          "keywords": [
+            "수주",
+            "조선"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "HD한국조선해양이 아시아 선주로부터 LNG 운반선 3척을 9892억원에 수주했다.",
+          "ai_why": "구매·재무 직무 신입은 조선업을 상반기 타깃으로 준비하세요. 수주가 이어지는 회사는 일감이 있다는 뜻이거든요?",
+          "ai_tags": [
+            "구매",
+            "재무"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "내년 고용부 예산 39.1조 확정…'AI 커닝 방지·청년 일자리' 지원 증액",
+          "lead": "",
+          "summary": "",
+          "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE0zUDhYc09BbF9ZeXRMenlEMHpLMmR5X1pHa2dTREY5MU41ZndnSDlZcXlGWGIwWURyQ2NhanFfNlZVWVJ3NmIxbk41N2lHdEhhQ3JQeQ?oc=5",
+          "source": "뉴스1",
+          "published": "2026-12-03 09:19",
+          "score": 32,
+          "keywords": [
+            "청년 일자리",
+            "일자리",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "노동부 예산 39조4901억원... AI 부정행위 방지 예산 213억원으로 급증",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/economy/12225531"
+            },
+            {
+              "title": "노동부 예산 39조 확정…AI 전환기 청년 일자리에 집중",
+              "source": "M이코노미뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE1tSVVLVWRRQkV2QjJuWGlULWI5N1diM1pFX0Rod282ZEFEVDlmUi0yXy0td29PZW9XTmpZVWR1ZURJd2NLMjk4aVNXWXBIejFVNzlIdUhmX19HczVhZ2h4VzNPdG9Ec0k?oc=5"
+            },
+            {
+              "title": "고용부 내년 예산 39조 1,401억 원 확정, 청년·AI 일자리와 안전망 강화",
+              "source": "nbn 시사경제",
+              "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE81MTAwcHBxOXJVVzZ4NFhFUGlqSTVIM1luZFRqaFdRNDdHVi05ejBLRU9fODhWa09wNjc5c2kwNWtEMkxzY3VjMVFwcUo4U3F1eU5xRXZaWUpKdmFHNEktMUNnREwwcVZBQ2c?oc=5"
+            }
+          ],
+          "ai_line": "내년 고용부 예산이 39.1조원으로 확정됐고 AI 커닝 방지와 청년 일자리 지원이 늘었다.",
+          "ai_why": "신입은 1월에 나올 청년 지원사업 공고를 챙길 준비를 하세요. AI 커닝 방지 예산까지 붙었으니 AI로 통째로 쓴 자소서는 더 걸러질 겁니다.",
+          "ai_tags": [
+            "공통",
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "당정, 오늘 ‘청년 고용 확대’ 논의…“청년 정책 효과 높이겠다”",
+          "lead": "정부와 여당은 오늘(4일) 국회에서 '청년 고용 확대 정책' 당정 협의를 갖고, 청년 일자리 투자 확대 방안...",
+          "summary": "",
+          "url": "https://news.kbs.co.kr/news/view.do?ncd=8729836",
+          "source": "KBS 뉴스",
+          "published": "2026-12-04 01:05",
+          "score": 29,
+          "keywords": [
+            "청년 고용",
+            "고용",
+            "정책",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "與, 내일 '청년고용 확대' 당정 협의…일자리 투자 확대 논의",
+              "source": "SBS Biz",
+              "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE16dEJIaHNjR2Vwa3IzczB6em1BdnloNlFVTEgtV09Bc3RGLXJoQnBmX0g3ZzFPOUlfSUl2U2xSYTNLNlRiM190U0syTlJYSzBTLTkw0gFYQVVfeXFMTXI0UGhUS1VsNHMzMTA3bXBZazFKZE5ZMXFkRDdjeGV6RndPVkNDNHBFREFNTllVZmlGaWo0MGNZS3NTT3JtSXRrS1FzNlhnc1J3OTVBSUtMbg?oc=5"
+            }
+          ],
+          "ai_line": "정부와 여당이 4일 국회에서 청년 고용 확대를 위한 당정 협의를 연다.",
+          "ai_why": "취준생은 협의 기사만 보고 움직이지 말고 기다리세요. 실제로 쓸 수 있는 건 시행 공고가 나온 다음입니다.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "'2037년 65세 정년연장' 與 법안 발의…청년 고용 등 과제 여전",
+          "lead": "",
+          "summary": "",
+          "url": "https://www.news1.kr/politics/assembly/6375490",
+          "source": "뉴스1",
+          "published": "2026-12-03 18:52",
+          "score": 29,
+          "keywords": [
+            "청년 고용",
+            "정년연장",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "정부, ‘65세 정년연장’ 추진단 출범…청년고용·기업 부담 완화 관건",
+              "source": "산경투데이",
+              "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9vQkZHcXh3RElzMkU4N0hXM2ZlZW5WQmJ4RE5BcXhHd1lfNEJfNmVSTmZHa0NmaHctejhNcjVZd21rRGNsQUJSaGVBLXBGUG5peVVVMFVhV2xvcnJRSGUwdEJ5em5PZldaUkRjeHJaT3jSAXRBVV95cUxNNEo1SUxRY3VYd3FNRkoxMVBlYWZXOWZpUDVoUXUtdDBjQTVjU1BzUlpnNi1rV0hSUHpvZ3k5M3djOWpRZkNxV244Tk10blhLcS1FRGx5Y3FaX1JrN0l6dEt3Y0tpbHpGT2N5S2FMQTB6QXdxNQ?oc=5"
+            },
+            {
+              "title": "65세 정년연장 추진에 청년층 일자리 우려…최지선 미래당 대표, 노동시장 구조개혁 요구",
+              "source": "유교신문",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFAzOGlfdjhNYS0wd0pfRmFVVlBKREJlTW4wTVBvU2h4RUhvbHVVWFJXMEpxRWF4eHA3Q1J0Q01ERWloM0V3TVZ3N3JBZVJKU3ROVmRxSXdTMExpclAzVkxZWQ?oc=5"
+            }
+          ],
+          "ai_line": "여당이 2037년까지 정년을 65세로 연장하는 법안을 발의했지만 청년 고용 과제가 남았다.",
+          "ai_why": "40대 재직자는 정년연장만 믿고 버티지 마세요. 아직 발의 단계입니다. 그 전에 나를 다시 뽑아줄 회사를 만드는 준비가 먼저입니다.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[2027 SK그룹 임원인사·조직개편] SK AX, 피지컬 AI 전담 조직 신설·FDE 신설…AX 경쟁력 강화",
+          "lead": "SK AX가 피지컬 인공지능(AI) 사업 전담 조직을 신설하고 고객 현장에 전방 배치 엔지니어(FDE)를 배치해 고객사의 AI 전환(AX)을 지원한다.",
+          "summary": "SK AX는 이런 내용의 '2027년 조직개편 및 임원인사'를 단행했다고 3일 밝혔다. 이번 인사로 김욱 제조서비스3본부장, 신재규 금융·전략서비스본부장, 이석재 ICT서비스본부장 등 3명을 신규 임원으로 선임했다. 이번 조직개편은 핵심 고객 사업의 안정적 지원 기반을 강화하고, SK AX 내부",
+          "url": "https://www.etnews.com/20261203000275",
+          "source": "전자신문",
+          "published": "2026-12-03 14:00",
+          "score": 33,
+          "keywords": [
+            "조직개편",
+            "인사"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "SK하이닉스, ‘AI 메모리 대응 강화’ 미국·일본·대만에 거점 조직 신설",
+              "source": "경향신문",
+              "url": "https://www.khan.co.kr/article/202612031552001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news"
+            }
+          ],
+          "ai_line": "SK AX가 피지컬 AI 전담 조직과 고객 현장 전방 배치 엔지니어 조직을 새로 만들었다.",
+          "ai_why": "개발·PM 경력자는 고객 현장형 직무를 준비하세요. AI를 만드는 사람보다 현장에 붙이는 사람이 필요해졌다는 신호거든요?",
+          "ai_tags": [
+            "개발",
+            "PM"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "SK, 최태원 회장 'AI 플라이휠' 전면에...조직개편 및 임원인사 단행(종합)",
+          "lead": "SK가 2027년 조직개편과 임원인사를 시행했다.",
+          "summary": "최태원 SK 회장이 강조한 '인공지능(AI) 플라이휠'을 구체화했다. ▲반도체 ▲인프라 ▲에너지 등 그룹 전체가 AI 선순환 구조로 맞물릴 수 있도록 했다.3일 SK는 이날 SK수펙스추구협의회를 열고 각 계열사 조직개편과 임원인사를 확정했다고 밝혔다.SK는 지난 10월 사장단 인사를 단행했다. 주요 계열사 최고경영자(CEO)를 재신임했다. 불확실성 대비와 지속 가능한 성장 동력 마련에 초점을 맞췄다. 이번 조직개편과 임원인사도 마찬가지다. ▲미래 성장 조직 강화 ▲기존 사업 및 조직",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=158040",
+          "source": "테크M",
+          "published": "2026-12-04 00:49",
+          "score": 30,
+          "keywords": [
+            "조직개편",
+            "인사"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "사내기업 체제서 사업총괄 체제로…SK텔레콤 조직개편·임원인사 키워드는?",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/business/12225191"
+            },
+            {
+              "title": "SK바이오팜, 최태원 회장 장녀 최윤정 전략·AX부문장으로 승진",
+              "source": "연합뉴스",
+              "url": "https://www.yna.co.kr/view/AKR20261203120400017"
+            },
+            {
+              "title": "“인공지능 인프라 성장 가속화”…SK에코플랜트, 조직개편 단행",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/business/12225221"
+            }
+          ],
+          "ai_line": "SK가 최태원 회장의 AI 플라이휠을 중심으로 그룹 조직개편과 임원인사를 확정했다.",
+          "ai_why": "내년 SK 지원을 준비하는 신입과 경력자는 지원 직무를 반도체·인프라·에너지와 AI 흐름에 연결해서 쓰세요. 그룹이 원하는 언어로 써야 붙습니다.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "20대 청년이 임원에 AI 가르친다… 코트라 수평소통 ‘결실’",
+          "lead": "2026 대한민국 인적자원개발 대상 평균 28세 직원 22명, 경영진 ‘역멘토링’ 사장 등 경영진 7명 참여해 MZ세대와 호흡 AI 업무 도구·영상 제작부터 신조어 공유 조직문화 혁신 성과로 HRD 대상 영예 안아",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12225141",
+          "source": "매일경제",
+          "published": "2026-12-03 14:40",
+          "score": 20,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "코트라에서 평균 28세 직원 22명이 사장 등 경영진 7명에게 AI 도구를 가르치는 역멘토링을 했다.",
+          "ai_why": "40대라면 AI를 후배에게 배우는 걸 체면 문제로 보지 마세요. 보조 도구를 다룰 줄 아는 중장년이 재이직 시장에서도 살아남습니다.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "SK가 그룹 전체를 AI 중심으로 다시 짜면서 SK AX에는 피지컬 AI 조직과 FDE가 생겼어요. 대기업 조직도가 바뀌면 다음 채용공고의 직무명도 바뀌거든요?",
+    "홈플러스는 M&A 실사를 앞두고 있지만 성사가 불투명하고, 13억을 모아 퇴사한 40대는 연봉 절반에 재취업했습니다. 회사의 체력과 내 일의 지속성, 두 가지를 같이 봐야 한다는 이야기입니다.",
+    "12월은 채용 비수기라 지자체 인턴·행정체험 같은 작은 기회만 보이지만, 내년 3~4월 상반기 공채는 지금 준비한 사람이 가져갑니다. 오늘은 지원하고 싶은 회사 세 곳의 최근 조직개편 기사를 찾아 메모해 두세요."
+  ]
+}
