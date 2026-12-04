@@ -129,7 +129,7 @@ const PB = { id: null, pick: {} }; // 지금 열어 둔 수업안 짜기(저장�
 const RE_N = { new: "새 학생", term: "학기 초", slump: "슬럼프 신호", eval: "평가 개편", next: "다음 막힌 곳" };
 const EVK_N = { written: "지필", essay: "서술형", oral: "구술", proctor: "AI 감독 실기", project: "프로젝트", interview: "대학 면접", none: "시험 없음" };
 const num = (v) => Math.round(v).toLocaleString("ko-KR");
-const tagChip = (t, warn) => `<span class="tag ${warn ? "red" : TD.RISK.includes(t) ? "gold" : ""}" style="font-size:10px;padding:1px 5px">${TD.TAGS[t] || t}${warn ? " ✕" : ""}</span>`;
+const tagChip = (t, warn) => `<span class="tag ${warn ? "red" : TD.RISK.includes(t) ? "gold" : ""}" style="font-size:12px;padding:1px 5px">${TD.TAGS[t] || t}${warn ? " ✕" : ""}</span>`;
 // 업의 이해도 게이지(세차·컨설팅·과외 공통 꼴)
 function undCard(c) {
   const { S } = c, U = TU.understanding(S), I = TU.tu2Info(S), K = TD.TU2_BAL.und, r1 = (v) => Math.round(v * 10) / 10;
@@ -141,13 +141,13 @@ function undCard(c) {
 function bagCard(c) {
   const { S, esc, won, actRow } = c, I = TU.tu2Info(S), pi = c.SYN.pi(S);
   if (!I.open) return `<div class="card"><h3>수업 가방 <small>${I.from}단계부터</small></h3><div class="tiny muted">지금은 누구에게나 같은 수업을 해요. ${I.from}단계(시간당 ${TU.LV[I.from].hr}만)부터 새로 받는 학생에게는 학생별 수업안을 짭니다. 수업료가 오르면 고민해야 하는 것이 달라져요.</div></div>`;
-  const bySlot = TD.SLOTS.map((sl) => `<div class="row wrap" style="gap:3px;margin-top:4px"><span class="tiny muted" style="min-width:30px">${sl.n}</span>${TD.CARDS.filter((x) => x.slot === sl.id && I.cards.includes(x.id)).map((x) => `<span class="tag ${x.kind === "tool" ? "purple" : ""}" style="font-size:11px">${esc(x.n)}</span>`).join("") || '<span class="tiny muted">없음</span>'}</div>`).join("");
+  const bySlot = TD.SLOTS.map((sl) => `<div class="row wrap" style="gap:3px;margin-top:4px"><span class="tiny muted" style="min-width:30px">${sl.n}</span>${TD.CARDS.filter((x) => x.slot === sl.id && I.cards.includes(x.id)).map((x) => `<span class="tag ${x.kind === "tool" ? "purple" : ""}" style="font-size:12px">${esc(x.n)}</span>`).join("") || '<span class="tiny muted">없음</span>'}</div>`).join("");
   const L = TU.learnable(S), tools = TD.CARDS.filter((x) => x.kind === "tool" && !I.cards.includes(x.id) && TU.cardOk(S, x));
   const learn = L.length ? `<div class="sec" style="margin-top:8px">익힐 수 있는 교수법</div><div class="acts" style="padding:0">${L.slice(0, 4).map((x) => actRow("tu_learn", x.id, `${x.n} 연수 (${I.lp[x.id] || 0}/${x.lp || 1}) · ${TD.SLOTS.find((q) => q.id === x.slot).n} 칸`)).join("")}</div>${L.length > 4 ? `<div class="tiny muted">그 밖에 ${L.length - 4}장</div>` : ""}` : "";
   const buy = tools.length ? `<div class="sec" style="margin-top:8px">살 수 있는 도구</div><div class="row wrap" style="gap:6px">${tools.map((x) => `<button class="btn sm" data-tubuy="${x.id}">${esc(x.n)} ${won(Math.round(x.cost * pi))}</button>`).join("")}</div>` : "";
   const TR = (id) => TD.TRAITS.find((x) => x.id === id)?.n || id, BL = (id) => TD.BLOCKS.find((x) => x.id === id)?.n || id, PA = (id) => TD.PARENTS.find((x) => x.id === id)?.n || id;
-  const notes = I.notes.length ? I.notes.slice(-12).map((n) => `<div class="tiny" style="margin-top:2px">${n.ev === (S.tutoring.evN || 0) ? "" : '<span class="tag red" style="font-size:10px">낡음</span> '}${esc(BL(n.b))} × ${esc(TR(n.tr))}${n.n > 1 ? ` (${n.n}번 확인)` : ""}</div>`).join("") : '<div class="tiny muted">아직 없어요. 수업안이 맞아 시험에서 성적이 오르면 노트로 남아요.</div>';
-  const tabu = Object.keys(I.tabu).map((k) => { const [a, t] = k.split("|"), [kind, id] = a.split(":"); return `<div class="tiny" style="margin-top:2px"><span class="tag red" style="font-size:10px">금지</span> ${esc(kind === "tr" ? TR(id) : kind === "b" ? BL(id) : PA(id))} × ${esc(TD.TAGS[t] || t)}</div>`; }).join("");
+  const notes = I.notes.length ? I.notes.slice(-12).map((n) => `<div class="tiny" style="margin-top:2px">${n.ev === (S.tutoring.evN || 0) ? "" : '<span class="tag red" style="font-size:12px">낡음</span> '}${esc(BL(n.b))} × ${esc(TR(n.tr))}${n.n > 1 ? ` (${n.n}번 확인)` : ""}</div>`).join("") : '<div class="tiny muted">아직 없어요. 수업안이 맞아 시험에서 성적이 오르면 노트로 남아요.</div>';
+  const tabu = Object.keys(I.tabu).map((k) => { const [a, t] = k.split("|"), [kind, id] = a.split(":"); return `<div class="tiny" style="margin-top:2px"><span class="tag red" style="font-size:12px">금지</span> ${esc(kind === "tr" ? TR(id) : kind === "b" ? BL(id) : PA(id))} × ${esc(TD.TAGS[t] || t)}</div>`; }).join("");
   return `<div class="card"${TU.TUSTG ? nwAt(c, "bag") : ""}><h3>수업 가방${TU.TUSTG ? nwTag(c, "bag") : ""} <small>카드 ${I.cards.length}장 · 한 달 수업 시간 ${I.time}</small></h3>${bySlot}${learn}${buy}
     <details style="margin-top:8px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">수업 노트 ${I.notes.length}장 · 금지 기록 ${Object.keys(I.tabu).length}줄 ▾</summary>${notes}${tabu}</details></div>`;
 }
@@ -184,7 +184,7 @@ function builder(c, st) {
   const warnOf = (t) => (tr && TU.tabuKnown(S, "tr", tr.id, t)) || (b0 && TU.tabuKnown(S, "b", b0.id, t)) || (!p.hh && pa.hate === t);
   const slots = ["cp", "pr", "hw", "cm"].map((sid) => { const sl = TD.SLOTS.find((x) => x.id === sid);
     return `<div style="margin-top:8px"><div class="small"><b>${sl.n}</b> <span class="tiny muted">${esc(sl.tip)}</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr);gap:5px;margin-top:4px">${own(sid).map((x) => {
-      const on = draft[sid] === x.id, ek = sid === "pr" ? (x.good.includes(I.evKind) ? '<span class="tag green" style="font-size:10px;padding:1px 5px">지금 평가에 맞음</span>' : x.bad.includes(I.evKind) ? '<span class="tag red" style="font-size:10px;padding:1px 5px">지금 평가엔 안 통함</span>' : "") : "";
+      const on = draft[sid] === x.id, ek = sid === "pr" ? (x.good.includes(I.evKind) ? '<span class="tag green" style="font-size:12px;padding:1px 5px">지금 평가에 맞음</span>' : x.bad.includes(I.evKind) ? '<span class="tag red" style="font-size:12px;padding:1px 5px">지금 평가엔 안 통함</span>' : "") : "";
       return `<button class="btn sm" style="display:block;width:100%;text-align:left;white-space:normal;min-width:0;line-height:1.6;${on ? "border:2px solid var(--gold);" : ""}" data-tupick="${sid}:${x.id}">${on ? '<b class="gold">✓</b> ' : ""}${esc(x.n)} <span class="tiny muted">시간 ${x.t}</span><br>${x.tags.map((t) => tagChip(t, warnOf(t))).join(" ")} ${ek}</button>`; }).join("")}</div></div>`; }).join("");
   const R = TU.matchOf(S, st, draft, true), used = TU.planT(draft), over = used > I.time;
   const est = R.m >= 0.75 ? ["잘 맞음", "good", "+5~12점"] : R.m >= 0.5 ? ["보통", "", "−2~+6점"] : ["어긋남", "bad", "−8~+1점"];
@@ -217,8 +217,8 @@ const PXD = { hr: null, t: -1 }; // 직접 정할 때 고르는 중인 값(저�
 function priceCard(c) {
   const { S, esc } = c; if (PXD.t !== S.t) { PXD.hr = null; PXD.t = S.t; }
   const I0 = TU.priceInfo(S), I = !I0.auto && PXD.hr != null ? TU.priceInfo(S, PXD.hr) : I0, f = I.mk.f, w = I.pw, one = (v) => (Math.round(v * 10) / 10).toFixed(1);
-  const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v * 100))}%`, chip = (t, v, cls) => `<span class="tag ${cls || (v > 0.004 ? "green" : v < -0.004 ? "red" : "")}" style="font-size:11px">${t} ${sg(v)}</span>`;
-  const chips = [`<span class="tag" style="font-size:11px">${S.tutoring.lv}단계 기준 ${one(I.mk.base)}만</span>`, chip("물가", f.pi - 1, " "), f.pop < 0.995 ? chip("학생 수 감소", f.pop - 1) : "", Math.abs(f.cmp) >= 0.005 ? chip("경쟁 선생·학원", f.cmp) : "", f.seas ? chip(f.seas > 0 ? "시험 대비 수요" : "방학·비수기", f.seas) : "", f.ref > 0.004 ? chip("평가 개편 불안", f.ref) : ""].join(" ");
+  const sg = (v) => `${v >= 0 ? "+" : "−"}${Math.abs(Math.round(v * 100))}%`, chip = (t, v, cls) => `<span class="tag ${cls || (v > 0.004 ? "green" : v < -0.004 ? "red" : "")}" style="font-size:12px">${t} ${sg(v)}</span>`;
+  const chips = [`<span class="tag" style="font-size:12px">${S.tutoring.lv}단계 기준 ${one(I.mk.base)}만</span>`, chip("물가", f.pi - 1, " "), f.pop < 0.995 ? chip("학생 수 감소", f.pop - 1) : "", Math.abs(f.cmp) >= 0.005 ? chip("경쟁 선생·학원", f.cmp) : "", f.seas ? chip(f.seas > 0 ? "시험 대비 수요" : "방학·비수기", f.seas) : "", f.ref > 0.004 ? chip("평가 개편 불안", f.ref) : ""].join(" ");
   const pwL = [["업의 이해도", w.und], ["성적 상승 실적", w.ups], ["학부모 후기", w.rev], ["입시 전문·대기 명단 같은 이름값", w.flags]].filter((x) => x[1] > 0.004).map((x) => `${x[0]} ${sg(x[1])}`).join(" · ");
   const feelCls = I.feel === "많음" ? "green" : I.feel === "보통" ? "" : "red";
   const mode = `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" style="flex:1;min-width:0;${I.auto ? "border:2px solid var(--gold);" : ""}" data-tupxmode="auto">${I.auto ? '<b class="gold">✓</b> ' : ""}오토</button><button class="btn sm" style="flex:1;min-width:0;${I.auto ? "" : "border:2px solid var(--gold);"}" data-tupxmode="manual">${I.auto ? "" : '<b class="gold">✓</b> '}직접</button></div>`;
@@ -261,12 +261,12 @@ function bind2(c, done) {
 
 // ───────── 11-30 보드 단계화(스위치 TU_STAGE_ON. 꺼져 있으면 아래는 불리지 않는다) ─────────
 // 맨 위 '오늘 할 일' → 그 단계에 열린 칸 → 맨 아래 '다음 단계까지'. 클래스 이름은 tu- 로 시작한다
-const STG_CSS = `<style>.tu-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em;margin-left:4px}
+const STG_CSS = `<style>.tu-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em;margin-left:4px}
 .tu-one{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;word-break:keep-all}
-.tu-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:6px 4px 0 0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
+.tu-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:6px 4px 0 0;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .tu-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}.tu-items b.ok{color:var(--green)}
 .tu-stat{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12.5px;margin-top:8px}.tu-stat b{color:var(--gold)}
-.tu-more>summary{cursor:pointer;display:inline-block;font-size:11.5px;color:var(--muted);margin-top:6px}</style>`;
+.tu-more>summary{cursor:pointer;display:inline-block;font-size:12px;color:var(--muted);margin-top:6px}</style>`;
 let TUL = null; // 시험 주소(-tuunlock)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
 let STG_N = null; // 이번에 그리는 보드의 '새로' 표시(그리는 동안만 쓴다)
 const nwTag = (c, k) => (STG_N?.[k] ? '<span class="tu-new">새로</span>' : ""), nwAt = (c, ...ks) => { const L = ks.filter((k) => STG_N?.[k]); return L.length ? ` data-tunew="${L.join(",")}"` : ""; };

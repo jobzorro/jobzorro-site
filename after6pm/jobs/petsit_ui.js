@@ -1,7 +1,7 @@
 // 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
 import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest } from "../engine/jobs/petsit.js";
-const UTAG0 = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
-const DTAG = '<span class="tag gold" style="font-size:10.5px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
+const UTAG0 = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
 const UTAG = UTAG0;
 const hardTag = (S) => { const u = undFx(S).skilled, d = bigDog(S); return d && u ? UTAG0 + " " + DTAG : d ? DTAG : UTAG0; };
 const hardN = (S) => homeCap(S, true) - homeCap(S);
@@ -13,15 +13,15 @@ function css() {
 .a6ps-wk{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .a6ps-h{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--panel2)}
 .a6ps-h.due{border-color:var(--red)}.a6ps-h.ok{border-color:var(--green)}
-.a6ps-h .nm{font-weight:700;font-size:13.5px}.a6ps-h .tg{font-size:11px;border-radius:99px;padding:0 7px;border:1px solid var(--line);color:var(--muted);margin-left:4px}
+.a6ps-h .nm{font-weight:700;font-size:13.5px}.a6ps-h .tg{font-size:12px;border-radius:99px;padding:0 7px;border:1px solid var(--line);color:var(--muted);margin-left:4px}
 .a6ps-h .tg.r{border-color:var(--gold);color:var(--gold)}.a6ps-h .tg.n{border-color:var(--red);color:var(--red)}
 .a6ps-dots{display:flex;gap:4px;margin-top:5px}.a6ps-dots i{width:22px;height:8px;border-radius:5px;background:var(--line)}.a6ps-dots i.b{background:var(--red)}.a6ps-dots i.d{background:var(--green)}
 .a6ps-g{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:8px}
-.a6ps-g div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:11.5px;color:var(--muted)}
+.a6ps-g div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:12px;color:var(--muted)}
 .a6ps-g div.on{border-color:var(--green);color:var(--green)}.a6ps-g div.cur{border-color:var(--gold);color:var(--gold);font-weight:700}
 .a6ps-clash{border:1px solid var(--red);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--red);margin-top:8px}
-.a6ps-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:4px;vertical-align:middle}
-.a6ps-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.a6ps-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:4px;vertical-align:middle}
+.a6ps-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6ps-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.a6ps-items b.ok{color:var(--green)}
 .a6ps-one{font-size:12px;color:var(--muted);margin-top:6px;word-break:keep-all;line-height:1.45}
 .a6ps-tip{border:1px solid var(--gold);border-radius:10px;padding:8px 10px;font-size:13px;margin-top:8px;word-break:keep-all;line-height:1.45}

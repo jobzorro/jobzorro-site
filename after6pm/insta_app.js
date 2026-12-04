@@ -1,7 +1,7 @@
 // 인별 앱(v4.27): 게임 화면 위에 따로 뜨는 폰 모양 SNS 창. 흰 바탕·자체 글꼴·탭 5개(피드·댓글함·DM·인사이트·협찬함).
 // ui.js 가 ctx(jctx + faceSrc·meSrc·bodySrc)를 넘겨 openInsta(ctx, 탭) 으로 연다. 행동은 ctx.doAct 로(행동력·미니게임·장면 흐름 그대로).
 import * as INS from "./engine/insta.js";
-const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표(흰 바탕용)
+const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표(흰 바탕용)
 
 // 화보(ui.js CINE_BG·CINE_TAG 에 합친다). 그림 파일이 없으면 이 배경 + 사람 그림 겹치기
 export const CINE_BG = { in_hot_roof: "rooftop", in_hot_river: "street", in_hot_popup: "popup", in_hot_gallery: "gallery", in_collab: "cafe", in_shoot: "gallery", in_era: "rooftop", in_brand: "popup", in_fanmeet: "cafe" };
@@ -52,7 +52,7 @@ function chFeed() {
   return `<div class="igcard" style="margin:0 14px 8px${c.hold ? ";border-color:#f6c6d4;background:#fff7f8" : ""}"><b>${c.hold ? `대세는 ${esc(c.era)}` : `지금 대세: ${esc(c.era)}`}</b> <small>협찬 단가 ${c.pay}%</small>
     ${c.hold ? `<div class="igsub" style="margin:2px 0 0">${esc(c.at)}에서 버틴 지 ${c.hm}달 · 노출 −${c.cut}% · 지금 옮기면 약 ${c.keep}%가 따라와요</div>` : c.P.newM > 0 ? `<div class="igsub" style="margin:2px 0 0">새 문법을 익히는 중: ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}</div>` : ""}
     ${c.on ? `<div class="igmeter" style="margin:6px 0 0"><div class="row"><span>'진짜 사람' 신뢰도 <b>${c.real}</b></span><span>${s.t >= c.C.ai.t0 ? "높을수록 단가가 덜 깎여요" : "곧 중요해져요"}</span></div><div class="igmb"><i style="width:${c.real}%"></i></div></div>
-    <details style="margin-top:4px"><summary style="font-size:11px;color:#8e8e8e;cursor:pointer">무엇으로 오르나 ▾</summary><div class="igsub" style="margin:4px 0 0">${REAL_HOW}</div></details>` : ""}
+    <details style="margin-top:4px"><summary style="font-size:12px;color:#8e8e8e;cursor:pointer">무엇으로 오르나 ▾</summary><div class="igsub" style="margin:4px 0 0">${REAL_HOW}</div></details>` : ""}
     <div class="igacts" style="padding:0;margin-top:6px">${c.hold ? `<button class="igbtn pri" data-igmove>갈아타기</button>` : ""}${c.on ? `<button class="igbtn" data-igfield ${whyS ? `data-why="${esc(whyS)}"` : ""}>현장 촬영 ⚡1</button>` : ""}</div></div>
     ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow().min}%)</span></button></div>` : ""}`;
 }
@@ -203,7 +203,7 @@ function pgDeal() {
     ${UF.pro ? `<div class="igsub" data-igund="pay">${UTAG} 단가 협상: 협찬비 +${Math.round((INS.IG_UND.pay - 1) * 100)}%(아래 예상 금액에 들어 있어요)</div>` : UF.on ? `<div class="igsub" style="opacity:.7">업의 이해도 전문(600점)부터 협찬 단가를 조금 더 받아 내요. 지금 ${Math.round(UF.v).toLocaleString()}점</div>` : ""}
     ${hidCard()}
     ${O.length ? O.map((o) => { const w = X.E.canAct(s, "in_deal", o.id); const base = o.hid ? { ...o, mul: o.mul / (o.hid === 1 ? INS.F30.ad.mul : INS.F30.ad.softMul) } : o;
-      return `<div class="igdeal ${o.fit ? "fit" : "nofit"}"><div><b>${esc(o.nm)}</b><span class="igtag">${o.fit ? "컨셉과 맞음" : o.cat === "any_bad" ? "평판 위험" : "컨셉과 안 맞음"}</span>${o.hid ? `<span class="igtag" style="color:#e0245e">· ${o.hid === 1 ? "광고 표시 빼기로 함" : "'제품 제공'만 작게"}</span>` : ""}</div><div class="igsub">${o.cat === "any_bad" ? "아무 계정에나 오는 광고" : esc(INS.TOPICS[o.cat]?.n || "")} · 예상 ${X.won(INS.offerPay(s, o))}</div>${o.hid ? `<div class="igacts" style="padding:0"><button class="igbtn" style="border-color:#f6c6d4" data-igdeal="${o.id}:hide" ${w ? `data-why="${esc(w)}"` : ""}>표시 없이 ⚡1<br><small style="font-size:11px;font-weight:600">${X.won(INS.offerPay(s, o))}</small></button><button class="igbtn pri" data-igdeal="${o.id}:lab" ${w ? `data-why="${esc(w)}"` : ""}>표시하고 ⚡1<br><small style="font-size:11px;font-weight:600">${X.won(INS.offerPay(s, base))}</small></button></div>` : `<button class="igbtn ${o.fit ? "pri" : ""}" data-igdeal="${o.id}" ${w ? `data-why="${esc(w)}"` : ""}>콘텐츠 만들기 ⚡1</button>`}</div>`; }).join("") : `<div class="igsub">아직 제안이 없어요. 팔로워 1천 명부터, 컨셉이 분명할수록 자주 와요.</div>`}
+      return `<div class="igdeal ${o.fit ? "fit" : "nofit"}"><div><b>${esc(o.nm)}</b><span class="igtag">${o.fit ? "컨셉과 맞음" : o.cat === "any_bad" ? "평판 위험" : "컨셉과 안 맞음"}</span>${o.hid ? `<span class="igtag" style="color:#e0245e">· ${o.hid === 1 ? "광고 표시 빼기로 함" : "'제품 제공'만 작게"}</span>` : ""}</div><div class="igsub">${o.cat === "any_bad" ? "아무 계정에나 오는 광고" : esc(INS.TOPICS[o.cat]?.n || "")} · 예상 ${X.won(INS.offerPay(s, o))}</div>${o.hid ? `<div class="igacts" style="padding:0"><button class="igbtn" style="border-color:#f6c6d4" data-igdeal="${o.id}:hide" ${w ? `data-why="${esc(w)}"` : ""}>표시 없이 ⚡1<br><small style="font-size:12px;font-weight:600">${X.won(INS.offerPay(s, o))}</small></button><button class="igbtn pri" data-igdeal="${o.id}:lab" ${w ? `data-why="${esc(w)}"` : ""}>표시하고 ⚡1<br><small style="font-size:12px;font-weight:600">${X.won(INS.offerPay(s, base))}</small></button></div>` : `<button class="igbtn ${o.fit ? "pri" : ""}" data-igdeal="${o.id}" ${w ? `data-why="${esc(w)}"` : ""}>콘텐츠 만들기 ⚡1</button>`}</div>`; }).join("") : `<div class="igsub">아직 제안이 없어요. 팔로워 1천 명부터, 컨셉이 분명할수록 자주 와요.</div>`}
     <div class="igcard"><b>공동구매</b><div class="igsub">팔로워 1만부터 석 달에 한 번. 팬심이 높을수록 잘 팔려요.</div><button class="igbtn" data-iggong ${why ? `data-why="${esc(why)}"` : ""}>공동구매 열기 ⚡2</button></div>
     ${i.brand ? `<div class="igcard"><b>내 브랜드</b><div class="igsub">${S().t - i.brand.t0}달째 판매 중 · 매달 팬심과 참여율만큼 팔려요</div></div>` : ""}</div>`;
 }
@@ -213,7 +213,7 @@ function hidCard() {
   const i = I(), s = S(), L = i.hidAds || [], A = INS.F30.ad; if (!L.length) return "";
   const end = Math.max(...L.map((x) => x.t + A.life)) - s.t;
   return `<div class="igcard" style="border-color:#f6c6d4;background:#fff7f8"><b style="color:#e0245e">🤫 숨긴 광고 ${L.length}건</b> <small>앞으로 ${end}달 동안 들킬 수 있어요</small>
-    <details style="margin-top:4px"><summary style="font-size:11px;color:#8e8e8e;cursor:pointer">자세히 ▾</summary><div class="igsub" style="margin:4px 0 0">팔로워가 많을수록, "광고 아니에요"라고 거짓 해명할수록 잘 들켜요. 들키면 한꺼번에 드러나 과징금(협찬비의 약 ${A.fineK}배)과 논란이 와요.</div></details></div>`;
+    <details style="margin-top:4px"><summary style="font-size:12px;color:#8e8e8e;cursor:pointer">자세히 ▾</summary><div class="igsub" style="margin:4px 0 0">팔로워가 많을수록, "광고 아니에요"라고 거짓 해명할수록 잘 들켜요. 들키면 한꺼번에 드러나 과징금(협찬비의 약 ${A.fineK}배)과 논란이 와요.</div></details></div>`;
 }
 function openMeet() {
   const s = S(), why = INS.canMeet(s); if (why) return X.toast([], why);

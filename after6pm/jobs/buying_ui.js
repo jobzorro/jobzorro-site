@@ -13,34 +13,34 @@ function css() {
 .by-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.by-btns .btn{padding:4px 8px;font-size:12px}
 .by-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
 .by-col{min-width:0;border:1px solid var(--line);border-radius:10px;padding:4px 3px 5px;background:var(--panel2);min-height:92px}
-.by-col h4{margin:0 0 4px;font-size:10.5px;font-weight:700;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.by-col h4{margin:0 0 4px;font-size:12px;font-weight:700;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .by-col.in h4{color:var(--green)}
-.by-c{border:1px solid var(--line);border-radius:7px;padding:3px 4px;margin-top:3px;font-size:10.5px;line-height:1.3;background:var(--panel,transparent);min-width:0}
+.by-c{border:1px solid var(--line);border-radius:7px;padding:3px 4px;margin-top:3px;font-size:12px;line-height:1.3;background:var(--panel,transparent);min-width:0}
 .by-c b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
 .by-c.q{border-style:dashed}.by-c.h{border-color:var(--red);color:var(--red)}.by-c.p{border-color:var(--green)}.by-c.o{border-color:var(--gold)}
 .by-arrow{text-align:center;font-size:10.5px;color:var(--muted);margin-top:3px;letter-spacing:.5px}
 .by-it{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel2);margin-top:6px;min-width:0}
 .by-it.dy{border-color:var(--red)}.by-it.cd{border-style:dashed}
-.by-it .nm{font-weight:700;font-size:13.5px}.by-tg{font-size:11px;border-radius:99px;padding:0 7px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap}
+.by-it .nm{font-weight:700;font-size:13.5px}.by-tg{font-size:12px;border-radius:99px;padding:0 7px;border:1px solid var(--line);color:var(--muted);margin-left:4px;white-space:nowrap}
 .by-tg.r{border-color:var(--red);color:var(--red)}.by-tg.g{border-color:var(--gold);color:var(--gold)}
-.by-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px;font-size:11.5px;color:var(--muted)}
+.by-st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;margin-top:5px;font-size:12px;color:var(--muted)}
 .by-st b{color:var(--text,inherit);font-weight:600}
 .by-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:8px}
-.by-g div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:11.5px;color:var(--muted);min-width:0}
+.by-g div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;text-align:center;font-size:12px;color:var(--muted);min-width:0}
 .by-g div.on{border-color:var(--green);color:var(--green)}.by-g div.cur{border-color:var(--gold);color:var(--gold);font-weight:700}
 .by-warn{border:1px solid var(--red);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--red);margin-top:8px}
-.by-cpl{margin-top:5px;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.by-cpl b{font-weight:600;color:var(--text,inherit)}.by-cpl.s1 b{color:var(--gold)}.by-cpl.s2 b{color:var(--red)}
-.by-fold{padding:0}.by-fold>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;gap:6px;align-items:baseline;min-width:0}.by-fold>summary::-webkit-details-marker{display:none}.by-fold>summary b{font-size:14px;white-space:nowrap}.by-fold>summary span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.by-fold>summary i{font-style:normal;color:var(--muted);font-size:12px}.by-fold[open]>summary i{transform:rotate(180deg)}.by-fold>.card{border:0;background:none;margin:0;padding:0 12px 10px;box-shadow:none}.by-fold>.card>h3{display:none}.by-one{font-size:12.5px;margin-top:5px;line-height:1.45}.by-sum{font-size:13px;line-height:1.5}.by-sum b.bad{color:var(--red)}.by-lock{display:inline-block;font-size:11.5px;color:var(--muted);border:1px dashed var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}.by-items{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}.by-items b{color:var(--text,inherit)}.by-items b.ok{color:var(--green)}
+.by-cpl{margin-top:5px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.by-cpl b{font-weight:600;color:var(--text,inherit)}.by-cpl.s1 b{color:var(--gold)}.by-cpl.s2 b{color:var(--red)}
+.by-fold{padding:0}.by-fold>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;gap:6px;align-items:baseline;min-width:0}.by-fold>summary::-webkit-details-marker{display:none}.by-fold>summary b{font-size:14px;white-space:nowrap}.by-fold>summary span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}.by-fold>summary i{font-style:normal;color:var(--muted);font-size:12px}.by-fold[open]>summary i{transform:rotate(180deg)}.by-fold>.card{border:0;background:none;margin:0;padding:0 12px 10px;box-shadow:none}.by-fold>.card>h3{display:none}.by-one{font-size:12.5px;margin-top:5px;line-height:1.45}.by-sum{font-size:13px;line-height:1.5}.by-sum b.bad{color:var(--red)}.by-lock{display:inline-block;font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:99px;padding:1px 8px;margin:4px 4px 0 0}.by-items{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin-top:6px}.by-items b{color:var(--text,inherit)}.by-items b.ok{color:var(--green)}
 .by-tg.cp0{border-color:var(--green);color:var(--green)}.by-tg.cp1{border-color:var(--gold);color:var(--gold)}.by-tg.cp2{border-color:var(--red);color:var(--red);font-weight:700}`;
   document.head.appendChild(st);
 }
 const pct = (v) => Math.round(v * 100);
 const rg = (a, f, unit = "") => { const x = f(a[0]), y = f(a[1]); return x === y ? `${x}${unit}` : `${x}~${y}${unit}`; }; // 흐리게 보이는 값은 범위로
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
-const stats = (S, it) => { const v = BY.seeOf(S, it); return `<div class="by-st"><span>마진 <b>×${rg(v.mg, (x) => x.toFixed(1))}</b></span><span>경쟁 <b>${rg(v.comp, pct, "%")}</b></span><span>반품률 <b>${rg(v.ret, pct, "%")}</b></span><span>인증 위험 <b>${rg(v.cert, pct, "%")}</b></span><span>유행 수명 <b>${rg(v.life, Math.round, "달")}</b></span></div>${v.und ? `<div class="tiny muted" style="margin-top:3px">${UTAG} 반품률 · 인증 위험이 정확히 보여요</div>` : ""}${v.eye ? `<div class="tiny muted" style="margin-top:3px"><span class="tag" style="font-size:10.5px">${esc(BY.helpName("by_eye", "조력자"))} 덕분</span> 유행 수명이 정확히 보여요</div>` : ""}`; };
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const stats = (S, it) => { const v = BY.seeOf(S, it); return `<div class="by-st"><span>마진 <b>×${rg(v.mg, (x) => x.toFixed(1))}</b></span><span>경쟁 <b>${rg(v.comp, pct, "%")}</b></span><span>반품률 <b>${rg(v.ret, pct, "%")}</b></span><span>인증 위험 <b>${rg(v.cert, pct, "%")}</b></span><span>유행 수명 <b>${rg(v.life, Math.round, "달")}</b></span></div>${v.und ? `<div class="tiny muted" style="margin-top:3px">${UTAG} 반품률 · 인증 위험이 정확히 보여요</div>` : ""}${v.eye ? `<div class="tiny muted" style="margin-top:3px"><span class="tag" style="font-size:12px">${esc(BY.helpName("by_eye", "조력자"))} 덕분</span> 유행 수명이 정확히 보여요</div>` : ""}`; };
 // 11-28 2단계: 지금 켜진 조력(하세온·민도하·채지후)과 스승의 도움을 한 줄씩
 const HELP_T = { by_ship: "두 달 걸리는 입금이 줄어요 · 통관이 멈추면 전화할 수 있어요", by_fee: "주문 수수료 +4% · 광고 효과 +25%", by_eye: "유행 수명이 정확히 보여요 · 규격 설명이 더 빨리 쌓여요" };
-const helpBox = (S) => { const L = BY.helpers(S).map((k) => `<div class="tiny" style="margin-top:3px"><span class="tag" style="font-size:10.5px">조력 · ${esc(BY.helpName(k, "조력자"))}</span> ${HELP_T[k]}</div>`); if (BY.mentorMet(S)) L.push(`<div class="tiny" style="margin-top:3px"><span class="tag" style="font-size:10.5px">스승</span> 제품 인증 서류를 먼저 봐 줘요(판정 +15%p)</div>`); return L.length ? `<div style="margin-top:6px">${L.join("")}</div>` : ""; };
+const helpBox = (S) => { const L = BY.helpers(S).map((k) => `<div class="tiny" style="margin-top:3px"><span class="tag" style="font-size:12px">조력 · ${esc(BY.helpName(k, "조력자"))}</span> ${HELP_T[k]}</div>`); if (BY.mentorMet(S)) L.push(`<div class="tiny" style="margin-top:3px"><span class="tag" style="font-size:12px">스승</span> 제품 인증 서류를 먼저 봐 줘요(판정 +15%p)</div>`); return L.length ? `<div style="margin-top:6px">${L.join("")}</div>` : ""; };
 
 // 11-30 따라잡힘(스위치 BY_COPY_ON): 아이템 카드의 상태 꼬리표와 한 줄 · 후보의 신선도. 꺼져 있으면 빈 글
 const cpTag = (it) => (BY.copyOn() ? `<span class="by-tg cp${BY.cpState(it)}">${BY.CP_N[BY.cpState(it)]}</span>` : "");

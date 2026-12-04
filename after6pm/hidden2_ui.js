@@ -22,15 +22,15 @@ function css() {
 .hdbox summary{cursor:pointer;list-style:none;display:flex;gap:6px;align-items:center;color:var(--muted);opacity:.85;min-height:40px;margin:-7px 0}
 .hdbox summary::-webkit-details-marker{display:none}
 .hdbox .hd-q{font-weight:800;letter-spacing:1px;color:var(--gold);opacity:.7}
-.hdbox .hd-k{margin-left:auto;font-size:11px}
+.hdbox .hd-k{margin-left:auto;font-size:12px}
 .hdbox ul{margin:6px 0 2px;padding:0;list-style:none}
-.hdbox li{display:flex;gap:6px;font-size:11.5px;padding:3px 0;border-top:1px solid var(--line)}
-.hdbox li b{min-width:14px;text-align:center}.hdbox li.ok{color:var(--green)}.hdbox li span:last-child{margin-left:auto;color:var(--muted);font-size:11px}
-.hdbox .hd-t{font-size:11px;color:var(--muted);margin-top:4px;word-break:keep-all}
+.hdbox li{display:flex;gap:6px;font-size:12px;padding:3px 0;border-top:1px solid var(--line)}
+.hdbox li b{min-width:14px;text-align:center}.hdbox li.ok{color:var(--green)}.hdbox li span:last-child{margin-left:auto;color:var(--muted);font-size:12px}
+.hdbox .hd-t{font-size:12px;color:var(--muted);margin-top:4px;word-break:keep-all}
 .hdbox.open{border-color:var(--gold);display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hdbox.open b{color:var(--gold)}`;
   document.head.appendChild(s);
 }
-const css2 = () => { if (typeof document === "undefined" || document.getElementById("hid2x")) return; const s = document.createElement("style"); s.id = "hid2x"; s.textContent = `.hdbox .hd-c{font-size:11px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.hdbox.gone{opacity:.6}.h2etc h3{margin:0 0 6px;font-size:13px}`; document.head.appendChild(s); };
+const css2 = () => { if (typeof document === "undefined" || document.getElementById("hid2x")) return; const s = document.createElement("style"); s.id = "hid2x"; s.textContent = `.hdbox .hd-c{font-size:12px;padding:0 6px;border-radius:99px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.hdbox.gone{opacity:.6}.h2etc h3{margin:0 0 6px;font-size:13px}`; document.head.appendChild(s); };
 
 // cur: 지금 보고 있는 보드(투잡 탐색이면 없음). 열린 길이 어느 보드에 쓰이는지 알려 준다(v4.31)
 function line(S, k, cur) {

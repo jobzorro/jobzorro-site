@@ -3,7 +3,7 @@
 import * as WN from "../engine/jobs/webnovel.js";
 import * as FX from "../fx.js"; // 읽기만: 소리 설정(get().sound)
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 보드 두 가지: 커진 보드에서 공통 '업의 이해도' 카드를 맨 위가 아니라 작품 카드 아래에
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const n0 = (x) => Math.round(x || 0).toLocaleString();
@@ -21,7 +21,7 @@ const WN_CSS = `
 .wn-chip.lock{opacity:.45}
 .wn-chip.life{border-style:dashed;border-color:var(--green)}
 .wn-chip.life.on{border-style:solid;border-color:var(--gold)}
-.wn-chip small{font-size:10.5px;color:var(--muted);margin-left:3px}
+.wn-chip small{font-size:12px;color:var(--muted);margin-left:3px}
 .wn-lab{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:6px;align-items:baseline}
 .wn-lab b{color:var(--fg);font-size:13px}
 .wn-title{width:100%;box-sizing:border-box;background:var(--panel2);border:1px solid var(--gold);border-radius:10px;padding:9px 10px;color:var(--gold2);font-size:15px;font-weight:800;font-family:inherit}
@@ -33,7 +33,7 @@ const WN_CSS = `
 .wn-parts .v{font-weight:800;text-align:right}
 .wn-score{font-size:34px;font-weight:900;color:var(--gold);line-height:1}
 .wn-shelf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;padding:8px 6px 0;border-bottom:4px solid var(--panel3);min-height:96px}
-.wn-book{writing-mode:vertical-rl;text-orientation:mixed;border:0;border-radius:3px 3px 0 0;padding:6px 3px;font-size:11px;font-weight:700;color:#14162a;width:26px;max-height:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:inherit}
+.wn-book{writing-mode:vertical-rl;text-orientation:mixed;border:0;border-radius:3px 3px 0 0;padding:6px 3px;font-size:12px;font-weight:700;color:#14162a;width:26px;max-height:120px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:inherit}
 .wn-book.drop{opacity:.55;transform:rotate(4deg);transform-origin:bottom left}
 .wn-book.rev{box-shadow:0 0 0 2px var(--gold)}
 .wn-ov{position:fixed;inset:0;z-index:9999;background:rgba(9,10,22,.97);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px 16px;box-sizing:border-box;overflow:auto;color:var(--fg)}
@@ -60,7 +60,7 @@ const WN_CSS = `
 .wn-row.luck.roll b{color:var(--gold2)}
 .wn-word{font-size:24px;font-weight:900;margin-top:10px;opacity:0;transform:scale(.6);animation:wn-burst .35s forwards;word-break:keep-all}
 .wn-flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;animation:wn-fl .5s}
-.wn-skip{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--muted)}
+.wn-skip{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:var(--muted)}
 @keyframes wn-shake{from{transform:translateX(-2px) rotate(-3deg)}to{transform:translateX(2px) rotate(3deg)}}
 @keyframes wn-pop{0%{opacity:0;transform:translateY(8px) scale(.5)}40%{opacity:1;transform:translateY(-6px) scale(1.2)}100%{opacity:.85;transform:translateY(-12px) scale(1)}}
 @keyframes wn-drip{0%{opacity:0;transform:translateY(0)}30%{opacity:.9}100%{opacity:0;transform:translateY(16px)}}
@@ -265,7 +265,7 @@ export default {
     const contest = `<div class="card"><h3>노블리 공모전 <small>지금 ${S.cal}월 · ${onC ? '<b class="gold">시즌 중</b>' : `다음 ${nextC}월`}</small></h3>
       <details><summary class="tiny muted" style="cursor:pointer">공모전 5·6·10·11월 · 읽는 양 차트 ▾</summary>
       <div class="season" style="height:36px">${WN.SEASON.map((v, i) => `<i class="${i + 1 === S.cal ? "now" : ""} ${WN.CONTEST_M.includes(i + 1) ? "pk" : ""}" style="height:${Math.round(v / mx * 100)}%"></i>`).join("")}</div>
-      <div class="season-l" style="font-size:11px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
+      <div class="season-l" style="font-size:12px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:4px">막대 = 독자가 읽는 양(방학·연휴에 많이 읽어요). 진한 달 = 공모전 시즌(5·6·10·11월). 참가하면 두 달 노출 ×1.5, 수상하면 상금 100~500만 + 매니지먼트 계약. 시즌이 아니면 매니지먼트에 투고(30화부터).</div></details></div>
       <div class="acts" style="padding:0">${actRow("wn_contest")}${working ? actRow("wn_lunch") : ""}${W.lv >= 5 ? actRow("wn_lecture") : ""}</div>`;
     // 내 서재: 책등으로 쌓인다
@@ -339,12 +339,12 @@ function wnStageTest(c) {
 //   → 공모전·투고(Lv2부터 또는 이미 냈으면) → 소문 · 서재 · 작가 노트(조건이 될 때만) → 작가의 길(접힘) → 다음 단계까지.
 // 같은 숫자는 한 곳에만: 지난달 수익과 비축분은 요약 줄에만. 숫자(돈·독자)는 엔진 그대로다.
 const WN2_CSS = `
-.wn2-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle}
+.wn2-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle}
 .wn2-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .wn2-h > b{font-size:14.5px}
 .wn2-h > span{flex:1;min-width:0;text-align:right}
 .wn2-h > span.wn2-new{flex:0 0 auto}
-.wn2-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.wn2-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .wn2-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}
 .wn2-items b.ok{color:var(--green)}
 .wn2-sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px}
@@ -523,7 +523,7 @@ function page2(c) {
   const contest = W.lv >= 2 || W.contestSeason || (W.awards || []).length ? `<div class="card"${at("contest")}><div class="wn2-h"><b>공모전·투고</b>${nw("contest")}<span class="tiny muted">지금 ${S.cal}월 · ${onC ? '<b class="gold">시즌 중</b>' : `다음 ${nextCm}월`}</span></div>
     <div class="acts" style="padding:0">${actRow("wn_contest")}${W.lv >= 5 ? actRow("wn_lecture") : ""}</div>
     ${fold("공모전 5·6·10·11월 · 읽는 양 차트", `<div class="season" style="height:36px">${WN.SEASON.map((v, i) => `<i class="${i + 1 === S.cal ? "now" : ""} ${WN.CONTEST_M.includes(i + 1) ? "pk" : ""}" style="height:${Math.round(v / mx * 100)}%"></i>`).join("")}</div>
-      <div class="season-l" style="font-size:11px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
+      <div class="season-l" style="font-size:12px">${WN.SEASON.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:4px">막대 = 독자가 읽는 양(방학·연휴에 많이 읽어요). 진한 달 = 공모전 시즌. 참가하면 두 달 노출 ×1.5, 수상하면 상금 100~500만 + 매니지먼트 계약. 시즌이 아니면 매니지먼트에 투고(30화부터).</div>`)}</div>` : "";
   // 4) 소문: 연재 중에는 게시판 분위기가 막 바뀐 달에만(기획할 때는 기획 카드 안에)
   const rum = w && W.tr?.rum && W.tr.t0 >= S.t - 1 ? WN.rumors(S) : [];

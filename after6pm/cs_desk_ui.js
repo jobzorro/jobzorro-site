@@ -21,7 +21,7 @@ const CSS = `
 .a6desk-who b{font-size:14px}
 .a6desk-meta{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
 .a6desk-meta em{font-style:normal;color:var(--gold);font-weight:700}
-.a6desk-head{display:inline-block;margin-top:8px;font-size:11.5px;padding:1px 8px;border-radius:6px;background:var(--panel3);color:var(--fg)}
+.a6desk-head{display:inline-block;margin-top:8px;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--panel3);color:var(--fg)}
 .a6desk-head.none{color:var(--muted);opacity:.7;border:1px dashed var(--line);background:transparent}
 .a6desk-q{margin:6px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:rgba(0,0,0,.18);border-radius:0 8px 8px 0;font-size:13px;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
 .a6desk-q.fix{border-left-color:var(--gold)}
@@ -44,11 +44,11 @@ const CSS = `
 .a6desk-bar>div>i{display:block;height:100%;background:var(--blue);border-radius:5px}
 .a6desk-bar>b{flex:none;width:34px;text-align:right}
 .a6desk-ms{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
-.a6desk-ms span{font-size:11.5px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
+.a6desk-ms span{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--panel2);color:var(--muted);white-space:nowrap}
 .a6desk-ms span.auto{background:rgba(245,192,78,.15);color:var(--gold)}
 .a6desk-pt{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:13px}
 .a6desk-pt:first-child{border-top:0}
-.a6desk-note{font-size:11.5px;color:var(--muted);margin-top:2px;flex-basis:100%}
+.a6desk-note{font-size:12px;color:var(--muted);margin-top:2px;flex-basis:100%}
 `;
 let cssDone = false;
 function css() { if (cssDone || typeof document === "undefined") return; cssDone = true; if (document.getElementById("a6desk-css")) return; const st = document.createElement("style"); st.id = "a6desk-css"; st.textContent = CSS; document.head.appendChild(st); }
@@ -142,13 +142,13 @@ export function deskBoard(S) {
 const CSS2 = `
 .a6cs h3{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .a6cs h3 small{margin-left:auto}
-.a6cs-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em}
+.a6cs-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em}
 .a6cs-one{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;word-break:keep-all}
-.a6cs-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.a6cs-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6cs-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}
 .a6cs-items b.ok{color:var(--green)}
 .a6cs-steps{display:flex;gap:4px;margin:6px 0 2px}
-.a6cs-steps span{flex:1;min-width:0;text-align:center;font-size:11.5px;padding:4px 2px;border-radius:8px;background:var(--panel2);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a6cs-steps span{flex:1;min-width:0;text-align:center;font-size:12px;padding:4px 2px;border-radius:8px;background:var(--panel2);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a6cs-steps span.on{background:var(--gold);color:#1a1208;font-weight:800}
 .a6cs-steps span.done{color:var(--fg)}
 .a6cs-hint{font-size:12px;color:var(--fg);margin:4px 0 6px}
@@ -225,7 +225,7 @@ const CSS3 = `
 .a6cs-adm{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .a6cs-adm button{display:flex;flex-direction:column;justify-content:flex-start;text-align:left;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;min-width:0}
 .a6cs-adm button b{display:block;font-size:14px}
-.a6cs-adm button span{display:block;font-size:11.5px;color:var(--muted);margin-top:3px;line-height:1.45;word-break:keep-all}
+.a6cs-adm button span{display:block;font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45;word-break:keep-all}
 .a6cs-adm button.on{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
 .a6cs-adm button.no{opacity:.5}
 .a6cs-adm button .bad{color:var(--red,#ff6b6b)}
@@ -234,8 +234,8 @@ const CSS3 = `
 .a6cs-ads button.on{background:var(--gold);color:#1a1208;font-weight:800;border-color:var(--gold)}
 .a6cs-adf{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}
 .a6cs-adf:first-of-type{border-top:0}
-.a6cs-adf i{font-style:normal;color:var(--muted);font-size:11.5px;margin-left:4px}
-.a6cs-adt{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr;gap:2px 8px;font-size:11.5px;margin-top:8px;color:var(--muted)}
+.a6cs-adf i{font-style:normal;color:var(--muted);font-size:12px;margin-left:4px}
+.a6cs-adt{display:grid;grid-template-columns:auto 1fr 1fr 1fr 1fr;gap:2px 8px;font-size:12px;margin-top:8px;color:var(--muted)}
 .a6cs-adt b{color:var(--fg);font-weight:600}
 .a6cs-adv{margin-top:8px;font-size:13px;line-height:1.5;word-break:keep-all}
 `;

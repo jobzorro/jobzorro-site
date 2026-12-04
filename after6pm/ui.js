@@ -470,8 +470,8 @@ function render() {
 const PAGE_TIP = {
   map: "동네를 누르면 장소와 그곳 사람들이 보여요. <b>'???'</b>에게 말을 걸면 인연이 돼요.",
   co: "평가는 해마다 12월(연말 결산 때), 대부분 B예요. 연봉은 천천히 오르고, 지방 발령이나 구조조정 같은 일도 생겨요.",
-  sj: "정해진 투잡은 없어요. 회사 소문, 너튜브, 취미에서 발견하고 두 개까지 할 수 있어요. 안 해도 괜찮아요.",
-  sjOb: "투잡은 <b>4개월 차에 열리고 8개월 차부터 시작</b>해요. 너튜브·리포트, 지도의 <b>투잡 골목</b>, 선배를 찾아가 이해도를 100%까지 채운 투잡만 시작할 수 있어요. 두 번째 칸은 13개월 차에 열려요.",
+  sj: "정해진 투잡은 없어요. 회사 소문, 너튜브, 취미에서 발견하고 두 개까지 할 수 있어요. 안 해도 괜찮아요. 아래 칸을 누르면 그 투잡의 리포트·시작 단추가 나와요.",
+  sjOb: "투잡은 <b>4개월 차에 열리고 8개월 차부터 시작</b>해요. 너튜브·리포트, 지도의 <b>투잡 골목</b>, 선배를 찾아가 이해도를 100%까지 채운 투잡만 시작할 수 있어요. 두 번째 칸은 13개월 차에 열려요. 아래 칸을 누르면 리포트·준비·시작 단추가 나와요.",
   me: "<b>스태미너</b>는 행동을 하면 줄고, 많이 쓰면 다음 달 행동력도 줄어요. 운동과 취미로 체력을 키워 두면 나중에 편해요.",
   hobby: "취미에서 인연을 만나고 투잡 단서를 주워들어요. 회사·취미·투잡 화면은 오른쪽 위 <b>전체 메뉴</b>에 다 있고, 왼쪽 위 <b>뒤로</b>는 방금 본 화면으로 가요.",
 };
@@ -534,6 +534,10 @@ function pager() {
   if (ui.page === "home") return ""; // 12-04 한 화면(A안): 홈은 화면 이름 줄 없이. 날짜는 무대에, 전체 메뉴는 머리줄 아이콘
   const home = ui.page === "home", anyNew = D.HUB.flat().some(({ k }) => unlocked(k) && !S.tileSeen?.[k]);
   const left = home ? `<span class="pdate"></span>` : `<button class="pback" data-back>${ic("back")}뒤로</button>`;
+  // 12-04 한 화면 2차: 사람들(관계도·도감) · 투잡(궁합 카드)은 화면 이름 줄 오른쪽에 단추. 전체 메뉴는 아이콘만
+  const ex = ui.page === "people" ? `<button class="os-pgb" data-ppl="map">관계도</button><button class="os-pgb" data-ppl="dex">도감 <b>${PD.dexCount(meta(), E.CHAR)}</b></button>`
+    : ui.page === "sj" && SJ.foundCount(S) && (!S.ob || S.t >= SJ.OB.prep) ? `<button class="os-pgb" data-fitcards>궁합 카드 <b>${SJ.foundCount(S)}</b></button>` : "";
+  if (ex) return `<div class="pager os-pgr"><button class="pback" data-back aria-label="뒤로">${ic("back")}<span>뒤로</span></button><div class="cur">${esc(PAGE_N[ui.page] || "")}</div>${ex}<button class="pmenu os-pgm" data-hub aria-label="전체 메뉴">${ic("grid")}${anyNew ? '<span class="badge">N</span>' : ""}</button></div>`;
   return `<div class="pager">${left}<div class="cur">${ic(TILE[ui.page]?.ic || "home")}${esc(PAGE_N[ui.page] || "홈")}</div><button class="pmenu" data-hub>${ic("grid")}전체 메뉴${anyNew ? '<span class="badge">N</span>' : ""}</button></div>`;
 }
 function goBack() {
@@ -621,7 +625,7 @@ function moneyWin() {
     ${row("목표까지", Math.round(f.ratio * 100) + "%", f.ready ? "good" : "", `목표: ${RD.isR1(S) ? (S.ob ? `먼저 3년(${RD.RD.r1End}세) 결산. 역량·자산·인연을 1회차 플레이어 안의 순위로 매겨 등급을 받고, 거기서 갈림길. 그 뒤로는 ` : `먼저 만 5년(${RD.RD.r1End5}세) 결산 등급(${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join("·")}), 거기서 갈림길. 그 뒤로는 `) : ""}${RD.RD.end}세까지 순자산 ${goal}억${S.fam.spouse ? "" : ` (결혼하면 ${FTG.married / 10000}억)`}`)}
     ${row("게임 끝까지", left + "개월", "", `${RD.endAgeOf(S)}세에 ${RD.isR1(S) ? `첫 ${RD.r1Name(S)}을 결산하고 갈림길에 서요` : "인생을 결산해요"}`)}
     ${row("인물도감", `${Object.keys(S.rel).length} / ${CHARS_N}명`)}
-  </table><button class="btn" style="width:100%;margin-top:10px;padding:11px" data-mgo="me">투자·대출 하러 가기 ›</button>`, (w) => w.querySelector("[data-mgo]").onclick = () => { closeWin(); go("me"); });
+  </table><button class="btn" style="width:100%;margin-top:10px;padding:11px" data-mgo="me">투자·대출 하러 가기 ›</button>`, (w) => w.querySelector("[data-mgo]").onclick = () => { closeWin(); ui.meTab = "money"; go("me"); });
 }
 function apWin() {
   openWin(`<h2>${ic("bolt", "#f5c04e")} 행동력이 뭐예요? <button class="x" data-close>✕</button></h2><div class="intro">
@@ -777,7 +781,7 @@ function pgHome() {
     <div class="when"><b>${S.year}년 ${S.cal}월</b><span>${E.ageNow(S)}세 · ${esc(job)}</span></div>
     <div class="side">${[!S.sj.active.length ? `<span>투잡 없음 · 회사원</span>` : "", SJ.isActive(S, "pr") ? `<span>파티룸 ${S.pr.rooms.length}곳 · Lv${S.pr.lv}${UNDU.homeTag(S, "pr")}</span>` : "", SJ.isActive(S, "cs") ? `<span>컨설팅 Lv${S.cs.lv}${S.cs.open ? "" : " 준비 중"}${UNDU.homeTag(S, "cs")}</span>` : "", ...REG.JOBS.filter((P) => UJ[P.key]?.side && SJ.isActive(S, P.key)).map((P) => { try { return `<span>${esc(UJ[P.key].side(S))}${UNDU.homeTag(S, P.key)}</span>`; } catch (e) { return ""; } }), S.fam.kids.length ? `<span>아이 ${S.fam.kids.length}명</span>` : "", ...S.hb.joined.map((h) => `<span>${esc(D.HOBBIES[h].n)}</span>`), ...(D.UND_ON ? ["insta", "airbnb", "ucafe"].filter((k) => SJ.isActive(S, k)).map((k) => `<span>${esc(D.SIDEJOBS[k].n.split(" ")[0])}${UNDU.homeTag(S, k)}</span>`) : [])].filter(Boolean).slice(0, 2).join("")}</div>
     <div class="lovers">${ring.map((id) => `<button data-char="${id}" class="${S.rel[id]?.affair ? "os-sec" : ""}" aria-label="${esc(E.CHAR[id]?.name || "")}">${img(faceSrc(id, "blush"))}</button>`).join("")}${S.fam.kids.length ? `<button class="os-kid" data-rkid aria-label="아이 ${S.fam.kids.length}">👶<i>${S.fam.kids.length}</i></button>` : ""}</div>
-    ${statMini() ? `<div class="os-hexmini"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button><button class="os-fold" data-osfold="0" aria-label="능력치 펼치기">펼치기 ▴</button></div>` : `<div class="os-hexbig"><button class="os-hexb" data-go="me" aria-label="능력치">${hexStats(12)}</button><button class="os-fold" data-osfold="1" aria-label="능력치 간략히">간략히 ▾</button></div><div class="os-hexmini os-hexauto"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button></div>`}
+    ${statMini() ? `<div class="os-hexmini"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button><button class="os-fold" data-osfold="0" aria-label="능력치 펼치기">펼치기 ▴</button></div>` : `<div class="os-hexbig"><button class="os-hexb" data-go="me" data-gotab="stat" aria-label="능력치">${hexStats(12)}</button><button class="os-fold" data-osfold="1" aria-label="능력치 간략히">간략히 ▾</button></div><div class="os-hexmini os-hexauto"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button></div>`}
     <div class="news os-news"><span class="src">투잡일보</span><span class="h">${esc(S.news)}</span></div>
   </div>
   <div class="os-strip">${[[Math.round(S.hp), "스태미너", "var(--green)", S.hp / Math.max(1, S.hpMax)], [Math.round(S.mental), "멘탈", "var(--blue)", S.mental / 100], [Math.round(S.st.charm), "매력", "var(--pink)", S.st.charm / 100], [S.co.quit || S.co.fired ? "-" : Math.round(S.co.eye), "회사 눈치", "var(--orange)", (S.co.eye || 0) / 100], [S.fam.spouse ? Math.round(S.fam.happy) : Object.keys(S.rel).length, S.fam.spouse ? "가족" : "인맥", "var(--purple)", S.fam.spouse ? S.fam.happy / 100 : Object.keys(S.rel).length / 40]].map(([v, k, c, r]) => `<div><b style="color:${c}">${v}</b><span>${k}</span><i><u style="width:${Math.max(0, Math.min(100, r * 100))}%;background:${c}"></u></i></div>`).join("")}</div>
@@ -793,7 +797,7 @@ function statMini() { try { return localStorage.getItem("a6_stat_mini") === "1";
 // 12-04 한 화면(A안) 도우미: 짧은 행동 이름 · 작은 육각형 · 능력치 창 · 할 일 창 · 남는 높이 맞추기
 function actSN(id) { const a = D.ACTIONS[id]; if (!a) return id; return a.sn || D.ACT_SN?.[id] || String(a.n).replace(/\(.*?\)/g, "").split("·")[0].trim(); }
 function hexMini() { return hexStats().replace(/<text[\s\S]*?<\/text>/g, "").replace(/viewBox="0 0 (\d+) \1" width="\1" height="\1"/, 'viewBox="34 34 108 108" width="60" height="60"'); }
-function hexWin() { openWin(`<h2>능력치 <button class="x" data-close>✕</button></h2><div class="os-hexw">${hexStats()}</div><button class="btn" style="width:100%;margin-top:10px;padding:11px" data-osme>나 화면에서 자세히 ›</button>`, (w) => w.querySelector("[data-osme]").onclick = () => { closeWin(); go("me"); }); }
+function hexWin() { openWin(`<h2>능력치 <button class="x" data-close>✕</button></h2><div class="os-hexw">${hexStats()}</div><button class="btn" style="width:100%;margin-top:10px;padding:11px" data-osme>나 화면에서 자세히 ›</button>`, (w) => w.querySelector("[data-osme]").onclick = () => { closeWin(); ui.meTab = "stat"; go("me"); }); }
 function todoWin() {
   const td = ui.osTodo || [];
   if (td.length === 1 && td[0].go) return todoGo(td[0].go);
@@ -808,10 +812,12 @@ function osFit() {
     const st = $app.querySelector(".os-stage"); if (!st) return; const side = st.querySelector(".side"), cb = side && side.children.length ? side.offsetTop + side.offsetHeight : 34, mini = statMini();
     // 12-04 QA 2차: 좁혀도 모자라면 그 판만 육각형을 작게(os-automini, 저장값은 그대로) → 그래도 모자라면 작은 아이콘을 한 줄로 더 작게(os-xs). 바로 하기 첫 줄이 '다음 달' 위에 보이게
     const RQ = { big: 184, mini: 80, xs: 40 }, reqOf = (m) => Math.round(cb + 6 + RQ[m] + 34) /* 뉴스 줄(30) + 틈 */, cand = () => st.offsetHeight + vh - need();
+    const gr = $app.querySelector(".os-grid"); gr?.classList.remove("os-g1", "hscroll");
     st.classList.remove("os-automini", "os-xs"); document.body.classList.remove("os-tight"); let mode = mini ? "mini" : "big", c = cand();
     if (c < reqOf(mode)) { document.body.classList.add("os-tight"); c = cand(); }
     if (c < reqOf(mode) && mode === "big") { mode = "mini"; st.classList.add("os-automini"); }
     if (c < reqOf(mode)) { mode = "xs"; st.classList.add("os-xs"); if (!mini) st.classList.add("os-automini"); }
+    if (c < reqOf(mode) && gr && gr.children.length > 4) { gr.classList.add("os-g1", "hscroll"); c = cand(); } // 12-04 2차(375×553 버그): 그래도 모자라면 바로 하기를 한 줄로 두고 옆으로 밀어 본다(둘째 줄이 '다음 달'에 가리던 것). hscroll = 화면 넘기기 손짓 제외
     const req = reqOf(mode), h = Math.round(Math.max(req, Math.min(OS_MAX, c))); st.style.height = h + "px"; ui.osStageH = h;
     const hb = st.querySelector(".os-hexbig"); if (hb) hb.style.top = Math.round(Math.max(cb + 6, Math.min((h - 184) / 2, h - 34 - 184))) + "px";
     osPan(st, h, need() <= vh + 1); return; } /* 12-04 QA: 최소 높이에 걸려 넘치면 사진 끌기는 끄고 페이지 스크롤에 맡긴다 */
@@ -1316,31 +1322,58 @@ function pgCo() {
 function boardHead(k, lite, tip0, noUnd /* 11-30 바이브 단계 보드: 공통 '업의 이해도' 카드는 보드가 직접 놓는다 */) { const j = D.SIDEJOBS[k] || { type: "", inc: "" }; const ri = lite ? null : SJ.rampInfo(S, k), /* lite: 11-29 컨설팅 1단계는 초반 고생 막대와 코치 글을 빼고 그린다 */ tip = ri && !ri.done && !S.sj.coachOff ? (S.sj.rp[k].tip || tip0 || "첫 달은 손님이 적어요. 홍보·후기 행동을 해야 올라가요.") : ""; return `<div class="row" style="margin-bottom:6px"><button class="btn sm" data-go="sj">‹ 투잡 탐색</button><span class="tag">${esc(j.type)}</span><span class="grow"></span><span class="tiny muted">${esc(j.inc)}</span></div>${ri && !ri.done ? `<div class="card" style="padding:8px 10px;margin-bottom:8px"><div class="tiny"><b class="gold">초반 고생 중</b> · 손님 기대치의 ${ri.pct}%</div>${meter(ri.pct, 100, "var(--gold)")}${skillLine(S, k, true)}${tip ? `<div class="tiny muted" style="margin-top:4px">코치: ${esc(tip)}</div>` : ""}</div>${marketBox(S, k, true)}` : marketBox(S, k)}${rivalBox(S, k)}${HU.hidBox(S, k)}${H2U.box(S, k)}${noUnd ? "" : UNDU.boardCard(S, k)}`; }
 
 // 투잡 탐색
+// 12-04 한 화면 2차: 투잡 탭 = 하는 중 카드(보드 ›) · 탐색 행동 한 줄씩 · 투잡 목록 3열 작은 칸. 큰 사진 카드(sjCard)는 칸을 누르면 창(sjWin)
+function sjCard(k, inWin) {
+  const sj = S.sj, act = sj.active;
+  const j = D.SIDEJOBS[k], f = SJ.isFound(S, k), on = SJ.isActive(S, k), it = Math.round(sj.int[k] || 0);
+  const fg = SJ.insight(S, k); // 이해도 100%가 되어야 궁합·특성 연계가 보인다
+  const btns = on ? `<button class="btn sm gold" data-go="${k}">보드 열기</button>`
+    : f ? (j.play ? `${SJ.startLock(S) ? `<button class="btn sm" data-sjno>시작하기</button>` : `<button class="btn sm gold" data-sjstart="${k}" ${act.length >= SJ.slots(S) ? "disabled" : ""}>시작하기</button>`}` : `<span class="tiny muted">다음 업데이트에서 열림</span>`)
+    : OBU.actOk(S, "sj_report") ? `<button class="btn sm" data-act="sj_report" data-arg="${k}">리포트 ⚡1</button>` : "";
+  const ask = !sj.know[k] && (it >= 30 || f) && OBU.actOk(S, "sj_interview") ? `<button class="btn sm" data-act="sj_interview" data-arg="${k}">해 본 사람에게 묻기 ⚡1</button>` : "";
+  if (!f && !on) { // 정리(v4.27): 못 찾은 투잡은 사진 없는 한 줄(창에서는 펼친 채로)
+    const e = sjEntry(k, f, on, it), body = `<div class="tiny muted" style="margin-top:4px">단서: ${esc(j.hint)}${it >= 50 ? " · 100%가 되면 궁합·특성 연계가 보여요" : ""}</div>${e.html}${ask || e.btns ? `<div class="row wrap" style="margin-top:6px">${ask}${e.btns}</div>` : ""}`;
+    const head = `<span class="ic">${ic(j.ic)}</span><div class="grow ellip"><b>${esc(j.n)}</b> <span class="tiny muted">이해도 ${it}%${j.play ? "" : " · 준비 중"}${inWin ? "" : " ▾"}</span>${meter(it, 100, "var(--gold)")}</div>${btns}`;
+    return inWin ? `<div class="sjc sjline ${j.play ? "" : "soon"}"><div class="row">${head}</div>${body}</div>` : `<details class="sjc sjline ${j.play ? "" : "soon"}"><summary class="row">${head}</summary>${body}</details>`;
+  }
+  const ent = sjEntry(k, f, on, it);
+  const ban = SJ_BG[k] && bgUrl(SJ_BG[k]);
+  return `<div class="sjc ${f ? "found" : ""} ${on ? "on" : ""} ${j.play ? "" : "soon"}">${ban ? `<div class="sjban" style="background-image:url(${ban})"></div>` : ""}<div class="row"><span class="ic">${ic(j.ic)}</span><div class="grow"><b>${esc(j.n)}</b> <span class="tag">${esc(j.type)}</span>${j.play ? "" : ' <span class="tag">준비 중</span>'}</div>${fg ? `<span class="fit g${fg.g}">궁합 ${fg.g}</span>` : ""}</div>
+    ${f ? `<div class="tiny">${esc(j.inc)} · ${esc(j.hours)} · 자본 ${esc(j.cap)}</div><div class="tiny muted">"${esc(j.line)}"</div>${(() => { const ins = fg ? `<div class="sjins"><span>궁합 ${fg.g} · ${fg.stats.map(esc).join(" · ")}</span>${fg.links.length ? fg.links.map((x) => `<span class="lk">★ ${esc(x)}</span>`).join("") : `<span class="muted">내 특성카드와 연계 없음</span>`}</div>` : ""; return on ? ins : more("궁합·필요 역량 자세히", ins + ent.html + pairHtml(k, act)); })()}` : `<div class="tiny muted">이해도 ${it}% · 단서: ${esc(j.hint)}${it >= 50 ? " · 100%가 되면 궁합·특성 연계가 보여요" : ""}</div>${meter(it, 100, "var(--gold)")}`}${on || !f ? ent.html : ""}<div class="row wrap" style="margin-top:6px">${btns}${ask}${ent.btns}</div>${on ? more("투잡 그만두기 · 더 보기", `<div class="row"><span class="grow tiny muted">쌓은 후기·능력치는 남고, 나중에 다시 시작할 수 있어요.</span><button class="btn sm danger" data-sjstop="${k}">투잡 그만두기</button></div>`) : ""}</div>`;
+}
+// 투잡 목록 작은 칸: 이름 · 상태 한 줄 · (이해도 막대) · 오른쪽 위 궁합. 누르면 sjWin
+function sjCell(k) {
+  const j = D.SIDEJOBS[k], f = SJ.isFound(S, k), on = SJ.isActive(S, k), it = Math.round(S.sj.int[k] || 0), fg = !on && SJ.insight(S, k);
+  const sub = on ? "하는 중" : f ? (!j.play ? "준비 중" : SJ.startLock(S) || S.sj.active.length >= SJ.slots(S) ? "이해도 100%" : "시작 가능") : !j.play ? "준비 중" : it > 0 ? `이해도 ${it}%` : "단서 없음";
+  const cls = on ? "on" : f ? "found" : j.play && it > 0 ? "prog" : j.play ? "unk" : "unk soon";
+  return `<button class="os-sjc ${cls}" data-sjcell="${k}">${fg ? `<em class="fit g${fg.g}">${fg.g}</em>` : ""}<span class="ic">${ic(j.ic)}</span><b>${esc(j.n)}</b><span class="s">${sub}</span>${!f && !on && it > 0 ? `<i class="os-sjbarm"><u style="width:${Math.min(100, it)}%"></u></i>` : ""}</button>`;
+}
+// 하는 중 투잡의 지난달 순수익(없으면 null)
+function sjLast(k) { const h = S.hist.at(-1); if (!h) return null; if (k === "pr") return h.pr ?? null; if (k === "cs") return h.cs ?? null; if (k === "airbnb") return S.ab?.hist?.at(-1) ?? null; if (k === "ucafe") return S.uc?.hist?.at(-1) ?? null; return h.px?.[k] ?? null; }
+function sjWin(k) {
+  const j = D.SIDEJOBS[k]; if (!j) return;
+  openWin(`<h2>${esc(j.n)} <button class="x" data-close>✕</button></h2><div class="os-sjw">${sjCard(k, true)}</div>`, (w) => {
+    const on = (sel, fn) => w.querySelectorAll(sel).forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fn(el); }));
+    on("[data-act]", (el) => { if (el.dataset.why) return toast([], el.dataset.why); closeWin(); doAct(el.dataset.act, el.dataset.arg); if (!$modal.innerHTML && !S.pending && ui.page === "sj" && !document.querySelector(".cine")) sjWin(k); }); // 리포트·묻기·준비·선배 뒤에는 그 투잡 창을 다시 연다(이해도가 바로 보이게)
+    on("[data-sjstart]", (el) => { if (!el.disabled) sjStartAsk(el.dataset.sjstart); });
+    on("[data-sjstop]", (el) => sjStopAsk(el.dataset.sjstop));
+    on("[data-sjmemo]", (el) => sjMemoWin(el.dataset.sjmemo));
+    on("[data-sjno]", () => { closeWin(); sjNo(); });
+    on("[data-go]", (el) => { closeWin(); go(el.dataset.go); });
+  });
+}
 function pgSJ() {
   const sj = S.sj, act = sj.active;
-  const card = (k) => {
-    const j = D.SIDEJOBS[k], f = SJ.isFound(S, k), on = SJ.isActive(S, k), it = Math.round(sj.int[k] || 0), know = f || sj.know[k];
-    const fg = SJ.insight(S, k); // 이해도 100%가 되어야 궁합·특성 연계가 보인다
-    const btns = on ? `<button class="btn sm gold" data-go="${k}">보드 열기</button>`
-      : f ? (j.play ? `${SJ.startLock(S) ? `<button class="btn sm" data-sjno>시작하기</button>` : `<button class="btn sm gold" data-sjstart="${k}" ${act.length >= SJ.slots(S) ? "disabled" : ""}>시작하기</button>`}` : `<span class="tiny muted">다음 업데이트에서 열림</span>`)
-      : OBU.actOk(S, "sj_report") ? `<button class="btn sm" data-act="sj_report" data-arg="${k}">리포트 ⚡1</button>` : "";
-    const ask = !sj.know[k] && (it >= 30 || f) && OBU.actOk(S, "sj_interview") ? `<button class="btn sm" data-act="sj_interview" data-arg="${k}">해 본 사람에게 묻기 ⚡1</button>` : "";
-    if (!f && !on) return `<details class="sjc sjline ${j.play ? "" : "soon"}"><summary class="row"><span class="ic">${ic(j.ic)}</span><div class="grow ellip"><b>${esc(j.n)}</b> <span class="tiny muted">이해도 ${it}%${j.play ? "" : " · 준비 중"} ▾</span>${meter(it, 100, "var(--gold)")}</div>${btns}</summary><div class="tiny muted" style="margin-top:4px">단서: ${esc(j.hint)}${it >= 50 ? " · 100%가 되면 궁합·특성 연계가 보여요" : ""}</div>${(() => { const e = sjEntry(k, f, on, it); return e.html + (ask || e.btns ? `<div class="row wrap" style="margin-top:6px">${ask}${e.btns}</div>` : ""); })()}</details>`; // 정리(v4.27): 못 찾은 투잡은 사진 없는 한 줄
-    const ent = sjEntry(k, f, on, it);
-    const ban = SJ_BG[k] && bgUrl(SJ_BG[k]);
-    return `<div class="sjc ${f ? "found" : ""} ${on ? "on" : ""} ${j.play ? "" : "soon"}">${ban ? `<div class="sjban" style="background-image:url(${ban})"></div>` : ""}<div class="row"><span class="ic">${ic(j.ic)}</span><div class="grow"><b>${esc(j.n)}</b> <span class="tag">${esc(j.type)}</span>${j.play ? "" : ' <span class="tag">준비 중</span>'}</div>${fg ? `<span class="fit g${fg.g}">궁합 ${fg.g}</span>` : ""}</div>
-      ${f ? `<div class="tiny">${esc(j.inc)} · ${esc(j.hours)} · 자본 ${esc(j.cap)}</div><div class="tiny muted">"${esc(j.line)}"</div>${(() => { const ins = fg ? `<div class="sjins"><span>궁합 ${fg.g} · ${fg.stats.map(esc).join(" · ")}</span>${fg.links.length ? fg.links.map((x) => `<span class="lk">★ ${esc(x)}</span>`).join("") : `<span class="muted">내 특성카드와 연계 없음</span>`}</div>` : ""; return on ? ins : more("궁합·필요 역량 자세히", ins + ent.html + pairHtml(k, act)); })()}` : `<div class="tiny muted">이해도 ${it}% · 단서: ${esc(j.hint)}${it >= 50 ? " · 100%가 되면 궁합·특성 연계가 보여요" : ""}</div>${meter(it, 100, "var(--gold)")}`}${on || !f ? ent.html : ""}<div class="row wrap" style="margin-top:6px">${btns}${ask}${ent.btns}</div>${on ? more("투잡 그만두기 · 더 보기", `<div class="row"><span class="grow tiny muted">쌓은 후기·능력치는 남고, 나중에 다시 시작할 수 있어요.</span><button class="btn sm danger" data-sjstop="${k}">투잡 그만두기</button></div>`) : ""}</div>`;
-  };
   const keys = Object.keys(D.SIDEJOBS).sort((a, b) => (SJ.isActive(S, b) - SJ.isActive(S, a)) || ((SJ.isFound(S, b) ? 1 : 0) - (SJ.isFound(S, a) ? 1 : 0)) || ((D.SIDEJOBS[b].play ? 1 : 0) - (D.SIDEJOBS[a].play ? 1 : 0)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
   const F = { all: () => true, found: (k) => SJ.isFound(S, k), play: (k) => D.SIDEJOBS[k].play };
-  return `<div class="card"><h3>투잡 탐색 <small>발견 ${Object.keys(sj.found).length}/21 · 하는 중 ${act.length}/${SJ.slots(S)}</small></h3>
-    ${more("이해도 100%면 후보가 돼요 · 자세히", `<div class="small muted">투잡은 정해져 있지 않아요. 너튜브·리포트·세미나, 회사 소문, 그리고 <b class="gold">취미</b>에서 발견해요. 이해도가 100%가 되면 후보가 되고, 그때 내 능력치 궁합과 특성카드 연계가 보여요. 정보는 리서치뿐 아니라 회사·사람·취미·이벤트에서도 조금씩 모여요. 두 개까지 할 수 있고, 하나도 안 해도 괜찮아요. 투잡을 시작하면 성향 카드의 숨은 특성이 공개돼요.</div>`)}
-    ${act.length ? `<div class="row wrap" style="margin-top:8px">${act.map((k) => `<button class="btn sm gold" data-go="${k}">${ic(D.SIDEJOBS[k].ic)} ${esc(D.SIDEJOBS[k].n)} 보드</button>`).join("")}</div>` : `<div class="tag" style="margin-top:8px">지금은 회사원 · 투잡 없음</div>`}${SJ.foundCount(S) && (!S.ob || S.t >= SJ.OB.prep) ? `<button class="btn sm" style="margin-top:8px" data-fitcards>궁합 카드 보기 (${SJ.foundCount(S)}장)</button>` : ""}${S.ob && !act.length ? `<div class="ob-sjt">${S.t < SJ.OB.start ? `시작은 <b>8개월 차부터</b>(${SJ.OB.start - S.t}달 남음) · 이해도 100%인 투잡만` : "이해도 100%인 투잡을 지금 시작할 수 있어요"}${OBU.pinOk(S, "sjst") ? ` <button class="btn sm" data-obmap="sjst">투잡 골목 가기 ›</button>` : ""}</div>` : ""}</div>
-  ${H2U.sjBox(S)}<div class="acts" style="padding:0">${actRow("sj_youtube")}${actRow("sj_seminar")}</div>
-  <div class="filters">${[["all", "전체 21"], ["found", "발견"], ["play", "지금 플레이 가능"]].map(([k, n]) => `<button class="${ui.sjf === k ? "on" : ""}" data-sjf="${k}">${n}</button>`).join("")}</div>
-  ${(() => { // 화면 정리(v4.31): 아직 단서가 없거나 준비 중인 투잡은 한 줄로 접는다
-    const L = keys.filter(F[ui.sjf] || F.all), unk = (k) => !SJ.isFound(S, k) && !SJ.isActive(S, k) && (!D.SIDEJOBS[k].play || !(sj.int[k] > 0)), A = L.filter((k) => !unk(k)), B = L.filter(unk), soon = B.filter((k) => !D.SIDEJOBS[k].play).length;
-    return `${A.length ? `<div class="sjgrid">${A.map(card).join("")}</div>` : ""}${B.length ? fold("sj-unknown", `<span class="tjx-s1"><b>아직 모르는 투잡 ${B.length}개</b></span><span class="tjx-s2">${[B.length - soon ? `단서 없음 ${B.length - soon}개` : "", soon ? `준비 중 ${soon}개(다음 업데이트)` : ""].filter(Boolean).join(" · ")} · 리포트로 미리 알아볼 수 있어요</span>`, `<div class="tjx-ops"><div class="sjgrid">${B.map(card).join("")}</div></div>`, !A.length, "tjx-opsbox") : ""}`; })()}`;
+  const L = keys.filter(F[ui.sjf] || F.all);
+  const now = act.length ? `<div class="os-sjnow${act.length > 1 ? " two" : ""}">${act.map((k) => { const v = sjLast(k); return `<button class="os-now" data-go="${k}"><b>${ic(D.SIDEJOBS[k].ic)}<span>${esc(D.SIDEJOBS[k].n)}</span></b><span class="s">${esc(tileInfo(k))}${v != null ? ` · 지난달 <i class="${v >= 0 ? "good" : "bad"}">${v >= 0 ? "+" : ""}${won(v)}</i>` : ""}</span><em>보드 ›</em></button>`; }).join("")}</div>`
+    : `<div class="card os-sjnone"><b>지금은 회사원 · 투잡 없음</b>${S.ob ? `<div class="ob-sjt">${S.t < SJ.OB.start ? `시작은 <b>8개월 차부터</b>(${SJ.OB.start - S.t}달 남음) · 이해도 100%인 투잡만` : "이해도 100%인 투잡을 지금 시작할 수 있어요"}${OBU.pinOk(S, "sjst") ? ` <button class="btn sm" data-obmap="sjst">투잡 골목 가기 ›</button>` : ""}</div>` : ""}</div>`;
+  const info = ui.osInfo === "sj" ? `<div class="card os-info"><div class="small muted">투잡은 정해져 있지 않아요. 너튜브·리포트·세미나, 회사 소문, 그리고 <b class="gold">취미</b>에서 발견해요. 이해도가 100%가 되면 후보가 되고, 그때 내 능력치 궁합과 특성카드 연계가 보여요. 정보는 리서치뿐 아니라 회사·사람·취미·이벤트에서도 조금씩 모여요. 두 개까지 할 수 있고, 하나도 안 해도 괜찮아요. 투잡을 시작하면 성향 카드의 숨은 특성이 공개돼요. 아래 칸을 누르면 그 투잡의 리포트·준비·시작 단추가 나와요.</div></div>` : "";
+  return `${now}<div class="os-sjbar"><span>발견 <b>${Object.keys(sj.found).length}</b>/21 · 하는 중 <b>${act.length}</b>/${SJ.slots(S)}</span><span class="grow"></span><span class="tiny muted">이해도 100%면 후보</span><button class="os-ib${info ? " on" : ""}" data-osinfo="sj" aria-label="설명 보기">${ic("info")}</button></div>${info}
+  <div class="acts os-acts1" style="padding:0">${actRow("sj_youtube")}${actRow("sj_seminar")}</div>${H2U.sjBox(S)}
+  <div class="filters">${[["all", "전체 21"], ["found", "발견"], ["play", "지금 플레이 가능"]].map(([k, n]) => `<button class="${(ui.sjf || "all") === k ? "on" : ""}" data-sjf="${k}">${n}</button>`).join("")}</div>
+  ${L.length ? `<div class="os-sjcat">${L.map(sjCell).join("")}</div>` : `<div class="card muted small">이 분류에 맞는 투잡이 아직 없어요.</div>`}`;
 }
 
 // 투잡 카드 아래: 필요 역량(진입 준비)·초반 고생 진행·코치 한마디·준비/선배/메모 버튼(engine/sj.js ENTRY)
@@ -1486,36 +1519,62 @@ function pgPeople() {
   const F = { all: () => true, love: (id) => S.rel[id].lover || S.rel[id].spouse || (E.heartOpen(S, id) && S.rel[id].aff >= 50), /* 11-24 연애 가능 여부는 호감 50부터, ◆인 회사 사람은 빠진다 */ friend: (id) => S.rel[id].aff >= 45, helper: (id) => E.CHAR[id].helper && E.CHAR[id].helper.effect !== "none", client: (id) => S.rel[id].client || E.CHAR[id].customer };
   const list = known.filter(F[ui.filter] || F.all).sort((a, b) => (S.rel[b].spouse - S.rel[a].spouse) || (S.rel[b].lover - S.rel[a].lover) || S.rel[b].aff - S.rel[a].aff);
   const fam = S.fam;
-  return `<div class="row" style="gap:6px;margin-bottom:8px"><button class="btn grow" data-ppl="map">🕸 관계도</button><button class="btn grow" data-ppl="dex">📖 인물 도감 ${PD.dexCount(meta(), E.CHAR)}/${CHARS_N}</button></div><div class="card"><h3>사람들 <small>아는 사람 ${known.length}명 · 이번 판 등장 ${S.cast.length}명</small></h3>
-    ${lvtOn() ? more("사람 사이는 이렇게 깊어져요 · 자세히", `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 친해질수록 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 설레는 사람의 마음은 숫자 대신 표정과 답장(신호)으로만 보여요. 연인은 한 달만 못 만나도 서운해해요.</div>`) : more("호감 20·45·70에서 이야기가 열려요 · 자세히", `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 호감 20·45·70에서 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 연인은 두 달 넘게 데이트를 안 하면 멀어져요.</div>`)}
-    ${fam.spouse || fam.kids.length ? `<div class="row wrap" style="margin-top:8px">${fam.spouse ? `<span class="tag pink">배우자 ${esc(E.CHAR[fam.spouse].name)} · ${esc(fam.spouseType)}</span>` : ""}${fam.kids.map((k) => `<span class="tag green">${esc(k.name)} ${Math.floor((S.t - k.born) / 12)}살</span>`).join("")}<span class="tag">가족 행복 ${Math.round(fam.happy)}</span>${E.kidAid(S) ? `<span class="tag gold">나라 지원 달마다 ${E.kidAid(S)}만</span>` : ""}<span class="tag">부모님 건강 ${Math.round(fam.parents)}</span></div>` : ""}</div>
-  <div class="filters">${[["all", "전체"], ["love", "연애"], ["friend", "친한 사이"], ["helper", "조력 가능"], ["client", "손님"]].map(([k, n]) => `<button class="${ui.filter === k ? "on" : ""}" data-filter="${k}">${n}</button>`).join("")}</div>
-  ${list.length ? (() => { const h0 = (id) => Math.round(S.rel[id].aff / 20) <= 0 && !S.rel[id].lover && !S.rel[id].spouse, L1 = list.filter((id) => !h0(id)), L0 = list.filter(h0); return `${L1.length ? `<div class="pgrid">${L1.map(personCard).join("")}</div>` : ""}${L0.length ? `<details class="more card hi0"><summary>아직 인사만 한 ${L0.length}명 ▾</summary><div class="pgrid" style="margin-top:6px">${L0.map(personCard).join("")}</div></details>` : ""}`; })() : `<div class="card muted">아직 아는 사람이 없어요. 지도에서 '???'에게 말을 걸어 보세요.</div>`}`;
+  // 12-04 한 화면 2차: 관계도·도감은 화면 이름 줄 오른쪽(pager) · 설명 카드는 ⓘ 로 접음 · 사람은 2열 목록 줄(58px)로 첫 화면에 14명 안팎
+  const info = ui.osInfo === "people" ? `<div class="card os-info">${lvtOn() ? `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 친해질수록 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 설레는 사람의 마음은 숫자 대신 표정과 답장(신호)으로만 보여요. 연인은 한 달만 못 만나도 서운해해요.</div>` : `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 호감 20·45·70에서 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 연인은 두 달 넘게 데이트를 안 하면 멀어져요.</div>`}
+    <div class="small" style="margin-top:6px">아는 사람 ${known.length}명 · 이번 판 등장 ${S.cast.length}명 · 인물 도감 ${PD.dexCount(meta(), E.CHAR)}/${CHARS_N}</div>
+    ${fam.spouse || fam.kids.length ? `<div class="row wrap os-tags" style="margin-top:6px">${fam.spouse ? `<span class="tag pink">배우자 ${esc(E.CHAR[fam.spouse].name)} · ${esc(fam.spouseType)}</span>` : ""}${fam.kids.map((k) => `<span class="tag green">${esc(k.name)} ${Math.floor((S.t - k.born) / 12)}살</span>`).join("")}<span class="tag">가족 행복 ${Math.round(fam.happy)}</span>${E.kidAid(S) ? `<span class="tag gold">나라 지원 달마다 ${E.kidAid(S)}만</span>` : ""}<span class="tag">부모님 건강 ${Math.round(fam.parents)}</span></div>` : ""}</div>` : "";
+  return `<div class="os-chiprow"><div class="filters hscroll">${[["all", `전체 ${known.length}`], ["love", "연애"], ["friend", "친한 사이"], ["helper", "조력 가능"], ["client", "손님"]].map(([k, n]) => `<button class="${(ui.filter || "all") === k ? "on" : ""}" data-filter="${k}">${n}</button>`).join("")}</div><button class="os-ib${info ? " on" : ""}" data-osinfo="people" aria-label="설명 보기">${ic("info")}</button></div>${info}
+  ${list.length ? (() => { const h0 = (id) => Math.round(S.rel[id].aff / 20) <= 0 && !S.rel[id].lover && !S.rel[id].spouse, L1 = list.filter((id) => !h0(id)), L0 = list.filter(h0); return `${L1.length ? `<div class="os-plist">${L1.map(personRow).join("")}</div>` : ""}${L0.length ? `<details class="os-pfold"${L1.length ? "" : " open"}><summary>아직 인사만 한 ${L0.length}명 ▾</summary><div class="os-plist">${L0.map(personRow).join("")}</div></details>` : ""}`; })() : `<div class="card muted">${known.length ? "이 분류에 맞는 사람이 아직 없어요." : "아직 아는 사람이 없어요. 지도에서 '???'에게 말을 걸어 보세요."}</div>`}`;
+}
+// 12-04 한 화면 2차: 사람들 화면 목록 줄(얼굴 · 이름 · 한 줄 설명 · 관계 표시). 누르면 그 사람 창
+function personRow(id) {
+  const c = E.CHAR[id], x = S.rel[id] || {};
+  const role = x.spouse ? "배우자" : x.lover ? "연인" : x.helper ? (c.helper?.role || "조력자") : E.HL.jobOf(S, id);
+  return `<button class="os-prow${x.lover || x.spouse ? " love" : ""}" data-char="${id}"><span class="os-pf">${img(faceSrc(id, exprFor(id)))}</span><span class="os-pt"><b>${esc(c.name)}</b><span class="os-pr">${esc(role)}${x.deja ? " · 전생 인연" : ""}</span><span class="os-pm">${relMark(id, x.aff)}</span></span></button>`;
 }
 
 // 나
+// 12-04 한 화면 2차: 나·돈 = 안쪽 탭 '요약 · 돈 · 능력치 · 기록'. 요약 탭은 한 화면(사진·파이어 계산·투자/대출/가계부 단추·한 달 흐름).
+//   고른 탭은 세션 동안 기억(ui.meTab, 저장 안 함). 돈 창 '투자·대출 하러 가기'는 돈 탭, 능력치 창·홈 육각형은 능력치 탭으로 연다
+const ME_TABS = [["sum", "요약"], ["money", "돈"], ["stat", "능력치"], ["log", "기록"]];
 function pgMe() {
-  const f = E.fireInfo(S);
-  const h = S.hist.slice(-60);
-  const spark = (key, color) => { if (h.length < 2) return ""; const vs = h.map((x) => +x[key] || 0); const mn = Math.min(...vs, 0), mx = Math.max(...vs, 1); const pts = vs.map((v, i) => `${(i / (vs.length - 1) * 300).toFixed(1)},${(78 - (v - mn) / (mx - mn) * 74).toFixed(1)}`).join(" "); return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>`; };
-  const meB = bodySrc("me", myExpr(), "half");
-  return `${meB ? `<div class="mestage" style="background-image:url(${bgUrl("home") || ""})">${img(meB, "body", "나")}<div class="cap"><b>${esc(S.me.name)}</b><span>${E.ageNow(S)}세 · ${esc(S.co.quit || S.co.fired ? "전업 사장님" : `${S.co.name} ${D.RANKS[S.co.rank].n}`)}</span></div></div>` : ""}<div class="card"><h3>파이어 계산 <small>${Math.round(f.ratio * 100)}%</small></h3>${meter(f.ratio, 1, "linear-gradient(90deg,#f5a524,#5fe0a0)")}
-    <div class="kv" style="margin-top:8px"><div><div class="k">순자산</div><div class="v gold">${won(f.nw)}</div></div><div><div class="k">목표 순자산${S.fam.spouse ? "(결혼)" : ""}</div><div class="v">${won(f.target)}</div></div><div><div class="k">월 생활비 전체</div><div class="v">${won(f.spend)}</div></div><div><div class="k">기한</div><div class="v">${RD.endAgeOf(S)}세 · ${Math.max(0, RD.endAgeOf(S) - E.ageNow(S))}년</div></div></div>
-    ${more("파이어 조건 자세히", `<div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. 매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요.</div>`)}
-    ${f.ready ? `<button class="btn gold" style="width:100%;margin-top:8px;padding:12px" data-fire>파이어 선언하기 (${E.ageNow(S)}세)</button>` : ""}${S.fireAt ? `<div class="tag gold" style="margin-top:8px">${S.fireAt}세 파이어 달성 · ${RD.endAgeOf(S)}세까지 더 달리는 중</div>` : ""}</div>
-  ${(() => { const fd = `<div class="tiny muted">별점 높은 파티룸, 컨설팅 Lv4~5, 인별·너튜브 팔로워가 명성을 올려요. 명성이 높을수록 문의·협찬·강의료가 오르고, 큰 판(가맹·VIP·AI 플랫폼)이 열려요. ${BIG.isFull(S) ? "지금 전업(온잡)이라 명성이 30% 빨리 올라요." : "회사를 나와 전업하면 판이 더 커져요."}</div>`; return (S.fame || 0) < 10 ? `<div class="card" style="padding:6px 12px">${more(`<b>명성 ${Math.round(S.fame || 0)}</b> · 올리는 법`, fd)}</div>` : `<div class="card"><h3>명성·온잡 <small>명성 ${Math.round(S.fame || 0)}/100</small></h3>${meter(S.fame || 0, 100, "var(--purple)")}${more("올리는 법 자세히", fd)}</div>`; })()}
-  <div class="card"><h3>투자·대출</h3><div class="kv a6c-kvw"><div><div class="k">투자(ETF)</div><div class="v">${won(S.invest)}</div></div>${E.debt(S) > 0 ? `<div><div class="k">대출 합계</div><div class="v bad">${won(E.debt(S))}</div></div><div><div class="k">월 이자·상환</div><div class="v">${won(Math.round(E.loanPay(S)))}</div></div>` : ""}</div>
-    ${!E.investOpen(S) ? `<div class="tiny muted">잠김 · 투자는 1년 차가 지나고 모은 돈이 ${won(E.INV_OPEN.seed)}을 넘으면 열려요. 지금 ${S.t + 1}개월 차 · 모은 돈 ${won(Math.round(S.cash + S.invest))}</div>` : ""}
-    ${!E.investOpen(S) ? "" : more("투자 조절", `<div class="row wrap">${[100, 500, 1000].map((v) => `<button class="btn sm" data-inv="${v}">+${won(v)}</button>`).join("")}${[500, 1000].map((v) => `<button class="btn sm" data-inv="-${v}">−${won(v)}</button>`).join("")}<button class="btn sm" data-inv="all">전부 빼기</button></div>`)}
-    <div class="tiny muted" style="margin-top:4px">월 평균 +0.55%, 흔들림 큼.${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div></div>
-  <div class="card"><h3>능력치 <small>최대 200 · ${esc(D.MAJORS[S.me.major]?.n || "")} · ${esc(D.JOBS[S.me.job]?.n || "")}</small></h3><div class="radarbox">${radar([{ v: S.st, c: "#f5c04e" }])}</div>${more("능력치 막대·구간 자세히", D.STAT_KEYS.map((k) => { const zi = D.STAT_CURVE.indexOf(E.statZone(S.st[k])), bk = E.brkOn(S, k); return `<div class="statrow stz"><span>${D.STATS[k]}</span>${meter(S.st[k], D.STAT_MAX, k === "body" ? "var(--green)" : "var(--blue)")}<b>${Math.round(S.st[k])}</b><i class="zb z${zi}${bk ? " bk" : ""}">${D.STAT_CURVE[zi].n}${bk ? "·돌파" : ""}</i></div>`; }).join(""))}<details class="stwhere"><summary>오르는 곳 자세히 ▾</summary>${D.STAT_KEYS.map((k) => `<div><b>${D.STATS[k]}</b> <span class="kindtag ${D.STAT_KIND[k]}">${D.STAT_KIND_N[D.STAT_KIND[k]].n}</span> ${D.STAT_WHERE[k]}${E.brkOn(S, k) ? ` <span class="gold">돌파 중(~${S.brk[k] - S.t + 1}달)</span>` : ""}</div>`).join("")}<div class="muted">100부터 더디고 150부터는 스승·큰 성공·아이템 같은 돌파 계기가 있어야 잘 올라요. 같은 방법만 석 달 하면 덜 올라요.</div></details>
+  const tab = ME_TABS.some(([k]) => k === ui.meTab) ? ui.meTab : "sum";
+  const seg = `<div class="os-seg" role="tablist">${ME_TABS.map(([k, n]) => `<button role="tab" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}" data-metab="${k}">${n}</button>`).join("")}</div>`;
+  return seg + ({ sum: meSum, money: meMoney, stat: meStat, log: meLog }[tab])();
+}
+function meSum() {
+  const f = E.fireInfo(S), h = S.hist.at(-1), meB = bodySrc("me", myExpr(), "half"), job = S.co.quit || S.co.fired ? "전업 사장님" : `${S.co.name} ${D.RANKS[S.co.rank].n}`;
+  const sgn = (v) => `${v >= 0 ? "+" : "−"}${won(Math.abs(Math.round(v)))}`, net = S.lastNet ?? 0;
+  const pp = E.parentPay ? E.parentPay(S).amt : 0, live = E.livingCost(S) + E.housingCost(S) + pp, lp = Math.round(E.loanPay(S));
+  const flow = [["월급", h ? sgn(h.sal || 0) : "-", "good"], ["투잡 순수익", h ? sgn(h.side || 0) : "-", h && h.side < 0 ? "bad" : h && h.side > 0 ? "good" : ""], [pp ? "생활비·집·부모님" : "생활비·집", "−" + won(live), "bad"], ["대출 이자·상환", lp ? "−" + won(lp) : "0만", lp ? "bad" : ""], ["투자 계좌", won(S.invest), ""], ["지난달 손익", sgn(net), net >= 0 ? "good" : "bad"]];
+  return `<div class="os-meh" style="background-image:url(${bgUrl("home") || ""})">${meB ? img(meB, "body", "나") : img(meSrc(myExpr()), "face", "나")}<div class="cap"><b>${esc(S.me.name)}</b><span>${E.ageNow(S)}세 · ${esc(job)}</span><span>명성 ${Math.round(S.fame || 0)}</span></div></div>
+  <div class="card os-fire"><div class="os-fh"><b>파이어 계산</b><b class="gold">${Math.round(f.ratio * 100)}%</b></div>${meter(f.ratio, 1, "linear-gradient(90deg,#f5a524,#5fe0a0)")}
+    <div class="os-n4"><div><span>순자산</span><b class="gold">${wonS(f.nw)}</b></div><div><span>목표${S.fam.spouse ? "(결혼)" : ""}</span><b>${wonS(f.target)}</b></div><div><span>월 지출 전체</span><b>${wonS(f.spend)}</b></div><div><span>기한 ${RD.endAgeOf(S)}세</span><b>${Math.max(0, RD.endAgeOf(S) - E.ageNow(S))}년 남음</b></div></div>
+    ${f.ready ? `<button class="btn gold" style="width:100%;margin-top:8px;padding:10px" data-fire>파이어 선언하기 (${E.ageNow(S)}세)</button>` : ""}${S.fireAt ? `<div class="tag gold" style="margin-top:6px">${S.fireAt}세 파이어 달성 · ${RD.endAgeOf(S)}세까지 더 달리는 중</div>` : ""}</div>
+  <div class="os-mbtns"><button class="btn gold" data-metab="money">투자하기</button><button class="btn" data-metab="money">대출${E.debt(S) > 0 ? ` <b class="bad">${wonS(E.debt(S))}</b>` : ""}</button><button class="btn" data-money>가계부</button></div>
+  <div class="card os-flow"><div class="os-fh"><b>한 달 흐름</b><span class="muted">월급·투잡은 지난달, 나머지는 매달</span></div><div class="os-fl">${flow.map(([k, v, c]) => `<div><span>${k}</span><b class="${c}">${v}</b></div>`).join("")}</div></div>`;
+}
+function meMoney() {
+  return `<div class="card"><h3>투자·대출</h3><div class="kv a6c-kvw"><div><div class="k">투자(ETF)</div><div class="v">${won(S.invest)}</div></div>${E.debt(S) > 0 ? `<div><div class="k">대출 합계</div><div class="v bad">${won(E.debt(S))}</div></div><div><div class="k">월 이자·상환</div><div class="v">${won(Math.round(E.loanPay(S)))}</div></div>` : ""}</div>
+    ${!E.investOpen(S) ? `<div class="tiny muted">잠김 · 투자는 1년 차가 지나고 모은 돈이 ${won(E.INV_OPEN.seed)}을 넘으면 열려요. 지금 ${S.t + 1}개월 차 · 모은 돈 ${won(Math.round(S.cash + S.invest))}</div>` : `<div class="sec" style="margin-top:8px">투자 조절</div><div class="row wrap">${[100, 500, 1000].map((v) => `<button class="btn sm" data-inv="${v}">+${won(v)}</button>`).join("")}${[500, 1000].map((v) => `<button class="btn sm" data-inv="-${v}">−${won(v)}</button>`).join("")}<button class="btn sm" data-inv="all">전부 빼기</button></div>`}
+    <div class="tiny muted" style="margin-top:4px">월 평균 +0.55%, 흔들림 큼.${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div>
+    <button class="btn" style="width:100%;margin-top:8px" data-money>가계부 · 내 돈 상황 자세히</button></div>
+  <div class="card"><h3>파이어 조건</h3><div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. 매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요.</div></div>
+  <div class="card"><h3>삶 <small>${esc(D.HOUSING[S.house.type]?.n || "")}${S.house.value ? " · " + won(S.house.value) : ""}</small></h3>
+    <div class="acts" style="padding:0">${actRow("house_search")}${actRow("visit_parents")}</div></div>`;
+}
+function meStat() {
+  return `<div class="card"><h3>능력치 <small>최대 200 · ${esc(D.MAJORS[S.me.major]?.n || "")} · ${esc(D.JOBS[S.me.job]?.n || "")}</small></h3><div class="radarbox">${radar([{ v: S.st, c: "#f5c04e" }])}</div>${more("능력치 막대·구간 자세히", D.STAT_KEYS.map((k) => { const zi = D.STAT_CURVE.indexOf(E.statZone(S.st[k])), bk = E.brkOn(S, k); return `<div class="statrow stz"><span>${D.STATS[k]}</span>${meter(S.st[k], D.STAT_MAX, k === "body" ? "var(--green)" : "var(--blue)")}<b>${Math.round(S.st[k])}</b><i class="zb z${zi}${bk ? " bk" : ""}">${D.STAT_CURVE[zi].n}${bk ? "·돌파" : ""}</i></div>`; }).join(""))}<details class="stwhere"><summary>오르는 곳 자세히 ▾</summary>${D.STAT_KEYS.map((k) => `<div><b>${D.STATS[k]}</b> <span class="kindtag ${D.STAT_KIND[k]}">${D.STAT_KIND_N[D.STAT_KIND[k]].n}</span> ${D.STAT_WHERE[k]}${E.brkOn(S, k) ? ` <span class="gold">돌파 중(~${S.brk[k] - S.t + 1}달)</span>` : ""}</div>`).join("")}<div class="muted">100부터 더디고 150부터는 스승·큰 성공·아이템 같은 돌파 계기가 있어야 잘 올라요. 같은 방법만 석 달 하면 덜 올라요.</div></details>
     ${more("스태미너·행동력 계산 자세히", `<div class="tiny muted">스태미너는 매달 쓰는 기력이에요. 최대 스태미너 = 60 + 체력×0.6(지금 ${S.hpMax}). 행동력 = 4 + 스태미너÷13 + 체력÷50${D.RANKS[S.co.rank].ap ? ` ${D.RANKS[S.co.rank].ap}(직급)` : ""}${E.kidsAp(S) ? ` −${E.kidsAp(S)}(육아)` : ""}${E.spouseAp(S) ? ` ${E.spouseAp(S) > 0 ? "+" : "−"}${Math.abs(E.spouseAp(S))}(${E.spouseAp(S) > 0 ? "배우자 도움" : "배우자 반대"})` : ""}${E.kidMotiveAp(S) ? ` +${E.kidMotiveAp(S)}(아이 보며 힘내기)` : ""}${S.co.remote ? " −1(지방 근무)" : ""}. 체력과 감각은 30대 중반부터 조금씩 떨어지니 운동과 구경으로 챙겨 주세요.</div>`)}</div>
+  ${(() => { const fd = `<div class="tiny muted">별점 높은 파티룸, 컨설팅 Lv4~5, 인별·너튜브 팔로워가 명성을 올려요. 명성이 높을수록 문의·협찬·강의료가 오르고, 큰 판(가맹·VIP·AI 플랫폼)이 열려요. ${BIG.isFull(S) ? "지금 전업(온잡)이라 명성이 30% 빨리 올라요." : "회사를 나와 전업하면 판이 더 커져요."}</div>`; return (S.fame || 0) < 10 ? `<div class="card" style="padding:6px 12px">${more(`<b>명성 ${Math.round(S.fame || 0)}</b> · 올리는 법`, fd)}</div>` : `<div class="card"><h3>명성·온잡 <small>명성 ${Math.round(S.fame || 0)}/100</small></h3>${meter(S.fame || 0, 100, "var(--purple)")}${more("올리는 법 자세히", fd)}</div>`; })()}
   ${UNDU.meCard(S)}${CU.bagCard(S, esc)}
   <div class="card"><h3>성향 카드 <small>숨은 특성은 그 일을 시작하면 공개</small></h3><div style="display:flex;flex-direction:column;gap:6px">${S.me.traits.map((id) => traitCard(D.TRAITS.find((t) => t.id === id), true)).join("")}</div></div>
-  <div class="card"><h3>특전 카드 <small>큰 일을 해내면 받아요 · 다음 인생에 1장 가져가기</small></h3>${(S.me.perks || []).length ? `<div style="display:flex;flex-direction:column;gap:6px">${S.me.perks.map((id) => traitCard(D.CARD(id), true)).join("")}</div>` : ""}${(() => { const L = D.PERKS.filter((p) => p.test && !(S.me.perks || []).includes(p.id)).map((p) => `<span class="chip">🔒 ${esc(p.got)}</span>`); return `<div class="chips" style="margin-top:6px">${L.slice(0, 3).join("")}</div>${more(`전체 보기 ${L.length - 3}`, L.length > 3 ? `<div class="chips">${L.slice(3).join("")}</div>` : "")}`; })()}</div>
-  <div class="card"><h3>삶 <small>${esc(D.HOUSING[S.house.type]?.n || "")}${S.house.value ? " · " + won(S.house.value) : ""}</small></h3>
-    <div class="acts" style="padding:0">${actRow("house_search")}${actRow("visit_parents")}</div></div>
-  <div class="card"><h3>기록 <small>순자산(금색)·투잡 수익(초록)</small></h3><svg class="spark" viewBox="0 0 300 80" preserveAspectRatio="none">${spark("nw", "#f5c04e")}${spark("side", "#5fe0a0")}</svg>
+  <div class="card"><h3>특전 카드 <small>큰 일을 해내면 받아요 · 다음 인생에 1장 가져가기</small></h3>${(S.me.perks || []).length ? `<div style="display:flex;flex-direction:column;gap:6px">${S.me.perks.map((id) => traitCard(D.CARD(id), true)).join("")}</div>` : ""}${(() => { const L = D.PERKS.filter((p) => p.test && !(S.me.perks || []).includes(p.id)).map((p) => `<span class="chip">🔒 ${esc(p.got)}</span>`); return `<div class="chips" style="margin-top:6px">${L.slice(0, 3).join("")}</div>${more(`전체 보기 ${L.length - 3}`, L.length > 3 ? `<div class="chips">${L.slice(3).join("")}</div>` : "")}`; })()}</div>`;
+}
+function meLog() {
+  const h = S.hist.slice(-60);
+  const spark = (key, color) => { if (h.length < 2) return ""; const vs = h.map((x) => +x[key] || 0); const mn = Math.min(...vs, 0), mx = Math.max(...vs, 1); const pts = vs.map((v, i) => `${(i / (vs.length - 1) * 300).toFixed(1)},${(78 - (v - mn) / (mx - mn) * 74).toFixed(1)}`).join(" "); return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>`; };
+  return `<div class="card"><h3>기록 <small>순자산(금색)·투잡 수익(초록)</small></h3><svg class="spark" viewBox="0 0 300 80" preserveAspectRatio="none">${spark("nw", "#f5c04e")}${spark("side", "#5fe0a0")}</svg>
     ${(() => { const lr = (l) => `<div><span>${l.age}세 ${l.cal}월</span><span class="lt" style="color:var(--fg)" title="${esc(l.text)}">${esc(l.text)}</span></div>`, L = S.log.slice(0, 40); return `<div class="logl">${L.slice(0, 6).map(lr).join("")}</div>${more(`더 보기 ${L.length - 6}`, L.length > 6 ? `<div class="logl">${L.slice(6).map(lr).join("")}</div>` : "")}`; })()}</div>
   <div class="row" style="flex-wrap:wrap;gap:6px"><button class="btn sm" style="white-space:nowrap" data-album>인생 앨범 ${(meta().album || []).length}장</button><button class="btn sm" style="white-space:nowrap" data-newlife>이 칸에서 새 인생</button><button class="btn sm" style="white-space:nowrap" data-toslots>저장 칸으로</button><span class="grow"></span><span class="tiny muted">${SLOT}번 칸 · 자동 저장${ST.isServer() ? "(계정)" : "(이 브라우저)"}</span></div>`;
 }
@@ -2096,9 +2155,12 @@ function newLifeAsk() { openWin(`<h2>이 칸에서 새 인생을 시작할까요
 // ───────── 클릭 연결 ─────────
 // 할 일 → 그곳으로(12-04 홈 할 일 창도 같이 쓴다)
 function todoGo(g) { if (g.startsWith("people:")) return charWin(g.slice(7)); if (["pr", "cs", "sj", "hobby", "family", "co", "insta", "grad", "airbnb", "ucafe"].includes(g) || REG.get(g)) { ui.prFlow = null; return go(g); } if (D.SPOTS[g]) { if (D.SPOTS[g].region === "company") return go("co"); ui.page = "map"; ui.region = D.SPOTS[g].region; } else if (g === "parents") { ui.page = "map"; ui.region = "parents"; } render(); window.scrollTo(0, 0); }
+// 12-04 한 화면 2차: 투잡 시작·그만두기 묻는 창(투잡 탭과 투잡 칸 창이 같이 쓴다)
+function sjStartAsk(k) { const j = D.SIDEJOBS[k]; openWin(`<h2>${esc(j.n)} 시작할까? <button class="x" data-close>✕</button></h2>${fitCardHtml(k, false)}<div class="small" style="line-height:1.8;margin-top:8px">· 수익: ${esc(j.inc)}<br>· 시간: ${esc(j.hours)} · 시작 자본 ${esc(j.cap)}<br>· 궁합: ${SJ.fit(S, k).g} (${j.fit.map((x) => D.STATS[x]).join("·")})${(() => { const N = SJ.need(S, k), P = S.sj.rp?.[k]; return N ? `<br>· 필요 역량: ${esc(N.n)} ${N.need} (지금 <b class="${N.ok ? "good" : "bad"}">${N.cur}</b>) · 준비 ${P?.prep || 0}/3${N.ok ? "" : "<br>· 코치: 역량이 모자라면 첫 몇 달은 손님이 훨씬 적어요. 홍보·후기로 버텨야 해요."}` : ""; })()}<br>· 회사에 들키면 경고 → 감봉 → 해고. ${k === "cs" ? "실명으로 하면 더 잘 들킨다." : "지점이 늘수록 눈치가 쌓인다."}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>조금 더 고민</button><button class="btn gold grow" data-yes>시작하기</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = SJ.start(S, k); closeWin(); toast([], r.msg); save(); if (r.ok) { go(k); if (r.hid?.length) openWin(`<h2>숨은 특성 공개 <button class="x" data-close>✕</button></h2><div class="small muted">${esc(jo(j.n, "을", "를"))} 시작하니 내 성향이 이렇게 드러나요.</div><div class="intro" style="margin-top:8px">${r.hid.map((x) => `<p>★ ${esc(x)}</p>`).join("")}</div><button class="btn gold" style="width:100%;margin-top:10px" data-close>확인</button>`, null, false, true); } else render(); }); }
+function sjStopAsk(k) { openWin(`<h2>${esc(D.SIDEJOBS[k].n)} 그만둘까요? <button class="x" data-close>✕</button></h2><div class="small">쌓은 후기·능력치는 남아요. 나중에 다시 시작할 수 있어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn danger grow" data-yes>접기</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = SJ.stop(S, k); closeWin(); toast([], r.msg); save(); render(); }); }
 function bind() {
   const q = (sel, fn) => $app.querySelectorAll(sel).forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fn(el, e); }));
-  q("[data-go]", (el) => { const k = el.dataset.go; if (!unlocked(k)) return toast([], `🔒 ${PAGE_N[k]}: ${TILE[k]?.lock || "아직 잠겨 있어요"}`); go(k); });
+  q("[data-go]", (el) => { const k = el.dataset.go; if (el.dataset.gotab) ui.meTab = el.dataset.gotab; /* 12-04 나·돈 안쪽 탭 */ if (!unlocked(k)) return toast([], `🔒 ${PAGE_N[k]}: ${TILE[k]?.lock || "아직 잠겨 있어요"}`); go(k); });
   q("[data-hub]", () => openHub());
   q("[data-back]", () => goBack());
   { const sw = $app.querySelector("[data-sw2]"), hb = $app.querySelector("[data-sw2go]");
@@ -2119,8 +2181,11 @@ function bind() {
   q("[data-sjno]", () => sjNo());
   q("[data-noti]", () => notiWin()); // 11-25 알림 종
   q("[data-xfig]", (el) => { const id = el.dataset.xfig, c = XR.EXTRA[id]; if (id === "x04" || id === "x05") return doAct("visit_parents"); toast([], `${c.name} ${c.role || ""} · ${c.tagline || ""}`); }); // 장소에 늘 있는 사람: 부모님을 누르면 본가에 다녀온다
-  q("[data-sjstart]", (el) => { const k = el.dataset.sjstart, j = D.SIDEJOBS[k]; openWin(`<h2>${esc(j.n)} 시작할까? <button class="x" data-close>✕</button></h2>${fitCardHtml(k, false)}<div class="small" style="line-height:1.8;margin-top:8px">· 수익: ${esc(j.inc)}<br>· 시간: ${esc(j.hours)} · 시작 자본 ${esc(j.cap)}<br>· 궁합: ${SJ.fit(S, k).g} (${j.fit.map((x) => D.STATS[x]).join("·")})${(() => { const N = SJ.need(S, k), P = S.sj.rp?.[k]; return N ? `<br>· 필요 역량: ${esc(N.n)} ${N.need} (지금 <b class="${N.ok ? "good" : "bad"}">${N.cur}</b>) · 준비 ${P?.prep || 0}/3${N.ok ? "" : "<br>· 코치: 역량이 모자라면 첫 몇 달은 손님이 훨씬 적어요. 홍보·후기로 버텨야 해요."}` : ""; })()}<br>· 회사에 들키면 경고 → 감봉 → 해고. ${k === "cs" ? "실명으로 하면 더 잘 들킨다." : "지점이 늘수록 눈치가 쌓인다."}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>조금 더 고민</button><button class="btn gold grow" data-yes>시작하기</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = SJ.start(S, k); closeWin(); toast([], r.msg); save(); if (r.ok) { go(k); if (r.hid?.length) openWin(`<h2>숨은 특성 공개 <button class="x" data-close>✕</button></h2><div class="small muted">${esc(jo(j.n, "을", "를"))} 시작하니 내 성향이 이렇게 드러나요.</div><div class="intro" style="margin-top:8px">${r.hid.map((x) => `<p>★ ${esc(x)}</p>`).join("")}</div><button class="btn gold" style="width:100%;margin-top:10px" data-close>확인</button>`, null, false, true); } else render(); }); });
-  q("[data-sjstop]", (el) => openWin(`<h2>${esc(D.SIDEJOBS[el.dataset.sjstop].n)} 그만둘까요? <button class="x" data-close>✕</button></h2><div class="small">쌓은 후기·능력치는 남아요. 나중에 다시 시작할 수 있어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn danger grow" data-yes>접기</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = SJ.stop(S, el.dataset.sjstop); closeWin(); toast([], r.msg); save(); render(); }));
+  q("[data-sjstart]", (el) => sjStartAsk(el.dataset.sjstart));
+  q("[data-sjstop]", (el) => sjStopAsk(el.dataset.sjstop));
+  q("[data-sjcell]", (el) => sjWin(el.dataset.sjcell)); // 12-04 한 화면 2차: 투잡 칸 → 그 투잡 창
+  q("[data-osinfo]", (el) => { ui.osInfo = ui.osInfo === el.dataset.osinfo ? null : el.dataset.osinfo; render(); }); // 12-04 사람들·투잡 설명 ⓘ
+  q("[data-metab]", (el) => { ui.meTab = el.dataset.metab; render(); window.scrollTo(0, 0); }); // 12-04 나·돈 안쪽 탭
   q("[data-sjf]", (el) => { ui.sjf = el.dataset.sjf; render(); });
   q("[data-hbjoin]", (el) => { const r = SJ.hbJoin(S, el.dataset.hbjoin); toast([], r.msg); save(); render(); });
   q("[data-hbleave]", (el) => { const r = SJ.hbLeave(S, el.dataset.hbleave); toast([], r.msg); save(); render(); });
@@ -2239,7 +2304,7 @@ function radar(layers, size = 240) {
   const last = layers[layers.length - 1].v;
   const labels = K.map((k, i) => { const [x, y] = pt(i, scale * 1.22); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="12.5" fill="#cfd2ea">${D.STATS[k]} <tspan fill="#f5c04e" font-weight="700">${Math.round(last[k] || 0)}</tspan></text>`; }).join("");
   const shapes = layers.map((l) => `<polygon points="${poly((k) => l.v[k] || 0)}" fill="${l.c}${l.fill ?? "33"}" stroke="${l.c}" stroke-width="2"/>`).join("");
-  return `<svg class="radar" viewBox="0 0 ${size} ${size + 8}" width="100%" style="max-width:${size + 40}px">${rings}${axes}${shapes}${labels}<text x="${size - 4}" y="${size + 4}" text-anchor="end" font-size="11.5" fill="#8a8fb5">눈금 0~${scale}</text></svg>`;
+  return `<svg class="radar" viewBox="0 0 ${size} ${size + 8}" width="100%" style="max-width:${size + 40}px">${rings}${axes}${shapes}${labels}<text x="${size - 4}" y="${size + 4}" text-anchor="end" font-size="12" fill="#8a8fb5">눈금 0~${scale}</text></svg>`;
 }
 const LAYER = { base: "#8a8fb5", now: "#f5c04e" };
 function diffChips(a, b) { return D.STAT_KEYS.filter((k) => Math.round(b[k]) !== Math.round(a[k])).map((k) => { const d = Math.round(b[k] - a[k]); return `<span class="${d > 0 ? "p" : "m"}">${D.STATS[k]} ${d > 0 ? "+" : ""}${d}</span>`; }).join(""); }
@@ -2864,7 +2929,7 @@ function flowTest(months) {
     // 취미 모임
     go("hobby"); click('[data-act="hb_go"]'); clearModal();
     // 투잡 탐색: 리포트 → 시작
-    if (S.sj.open) { go("sj"); if (click('[data-sjstart]')) click("[data-yes]", $modal); else click('[data-act="sj_report"]'); clearModal(); }
+    if (S.sj.open) { go("sj"); /* 12-04 한 화면 2차: 투잡 카드는 칸을 누르면 창으로 */ const c1 = $(".os-sjc.found:not(.soon)") || $(".os-sjc.prog, .os-sjc.unk:not(.soon)"); if (c1) { c1.click(); if (click("[data-sjstart]", $modal)) click("[data-yes]", $modal); else click('[data-act="sj_report"]', $modal); } clearModal(); }
     go("hobby"); { const pc = $app.querySelector(".spot [data-char]"); if (pc) { pc.click(); clearModal(); } }
     go("co"); { const pc = $app.querySelector(".spot [data-char]"); if (pc) { pc.click(); clearModal(); } }
     if (!SJ.isActive(S, "cs")) { go("co"); click('[data-act="co_lunch"]'); clearModal(); go("home"); click("[data-end]"); clearModal(); clearModal(); log.push(`${S.age.toFixed(1)}세 탐색 중 발견 ${Object.keys(S.sj.found).join(",")}`); continue; }
@@ -2885,7 +2950,7 @@ function flowTest(months) {
     // 홈 바로 하기
     ui.page = "home"; render(); for (const b of [...$app.querySelectorAll(".grid4 [data-act]")].slice(0, 4)) { b.click(); clearModal(); ui.page = "home"; render(); }
     // 나 페이지 투자
-    ui.page = "me"; render(); click('[data-inv="100"]');
+    ui.page = "me"; ui.meTab = "money"; render(); click('[data-inv="100"]'); // 12-04 한 화면 2차: 투자 조절은 나·돈 '돈' 탭
     ui.page = "home"; render(); click("[data-end]"); clearModal(); clearModal();
     log.push(`${S.age.toFixed(1)}세 현금 ${Math.round(S.cash)} 투잡 ${S.sj.active.join("+")} 지점 ${S.pr.rooms.length} 컨설팅 ${S.cs.open ? "O" : "X"} 인연 ${Object.keys(S.rel).length} 취미 ${S.hb.joined.map((h) => S.hb.cnt[h]).join("/")}`);
   }
@@ -2906,7 +2971,8 @@ function jobFlowTest(key, months) {
   try {
     S = E.newGame({ seed: "jobflow-" + key, gender: "F", name: "시험", traits: ["insider", "cfo"], look: randomLook(Math.random, "F") }); S.cash += 30000; S.flags.noProbation = true;
     S.sj.open = true; SJ.found(S, key); ui.page = "sj"; ui.sjf = "all"; render();
-    const st = $(`[data-sjstart="${key}"]`); if (!st) throw new Error("투잡 탐색에 시작하기 버튼이 없음");
+    $(`[data-sjcell="${key}"]`)?.click(); const st = $(`[data-sjstart="${key}"]`, $modal); // 12-04 한 화면 2차: 투잡 칸 → 창 안의 시작하기
+    if (!st) throw new Error("투잡 탐색에 시작하기 버튼이 없음");
     st.click(); $("[data-yes]", $modal).click(); clear();
     if (!SJ.isActive(S, key)) throw new Error("시작 안 됨");
     if (ui.page !== key) go(key);

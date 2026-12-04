@@ -8,8 +8,8 @@ const pct = (v, t) => (t > 0 ? Math.round((v / t) * 100) : 0);
 function chCss() {
   if (typeof document === "undefined" || document.getElementById("chx-css")) return;
   const st = document.createElement("style"); st.id = "chx-css";
-  st.textContent = `.chx-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em;vertical-align:middle;margin-left:4px}
-.chx-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+  st.textContent = `.chx-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;letter-spacing:.02em;vertical-align:middle;margin-left:4px}
+.chx-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .chx-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.chx-items b{color:var(--text,inherit)}.chx-items b.ok{color:var(--green)}
 .chx-one{font-size:12px;color:var(--muted);margin-top:5px;word-break:keep-all;line-height:1.45}
 .chx-steps{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:2px}.chx-steps span{white-space:nowrap}

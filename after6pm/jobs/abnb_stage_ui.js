@@ -5,9 +5,9 @@
 import * as ABS from "../engine/jobs/abnb_stage.js";
 
 const CSS = `
-.a6ab-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle;white-space:nowrap}
+.a6ab-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle;white-space:nowrap}
 .a6ab-one{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;word-break:keep-all}
-.a6ab-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.a6ab-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6ab-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}
 .a6ab-items b.ok{color:var(--green)}
 .a6ab-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}

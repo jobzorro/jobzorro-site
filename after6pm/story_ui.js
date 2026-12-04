@@ -36,18 +36,18 @@ const CSS = `
 .sto-hd b{display:block;font-family:var(--disp,serif);font-style:italic;font-weight:900;font-size:24px;letter-spacing:.01em;line-height:1.2}
 .sto-hd b i{font-style:italic;color:#F4C25A}
 .sto-hd small{display:block;color:#9C96BC;font-size:12.5px;margin-top:2px}
-.sto-auto{display:inline-block;margin-left:6px;font-size:11px;color:#F4C25A;border:1px solid #6E5418;border-radius:99px;padding:0 7px;vertical-align:1px}
+.sto-auto{display:inline-block;margin-left:6px;font-size:12px;color:#F4C25A;border:1px solid #6E5418;border-radius:99px;padding:0 7px;vertical-align:1px}
 .sto-pv{position:relative;width:100%;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#15132A;border:1px solid #2B2742;box-shadow:0 14px 40px rgba(0,0,0,.55)}
 .sto-pv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transform:scale(1);transition:transform 6s ease-out;animation:stoFade .5s ease}
 .sto-pv.sto-zoom img{transform:scale(1.12)}
-.sto-tag{position:absolute;left:10px;top:9px;max-width:calc(100% - 20px);font-size:11.5px;font-weight:700;letter-spacing:.06em;color:#F4C25A;background:rgba(8,6,20,.6);padding:3px 10px;border-radius:99px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sto-tag{position:absolute;left:10px;top:9px;max-width:calc(100% - 20px);font-size:12px;font-weight:700;letter-spacing:.06em;color:#F4C25A;background:rgba(8,6,20,.6);padding:3px 10px;border-radius:99px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sto-chat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-start;gap:6px;padding:38px 18px 12px;background:radial-gradient(circle at 50% 30%,#2a2552,#0e0c1f);animation:stoFade .5s ease}
 .sto-chat>:first-child{margin-top:auto}
 .sto-chat>:last-child{margin-bottom:auto}
 .sto-from{font-size:12px;color:#B9B2DC}
 .sto-bub{align-self:flex-start;background:#FFE35A;color:#1c1a12;border-radius:4px 16px 16px 16px;padding:9px 13px;font-size:15px;max-width:86%;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;animation:stoPop .4s ease}
 .sto-bub.sto-me{align-self:flex-end;background:#B6A6FF;color:#16112F;border-radius:16px 4px 16px 16px;animation-delay:.5s;animation-fill-mode:both}
-.sto-tm{font-size:11px;color:#8d87ad}
+.sto-tm{font-size:12px;color:#8d87ad}
 .sto-unlock{position:absolute;inset:auto 0 0 0;padding:14px 10px;text-align:center;background:linear-gradient(transparent,rgba(5,4,15,.88))}
 .sto-unlock b{display:inline-block;font-family:var(--disp,serif);font-weight:900;font-size:clamp(20px,6vw,32px);line-height:1.25;color:#F4C25A;text-shadow:0 0 18px rgba(244,194,90,.6);animation:stoPop .6s .25s ease both;word-break:keep-all}
 .sto-cap{padding:14px 6px 4px;min-height:132px;text-align:center;font-size:15.5px;line-height:1.75;color:#E9E5F7;word-break:keep-all;overflow-wrap:anywhere;animation:stoFade .45s ease}

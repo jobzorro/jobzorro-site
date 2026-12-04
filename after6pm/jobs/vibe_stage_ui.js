@@ -5,11 +5,11 @@ import * as VB from "../engine/jobs/vibe.js";
 import * as VBS from "../engine/jobs/vibe_stage.js";
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 QA: 공통 '업의 이해도' 카드를 보드 맨 위가 아니라 2단계부터 일 받기 아래에
 
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>';
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>';
 const CSS = `
-.a6vb-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle}
+.a6vb-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle}
 .a6vb-one{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.5;word-break:keep-all}
-.a6vb-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+.a6vb-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6vb-items{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;margin-top:6px}
 .a6vb-items b.ok{color:var(--green)}
 .a6vb-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
@@ -22,7 +22,7 @@ const CSS = `
 /* 12-01 앱 공방: 앱 카드 여러 장 · 기획 창 · 앱 서랍 */
 .a6vb-app{margin-top:8px}
 .a6vb-app .nm{word-break:keep-all}
-.a6vb-vd{display:inline-block;font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-right:4px;white-space:nowrap}
+.a6vb-vd{display:inline-block;font-size:12px;font-weight:800;padding:1px 8px;border-radius:999px;border:1px solid var(--line);margin-right:4px;white-space:nowrap}
 .a6vb-vd.flop{color:var(--red);border-color:var(--red)}
 .a6vb-vd.meh{color:var(--muted)}
 .a6vb-vd.buzz{color:var(--green);border-color:var(--green)}
@@ -45,7 +45,7 @@ const CSS = `
 .a6vb-chip.on{border-color:var(--gold);background:rgba(245,192,78,.14);color:var(--gold2);font-weight:800}
 .a6vb-chip.life{border-style:dashed;border-color:var(--green)}
 .a6vb-chip.life.on{border-style:solid;border-color:var(--gold)}
-.a6vb-chip small{font-size:10.5px;color:var(--muted);margin-left:3px}
+.a6vb-chip small{font-size:12px;color:var(--muted);margin-left:3px}
 .a6vb-chip i{font-style:normal;font-size:10px;font-weight:800;padding:0 4px;border-radius:4px;background:var(--blue);color:#0b1020;margin-left:3px}
 .a6vb-sc{display:flex;align-items:baseline;gap:8px;margin-top:4px;flex-wrap:wrap}
 .a6vb-sn{font-size:34px;font-weight:900;color:var(--gold);line-height:1;font-variant-numeric:tabular-nums;transition:color .2s}

@@ -2,7 +2,7 @@
 import * as TR from "../engine/jobs/tarot.js";
 
 const MON = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
 export default {
   key: "tarot", ic: "spark", bg: "tarot", sjBg: "tarot", fullBg: "tarot",
@@ -23,7 +23,7 @@ export default {
     const mCol = S.mental < 30 ? "var(--red)" : S.mental < 50 ? "var(--gold)" : "var(--green)";
     const tags = [T.niche ? `<span class="tag purple">${esc(TR.NICHES[T.niche].n)} 전문</span>` : "", T.brand ? '<span class="tag gold">브랜드</span>' : "", T.agent ? '<span class="tag blue">위탁 중</span>' : "", T.room !== "none" ? `<span class="tag green">${T.room === "lease" ? "상담실" : "주말 공간"}</span>` : ""].join("");
     // 단계 점
-    const dots = TR.LV.map((x, i) => `<span class="tag ${i < T.lv ? "gold" : ""}" style="font-size:11px">${i + 1}</span>`).join("");
+    const dots = TR.LV.map((x, i) => `<span class="tag ${i < T.lv ? "gold" : ""}" style="font-size:12px">${i + 1}</span>`).join("");
     const steps = nx.length ? `<div class="steps">${nx.map((x) => { const ok = x.cur >= x.goal; return `<div class="${ok ? "done" : ""}"><span class="ck">${ok ? "✓" : ""}</span><span class="grow">${esc(x.n)} <b>${x.goal === 1 ? (ok ? "정함" : "아직") : `${Math.min(x.cur, x.goal).toLocaleString()}/${x.goal.toLocaleString()}`}</b></span></div>`; }).join("")}</div>` : '<div class="small good">모든 단계 완료. 이제 지키는 일만 남았다.</div>';
     const seas = TR.SEASON.map((v, i) => `<i class="${i === S.cal - 1 ? "now" : v >= 1.2 ? "pk" : ""}" style="height:${Math.round(v / 1.8 * 100)}%"></i>`).join("");
     const U = TR.undFx(S), pix = TR.priceIx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 U.on 이 false 라 예전 그대로)
@@ -68,7 +68,7 @@ export default {
       ${L ? `<div class="tiny muted" style="margin-top:6px">지난달 문의 ${L.leads}건 · 읽음 ${L.served}건 · 매출 ${won(L.inc)}</div>` : ""}
       <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">문의 시즌: 연말·연초 몰림, 2월 정적 · 지금 ${S.cal}월 ▾</summary>
       <div class="season" style="height:36px">${seas}</div>
-      <div class="season-l" style="font-size:11px">${MON.map((m) => `<span>${m}</span>`).join("")}</div>
+      <div class="season-l" style="font-size:12px">${MON.map((m) => `<span>${m}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:6px">그달 안 읽은 문의는 40%만 예약 대기로 넘어가고 나머지는 떠나요(평판 −). 재능마켓 수수료 ${T.brand ? 10 : 18}%${T.room === "lease" ? "(상담실 대면은 절반)" : ""}.</div></details>
     </div>
     ${f30}
@@ -111,11 +111,11 @@ function css() {
   if (typeof document === "undefined" || document.getElementById("trx-css")) return;
   const st = document.createElement("style"); st.id = "trx-css";
   st.textContent = `
-.trx-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;vertical-align:middle;margin-left:4px}
+.trx-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;vertical-align:middle;margin-left:4px}
 .trx-one{font-size:12px;color:var(--muted);margin-top:5px;word-break:keep-all;line-height:1.45}
 .trx-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--muted)}
 .trx-items b{color:var(--text)}.trx-items b.ok{color:var(--green)}
-.trx-lock{display:inline-block;font-size:11.5px;color:var(--muted);border:1px dashed var(--line,rgba(255,255,255,.2));border-radius:999px;padding:1px 8px;margin:6px 4px 0 0;word-break:keep-all}
+.trx-lock{display:inline-block;font-size:12px;color:var(--muted);border:1px dashed var(--line,rgba(255,255,255,.2));border-radius:999px;padding:1px 8px;margin:6px 4px 0 0;word-break:keep-all}
 .trx-stg .acts{padding:0;margin-top:8px}
 .trx-stg details{margin-top:6px}`;
   document.head.appendChild(st);
@@ -129,7 +129,7 @@ function stagePage(c) {
   const unit = TR.unitPrice(S), cap = TR.capPerRead(S), dr = TR.drainPer(S);
   const mCol = S.mental < 30 ? "var(--red)" : S.mental < 50 ? "var(--gold)" : "var(--green)";
   const tags = [T.niche ? `<span class="tag purple">${esc(TR.NICHES[T.niche].n)} 전문</span>` : "", T.brand ? '<span class="tag gold">브랜드</span>' : "", T.agent ? '<span class="tag blue">위탁 중</span>' : "", T.room !== "none" ? `<span class="tag green">${T.room === "lease" ? "상담실" : "주말 공간"}</span>` : ""].join("");
-  const dots = TR.STG_N.slice(1).map((x, i) => `<span class="tag ${i < g ? "gold" : ""}" style="font-size:11px">${i + 1}</span>`).join("");
+  const dots = TR.STG_N.slice(1).map((x, i) => `<span class="tag ${i < g ? "gold" : ""}" style="font-size:12px">${i + 1}</span>`).join("");
   // 1) 머리: 지금 단계와 핵심 숫자(단계마다 늘어난다)
   const kv = g <= 2 ? `<div class="kv"><div><div class="k">후기</div><div class="v">${Math.floor(T.reviews)}개</div></div>${g >= 2 ? `<div><div class="k">팔로워</div><div class="v">${Math.round(T.follow).toLocaleString()}</div></div>` : `<div><div class="k">연습 노트</div><div class="v">${T.notes}건</div></div>`}</div>`
     : `<div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(T.hist.at(-1) || 0) >= 0 ? "good" : "bad"}">${won(T.hist.at(-1) || 0)}</div></div><div><div class="k">평판</div><div class="v gold">${Math.round(T.rep)}</div></div><div><div class="k">팔로워</div><div class="v">${Math.round(T.follow).toLocaleString()}</div></div><div><div class="k">단골 · 재구매</div><div class="v">${T.regulars}명 · ${T.rebuy}%</div></div></div>`;
@@ -159,7 +159,7 @@ function stagePage(c) {
       ${L ? `<div class="tiny muted" style="margin-top:6px">지난달 문의 ${L.leads}건 · 읽음 ${L.served}건 · 매출 ${won(L.inc)}</div>` : ""}
       <details><summary class="tiny muted" style="cursor:pointer">문의 시즌: 연말·연초 몰림, 2월 정적 · 지금 ${S.cal}월 ▾</summary>
       <div class="season" style="height:36px">${TR.SEASON.map((v, i) => `<i class="${i === S.cal - 1 ? "now" : v >= 1.2 ? "pk" : ""}" style="height:${Math.round(v / 1.8 * 100)}%"></i>`).join("")}</div>
-      <div class="season-l" style="font-size:11px">${MON.map((m) => `<span>${m}</span>`).join("")}</div>
+      <div class="season-l" style="font-size:12px">${MON.map((m) => `<span>${m}</span>`).join("")}</div>
       <div class="tiny muted" style="margin-top:6px">그달 안 읽은 문의는 40%만 예약 대기로 넘어가고 나머지는 떠나요(평판 −). 재능마켓 수수료 ${T.brand ? 10 : 18}%${T.room === "lease" ? "(상담실 대면은 절반)" : ""}.</div></details></div>`;
   // 3) 다음 단계
   const nextS = `<div class="card trx-stg"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : T.brand ? "타로 브랜드 완성" : "브랜드까지"} <small>지금 ${g}단계</small></h3>

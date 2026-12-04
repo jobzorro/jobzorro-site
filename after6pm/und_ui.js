@@ -23,7 +23,7 @@ const CSS = `
 .a6und-row{padding:7px 0;border-top:1px solid var(--line);min-width:0}
 .a6und-row:first-child{border-top:0;padding-top:0}
 .a6und-rh{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline}
-.a6und-rh>b{font-size:13px}.a6und-rh>i{font-style:normal;font-size:11px;color:var(--muted)}.a6und-rh>em{font-style:normal;font-weight:900;color:var(--gold)}
+.a6und-rh>b{font-size:13px}.a6und-rh>i{font-style:normal;font-size:12px;color:var(--muted)}.a6und-rh>em{font-style:normal;font-weight:900;color:var(--gold)}
 .a6und-row>.meter{margin-top:4px}
 .a6und-next{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:12px;line-height:1.6}
 .a6und-tg{font-style:normal;color:var(--gold);font-weight:700}

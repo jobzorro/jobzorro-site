@@ -3,13 +3,13 @@
 import * as CL from "../engine/jobs/club.js";
 
 const DOW = ["월", "화", "수", "목", "금", "토", "일"];
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 let UL = null; // 시험 주소(-clul)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
 function css() {
   if (typeof document === "undefined" || document.getElementById("a6cl-stg-css")) return;
   const st = document.createElement("style"); st.id = "a6cl-stg-css";
-  st.textContent = `.a6cl-new{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;vertical-align:middle}
-.a6cl-lock{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
+  st.textContent = `.a6cl-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;vertical-align:middle}
+.a6cl-lock{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px dashed var(--line);color:var(--muted);margin:4px 4px 0 0;white-space:nowrap}
 .a6cl-items{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12.5px;color:var(--muted)}.a6cl-items b.ok{color:var(--green)}
 .a6cl-bars{display:flex;align-items:flex-end;gap:3px;height:44px;margin-top:8px}.a6cl-bars i{flex:1;min-width:0;border-radius:3px 3px 0 0;background:var(--green)}.a6cl-bars i.neg{background:var(--red)}`;
   document.head.appendChild(st);

@@ -3,7 +3,7 @@ import * as VB from "../engine/jobs/vibe.js";
 import * as VBSU from "./vibe_stage_ui.js"; // 11-30 보드 단계화 화면(스위치 VB_STAGE_ON 일 때만)
 import * as VBS from "../engine/jobs/vibe_stage.js";
 import { CG } from "../gen/cg.js"; // 12-01 앱 공방: 대박 화보(vb_hit)는 새 그림 없이 '내 앱 출시' 그림을 같이 쓴다
-const UTAG = '<span class="tag gold" style="font-size:10.5px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 
 const ICH = { friend: "users", market: "coin", post: "pen", pkg: "brief" };
 if (CG && !CG.vb_hit && CG.vb_app) CG.vb_hit = CG.vb_app.slice(); // 그림 파일 목록(gen/cg.js)은 도구가 만드는 것이라 고치지 않고, 화면이 뜰 때 이름만 하나 더 건다
