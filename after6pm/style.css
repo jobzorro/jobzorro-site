@@ -1285,3 +1285,172 @@ select.btn{min-height:40px}
 .a6mp-pin.ob-sjpin b{background:rgba(245,192,78,.92);color:#2a1a00}
 .ob-rk{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;margin-top:6px;font-size:12.5px}
 .ob-rk .meter{margin:0}.ob-rk b{font-size:12px;white-space:nowrap}
+
+/* ───── 12-04 한 화면(A안) 1차: 머리줄 · 홈 · 지도 · 장면 창 · 영수증. 새 클래스는 os- 접두어(시안 docs/onescreen_v1) ───── */
+.nav button{font-size:12px;padding:7px 0 8px} /* 12px 규칙: 아래 탭 이름 11.5 → 12 */
+.os-top{padding-top:6px;padding-bottom:6px}
+.os-top .a6tb{gap:5px}
+.os-top .assets .k,.os-top .assets .v{line-height:1.25}
+.os-top .assets .k.os-warn{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-top .assets .k.os-warn.warn{color:var(--orange)}
+.os-top .assets .k.os-warn.bad{color:var(--red);animation:osblink 1.6s ease-in-out infinite}
+@keyframes osblink{50%{opacity:.55}}
+.os-top .a6bell{width:36px;height:36px}
+.os-top .a6bell .a6ic{width:26px;height:26px}
+.os-top .a6bell i{font-size:12px;min-width:18px;height:18px}
+.os-hub{flex:none;position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--panel2);display:grid;place-items:center;padding:0}
+.os-hub svg{width:18px;height:18px;color:var(--gold)}
+.os-hub .badge{position:absolute;top:-5px;right:-5px;background:var(--red);color:#fff;border-radius:999px;font-size:12px;line-height:16px;padding:0 4px;font-weight:900}
+.os-top .apbar{margin-top:4px}
+.os-rw{display:block;padding:6px 8px;border-radius:8px;font-size:12px;line-height:1.4;text-align:center;border:1px solid rgba(255,159,90,.5);background:rgba(255,159,90,.12);color:var(--orange)}
+.os-rw.bad{border-color:rgba(255,107,127,.7);background:rgba(255,107,127,.16);color:var(--red)}
+/* 홈: 머리줄 · 퀘스트 · 무대(남는 높이, ui.js osFit) · 숫자 줄 · 할 일 한 줄 · 바로 하기 8칸 · 다음 달 */
+body[data-page="home"] #app{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+body[data-page="home"] .page{gap:8px;padding-top:8px;padding-bottom:6px}
+body[data-page="home"] .ob-q{min-height:40px;padding:7px 12px;margin:0}
+.stage.os-stage{min-height:0;flex:none;border-radius:16px}
+.stage.os-stage::before{background:linear-gradient(180deg,rgba(10,10,30,0) 45%,rgba(10,10,30,.9))}
+.os-stage .hero2{left:62%;top:6px;bottom:auto;height:max(calc(100% + 20px),400px);max-height:none} /* 무대가 낮으면 상반신, 높으면 무릎까지 */
+.os-stage img.face.hero{left:62%;top:34px;bottom:auto;width:min(44%,200px)}
+.os-stage .when{top:8px;left:10px}
+.os-stage .when b{font-size:18px}
+.os-stage .lovers{top:42px;gap:5px}
+.os-stage .lovers img{width:38px;height:38px}
+.os-stage .lovers .os-sec img{border-color:var(--purple)}
+.os-kid{position:relative;width:38px;height:38px;border-radius:50%;border:2px solid var(--gold);background:#2b2f50;font-size:18px;display:grid;place-items:center;padding:0}
+.os-kid i{position:absolute;right:-5px;bottom:-4px;font-style:normal;font-size:12px;line-height:16px;background:var(--gold);color:#2a1a00;border-radius:999px;padding:0 4px;font-weight:900}
+.os-hex{position:absolute;left:6px;bottom:30px;z-index:2;display:flex;flex-direction:column;align-items:center;padding:2px 6px 0;border-radius:12px;background:radial-gradient(closest-side,rgba(10,10,30,.72),rgba(10,10,30,0));line-height:1.2}
+.os-hex svg{width:60px;height:60px;display:block}
+.os-hex span{font-size:12px;font-weight:800;color:var(--gold2);white-space:nowrap;text-shadow:0 1px 4px #000}
+.os-stage .os-news{position:absolute;left:0;right:0;bottom:0;padding:4px 10px 6px;display:flex;align-items:baseline;gap:6px;white-space:nowrap;min-width:0}
+.os-news .src{flex:none;font-size:12px}
+.os-news .h{font-size:13px;font-weight:800;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.os-hexw svg{width:min(330px,100%);height:auto;display:block;margin:4px auto 0}
+.os-strip{display:grid;grid-template-columns:repeat(5,1fr);height:44px;flex:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.os-strip>div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);line-height:1.15;min-width:0}
+.os-strip>div:last-child{border-right:0}
+.os-strip b{font-size:15px;font-weight:900}
+.os-strip span{font-size:12px;color:var(--muted);white-space:nowrap}
+.os-strip i{display:block;width:70%;height:3px;border-radius:2px;background:var(--panel3);margin-top:2px;overflow:hidden}
+.os-strip u{display:block;height:100%;text-decoration:none}
+.os-todo{display:flex;align-items:center;gap:8px;width:100%;height:36px;flex:none;padding:0 10px;border-radius:10px;background:var(--panel2);border-left:3px solid var(--line);font-size:13px;text-align:left}
+.os-todo.l1{border-left-color:var(--gold)}.os-todo.l2{border-left-color:var(--red)}
+.os-todo .dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.os-todo.l1 .dot{background:var(--gold)}.os-todo.l2 .dot{background:var(--red)}
+.os-todo .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.os-todo-n{flex:none;font-size:12px;color:var(--gold);font-weight:700;white-space:nowrap}
+.os-todo-n b{color:var(--red)}
+.grid4.os-grid{gap:6px}
+.grid4.os-grid button{height:58px;padding:4px 2px;gap:3px;justify-content:center;position:relative;font-size:12.5px;white-space:nowrap;line-height:1.2}
+.grid4.os-grid button .a6ic,.grid4.os-grid button svg{width:26px;height:26px;margin:0}
+.os-an{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.os-ap{position:absolute;top:2px;right:4px;font-style:normal;font-size:12px;font-weight:900;color:var(--gold);line-height:1.2}
+.next.os-next{display:block;padding:2px 0 0;bottom:calc(62px + env(safe-area-inset-bottom,0px))}
+.next.os-next .os-endb{width:100%;height:52px;padding:0 14px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:10px;font-size:17px;border-radius:14px}
+.next.os-next .os-endb>.nt{display:flex;flex-direction:row;align-items:center;gap:6px}
+.next.os-next .os-endb small{font-size:12px;font-weight:700;opacity:.8;margin:0}
+/* 지도: 지도는 남는 높이에 맞춰 줄인다(가로가 좁아져도 핀 자리는 % 라 그대로) · 요약 한 줄 · 아래 줄에 '지도 밖' 단추와 ⓘ */
+.a6mp.os-map{max-height:none}
+.a6mp-sum.os-msum{padding:6px 12px;margin-bottom:6px}
+.os-msum>div{display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.os-msum>div b{flex:none;display:inline}
+.os-msum>div span{display:inline;font-size:12px;min-width:0}
+.a6mp-bar.os-mbar{margin-top:6px;gap:6px;font-size:12.5px;flex-wrap:nowrap}
+.os-mb-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-mb-off{display:flex;gap:4px;flex:none}
+.os-mhelp{flex:none;width:32px;height:32px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;padding:0}
+.os-mhelp svg{width:16px;height:16px;color:var(--muted)}
+/* 장면 창: 그림을 조금 낮춰 작은 폰·주소창 있는 브라우저에서도 창 하나에 */
+.scene .sstage.full{height:min(260px,26vh);height:min(260px,26dvh)}
+@media (max-height:700px){.scene .sstage.full,.scene .sstage.half{height:24vh;height:24dvh}}
+/* 영수증: 이번 달 일이 셋 이상이면 하나만 펴 둔다 */
+.os-notes>summary{cursor:pointer;list-style:none;color:var(--muted);background:var(--panel2);border-radius:8px;padding:6px 10px}
+.os-notes>summary::-webkit-details-marker{display:none}
+.os-notes[open]>summary{margin-bottom:4px}
+.os-notes>div+div{margin-top:4px}
+/* 12-04 홈 능력치: 기본 큰 육각형(이름·숫자 12px) + '간략히 ▾' / 접으면 작은 아이콘 + '펼치기 ▴' */
+.os-hexbig{position:absolute;left:2px;bottom:26px;z-index:2;line-height:0}
+.os-hexb{display:block;padding:0;border:0;border-radius:50%;line-height:0;background:radial-gradient(closest-side,rgba(10,10,30,.66),rgba(10,10,30,0))}
+.os-hexb svg{width:176px;height:176px;display:block}
+.os-fold{position:absolute;top:-26px;right:0;z-index:3;font-size:12px;font-weight:700;line-height:1;padding:5px 9px;border-radius:999px;background:rgba(0,0,0,.62);border:1px solid rgba(245,192,78,.45);color:var(--gold2);white-space:nowrap}
+.os-hexmini{position:absolute;left:6px;bottom:28px;z-index:2;display:flex;align-items:flex-end;gap:2px}
+.os-hexmini .os-hex{position:static}
+.os-hexmini .os-fold{position:static;margin-bottom:20px}
+/* 12-04 홈 무대 2: 사진 층(.os-pan = 배경 + 캐릭터)은 손으로 끌 때만 위아래로(ui.js osPan), 겹친 글은 제자리. 능력치 육각형은 사진 위 왼쪽 가운데 */
+.stage.os-stage{background-image:none}
+.stage.os-stage::before{z-index:1;pointer-events:none}
+.os-stage>.os-pan{position:absolute;left:0;right:0;top:0;z-index:0;will-change:transform}
+.os-pan .os-bg{position:absolute;inset:0;background:#1d1b3c center/cover no-repeat}
+.os-stage .os-pan .hero2{left:66%;top:6px;bottom:auto;max-height:none;z-index:0}
+.os-stage .os-pan img.face.hero{left:66%}
+.os-stage.os-canpan{touch-action:pan-x;cursor:grab}
+.os-stage .when,.os-stage .side,.os-stage .lovers,.os-stage .os-news{z-index:2}
+.os-stage .lovers{left:auto;right:8px;top:auto;bottom:32px}
+.os-hexbig{z-index:2;left:2px;bottom:auto;top:max(44px,calc(50% - 88px))}
+.os-hexb{background:radial-gradient(closest-side,rgba(10,10,30,.8),rgba(10,10,30,.55) 72%,rgba(10,10,30,0))}
+.os-hexbig .os-fold{top:-8px;left:0;right:auto}
+.os-hexmini{z-index:2}
+/* 12-04 지도 2: 아래 줄이 붐비면 단추가 다음 줄로 · 지도 화면 아래 여백을 탭 높이에 맞춤 · 핀·요약 글 12px · 날짜 표지는 한 줄 */
+body[data-page="map"] #app{padding-bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+.a6mp-bar.os-mbar{flex-wrap:wrap;row-gap:6px}
+.os-mbar .os-mb-t{flex:1 1 140px}
+.os-mbar .btn.sm{min-height:34px;padding:4px 10px}
+.os-bangs{margin-top:8px}
+.a6mp-pin b{font-size:12px}
+.os-map .a6mp-top{max-width:calc(100% - 92px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 12-04 육각형 12px: 이름이 서로 닿지 않게 바깥 둘레를 넓힌 188×184 상자. 접기 단추는 왼쪽 아래(이름과 날짜 줄을 피해서) */
+.os-hexb svg{width:188px;height:184px}
+.os-hexbig{top:max(40px,calc(50% - 92px))}
+.os-hexbig .os-fold{top:auto;bottom:0;left:0;right:auto}
+.next.os-next{padding-top:0}
+body[data-page="home"] .page{padding-bottom:4px}
+.os-pan,.os-pan img{pointer-events:none;-webkit-user-drag:none;user-select:none} /* 사진을 끌 때 그림 끌기(드래그)가 끼어들지 않게: 손가락은 무대가 받는다 */
+.os-stage.os-canpan{user-select:none;-webkit-user-select:none}
+.choices .pct,.scene .pct{font-size:12px} /* 12-04 12px 규칙: 장면 선택지 확률 칩 11.5 → 12 */
+/* 12-04 QA 보완(osqa) */
+body[data-page="map"] .page{position:relative}
+body[data-page="map"] .coach.tjx-tip{position:absolute;z-index:6;left:20px;right:20px;top:52px;margin:0;padding:10px 12px 48px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.55)} /* 지도 첫 방문 안내: 지도 위에 겹치는 말풍선(지도 크기는 그대로) */
+.os-mb-lab{align-self:center;font-size:12px;color:var(--muted);margin-right:2px;white-space:nowrap}
+.scene h2 .tag{font-size:12px}
+.a6noti-l>div span{font-size:12px}
+.win .sec small{font-size:12px}
+.next.os-next{bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+.os-stage .lovers:has(> :nth-child(3)){gap:0}
+.os-stage .lovers:has(> :nth-child(3))>*+*{margin-left:-14px} /* 얼굴 셋 이상: 겹쳐 쌓아 육각형·'펼치기'를 피한다 */
+.os-stage .lovers>*{position:relative}
+.os-stage .lovers img,.os-stage .lovers .os-kid{box-shadow:0 0 0 2px rgba(10,10,30,.85)}
+.os-stage .lovers:has(> :nth-child(4))>*+*{margin-left:-20px} /* 얼굴 넷 이상은 더 겹쳐서 육각형 상자 밖에 둔다 */
+/* 12-04 지도 끌어 보기(대표 결정 "꽉 채우고 끌어 보기"): 칸(.os-mapv)은 폭 꽉 · 남는 높이, 그림(.a6mp)만 세로로 움직인다. 온라인·날짜 표지·▲▼ 는 칸에 붙어 제자리 */
+.os-mapv{position:relative;overflow:hidden;border-radius:16px;background:#1d1b3c}
+.os-mapv>.a6mp.os-map{border-radius:0;will-change:transform}
+.os-mapv.os-mvpan{touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none}
+.os-mapv img{-webkit-user-drag:none}
+.os-mapv .a6mp-onl,.os-mapv .a6mp-top{z-index:4}
+.os-mapv .a6mp-top{max-width:calc(100% - 92px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-mv-up,.os-mv-dn{position:absolute;left:0;right:0;height:30px;display:none;justify-content:center;font-style:normal;font-size:12px;color:var(--gold2);pointer-events:none;z-index:3}
+.os-mv-up{top:0;align-items:flex-start;padding-top:3px;background:linear-gradient(180deg,rgba(14,16,32,.78),rgba(14,16,32,0))}
+.os-mv-dn{bottom:0;align-items:flex-end;padding-bottom:3px;background:linear-gradient(0deg,rgba(14,16,32,.78),rgba(14,16,32,0))}
+.os-mapv.os-up .os-mv-up,.os-mapv.os-dn .os-mv-dn{display:flex}
+/* 12-04 무대 글자 배치 A안(시안 docs/onescreen_v1/stage_v1): 투잡 칩은 날짜 아래 왼쪽(넘치면 두 줄, 폭 60%), 오른쪽 위는 얼굴 자리로 비움 */
+.os-stage .side{top:38px;left:10px;right:auto;flex-direction:row;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:4px;max-width:60%;z-index:2}
+.os-stage .side span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.os-pan-hint{position:absolute;right:6px;top:46%;z-index:2;display:none;font-style:normal;font-size:16px;line-height:1;color:#fff;opacity:.5;text-shadow:0 1px 4px #000;pointer-events:none}
+.os-stage.os-canpan .os-pan-hint{display:block}
+/* 들어갈 높이가 모자란 폰: 아래 줄들을 조금씩 좁힌다(ui.js osFit 이 os-tight 를 붙임) */
+body.os-tight[data-page="home"] .page{gap:6px}
+body.os-tight[data-page="home"] .ob-q{min-height:36px;padding:5px 12px}
+body.os-tight .os-strip{height:40px}
+body.os-tight .os-todo{height:32px}
+body.os-tight .grid4.os-grid button{height:54px}
+body.os-tight .next.os-next .os-endb{height:48px}
+.os-hexmini{bottom:34px} /* 뉴스 줄(30px)과 닿지 않게 */
+/* 12-04 QA 2차: 높이가 짧은 폰은 그 판만 작은 육각형(os-automini), 더 짧으면 아이콘을 한 줄로(os-xs). 저장값 a6_stat_mini 는 그대로 */
+.os-hexauto{display:none}
+.os-automini .os-hexbig{display:none}
+.os-automini .os-hexauto{display:flex}
+.os-xs .os-hexmini{align-items:center}
+.os-xs .os-hexmini .os-hex{flex-direction:row;align-items:center;gap:4px;padding:0 6px}
+.os-xs .os-hexmini .os-hex svg{width:40px;height:40px}
+.os-xs .os-hexmini .os-fold{margin-bottom:0}
+/* 지도 아래 줄 글: 말줄임 대신 두 줄까지 */
+.os-mbar .os-mb-t{white-space:normal;line-height:1.3;overflow:visible}

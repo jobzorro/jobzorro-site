@@ -151,13 +151,13 @@ export const ACTIONS = {
   // 능력치
   rest: { n: "푹 쉬기", track: "능력치", ap: 1, hp: -10, mental: 6, stat: { body: 0.2 }, desc: "스태미너 회복. 다음 달 행동력이 늘어요" },
   study_home: { n: "집에서 공부", track: "능력치", ap: 1, hp: 3, mental: -1, pick: "stat", gain: 2.2, desc: "능력치 하나를 조금 올린다" },
-  study: { n: "스터디카페 공부", track: "능력치", ap: 1, hp: 4, mental: -2, pick: "stat", gain: 3.2, cash: -1, desc: "집보다 집중이 잘 된다" },
+  study: { n: "스터디카페 공부", sn: "공부", track: "능력치", ap: 1, hp: 4, mental: -2, pick: "stat", gain: 3.2, cash: -1, desc: "집보다 집중이 잘 된다" },
   course: { n: "유료 강의 듣기", track: "능력치", ap: 1, hp: 3, mental: -1, pick: "stat", gain: 5.5, cash: -15, desc: "돈 주고 빨리 배운다" },
   workout: { n: "운동", track: "능력치", ap: 1, hp: 4, mental: 3, stat: { charm: 0.2 }, desc: "체력이 오르고 최대 스태미너가 늘어요(나이 들수록 중요)" },
   pt: { n: "PT 받기", track: "능력치", ap: 1, hp: 5, mental: 2, cash: -8, stat: { charm: 0.35 }, desc: "체력이 많이 올라요" },
   beauty: { n: "꾸미기", track: "능력치", ap: 1, hp: 1, pick: "beauty", desc: "매력을 올린다" },
   // 사람
-  family_time: { n: "가족과 시간", track: "사람", ap: 1, hp: 2, mental: 4, desc: "가족 행복이 오른다", need: (s) => s.fam.spouse || s.fam.kids.length },
+  family_time: { n: "가족과 시간", sn: "가족 시간", track: "사람", ap: 1, hp: 2, mental: 4, desc: "가족 행복이 오른다", need: (s) => s.fam.spouse || s.fam.kids.length },
   visit_parents: { n: "부모님 뵙기", track: "사람", ap: 1, hp: 3, mental: 2, cash: -5, stat: { hands: 0.6 }, desc: "부모님 마음이 편해진다" },
   drink: { n: "한잔하기", track: "사람", ap: 1, hp: 5, mental: 5, cash: -4, stat: { talk: 0.6, charm: 0.2 }, desc: "멘탈 회복, 단골 인연" },
   drink_fancy: { n: "루프탑에서 한잔", track: "사람", ap: 1, hp: 5, mental: 6, cash: -9, stat: { charm: 0.8, talk: 0.4 }, desc: "분위기 좋은 인연이 많다" },
@@ -165,31 +165,31 @@ export const ACTIONS = {
   trend_walk: { n: "트렌드 구경", track: "능력치", ap: 1, hp: 3, mental: 2, stat: { mkt: 1.2, sense: 0.8 }, desc: "요즘 뭐가 뜨는지 본다" },
   run_crew: { n: "러닝크루 뛰기", track: "사람", ap: 1, hp: 5, mental: 4, stat: { charm: 0.15 }, desc: "체력 +, 인연" },
   book_club: { n: "독서모임", track: "사람", ap: 1, hp: 3, mental: 3, cash: -2, stat: { write: 1.2 }, desc: "글쓰기 +, 인연" },
-  dating_app: { n: "소개팅 앱 켜기", track: "사람", ap: 1, hp: 2, mental: -1, stat: { charm: 0.5 }, desc: "새 인연을 바로 만난다(매력이 중요)" },
+  dating_app: { n: "소개팅 앱 켜기", sn: "소개팅 앱", track: "사람", ap: 1, hp: 2, mental: -1, stat: { charm: 0.5 }, desc: "새 인연을 바로 만난다(매력이 중요)" },
   network_lunch: { n: "점심 네트워킹", track: "사람", ap: 1, hp: 3, cash: -2, stat: { career: 0.8, sense: 0.5 }, desc: "다른 회사 사람 이야기" },
   cowork: { n: "공유오피스 작업", track: "일", ap: 1, hp: 4, cash: -2, stat: { mkt: 0.4, career: 0.4 }, desc: "투잡 일을 몰아서(행동 1번이 1.5번 효과)" },
-  cafe_work: { n: "카페에서 작업", track: "일", ap: 1, hp: 3, cash: -1, stat: { sense: 0.3, talk: 0.3 }, desc: "다음 투잡 작업 1번 효과 +30%" },
+  cafe_work: { n: "카페에서 작업", sn: "카페 작업", track: "일", ap: 1, hp: 3, cash: -1, stat: { sense: 0.3, talk: 0.3 }, desc: "다음 투잡 작업 1번 효과 +30%" },
   univ_walk: { n: "대학가 둘러보기", track: "일", ap: 1, hp: 3, stat: { talk: 0.4, mkt: 0.2 }, desc: "대학가 상권 감 잡기, 취준생 인연" },
   kids_play: { n: "아이와 키즈카페", track: "사람", ap: 1, hp: 6, mental: 2, cash: -3, stat: { sense: 0.5, body: -0.2 }, desc: "아이 행복 +", need: (s) => s.fam.kids.length },
   house_tour: { n: "아파트 구경", track: "사람", ap: 1, hp: 3, stat: { talk: 0.4, num: 0.3 }, desc: "내 집 마련 정보" },
   house_search: { n: "내 집 알아보기", track: "사람", ap: 1, hp: 3, stat: { num: 0.4, sense: 0.3 }, desc: "전세·매매 매물을 본다" },
   // 회사
   work_hard: { n: "성과 내기", track: "일", ap: 1, hp: 5, mental: -2, stat: { write: 0.4, num: 0.4, career: 0.5 }, desc: "회사 성과 +, 눈치 −" },
-  overtime: { n: "자진 야근", track: "일", ap: 2, hp: 10, mental: -4, stat: { write: 0.5, num: 0.5, career: 0.8, body: -0.3 }, desc: "성과 ++, 승진 심사에 유리" },
+  overtime: { n: "자진 야근", sn: "야근", track: "일", ap: 2, hp: 10, mental: -4, stat: { write: 0.5, num: 0.5, career: 0.8, body: -0.3 }, desc: "성과 ++, 승진 심사에 유리" },
   office_chat: { n: "탕비실 수다", track: "사람", ap: 1, hp: 1, mental: 2, stat: { career: 0.3 }, desc: "사내 소문, 동료 인연, 눈치 −" },
   company_dinner: { n: "회식 참석", track: "일", ap: 2, hp: 6, mental: -2, stat: { charm: 0.6, talk: 0.5, body: -0.3 }, desc: "회식이 뜬 달에만 · 팀장 호감 + 눈치 −" }, // 11-25 행동력 1 → 2, 회식이 뜬 달에만(core.js partyOn)
   // 파티룸
-  pr_search: { n: "파티룸 매물 보기", track: "일", ap: 1, hp: 4, pick: "district", stat: { num: 0.4, sense: 0.3 }, desc: "상권을 골라 매물 3개를 본다" },
+  pr_search: { n: "파티룸 매물 보기", sn: "매물 보기", track: "일", ap: 1, hp: 4, pick: "district", stat: { num: 0.4, sense: 0.3 }, desc: "상권을 골라 매물 3개를 본다" },
   pr_visit: { n: "임장", track: "일", ap: 1, hp: 5, desc: "방음·24시간 출입·온돌 시공 가능 여부 확인" },
   pr_landlord: { n: "건물주 미팅", track: "일", ap: 1, hp: 3, desc: "건물주 성향 확인. 말빨로 설득 가능" },
   pr_appcheck: { n: "앱으로 상권 조사", track: "일", ap: 1, hp: 2, desc: "주변 경쟁 파티룸 수와 컨셉 수요 확인" },
   pr_setup: { n: "셀프 인테리어 작업", track: "일", ap: 1, hp: 8, desc: "셀프 공사 진행(3번 필요)" },
-  pr_manage: { n: "파티룸 관리", track: "일", ap: 1, hp: 5, stat: { body: 0.2, charm: 0.1 }, desc: "청소·응대·비품. 필요량을 못 채우면 별점 하락" },
+  pr_manage: { n: "파티룸 관리", sn: "파티룸 관리", track: "일", ap: 1, hp: 5, stat: { body: 0.2, charm: 0.1 }, desc: "청소·응대·비품. 필요량을 못 채우면 별점 하락" },
   pr_promo: { n: "홍보 사진 찍기", track: "일", ap: 1, hp: 3, desc: "이번 달 예약 +12%" },
   // 컨설팅
-  cs_friend: { n: "지인 무료 첨삭", track: "일", ap: 1, hp: 4, desc: "첫 후기 만들기(진입 단계)" },
-  cs_work: { n: "고객 첨삭·코칭", track: "일", ap: 1, hp: 5, mental: -2, desc: "대기 고객을 처리하고 돈을 받는다" },
-  cs_blog: { n: "네이바 블로그 글", track: "일", ap: 1, hp: 3, desc: "검색 유입이 천천히 쌓인다" },
+  cs_friend: { n: "지인 무료 첨삭", sn: "무료 첨삭", track: "일", ap: 1, hp: 4, desc: "첫 후기 만들기(진입 단계)" },
+  cs_work: { n: "고객 첨삭·코칭", sn: "고객 첨삭", track: "일", ap: 1, hp: 5, mental: -2, desc: "대기 고객을 처리하고 돈을 받는다" },
+  cs_blog: { n: "네이바 블로그 글", sn: "블로그 글", track: "일", ap: 1, hp: 3, desc: "검색 유입이 천천히 쌓인다" },
   cs_insta: { n: "인별 카드뉴스", track: "일", ap: 1, hp: 3, desc: "팔로워와 문의" },
   cs_youtube: { n: "너튜브 영상", track: "일", ap: 2, hp: 7, desc: "대박 가능, 대신 얼굴 노출(눈치 +)" },
   cs_kakao: { n: "오픈채팅방 운영", track: "일", ap: 1, hp: 2, mental: -1, stat: { career: 0.3, write: 0.2 }, desc: "방 인원이 늘면 문의가 는다" },
@@ -210,16 +210,16 @@ export const ACTIONS = {
   trip: { n: "여행", track: "사람", ap: 3, hp: 4, mental: 10, cash: -80, desc: "" },
   propose: { n: "프러포즈", track: "사람", ap: 2, hp: 3, cash: -300, desc: "" },
   // 투잡 탐색
-  sj_youtube: { n: "투잡 너튜브 정주행", track: "일", ap: 1, hp: 2, mental: 1, desc: "아직 모르는 투잡 2개에 관심 +" },
+  sj_youtube: { n: "투잡 너튜브 정주행", sn: "투잡 영상", track: "일", ap: 1, hp: 2, mental: 1, desc: "아직 모르는 투잡 2개에 관심 +" },
   sj_report: { n: "투잡연구소 리포트 읽기", track: "일", ap: 1, hp: 2, pick: "sj", desc: "고른 투잡 하나를 깊게(관심 +35)" },
   sj_seminar: { n: "투잡 세미나 가기", track: "일", ap: 2, hp: 6, cash: -3, desc: "투잡 3개 관심 +, 경험자 인연" },
   sj_interview: { n: "해 본 사람에게 묻기", track: "일", ap: 1, hp: 3, cash: -2, pick: "sj", desc: "커피 한 잔에 현실을 듣는다(관심 +50, 궁합 공개)" },
-  hb_go: { n: "취미 모임 가기", track: "사람", ap: 1, hp: 4, desc: "능력치·멘탈 +, 인연, 투잡 발견" },
+  hb_go: { n: "취미 모임 가기", sn: "취미 모임", track: "사람", ap: 1, hp: 4, desc: "능력치·멘탈 +, 인연, 투잡 발견" },
   // 회사 (투잡 없이 회사만 다녀도 된다)
-  co_lunch: { n: "동료와 점심", track: "사람", ap: 1, hp: 1, cash: -1, mental: 1, stat: { talk: 0.3, career: 0.2 }, desc: "사내 인연, 소문(가끔 투잡 이야기)" },
-  co_project: { n: "TF 프로젝트 지원", track: "일", ap: 2, hp: 8, mental: -3, stat: { talk: 0.8 }, desc: "성과·커리어 크게 +, 팀장 호감 +" },
-  co_resume: { n: "경력기술서 업데이트", track: "일", ap: 1, hp: 2, stat: { career: 0.5, write: 0.3 }, desc: "원티즈·리멤바에 열어 둔다. 헤드헌터 제안 +" },
-  rejob: { n: "재취업 면접", track: "일", ap: 2, hp: 6, mental: -3, desc: "다시 회사로" },
+  co_lunch: { n: "동료와 점심", sn: "동료 점심", track: "사람", ap: 1, hp: 1, cash: -1, mental: 1, stat: { talk: 0.3, career: 0.2 }, desc: "사내 인연, 소문(가끔 투잡 이야기)" },
+  co_project: { n: "TF 프로젝트 지원", sn: "TF 지원", track: "일", ap: 2, hp: 8, mental: -3, stat: { talk: 0.8 }, desc: "성과·커리어 크게 +, 팀장 호감 +" },
+  co_resume: { n: "경력기술서 업데이트", sn: "경력기술서", track: "일", ap: 1, hp: 2, stat: { career: 0.5, write: 0.3 }, desc: "원티즈·리멤바에 열어 둔다. 헤드헌터 제안 +" },
+  rejob: { n: "재취업 면접", sn: "면접 보기", track: "일", ap: 2, hp: 6, mental: -3, desc: "다시 회사로" },
   // 파티룸 노하우·엑시트
   pr_meetup: { n: "파티룸 사장 모임", track: "일", ap: 1, hp: 3, cash: -3, stat: { career: 0.3, talk: 0.3 }, desc: "노하우를 나눠요. 운영 노하우 +, 좋은 매물·권리금 정보" },
   pr_course: { n: "파티룸 운영 교육 수강", track: "일", ap: 2, hp: 5, cash: -60, desc: "운영 노하우가 크게 올라요(6개월에 한 번)" },
@@ -231,11 +231,11 @@ export const ACTIONS = {
   in_post: { n: "올리기", track: "일", ap: 1, hp: 2, desc: "컨셉대로 올리면 일관성·노출 +. 포맷마다 품이 달라요(릴스·브이로그 ⚡2)" },
   in_reel: { n: "실험 릴스", track: "일", ap: 2, hp: 6, desc: "컨셉 밖 포맷으로 한 번 시험. 터지면 크게, 일관성은 −" },
   in_engage: { n: "댓글함 30초 판", track: "일", ap: 1, hp: 1, desc: "한 달에 한 번. 답글·고정·숨김·차단으로 팬심과 논란을 다스려요" },
-  in_deal: { n: "협찬 콘텐츠 만들기", track: "일", ap: 1, hp: 3, desc: "협찬함의 제안 하나. 컨셉과 맞으면 단가↑, 안 맞으면 일관성↓" },
+  in_deal: { n: "협찬 콘텐츠 만들기", sn: "협찬 촬영", track: "일", ap: 1, hp: 3, desc: "협찬함의 제안 하나. 컨셉과 맞으면 단가↑, 안 맞으면 일관성↓" },
   in_gong: { n: "공동구매 열기", track: "일", ap: 2, hp: 5, mental: -3, desc: "팔로워 1만부터. 한 번에 큰돈, 대신 문의 폭탄" },
   // 에어씨앤씨
   ab_search: { n: "에어씨앤씨 매물 보기", track: "일", ap: 1, hp: 3, pick: "abregion", desc: "지역을 골라 숙소 매물 3개를 봐요" },
-  ab_clean: { n: "청소·턴오버", track: "일", ap: 1, hp: 5, stat: { body: 0.2 }, desc: "체크아웃 뒤 청소·침구. 못 채우면 별점 하락" },
+  ab_clean: { n: "청소·턴오버", sn: "청소", track: "일", ap: 1, hp: 5, stat: { body: 0.2 }, desc: "체크아웃 뒤 청소·침구. 못 채우면 별점 하락" },
   ab_photo: { n: "사진·소개 다듬기", track: "일", ap: 1, hp: 2, desc: "사진·설명 품질 +(감각)" },
   ab_host: { n: "게스트 응대", track: "일", ap: 1, hp: 2, stat: { charm: 0.2 }, desc: "외국어로 응대. 성공하면 별점 +, 외국어 +" },
   ab_reply: { n: "후기 답글 달기", track: "일", ap: 1, hp: 1, desc: "밀린 후기에 답글. 별점 +(슈퍼호스트 조건)" },
@@ -243,7 +243,7 @@ export const ACTIONS = {
   ab_cohost: { n: "코호스트 고용/해지", track: "일", ap: 0, hp: 0, desc: "매출 20%를 주고 청소·응대를 맡겨요(투잡 칸 +1)" },
   // 무인카페
   uc_search: { n: "무인카페 자리 보기", track: "일", ap: 1, hp: 3, pick: "ucarea", desc: "상권을 골라 매물 3개를 봐요" },
-  uc_check: { n: "점검·재고·청소", track: "일", ap: 1, hp: 3, stat: { body: 0.1 }, desc: "원두·컵 채우고 청소. 고장 난 머신도 손봐요" },
+  uc_check: { n: "점검·재고·청소", sn: "매장 점검", track: "일", ap: 1, hp: 3, stat: { body: 0.1 }, desc: "원두·컵 채우고 청소. 고장 난 머신도 손봐요" },
   uc_promo: { n: "동네 홍보", track: "일", ap: 1, hp: 2, desc: "아파트 단톡방·맘카페 쿠폰. 입소문 +" },
   uc_agent: { n: "관리 대행 계약/해지", track: "일", ap: 0, hp: 0, desc: "매장당 월 40만에 청소·재고를 맡겨요(투잡 칸 +1)" },
   // 온잡(전업)으로 판 키우기
@@ -253,8 +253,10 @@ export const ACTIONS = {
   bg_ai: { n: "AI 자소서 플랫폼 개발", track: "일", ap: 2, hp: 8, mental: -2, desc: "개발비 2,000만. 대박 확률 10~20%, 아니면 소소하게 굴러가요(전업·Lv4·명성 45)" },
   // 대학원
   grad_apply: { n: "대학원 알아보기", track: "능력치", ap: 1, hp: 2, pick: "grad", desc: "야간 MBA·상담심리 대학원. 다니면 전체 메뉴에 대학원 칸이 생겨요" },
-  grad_class: { n: "대학원 수업·과제", track: "능력치", ap: 1, hp: 4, mental: -1, desc: "능력치 +, 동기 인연" },
+  grad_class: { n: "대학원 수업·과제", sn: "대학원", track: "능력치", ap: 1, hp: 4, mental: -1, desc: "능력치 +, 동기 인연" },
 };
+// 12-04 한 화면 홈(A안): 바로 하기 칸에 쓰는 짧은 이름. 기본 행동은 위 ACTIONS 의 sn, 투잡 모듈(engine/jobs)이 넣는 행동은 여기서. 없으면 화면이 괄호·가운뎃점 앞만 쓴다
+export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
 
 export const BEAUTY = [
   { k: "hair", n: "헤어샵", cash: -7, charm: 2.0, desc: "커트·펌으로 인상을 바꾼다" },

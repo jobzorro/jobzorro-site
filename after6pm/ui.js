@@ -460,6 +460,7 @@ function render() {
   ui.dir = 0;
   if (openK.size) $app.querySelectorAll("details:not([data-fk])").forEach((d) => { if (openK.has(dk(ui.page, d))) d.open = true; });
   bind();
+  osFit(); // 12-04 한 화면(A안): 홈 무대·지도 높이를 남는 화면에 맞춘다
   mgWarm(ui.page);
   if (S.pending && !$modal.innerHTML) setTimeout(() => { if (S && S.pending && !S.over && !S.ended && !$modal.innerHTML && !document.querySelector(".cine")) showScene(); }, 0);
   else if (S.sj?.tipNew?.length && !$modal.innerHTML) setTimeout(() => { if (S && S.sj.tipNew?.length && !S.pending && !S.over && !S.ended && !$modal.innerHTML && !document.querySelector(".cine")) { const k = S.sj.tipNew.shift(); save(); tipsWin(k, true); } }, 0); // 11-25 투잡을 시작한 첫 달: 조사 노트 창
@@ -505,7 +506,7 @@ function unlocked(k) {
 }
 const PAGE_N = { ...Object.fromEntries(D.HUB.flat().map((x) => [x.k, x.n])), people: "사람들" }; // 하단 탭 이름과 맞춤(v4.31)
 function order() { return D.HUB.flat().map((x) => x.k).filter(unlocked); }
-function go(k, dir = 0) { if (!unlocked(k)) return; if (k !== ui.page) { ui.hist = (ui.hist || []).filter((x) => x !== k); if (ui.page) ui.hist.push(ui.page); ui.hist = ui.hist.slice(-12); } ui.page = k; ui.dir = dir; if (k === "map") ui.region = null; if (k === "pr" && dir) ui.prFlow = null; render(); window.scrollTo(0, 0); }
+function go(k, dir = 0) { if (!unlocked(k)) return; if (k !== ui.page) { ui.hist = (ui.hist || []).filter((x) => x !== k); if (ui.page) ui.hist.push(ui.page); ui.hist = ui.hist.slice(-12); } ui.page = k; ui.dir = dir; if (k === "map") { ui.region = null; ui.mapY = null; } if (k === "home") ui.stageY = 0; if (k === "pr" && dir) ui.prFlow = null; render(); window.scrollTo(0, 0); }
 function step(d) { const o = order(); const i = o.indexOf(ui.page); const k = o[(i + d + o.length) % o.length]; go(k, d); }
 // ───────── 알림 종과 투잡 조사 노트(대표 요청 11-25) ─────────
 // 종: 맨 위 자산 줄 오른쪽. 누르면 ① 투잡 정보(시작한 투잡마다 '지금까지 조사로 알게 된 것') ② 소식(중요한 기록)이 뜬다. 안 본 것이 있으면 빨간 숫자.
@@ -530,6 +531,7 @@ function notiWin() {
 }
 // 위쪽 머리줄: 왼쪽 뒤로, 가운데 지금 화면 이름, 오른쪽 전체 메뉴. 홈에서는 뒤로 대신 날짜.
 function pager() {
+  if (ui.page === "home") return ""; // 12-04 한 화면(A안): 홈은 화면 이름 줄 없이. 날짜는 무대에, 전체 메뉴는 머리줄 아이콘
   const home = ui.page === "home", anyNew = D.HUB.flat().some(({ k }) => unlocked(k) && !S.tileSeen?.[k]);
   const left = home ? `<span class="pdate"></span>` : `<button class="pback" data-back>${ic("back")}뒤로</button>`;
   return `<div class="pager">${left}<div class="cur">${ic(TILE[ui.page]?.ic || "home")}${esc(PAGE_N[ui.page] || "홈")}</div><button class="pmenu" data-hub>${ic("grid")}전체 메뉴${anyNew ? '<span class="badge">N</span>' : ""}</button></div>`;
@@ -576,16 +578,27 @@ function openHub() {
 let touch = null;
 document.addEventListener("touchstart", (e) => { if (!S || $modal.innerHTML || e.target.closest("input,select,.hscroll")) { touch = null; return; } const p = e.touches[0]; touch = { x: p.clientX, y: p.clientY, t: Date.now() }; }, { passive: true });
 document.addEventListener("touchend", (e) => { if (!touch || !S || S.over || S.ended) return; const p = e.changedTouches[0]; const dx = p.clientX - touch.x, dy = p.clientY - touch.y; touch = null; if (Math.abs(dx) > 70 && Math.abs(dy) < 50) step(dx < 0 ? 1 : -1); }, { passive: true });
+// 12-04 한 화면(A안): 머리줄에만 쓰는 짧은 돈 표기(1억 넘으면 '2.9억'). 돈 창 안은 지금처럼 won()
+const wonS = (m) => { const a = Math.abs(Math.round(m)); if (a < 10000) return won(m); const v = Math.floor(a / 1000) / 10; return (m < 0 ? "−" : "") + (v % 1 ? v.toFixed(1) : String(v)) + "억"; };
+// '버틸 수 있는 달' 경고(전에는 머리줄 아래 한 줄). short: 현금 칸 이름 · long: 돈 창 맨 위 글
+function runwayInfo() {
+  const rw = E.runway(S), used = S.loans.find((l) => l.n === "신용대출")?.amt || 0; if (!(rw.late || rw.months <= 12 || used > 0)) return null;
+  const red = !!(rw.late || rw.months <= 3);
+  const short = rw.late ? `연체 ${rw.late}` : rw.months === Infinity ? "대출" : `${rw.months}달치`; // 현금 칸 이름 자리(5자 안쪽)
+  const long = rw.late ? `⚠ 카드값 연체 ${rw.late}개월째 · ${3 - rw.late}달 더 밀리면 개인회생` : `${rw.months === Infinity ? "흑자 중" : `버틸 수 있는 달 <b>${rw.months}개월</b>`} · 남은 신용 한도 <b>${won(rw.credit)}</b>${used ? ` · 신용대출 ${won(used)}` : ""}`;
+  return { red, short, long };
+}
 function top() {
   const f = E.fireInfo(S), net = S.lastNet ?? 0, met = Object.keys(S.rel).length;
-  const apPct = Math.round(S.ap / Math.max(1, S.apMax) * 100);
-  return `<div class="top"><div class="a6tb"><button class="assets" data-money>
-    <div><div class="k">현금</div><div class="v">${won(S.cash)}</div></div>
-    <div><div class="k">지난달</div><div class="v ${net >= 0 ? "good" : "bad"}">${net >= 0 ? "+" : ""}${won(net)}</div></div>
-    <div><div class="k">순자산</div><div class="v gold">${won(f.nw)}</div></div>
-    <div><div class="k">목표까지</div><div class="v ${f.ready ? "good" : ""}">${Math.round(f.ratio * 100)}%</div></div><span class="more">${ic("info")}</span></button>${bellBtn()}</div>
-    ${(() => { const rw = E.runway(S), used = S.loans.find((l) => l.n === "신용대출")?.amt || 0; if (!(rw.late || rw.months <= 12 || used > 0)) return ""; const red = rw.late || rw.months <= 3; return `<button class="runway ${red ? "bad" : "warn"}" data-money>${rw.late ? `⚠ 카드값 연체 ${rw.late}개월째 · ${3 - rw.late}달 더 밀리면 개인회생` : `${rw.months === Infinity ? "흑자 중" : `버틸 수 있는 달 <b>${rw.months}개월</b>`} · 남은 신용 한도 <b>${won(rw.credit)}</b>${used ? ` · 신용대출 ${won(used)}` : ""}`}</button>`; })()}
-    ${ui.page === "home" || ui.page === "family" ? relChips() : ""}<div class="apbar" data-apinfo><span class="lab">${ic("bolt")}이번 달 행동력</span><div class="bar"><i style="width:${apPct}%"></i></div><span class="num">${S.ap}/${S.apMax}</span>${BMX.qaOn() ? `<span class="tag red" style="margin-left:4px">QA</span>` : ""}${BMX.bmOn() ? `<button class="a6ap-plus" data-bmap aria-label="행동력 채우기">+</button>` : ""}<span class="hp">스태미너 <b>${Math.round(S.hp)}</b></span></div></div>`;
+  const apPct = Math.round(S.ap / Math.max(1, S.apMax) * 100), rw = runwayInfo();
+  // 12-04 한 화면(A안): 머리줄 두 줄. '버틸 수 있는 달' 경고는 따로 한 줄을 쓰지 않고 현금 칸 이름을 바꾼다(자세한 글은 돈 창 맨 위). 큰 돈은 머리줄만 '2.9억'. 홈에서는 전체 메뉴가 머리줄 아이콘
+  const anyNew = ui.page === "home" && D.HUB.flat().some(({ k }) => unlocked(k) && !S.tileSeen?.[k]);
+  return `<div class="top os-top"><div class="a6tb"><button class="assets" data-money>
+    <div><div class="k${rw ? ` os-warn ${rw.red ? "bad" : "warn"}` : ""}">${rw ? `⚠ ${esc(rw.short)}` : "현금"}</div><div class="v">${wonS(S.cash)}</div></div>
+    <div><div class="k">지난달</div><div class="v ${net >= 0 ? "good" : "bad"}">${net >= 0 ? "+" : ""}${wonS(net)}</div></div>
+    <div><div class="k">순자산</div><div class="v gold">${wonS(f.nw)}</div></div>
+    <div><div class="k">목표까지</div><div class="v ${f.ready ? "good" : ""}">${Math.round(f.ratio * 100)}%</div></div><span class="more">${ic("info")}</span></button>${bellBtn()}${ui.page === "home" ? `<button class="os-hub" data-hub aria-label="전체 메뉴">${ic("grid")}${anyNew ? '<span class="badge">N</span>' : ""}</button>` : ""}</div>
+    ${ui.page === "family" ? relChips() : ""}<div class="apbar" data-apinfo><span class="lab">${ic("bolt")}이번 달 행동력</span><div class="bar"><i style="width:${apPct}%"></i></div><span class="num">${S.ap}/${S.apMax}</span>${BMX.qaOn() ? `<span class="tag red" style="margin-left:4px">QA</span>` : ""}${BMX.bmOn() ? `<button class="a6ap-plus" data-bmap aria-label="행동력 채우기">+</button>` : ""}<span class="hp">스태미너 <b>${Math.round(S.hp)}</b></span></div></div>`;
 }
 // 위쪽 왼쪽 관계 얼굴(v4.25): 배우자·연인·아이. 누르면 그 사람 창(아이는 가족 화면)
 function relChips() {
@@ -598,7 +611,8 @@ function relChips() {
 function moneyWin() {
   const f = E.fireInfo(S), net = S.lastNet ?? 0, left = Math.max(0, Math.ceil((RD.endAgeOf(S) - S.age) * 12)), FTG = E.fireTargets(S), goal = (S.fam.spouse ? FTG.married : FTG.single) / 10000;
   const row = (k, v, cls = "", sub = "") => `<tr><th>${k}</th><td class="${cls}">${v}${sub ? `<div class="tiny muted">${sub}</div>` : ""}</td></tr>`;
-  openWin(`<h2>내 돈 상황 <button class="x" data-close>✕</button></h2><table class="mtab">
+  const rwI = runwayInfo(); // 12-04 머리줄에서 옮겨 온 경고 한 줄
+  openWin(`<h2>내 돈 상황 <button class="x" data-close>✕</button></h2>${rwI ? `<div class="os-rw ${rwI.red ? "bad" : ""}" style="margin:0 0 8px">${rwI.long}</div>` : ""}<table class="mtab">
     ${row("현금", won(S.cash), "", "지금 바로 쓸 수 있는 돈")}
     ${row("지난달 손익", (net >= 0 ? "+" : "") + won(net), net >= 0 ? "good" : "bad", "월급·투잡 수입에서 생활비·이자를 뺀 돈")}
     ${row("투잡 월수익", won(S.hist.at(-1)?.side || 0))}
@@ -751,33 +765,94 @@ function pgHome() {
   const coachOn = !ob && S.t < 3 && !S.coachOff, gd = coachOn || ob ? "" : guideCard();
   const tdAll = coachOn || m1 ? [] : E.todos(S).filter((t) => !gd || t.lv >= 2).filter((t) => !(ob && S.t < 3) || t.lv >= 2), urgent = tdAll.filter((t) => t.lv >= 2), td = [...urgent, ...tdAll.filter((t) => !(t.lv >= 2))].slice(0, Math.max(7, urgent.length));
   const { quick, locked } = quickActs();
-  const JOBP = ["pr", "cs", "insta", "airbnb", "ucafe", ...REG.JOBS.map((P) => P.key)], jobOn = (k) => SJ.isActive(S, k);
-  const places = [...JOBP.filter(jobOn), "co", "hobby", "sj", ...JOBP.filter((k) => !jobOn(k)), "grad", "family"].filter(unlocked);
-  return `${ob ? OBU.questLine(S, E, esc) : ""}<div class="stage" style="background-image:url(${bg})">
-    ${heroB ? img(heroB, "body hero2", "나") : img(meSrc(myExpr()), "face hero", "나")}
+  // 12-04 한 화면(A안): 머리줄 · 퀘스트 한 줄 · 무대(남는 높이, osFit) · 숫자 다섯 칸 한 줄 · 할 일 한 줄(누르면 목록 창) · 바로 하기 8칸 · 다음 달.
+  //   내 장소 줄은 홈에서 뺐다(전체 메뉴·투잡 탭) · 투자·대출 단추도 뺐다(머리줄 돈 → 돈 창 → 나·돈) · 큰 육각형은 작은 '능력치' 단추(누르면 창)
+  for (const [id, x] of Object.entries(S.rel)) if (x.affair && E.CHAR[id] && !ring.includes(id)) ring.push(id); // 머리줄 관계 칩(홈)을 무대 얼굴로 합쳤다: 비밀 연애 상대도 여기
+  ui.osTodo = td;
+  const tile = (id) => { const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.ap}</em>`}</button>`; };
+  const lk = quick.length + locked.length <= 8 ? locked : [];
+  const t0 = td[0];
+  return `${ob ? OBU.questLine(S, E, esc) : ""}<div class="stage os-stage" style="height:${ui.osStageH || 240}px">
+    <i class="os-pan-hint" aria-hidden="true">↕</i><div class="os-pan" data-ospan><div class="os-bg" style="background-image:url(${bg})"></div>${heroB ? img(heroB, "body hero2", "나") : img(meSrc(myExpr()), "face hero", "나")}</div>
     <div class="when"><b>${S.year}년 ${S.cal}월</b><span>${E.ageNow(S)}세 · ${esc(job)}</span></div>
     <div class="side">${[!S.sj.active.length ? `<span>투잡 없음 · 회사원</span>` : "", SJ.isActive(S, "pr") ? `<span>파티룸 ${S.pr.rooms.length}곳 · Lv${S.pr.lv}${UNDU.homeTag(S, "pr")}</span>` : "", SJ.isActive(S, "cs") ? `<span>컨설팅 Lv${S.cs.lv}${S.cs.open ? "" : " 준비 중"}${UNDU.homeTag(S, "cs")}</span>` : "", ...REG.JOBS.filter((P) => UJ[P.key]?.side && SJ.isActive(S, P.key)).map((P) => { try { return `<span>${esc(UJ[P.key].side(S))}${UNDU.homeTag(S, P.key)}</span>`; } catch (e) { return ""; } }), S.fam.kids.length ? `<span>아이 ${S.fam.kids.length}명</span>` : "", ...S.hb.joined.map((h) => `<span>${esc(D.HOBBIES[h].n)}</span>`), ...(D.UND_ON ? ["insta", "airbnb", "ucafe"].filter((k) => SJ.isActive(S, k)).map((k) => `<span>${esc(D.SIDEJOBS[k].n.split(" ")[0])}${UNDU.homeTag(S, k)}</span>`) : [])].filter(Boolean).slice(0, 2).join("")}</div>
-    <div class="lovers">${ring.map((id) => `<button data-char="${id}">${img(faceSrc(id, "blush"))}</button>`).join("")}</div>
-    <button class="a6hx" data-go="me" aria-label="능력치">${hexStats()}</button>
-    <div class="news"><div class="src">투잡일보 · ${S.year}.${String(S.cal).padStart(2, "0")}</div><div class="h">${esc(S.news)}</div></div>
+    <div class="lovers">${ring.map((id) => `<button data-char="${id}" class="${S.rel[id]?.affair ? "os-sec" : ""}" aria-label="${esc(E.CHAR[id]?.name || "")}">${img(faceSrc(id, "blush"))}</button>`).join("")}${S.fam.kids.length ? `<button class="os-kid" data-rkid aria-label="아이 ${S.fam.kids.length}">👶<i>${S.fam.kids.length}</i></button>` : ""}</div>
+    ${statMini() ? `<div class="os-hexmini"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button><button class="os-fold" data-osfold="0" aria-label="능력치 펼치기">펼치기 ▴</button></div>` : `<div class="os-hexbig"><button class="os-hexb" data-go="me" aria-label="능력치">${hexStats(12)}</button><button class="os-fold" data-osfold="1" aria-label="능력치 간략히">간략히 ▾</button></div><div class="os-hexmini os-hexauto"><button class="os-hex" data-oshex aria-label="능력치 크게 보기">${hexMini()}<span>능력치 ›</span></button></div>`}
+    <div class="news os-news"><span class="src">투잡일보</span><span class="h">${esc(S.news)}</span></div>
   </div>
-  <div class="swipe2 hscroll" data-sw2><div class="strip">
-    <div><div class="v good">${Math.round(S.hp)}</div><div class="k">스태미너</div>${meter(S.hp, S.hpMax, "var(--green)")}</div>
-    <div><div class="v" style="color:var(--blue)">${Math.round(S.mental)}</div><div class="k">멘탈</div>${meter(S.mental, 100, "var(--blue)")}</div>
-    <div><div class="v pink">${Math.round(S.st.charm)}</div><div class="k">매력</div>${meter(S.st.charm, 100, "var(--pink)")}</div>
-    <div><div class="v" style="color:var(--orange)">${S.co.quit || S.co.fired ? "-" : Math.round(S.co.eye)}</div><div class="k">회사 눈치</div>${meter(S.co.eye, 100, "var(--orange)")}</div>
-    <div><div class="v" style="color:var(--purple)">${S.fam.spouse ? Math.round(S.fam.happy) : Object.keys(S.rel).length}</div><div class="k">${S.fam.spouse ? "가족" : "인맥"}</div>${meter(S.fam.spouse ? S.fam.happy : Object.keys(S.rel).length, S.fam.spouse ? 100 : 40, "var(--purple)")}</div>
-  </div></div>
+  <div class="os-strip">${[[Math.round(S.hp), "스태미너", "var(--green)", S.hp / Math.max(1, S.hpMax)], [Math.round(S.mental), "멘탈", "var(--blue)", S.mental / 100], [Math.round(S.st.charm), "매력", "var(--pink)", S.st.charm / 100], [S.co.quit || S.co.fired ? "-" : Math.round(S.co.eye), "회사 눈치", "var(--orange)", (S.co.eye || 0) / 100], [S.fam.spouse ? Math.round(S.fam.happy) : Object.keys(S.rel).length, S.fam.spouse ? "가족" : "인맥", "var(--purple)", S.fam.spouse ? S.fam.happy / 100 : Object.keys(S.rel).length / 40]].map(([v, k, c, r]) => `<div><b style="color:${c}">${v}</b><span>${k}</span><i><u style="width:${Math.max(0, Math.min(100, r * 100))}%;background:${c}"></u></i></div>`).join("")}</div>
   ${(() => { const ph = S.invPh; if (!(S.invest > 0) || !ph || ph.p === "n") return ""; const n = Math.max(1, S.t - (ph.t ?? S.t) + 1); return `<div class="a6mkt ${ph.p === "b" ? "bear" : "rec"}">${ph.p === "b" ? `📉 지금 시장: <b>하락장 ${n}개월째</b> · 계좌가 파래도 버티는 사람만 회복장을 탄다` : `📈 지금 시장: <b>회복장 ${n}개월째</b> · 천천히 돌아오는 중`}</div>`; })()}
   ${coachOn ? `<div class="coach"><b>${ic("info")}이렇게 하면 돼요</b><ol><li><b>바로 하기</b>나 <b>지도</b>에서 행동을 골라요. 행동마다 ${ic("bolt")}행동력이 줄어요.</li><li>그림 속 <b>사람을 누르면</b> 말을 걸어 인연이 돼요.</li><li>행동력을 다 쓰면 맨 아래 <b class="gold">다음 달</b>을 눌러요.</li></ol><button class="x" data-coach>알겠어요</button></div>` : ""}
   ${gd}
-  ${td.length ? `<div class="sec">${ic("list")}이번 달 할 일 ${urgent.length ? `<span class="tjx-urg">급한 일 ${urgent.length}</span>` : ""}<span class="muted small">· 누르면 그곳으로 가요</span></div>${(() => { const tb = (t) => `<button class="l${t.lv}" data-todo="${esc(t.go || "")}"><span class="dot"></span><span class="grow">${esc(t.text)}</span>${t.go ? '<span class="arr">›</span>' : ""}</button>`; const n0 = Math.max(3, Math.min(urgent.length, 5)); return `<div class="todo">${td.slice(0, n0).map(tb).join("")}</div>${more(`더 보기 ${td.length - n0}`, td.length > n0 ? `<div class="todo">${td.slice(n0).map(tb).join("")}</div>` : "")}`; })()}` : ""}
-  ${m1 ? "" : `<div class="sec">${ic("pin")}내 장소 <span class="muted small">· 눌러서 들어가요</span></div>
-  <div class="places hscroll">${places.map((k) => `<button data-go="${k}" style="background-image:linear-gradient(180deg,#0e102033,#0e1020ee),url(${TILE[k].bg})">${icB(TILE[k].ic)}<b>${esc(PAGE_N[k])}</b><span>${esc(tileInfo(k))}</span>${!S.tileSeen?.[k] ? '<em class="nbadge">NEW</em>' : ""}</button>`).join("")}<button data-hub class="more">${ic("grid")}<b>전체 메뉴</b><span>${ob ? "모든 화면" : `잠긴 곳 ${D.HUB.flat().filter(({ k }) => !unlocked(k)).length}`}</span></button></div>`}
-  <div class="sec">${ic("bolt")}바로 하기 <span class="muted small">· ⚡숫자만큼 행동력을 써요</span></div>
-  <div class="grid4">${quick.map((id) => { const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""}>${icB(ACT_IC[id])}${esc(a.n)}${why ? `<span class="tiny why">${esc(why)}</span>` : `<span class="ap">⚡${a.ap}</span>`}</button>`; }).join("")}${locked.map(([id, why]) => `<button class="qlock" data-qlock="${esc(why)}">${ic("lock", "#f5c04e")}${esc(D.ACTIONS[id].n)}<span class="tiny muted">${esc(why)}</span></button>`).join("")}</div>
-  <div class="next${m1 ? " ob-next1" : ""}">${m1 ? "" : `<button class="btn" data-go="me">${ic("chart")}<span class="nx"><span>투자·대출</span><span class="gold small">${won(S.invest)}</span></span></button>`}<button class="btn gold ${S.ap <= 0 ? "pulse" : ""}" data-end><span><span class="nt">다음 달 ${ic("next", "#2a1a00")}</span><small>${S.ap > 0 ? `행동력 ${S.ap} 남음` : "이번 달 끝! 넘어가요"}</small></span></button></div>`;
+  ${t0 ? `<button class="os-todo l${t0.lv}" data-ostodo><span class="dot"></span><span class="grow">${esc(t0.text)}</span><span class="os-todo-n">${urgent.length ? `<b>급한 일 ${urgent.length}</b> · ` : ""}할 일 ${td.length} ›</span></button>` : ""}
+  <div class="grid4 os-grid">${quick.map(tile).join("")}${lk.map(([id, why]) => `<button class="qlock" data-qlock="${esc(why)}" title="${esc(why)}">${ic("lock", "#f5c04e")}<span class="os-an">${esc(actSN(id))}</span></button>`).join("")}</div>
+  <div class="next os-next${m1 ? " ob-next1" : ""}"><button class="btn gold os-endb ${S.ap <= 0 ? "pulse" : ""}" data-end><span class="nt">다음 달 ${ic("next", "#2a1a00")}</span><small>${S.ap > 0 ? `행동력 ${S.ap} 남음` : "이번 달 끝! 넘어가요"}</small></button></div>`;
 }
+// 12-04 홈 능력치: 기본은 무대에 큰 육각형(이름·숫자 12px), '간략히'를 누르면 작은 아이콘으로 접혀 홈이 한 화면에 든다. 이 기기에만 저장(설정 '홈 능력치 간략히'와 같은 값)
+function statMini() { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } }
+// 12-04 한 화면(A안) 도우미: 짧은 행동 이름 · 작은 육각형 · 능력치 창 · 할 일 창 · 남는 높이 맞추기
+function actSN(id) { const a = D.ACTIONS[id]; if (!a) return id; return a.sn || D.ACT_SN?.[id] || String(a.n).replace(/\(.*?\)/g, "").split("·")[0].trim(); }
+function hexMini() { return hexStats().replace(/<text[\s\S]*?<\/text>/g, "").replace(/viewBox="0 0 (\d+) \1" width="\1" height="\1"/, 'viewBox="34 34 108 108" width="60" height="60"'); }
+function hexWin() { openWin(`<h2>능력치 <button class="x" data-close>✕</button></h2><div class="os-hexw">${hexStats()}</div><button class="btn" style="width:100%;margin-top:10px;padding:11px" data-osme>나 화면에서 자세히 ›</button>`, (w) => w.querySelector("[data-osme]").onclick = () => { closeWin(); go("me"); }); }
+function todoWin() {
+  const td = ui.osTodo || [];
+  if (td.length === 1 && td[0].go) return todoGo(td[0].go);
+  openWin(`<h2>이번 달 할 일 <button class="x" data-close>✕</button></h2><div class="small muted" style="margin-bottom:8px">누르면 그곳으로 가요.</div><div class="todo">${td.map((t) => `<button class="l${t.lv}" data-ostgo="${esc(t.go || "")}"><span class="dot"></span><span class="grow">${esc(t.text)}</span>${t.go ? '<span class="arr">›</span>' : ""}</button>`).join("")}</div>`, (w) => w.querySelectorAll("[data-ostgo]").forEach((b) => b.onclick = () => { if (!b.dataset.ostgo) return; closeWin(); todoGo(b.dataset.ostgo); }));
+}
+const OS_MIN = 180, OS_MAX = 520;
+function osFit() {
+  if (!S || !$app || S.over || S.ended) return;
+  const vh = window.innerHeight, pg = $app.querySelector(".page"); if (!pg || !vh) return;
+  const need = () => pg.getBoundingClientRect().bottom + window.scrollY + (parseFloat(getComputedStyle($app).paddingBottom) || 0);
+  if (ui.page === "home") { // 12-04 무대: 투잡 칩은 날짜 아래 왼쪽, 육각형은 칩 아래 · 들어갈 높이(req)가 모자라면 아래 줄들을 조금 좁힌다(os-tight)
+    const st = $app.querySelector(".os-stage"); if (!st) return; const side = st.querySelector(".side"), cb = side && side.children.length ? side.offsetTop + side.offsetHeight : 34, mini = statMini();
+    // 12-04 QA 2차: 좁혀도 모자라면 그 판만 육각형을 작게(os-automini, 저장값은 그대로) → 그래도 모자라면 작은 아이콘을 한 줄로 더 작게(os-xs). 바로 하기 첫 줄이 '다음 달' 위에 보이게
+    const RQ = { big: 184, mini: 80, xs: 40 }, reqOf = (m) => Math.round(cb + 6 + RQ[m] + 34) /* 뉴스 줄(30) + 틈 */, cand = () => st.offsetHeight + vh - need();
+    st.classList.remove("os-automini", "os-xs"); document.body.classList.remove("os-tight"); let mode = mini ? "mini" : "big", c = cand();
+    if (c < reqOf(mode)) { document.body.classList.add("os-tight"); c = cand(); }
+    if (c < reqOf(mode) && mode === "big") { mode = "mini"; st.classList.add("os-automini"); }
+    if (c < reqOf(mode)) { mode = "xs"; st.classList.add("os-xs"); if (!mini) st.classList.add("os-automini"); }
+    const req = reqOf(mode), h = Math.round(Math.max(req, Math.min(OS_MAX, c))); st.style.height = h + "px"; ui.osStageH = h;
+    const hb = st.querySelector(".os-hexbig"); if (hb) hb.style.top = Math.round(Math.max(cb + 6, Math.min((h - 184) / 2, h - 34 - 184))) + "px";
+    osPan(st, h, need() <= vh + 1); return; } /* 12-04 QA: 최소 높이에 걸려 넘치면 사진 끌기는 끄고 페이지 스크롤에 맡긴다 */
+  if (ui.page === "map") { const v = $app.querySelector("[data-osmapv]"), m = v?.querySelector(".a6mp.os-map"); if (!v || !m) return; v.style.height = ""; const h0 = m.offsetHeight; if (!h0) return; const bx = $app.querySelector(".os-bangs"), ex = bx ? bx.offsetHeight + 8 : 0; /* 펼친 느낌표 목록은 빼고 잰다(그 아래는 스크롤) */ const H = Math.round(Math.max(Math.min(h0, 280), Math.min(h0, h0 + vh - need() + ex))); v.style.height = H + "px"; mapPan(v, m, h0, H); } /* 12-04 대표 결정 "꽉 채우고 끌어 보기" */
+}
+addEventListener("resize", () => { clearTimeout(osFit.tm); osFit.tm = setTimeout(osFit, 120); });
+// 12-04 홈 사진 끌어 보기(대표 "손 가서 하면 하게, 자동은 필요 없음"): 처음엔 얼굴이 날짜 줄 아래에 오는 자리. 손으로 끌면(7px 넘게) 그 자리로 옮기고, 떼도 그 자리에 머문다.
+//   다음 달로 넘어가거나 홈을 다시 열면 처음 자리. 끌 수 있을 때만 오른쪽 가장자리에 옅은 '↕'. 무대가 최소 높이에 걸려 넘치면 끌기 끔(페이지 스크롤 우선)
+const OS_HERO_TOP = 38;
+function osPan(st, h, drag = true) {
+  const pan = st.querySelector("[data-ospan]"), hero = pan?.querySelector(".hero2"); if (!pan) return;
+  const heroH = Math.max(h + 20, 400); if (hero) { hero.style.height = heroH + "px"; hero.style.top = OS_HERO_TOP + "px"; }
+  const ph = hero ? heroH + OS_HERO_TOP : h, dist = ph - h; pan.style.height = Math.max(h, ph) + "px";
+  const can = dist > 30 && drag; st.classList.toggle("os-canpan", can); st.onpointerdown = st.onpointermove = st.onpointerup = st.onpointercancel = null;
+  const set = (y) => { y = Math.max(-dist, Math.min(0, y)); pan.style.transform = y ? `translate3d(0,${y.toFixed(1)}px,0)` : ""; ui.stageY = y; ui.stageYT = S.t; return y; };
+  let y = set(can && ui.stageYT === S.t ? ui.stageY || 0 : 0); if (!can) return;
+  let p0 = null, y0 = 0, on = false;
+  if (!st._osClk) { st._osClk = 1; st.addEventListener("click", (e) => { if (performance.now() - (st._osDragT || 0) < 300) { e.stopPropagation(); e.preventDefault(); } }, true); } // 12-04 QA 2차: 육각형 같은 단추 위에서 시작해도 끌기, 끈 직후 클릭만 막는다
+  st.onpointerdown = (e) => { if (e.button > 0) return; p0 = e.clientY; y0 = y; on = false; };
+  st.onpointermove = (e) => { if (p0 == null) return; const dy = e.clientY - p0; if (!on && Math.abs(dy) > 7) { on = true; try { st.setPointerCapture(e.pointerId); } catch (er) {} } if (on) y = set(y0 + dy); };
+  st.onpointerup = st.onpointercancel = () => { if (on) st._osDragT = performance.now(); p0 = null; on = false; };
+}
+// 12-04 지도 끌어 보기: 그림(.a6mp, 핀은 % 자리라 같이 움직임)을 칸 안에서 세로로만 옮긴다. 처음엔 '우리 집'이 가운데.
+//   7px 넘게 움직여야 끌기(그보다 적으면 핀 누르기) · 놓으면 살짝 미끄러짐 · 휠·트랙패드도 · 그림이 칸에 다 들어가면 끌기 없음
+function mapPan(v, m, natH, H) {
+  const min = Math.min(0, H - natH), on = min < -1; v.classList.toggle("os-mvpan", on);
+  const set = (y) => { y = Math.max(min, Math.min(0, y)); ui.mapY = y; m.style.transform = on ? `translate3d(0,${y.toFixed(1)}px,0)` : ""; v.classList.toggle("os-up", on && y < -1); v.classList.toggle("os-dn", on && y > min + 1); return y; };
+  v.onpointerdown = v.onpointermove = v.onpointerup = v.onpointercancel = v.onwheel = null;
+  if (!on) { set(0); ui.mapY = null; return; }
+  let y = ui.mapY; if (y == null) { const hp = m.querySelector(".a6mp-pin.home"), py = hp ? parseFloat(hp.style.top) / 100 * natH : natH / 2; y = H / 2 - py; }
+  y = set(y);
+  let p0 = null, y0 = 0, drag = false, last = [], raf = 0, dragT = 0;
+  v.onpointerdown = (e) => { if (e.button > 0) return; cancelAnimationFrame(raf); p0 = e.clientY; y0 = y; drag = false; last = [[e.clientY, performance.now()]]; };
+  v.onpointermove = (e) => { if (p0 == null) return; const dy = e.clientY - p0; if (!drag && Math.abs(dy) > 7) { drag = true; try { v.setPointerCapture(e.pointerId); } catch (er) {} } if (!drag) return; y = set(y0 + dy); last.push([e.clientY, performance.now()]); if (last.length > 5) last.shift(); };
+  v.onpointerup = v.onpointercancel = () => { if (p0 == null) return; p0 = null; if (!drag) return; dragT = v._osDragT = performance.now();
+    const a = last[0], b = last[last.length - 1]; let vel = b && a && b[1] > a[1] ? (b[0] - a[0]) / (b[1] - a[1]) * 16 : 0; // 한 장면(16ms)당 px
+    const glide = () => { if (Math.abs(vel) < 0.4) return; y = set(y + vel); vel *= 0.92; if (y <= min || y >= 0) return; raf = requestAnimationFrame(glide); }; glide(); };
+  if (!v._osClk) { v._osClk = 1; v.addEventListener("click", (e) => { if (performance.now() - (v._osDragT || 0) < 250) { e.stopPropagation(); e.preventDefault(); } }, true); } // 끌고 놓은 손이 핀을 누르지 않게(12-04 QA 2차: 창 크기가 바뀌어도 한 번만 붙는다)
+  v.onwheel = (e) => { const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; const ny = Math.max(min, Math.min(0, y - dy)); if (ny === y) return; e.preventDefault(); cancelAnimationFrame(raf); y = set(ny); };
+}
+try { document.fonts?.ready?.then(() => osFit()); } catch (e) {}
 // 바로 하기 칸은 인생이 진행될수록 늘어난다
 function quickActs() {
   const quit = S.co.quit || S.co.fired, nRel = Object.keys(S.rel).length;
@@ -864,13 +939,11 @@ function cityMap() {
   const coLine = coOut ? (S.fullJob ? "투잡 전업" : "회사 밖") : `${esc(D.COMPANY_TYPES[S.co.type]?.n || "")} · ${esc(D.RANKS[S.co.rank]?.n || "")}`;
   const need = coOut ? 0 : E.workNeed(S), doneN = Math.min(S.co.workDone || 0, need);
   const sub2 = [coOut ? "" : E.partyOn(S) || S.co.party?.t === S.t ? `${esc(E.jo(S.co.party.title, "이", "가"))} 있는 달` : need ? `이번 달 회사 일 ${doneN}/${need}` : "이번 달 회사 일 없음", sjTxt ? `투잡 ${esc(sjTxt)}` : unlocked("sj") ? "투잡 탐색 중" : ""].filter(Boolean).join(" · ");
-  const sum = `<div class="a6mp-sum"><div><b>${coLine}</b><span>${sub2}</span></div><em>느낌표 ${all}</em></div>`;
+  const sum = `<div class="a6mp-sum os-msum"><div><b>${coLine}</b><span>${sub2}</span></div><em>느낌표 ${all}</em></div>`;
   const lk2 = (S.bangs || []).some((b) => b.after === "party") && !S.co.party?.done;
-  return `${sum}<div class="a6mp" style="aspect-ratio:${MAPD.w || 2}/${MAPD.h || 3};background-image:url(${file})">${ptyXY ? `<i class="a6mp-glow" style="left:${ptyXY[0]}%;top:${ptyXY[1]}%"></i>` : ""}${pins}${onl}<div class="a6mp-top"><span><b>서울</b> ${S.year}년 ${S.cal}월 · ${E.ageNow(S)}세 · ${coOut ? "회사 밖" : `${Math.floor(S.co.years)}년 차`} · ${{ spring: "봄", summer: "여름", fall: "가을", winter: "겨울", xmas: "12월" }[mapSeason()]}</span></div></div>
-    <div class="a6mp-bar"><span><b class="gold">느낌표 ${all}개</b> · ${lk2 ? "회식 가면 +1(2차)" : `지금 행동력으로 ${Math.min(all, can)}개쯤 갈 수 있어요`}</span>${BMX.bmOn() ? `<button class="btn sm" data-bmap>행동력 채우기</button>` : ""}</div>
-    ${off ? `<div class="row wrap" style="margin-top:6px"><span class="tiny muted">지도 밖:</span>${off}</div>` : ""}
-    ${more(`이번 달 느낌표 모두 보기 (${all})`, bangCards(bangsAt(() => true)))}
-    <div class="tiny muted" style="margin-top:6px">느낌표는 이번 달에만 뜨는 일이에요. 하나에 행동력 ${E.BANG.ap}. 다 할 수는 없으니 골라서 가요. 건물을 누르면 그곳에서 늘 할 수 있는 일도 나와요.</div>`;
+  return `${sum}<div class="os-mapv" data-osmapv><div class="a6mp os-map" style="aspect-ratio:${MAPD.w || 2}/${MAPD.h || 3};background-image:url(${file})">${ptyXY ? `<i class="a6mp-glow" style="left:${ptyXY[0]}%;top:${ptyXY[1]}%"></i>` : ""}${pins}</div>${onl}<div class="a6mp-top"><span><b>서울</b> ${S.year}년 ${S.cal}월 · ${E.ageNow(S)}세 · ${coOut ? "회사 밖" : `${Math.floor(S.co.years)}년 차`} · ${{ spring: "봄", summer: "여름", fall: "가을", winter: "겨울", xmas: "12월" }[mapSeason()]}</span></div><i class="os-mv-up" aria-hidden="true">▲</i><i class="os-mv-dn" aria-hidden="true">▼</i></div>
+    <div class="a6mp-bar os-mbar"><span class="os-mb-t"><b class="gold">느낌표 ${all}</b> · ${lk2 ? "회식 가면 +1" : `${Math.min(all, can)}곳쯤 갈 수 있어요`}</span>${off ? `<span class="os-mb-off"><span class="os-mb-lab">지도 밖</span>${off}</span>` : ""}${all ? `<button class="btn sm" data-osbangs>${ui.osBangs ? "접기 ▴" : "모두 보기 ▾"}</button>` : ""}${BMX.bmOn() ? `<button class="btn sm" data-bmap>행동력 채우기</button>` : ""}<button class="os-mhelp" data-osmhelp aria-label="지도 도움말">${ic("info")}</button></div>
+    ${ui.osBangs && all ? `<div class="os-bangs">${bangCards(bangsAt(() => true))}</div>` : ""}`; // 12-04 '이번 달 느낌표 모두 보기' 줄 → 아래 줄의 '모두 보기' 단추(누르면 지도 아래에 펼침)
 }
 function pgMap() {
   if (ui.region === "party") return pgParty(); // 11-25 회사 앞 · 회식(회식이 뜬 달에만)
@@ -1954,7 +2027,7 @@ function endMonthFlow(force) {
     ${exp.map(([k, v]) => `<div class="dl"><span>${esc(k)}</span><span class="out">−${won(v)}</span></div>`).join("")}
     <div class="tot"><span>이번 달</span><span class="${ti - te >= 0 ? "in" : "out"}">${ti - te >= 0 ? "+" : "−"}${won(Math.abs(ti - te))}</span></div>
     <div class="dl"><span>투잡 순수익</span><span>${won(rc.side)}</span></div><div class="dl"><span>잔고</span><span>${won(rc.cash)}</span></div></div>
-    ${(() => { const N = rc.notes.filter((n) => !/회비만 냈다$/.test(n)); return N.length ? `<div class="notes">${N.map((n) => `<div>${esc(n)}</div>`).join("")}</div>` : ""; })()}
+    ${(() => { const N = rc.notes.filter((n) => !/회비만 냈다$/.test(n)); const k = N.length > 2 ? 1 : N.length; /* 12-04 한 화면: 이번 달 일이 셋 이상이면 하나만 펴 두고 나머지는 접는다 */ return N.length ? `<div class="notes">${N.slice(0, k).map((n) => `<div>${esc(n)}</div>`).join("")}${N.length > k ? `<details class="os-notes"><summary>이번 달 일 ${N.length - k}개 더 ▾</summary>${N.slice(k).map((n) => `<div>${esc(n)}</div>`).join("")}</details>` : ""}</div>` : ""; })()}
     ${!S.over && S.debtLate > 0 ? `<div class="danger-box"><b>⚠ 카드값 연체 ${S.debtLate}개월째</b><div>신용 한도까지 다 써서 잔고가 마이너스예요. <b>3개월 연속</b>이면 개인회생(이번 인생 끝)이에요. 남은 기회 <b>${3 - S.debtLate}번</b>.</div><div class="tiny">살릴 방법: 적자 지점 양도·매각 · 비싼 지출 줄이기 · 야근·성과로 월급 지키기 · 투잡 수입 올리기</div></div>` : (() => { const rw = E.runway(S); return !S.over && rw.months <= 3 ? `<div class="danger-box warn"><b>⚠ ${rw.months ? `이대로면 ${rw.months}달 뒤` : "다음 달이면"} 돈이 바닥나요</b><div>월 ${won(-rw.net)} 적자 · 남은 신용 한도 ${won(rw.credit)}. 한도를 다 쓰고 3달 연속 마이너스면 개인회생이에요.</div></div>` : ""; })()}
     <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-ok>${S.sceneQ.length ? `다음 (사건 ${S.sceneQ.length})` : "다음 달 시작"}</button>`, (el) => el.querySelector("[data-ok]").onclick = () => { closeWin(); continueChain(); if (!S.over && !S.ended) toast([`행동력 ${S.apMax}`, `스태미너 ${Math.round(S.hp)}`], `${S.year}년 ${S.cal}월`); }, true);
 }
@@ -2021,6 +2094,8 @@ function closeWin() { $modal.innerHTML = ""; }
 function newLifeAsk() { openWin(`<h2>이 칸에서 새 인생을 시작할까요? <button class="x" data-close>✕</button></h2><div class="small">지금 ${SLOT}번 칸의 인생은 지워져요. 다른 칸에서 시작하려면 '저장 칸으로' 버튼을 눌러 주세요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>새 인생</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { closeWin(); // 11-25 대표 요청: 지우기 전에 한 번 더 묻는다
     openWin(`<h2>정말 지울까요? <button class="x" data-close>✕</button></h2><div class="small">마지막 확인이에요. <b>${SLOT}번 칸 · ${esc(S?.me?.name || "")}</b>의 인생이 완전히 사라지고 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn danger grow" data-yes2>네, 정말 지워요</button></div>`, (w2) => w2.querySelector("[data-yes2]").onclick = async () => { closeWin(); S = null; await ST.remove(SLOT); ui.wiz = null; startWizard(SLOT); }); }); }
 // ───────── 클릭 연결 ─────────
+// 할 일 → 그곳으로(12-04 홈 할 일 창도 같이 쓴다)
+function todoGo(g) { if (g.startsWith("people:")) return charWin(g.slice(7)); if (["pr", "cs", "sj", "hobby", "family", "co", "insta", "grad", "airbnb", "ucafe"].includes(g) || REG.get(g)) { ui.prFlow = null; return go(g); } if (D.SPOTS[g]) { if (D.SPOTS[g].region === "company") return go("co"); ui.page = "map"; ui.region = D.SPOTS[g].region; } else if (g === "parents") { ui.page = "map"; ui.region = "parents"; } render(); window.scrollTo(0, 0); }
 function bind() {
   const q = (sel, fn) => $app.querySelectorAll(sel).forEach((el) => el.addEventListener("click", (e) => { e.stopPropagation(); fn(el, e); }));
   q("[data-go]", (el) => { const k = el.dataset.go; if (!unlocked(k)) return toast([], `🔒 ${PAGE_N[k]}: ${TILE[k]?.lock || "아직 잠겨 있어요"}`); go(k); });
@@ -2059,7 +2134,12 @@ function bind() {
   q("[data-bang]", (el) => { const res = E.doBang(S, el.dataset.bang); if (!res.ok) return toast([], res.msg); afterRes(res); });
   q("[data-char]", (el) => charWin(el.dataset.char));
   q("[data-ppl]", (el) => pplOpen(el.dataset.ppl));
-  q("[data-todo]", (el) => { const g = el.dataset.todo; if (g.startsWith("people:")) return charWin(g.slice(7)); if (["pr", "cs", "sj", "hobby", "family", "co", "insta", "grad", "airbnb", "ucafe"].includes(g) || REG.get(g)) { ui.prFlow = null; return go(g); } if (D.SPOTS[g]) { if (D.SPOTS[g].region === "company") return go("co"); ui.page = "map"; ui.region = D.SPOTS[g].region; } else if (g === "parents") { ui.page = "map"; ui.region = "parents"; } render(); window.scrollTo(0, 0); });
+  q("[data-todo]", (el) => todoGo(el.dataset.todo));
+  q("[data-ostodo]", () => todoWin()); // 12-04 홈 할 일 한 줄 → 목록 창
+  q("[data-oshex]", () => hexWin()); // 12-04 홈 작은 육각형 → 능력치 창
+  q("[data-osfold]", (el) => { try { if (el.dataset.osfold === "1") localStorage.setItem("a6_stat_mini", "1"); else localStorage.removeItem("a6_stat_mini"); } catch (e) {} render(); }); // 12-04 홈 능력치 간략히 ▾ / 펼치기 ▴
+  q("[data-osbangs]", () => { ui.osBangs = !ui.osBangs; render(); }); // 12-04 지도 느낌표 모두 보기
+  q("[data-osmhelp]", () => toast([`느낌표는 이번 달에만 뜨는 일이에요. 하나에 행동력 ${E.BANG.ap}. 다 할 수는 없으니 골라서 가요.`, "건물을 누르면 그곳에서 늘 할 수 있는 일도 나와요."], "지도 보는 법")); // 12-04 지도 아래 설명 글 → ⓘ
   q("[data-prflow]", (el) => { const v = el.dataset.prflow; if (!v) ui.prFlow = null; else if (v === "district") ui.prFlow = { step: "district", dk: ui.prFlow?.dk }; else if (v.startsWith("list:")) ui.prFlow = { step: "list", dk: v.slice(5) }; else if (v.startsWith("contract:")) ui.prFlow = { step: "contract", id: v.slice(9) }; ui.page = "pr"; render(); });
   q("[data-dk]", (el) => { ui.prFlow.dk = el.dataset.dk; render(); });
   q("[data-cc]", (el) => { ui.prFlow.concept = el.dataset.cc; render(); });
@@ -2138,15 +2218,15 @@ function bind() {
 
 // ───────── 능력치 도형(능력치 수만큼 꼭짓점) ─────────
 // 홈 그림 왼쪽 아래의 능력치 별(11-24). 아이템으로 오른 만큼은 "56+4"처럼 따로 보여 준다
-function hexStats() {
+function hexStats(fs = 10.5) { // fs: 이름·숫자 글자 크기(12-04 홈 무대는 12)
   const K = D.STAT_KEYS, n = K.length, W = 176, cx = W / 2, cy = W / 2, R = 50, it = {};
   for (const id of Object.keys(S.items || {})) for (const [k, v] of Object.entries(D.ITEMS[id]?.stat || {})) it[k] = (it[k] || 0) + v;
   const scale = Math.min(D.STAT_MAX, Math.max(60, Math.ceil(Math.max(...K.map((k) => S.st[k] || 0)) / 20) * 20));
   const pt = (i, v) => { const a = -Math.PI / 2 + (i / n) * Math.PI * 2, rr = R * Math.min(1, v / scale); return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)]; };
   const poly = (f) => K.map((k, i) => pt(i, f(k)).map((x) => x.toFixed(1)).join(",")).join(" ");
   const star = (off) => K.filter((_, i) => i % 2 === off).map((k) => pt(K.indexOf(k), scale).map((x) => x.toFixed(1)).join(",")).join(" ");
-  const labels = K.map((k, i) => { const [x, y] = pt(i, scale * 1.42), v = Math.round(S.st[k] || 0), b = Math.min(v, Math.round(it[k] || 0)); return `<text x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}" text-anchor="middle" font-size="10.5" fill="#cfd2ea">${D.STATS[k]}</text><text x="${x.toFixed(1)}" y="${(y + 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f5c04e">${b ? `${v - b}<tspan fill="#7fe0a2">+${b}</tspan>` : v}</text>`; }).join("");
-  return `<svg viewBox="0 0 ${W} ${W}" width="${W}" height="${W}"><polygon points="${star(0)}" fill="none" stroke="#ffffff30"/><polygon points="${star(1)}" fill="none" stroke="#ffffff30"/><polygon points="${poly(() => scale * 0.5)}" fill="none" stroke="#ffffff18"/><polygon points="${poly((k) => S.st[k] || 0)}" fill="#f5c04e44" stroke="#f5c04e" stroke-width="1.6"/>${labels}</svg>`;
+  const big = fs >= 12, NUDGE = { 3: [5, 0], 4: [9, 5], 6: [-9, 5], 7: [-5, 0] } /* 12-04 QA: 12px 이름이 이웃과 닿던 네 자리(마케팅·손재주·커리어·매력)를 바깥으로 */, labels = K.map((k, i) => { const [x0, y0] = pt(i, scale * (big ? 1.5 : 1.42)), [dx, dy] = big ? NUDGE[i] || [0, 0] : [0, 0], x = x0 + dx, y = y0 + dy, v = Math.round(S.st[k] || 0), b = Math.min(v, Math.round(it[k] || 0)); return `<text x="${x.toFixed(1)}" y="${(y - 1).toFixed(1)}" text-anchor="middle" font-size="${fs}" fill="#cfd2ea">${D.STATS[k]}</text><text x="${x.toFixed(1)}" y="${(y + fs * 0.86).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#f5c04e">${b ? `${v - b}<tspan fill="#7fe0a2">+${b}</tspan>` : v}</text>`; }).join("");
+  return `<svg viewBox="${big ? "-6 -4 188 184" : `0 0 ${W} ${W}`}" width="${big ? 188 : W}" height="${big ? 184 : W}"><polygon points="${star(0)}" fill="none" stroke="#ffffff30"/><polygon points="${star(1)}" fill="none" stroke="#ffffff30"/><polygon points="${poly(() => scale * 0.5)}" fill="none" stroke="#ffffff18"/><polygon points="${poly((k) => S.st[k] || 0)}" fill="#f5c04e44" stroke="#f5c04e" stroke-width="1.6"/>${labels}</svg>`;
 }
 function radar(layers, size = 240) {
   const K = D.STAT_KEYS, n = K.length, cx = size / 2, cy = size / 2 + 4, R = size / 2 - 34;

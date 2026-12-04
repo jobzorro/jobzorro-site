@@ -67,6 +67,7 @@ export function settingsWin(ctx, slots) {
       ${S ? row("🧭", "투잡 코치", "초반 고생 구간의 코치 한마디·할 일 안내", tg(!S.sj?.coachOff), 'data-st="coach"') : ""}
       ${ctx.lvtOn ? row("💗", "연애 숫자 보기", "끄면 연인 전엔 마음 신호로만, 연인 뒤엔 흐린 막대로", tg(ctx.loveNum()), 'data-st="lovenum"') : ""}
       ${row("⏩", "이야기 자동 넘김", "이야기 장면을 3초마다 넘겨요", tg(storyAutoOn()), 'data-st="storyauto"')}
+      ${row("📊", "홈 능력치 간략히", "육각형을 작은 아이콘으로 접어 홈을 한 화면에", tg(LS("a6_stat_mini") === "1"), 'data-st="statmini"')}
     </div>
     <div class="st-sec">계정</div><div class="st-grp">
       ${(() => { const u = ST.who(); return row("👤", "로그인 · 저장 지키기", u ? `로그인됨${u.nick ? " · " + esc(u.nick) : ""} · 기기를 바꿔도 이어 해요` : `<span class="st-g">로그인하면 기기를 바꿔도 이어 해요</span>`, chev, 'data-st="login"'); })()}
@@ -82,6 +83,7 @@ export function settingsWin(ctx, slots) {
       if (k === "sound" || k === "vib" || k === "big") { FX.put(k, !FX.get()[k]); flip(b, FX.get()[k]); if (FX.get()[k]) FX.play("ok"); return; }
       if (k === "music") { BGM.setOn(!FX.get().music); const on = FX.get().music; flip(b, on); w.querySelector(".st-vol")?.classList.toggle("st-off", !on); if (on) FX.play("ok"); return; }
       if (k === "asknext") { const on = !askNextOn(); LS("a6_next_ask", on ? null : "0"); flip(b, on); FX.play("ok"); return; }
+      if (k === "statmini") { const on = LS("a6_stat_mini") !== "1"; LS("a6_stat_mini", on ? "1" : null); flip(b, on); FX.play("ok"); if (S) ctx.render(); return; } // 12-04 한 화면: 홈 능력치 육각형 접기(이 기기에만 저장, 홈의 '간략히' 단추와 같은 값)
       if (k === "storyauto") { const on = !storyAutoOn(); LS("a6_story_auto", on ? "1" : null); flip(b, on); FX.play("ok"); return; }
       if (k === "bug") { const on = !bugOn(); LS("a6_bug_mode", on ? "1" : null); flip(b, on); bugMount(); toast([], on ? "오류 신고 모드: 화면 왼쪽 아래 🐞 단추를 누르면 적을 수 있어요" : "오류 신고 모드를 껐어요"); return; }
       if (k === "coach" && S) { S.sj.coachOff = !S.sj.coachOff; flip(b, !S.sj.coachOff); ctx.save(); ctx.render(); return; }

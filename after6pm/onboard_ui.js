@@ -30,7 +30,7 @@ export const firstMonth = (S) => obOn(S) && T(S) === 0;
 const UNLOCK = {
   1: [["운동", "헬스장에서 운동해요. 체력이 곧 다음 달 행동력이에요", "gym"], ["동료와 점심", "회사 사람과 인연을 쌓아요", "users"], ["사람 화면", "만난 사람들이 여기에 모여요", "users"]],
   2: [["취미 모임", "지도의 호수 공원에서 하나 골라 가입해요", "music"], ["꾸미기 · 한잔", "매력과 멘탈을 챙겨요", "glass"]],
-  3: [["투잡 탐색", "너튜브·리포트로 어떤 투잡이 있는지 알아봐요", "search"], ["본가", "지도 아래 '지도 밖'에서 다녀올 수 있어요", "home"]],
+  3: [["투잡 탐색", "너튜브·리포트로 어떤 투잡이 있는지 알아봐요", "search"], ["본가", "지도 아래 '지도 밖'의 '본가' 단추로 다녀올 수 있어요", "home"]],
   4: [["지도의 투잡 장소", "지도 '투잡 골목'에서 직접 가 보면 그 투잡 이해도가 올라요", "pin"]],
   5: [["선배·인터뷰·세미나", "해 본 사람에게 묻고, 선배를 찾아가 100%까지 파고들어요", "msg"], ["소개팅 앱", "썸까지는 갈 수 있어요", "heart"]],
   6: [["궁합 카드 · 준비하기", "이해도 100%인 투잡마다 내 역량과 얼마나 맞는지 보여 줘요", "spark"]],
@@ -109,9 +109,10 @@ export function questWin(c) {
 }
 
 // ── 첫 달 화면 안내: 돈 · 능력치 · 행동력 · 퀘스트 · 다음 달(건너뛰기 있음) ──
+const miniOn = () => { try { return localStorage.getItem("a6_stat_mini") === "1"; } catch (e) { return false; } }; // 12-04 홈 능력치 간략히(ui.js statMini 와 같은 값)
 const TOUR = [
   [".top .assets", "돈", "현금·지난달 손익·순자산이에요. 누르면 가계부처럼 자세히 보여요."],
-  [".a6hx", "능력치", "내 역량이에요. 행동을 하면 조금씩 올라요. 누르면 '나' 화면으로 가요."],
+  [".os-stage:not(.os-automini) .os-hexbig, .os-automini .os-hexauto, .os-hexmini:not(.os-hexauto), .a6hx", "능력치", () => { const sm = miniOn() || !!document.querySelector(".os-automini"), drag = !!document.querySelector(".os-stage.os-canpan"); return "내 역량이에요. 행동을 하면 조금씩 올라요. " + (sm ? "누르면 능력치 창이 떠요." + (miniOn() ? " '펼치기'로 사진 위에 크게 볼 수 있어요." : "") : "누르면 '나' 화면으로 가요. '간략히'로 접으면 화면이 넓어져요.") + (drag ? " 사진을 위아래로 끌면 몸까지 볼 수 있어요." : ""); }], // 12-04 홈 능력치(펼침·간략히·작은 화면 자동 축소) · 끌기 문장은 끌기가 켜져 있을 때만
   [".top .apbar", "행동력", "한 달에 할 수 있는 일의 수예요. 행동마다 ⚡만큼 줄어요."],
   [".ob-q", "퀘스트", "이번 달에 할 일 하나예요. 누르면 어디서 하는지 알려 줘요."],
   ["[data-end]", "다음 달", "행동력을 다 쓰면 눌러요. 월급이 들어오고 한 달이 지나가요."],
@@ -122,7 +123,7 @@ export function tour(c) {
   const ov = document.createElement("div"); ov.className = "ob-tour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "화면 안내"); document.body.appendChild(ov);
   const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); };
   function paint() {
-    const [sel, h, t] = TOUR[i], el = document.querySelector(sel);
+    const [sel, h, t0] = TOUR[i], t = typeof t0 === "function" ? t0() : t0, el = document.querySelector(sel);
     if (!el) { if (++i >= TOUR.length) return end(); return paint(); }
     el.scrollIntoView({ block: "center", behavior: "instant" });
     const r = el.getBoundingClientRect(), pad = 6, vw = window.innerWidth, vh = window.innerHeight, below = r.top + r.height / 2 < vh / 2;
