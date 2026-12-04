@@ -450,7 +450,8 @@ function render() {
   if (RD.atFork(S)) return FK.render(fkCtx()); // 11-26 만 5년 결산: 갈림길
   if (S.over || S.ended) return renderEnding();
   if (!unlocked(ui.page)) ui.page = "home";
-  const dk = (pg, d) => pg + "|" + (d.dataset.fk || d.querySelector("summary")?.textContent || "").replace(/[\d,.]+/g, "#"), oldPg = document.body.dataset.page, openK = new Set([...$app.querySelectorAll("details[open]")].map((d) => dk(oldPg, d))); // 정리(v4.27)
+  try { lvUnlockWatch(); } catch (e) {}
+  const dk =(pg, d) => pg + "|" + (d.dataset.fk || d.querySelector("summary")?.textContent || "").replace(/[\d,.]+/g, "#"), oldPg = document.body.dataset.page, openK = new Set([...$app.querySelectorAll("details[open]")].map((d) => dk(oldPg, d))); // 정리(v4.27)
   document.body.dataset.page = ui.page; // 투잡 화면마다 색·분위기가 바뀐다(style.css v4.15)
   { const q = OBU.questTick(S, E); if (q) { toast([q.done || "메인 퀘스트를 끝냈어요"], `퀘스트 ${"①②③④⑤⑥⑦⑧⑨"[q.n - 1]} ${q.title} 완료!`); try { FX.play("ok"); } catch (e) {} } } // 12-03 메인 퀘스트
   S.tileSeen = S.tileSeen || {}; if (!S.tileSeen[ui.page] && PAGE_TIP[ui.page] && S.t < 12 && !(OBU.firstMonth(S) && ui.page === "home")) ui.tip = ui.page; else if (ui.tip !== ui.page) ui.tip = null; // 첫 방문 한 줄 안내(v4.31): 그 화면을 떠나면 사라진다
@@ -1767,10 +1768,20 @@ function lvCutPlay(c0, done, id0, replay) {
 }
 function lvAlbumBind(el, id) { el.querySelectorAll("[data-lvcut]").forEach((b) => b.onclick = (e) => { e.stopPropagation(); lvCutPlay({ id, k: b.dataset.lvcut }, null, id, true); }); }
 // 인물 화면 "앨범": 그림이 있는 컷만 칸을 만든다. 본 컷은 그림, 못 본 컷은 잠금 실루엣
+//   12-04 대표 "연애 전에는 사진 칸이 아예 안 뜨게, 연애하면 해금되는 느낌으로, 연애하고 있는 사람만": 연인·배우자가 아니면(연애 전·헤어진 뒤) 칸 자체를 숨긴다.
+//   열린 뒤 그 사람 창을 처음 볼 때 한 번 반짝이고 '새로 열림' 꼬리표(ui.lvNew, 저장 안 함)
 function lvAlbumHtml(id) {
+  const x = S?.rel?.[id]; if (!x || !(x.lover || x.spouse)) return "";
   const L = cutList(id); if (!L.length) return "";
-  const seen = cutSeen(id), n = L.filter((k) => seen.has(k)).length;
-  return `<div class="a6lv-al"><div class="a6lv-gh"><b>📷 앨범</b><span>${n}/${L.length}</span></div><div class="a6lv-alg">${L.map((k) => seen.has(k) ? `<button class="a6lv-alc" data-lvcut="${k}" style="background-image:url(${cutSrc(id, k)})"><em>${esc(CUT_N[k] || k)}</em></button>` : `<div class="a6lv-alc lock"><i>🔒</i><em>${esc(CUT_N[k] || k)}</em></div>`).join("")}</div>${n < L.length ? `<div class="tiny muted" style="margin-top:4px">이 사람과만 볼 수 있는 장면이에요.</div>` : ""}</div>`;
+  const seen = cutSeen(id), n = L.filter((k) => seen.has(k)).length, fresh = !!ui.lvNew?.[id]; if (fresh) delete ui.lvNew[id];
+  return `<div class="a6lv-al${fresh ? " a6lv-new" : ""}"><div class="a6lv-gh"><b>📷 ${x.spouse ? "우리 앨범" : esc(E.jo(E.CHAR[id]?.name || "", "과", "와")) + "의 앨범"}</b>${fresh ? `<span class="a6lv-nt">새로 열림</span>` : ""}<span>${n}/${L.length}</span></div><div class="a6lv-alg">${L.map((k) => seen.has(k) ? `<button class="a6lv-alc" data-lvcut="${k}" style="background-image:url(${cutSrc(id, k)})"><em>${esc(CUT_N[k] || k)}</em></button>` : `<div class="a6lv-alc lock"><i>🔒</i><em>${esc(CUT_N[k] || k)}</em></div>`).join("")}</div>${n < L.length ? `<div class="tiny muted" style="margin-top:4px">사귀는 동안 둘만의 장면이 하나씩 열려요.</div>` : ""}</div>`;
+}
+// 12-04 연애가 시작된 달: "앨범이 열렸어요" 알림 + 그 사람 창 앨범 반짝. 불러오기·새 판 첫 그림에서는 알리지 않는다
+function lvUnlockWatch() {
+  if (!S?.rel) return;
+  const now = new Set(Object.keys(S.rel).filter((id) => (S.rel[id].lover || S.rel[id].spouse) && E.CHAR[id] && cutList(id).length));
+  const prev = ui.lvOn, same = ui.lvOnS === S; ui.lvOn = now; ui.lvOnS = S; if (!prev || !same) return;
+  for (const id of now) if (!prev.has(id)) { ui.lvNew = { ...(ui.lvNew || {}), [id]: 1 }; toast([], `📷 ${E.jo(E.CHAR[id].name, "과", "와")}의 앨범이 ${cutSeen(id).size ? "다시 " : ""}열렸어요 · ${E.CHAR[id].name} 창 아래에서 볼 수 있어요`); } // 12-04 QA: 헤어졌다 다시 사귀면 '다시 열렸어요'
 }
 function showCine(p, done) {
   document.querySelector(".cine")?.remove();

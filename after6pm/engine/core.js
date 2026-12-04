@@ -736,7 +736,17 @@ const TALK_STYLE = [
 // 인사말: 3단계(합격·이직 뒤)부터는 lines.hello3 가 있으면 그것을 먼저 쓴다. busy 도 같다(busy3)
 // 11-25 s 를 주면 히로인의 인생 단계 인사말(heroine.js cur)을 가장 먼저 쓴다
 const h3On = (c, rel, s) => { const h = s && c ? HL.h3ok(s, c.id) : null; return h == null ? (rel?.stage || 0) >= 3 : h; };
-export function helloOf(c, rel, s) { return (s && c && HL.cur(s, c.id, "hello")) || (h3On(c, rel, s) && c?.lines?.hello3) || c?.lines?.hello || ""; }
+// 12-04 대표 "연애한 뒤에도 말이 같다, 사람마다 5~6개 돌려 쓰게": 연인은 lover 6줄 · 배우자는 spouse 4줄(data/love_hello/<id>.json → GEN.LOVE_HELLO)을 달마다 돌린다.
+//   히로인은 멀리 떠나 있으면 그 단계 글(HL.cur)만, 곁에 있으면 그 단계 글도 한 줄로 섞는다. 글이 없는 사람은 예전 그대로
+function loveHello(c, rel, s) {
+  if (!s || !c || !rel || !(rel.lover || rel.spouse)) return "";
+  const L = (GEN.LOVE_HELLO || {})[c.id], pool = ((L && (rel.spouse ? L.spouse : L.lover)) || []).filter(Boolean); if (!pool.length) return "";
+  const hc = HL.cur(s, c.id, "hello"), hj = HL.cur(s, c.id, "job"); if (hc && (HL.isAway(s, c.id) || (hj && hj !== c.job))) return hc; // 12-04 QA: 단계에서 일이 바뀐 히로인은 단계 글만(새 줄과 사실이 엇갈림)
+  const h3 = h3On(c, rel, s) && c?.lines?.hello3; // 합격·이직 뒤 인사(hello3)도 한 줄로 섞는다
+  const P = [...(hc ? [hc] : []), ...(h3 ? [h3] : []), ...pool];
+  return P[(s.t + hashStr(c.id)) % P.length];
+}
+export function helloOf(c, rel, s, noLove) { return (!noLove && loveHello(c, rel, s)) || (s && c && HL.cur(s, c.id, "hello")) || (h3On(c, rel, s) && c?.lines?.hello3) || c?.lines?.hello || ""; }
 export function busyOf(c, rel, s) { return (s && c && HL.cur(s, c.id, "busy")) || (h3On(c, rel, s) && c?.lines?.busy3) || c?.lines?.busy || ""; }
 // ── 11-24 회사 사람 말 걸기: 역할(팀장·사수·선배·동료·후배)마다 대사가 다르다(data/role_talk.json). 호감이 오르는 폭은 아래 plainTalk 와 같다(q 2·1·0).
 // 주인공을 부르는 말: ○○ 씨 → ○ 대리 → ○ 과장(직급이 오르면 바뀐다). 동기는 이름. 이름이 한글 세 글자일 때만 성과 이름을 나눈다.
@@ -805,7 +815,7 @@ function plainTalk(s, r, id) {
   const tl12 = T12 ? LOVE.talkLine(s, id) : null; // 12-02 인물별 글(love_person talk)이 있으면 그 사람이 먼저 꺼내는 말
   // 12-02 답 묶음: 고른 화제를 답에 넣고(좋아함·싫어함), 무난한 답은 그 사람 글(love_person talk)·성격별 답·인사말 가운데서. 전에는 누구에게나 같은 세 줄이라 한 판에 같은 줄이 최대 191번 나왔다
   const pk = (L, d) => (L?.length ? r.pick(L) : d), fl = (x, o) => String(x).replace(/\{lk\}/g, o.lk || "").replace(/\{dk\}/g, o.dk || "").replace(/\{n\}/g, c.name);
-  const mid = () => { const own = LOVE.talkAny?.(s, id, tl12); const h = helloOf(c, rel, s); return own && r.chance(0.5) ? `"${own}"` : h && r.chance(0.25) ? `"${h}"` : pk(TRE.fit?.[fit[1]], `"${h || "아, 네~"}"`); };
+  const mid = () => { const own = LOVE.talkAny?.(s, id, tl12); const h = helloOf(c, rel, s, true); return own && r.chance(0.5) ? `"${own}"` : h && r.chance(0.25) ? `"${h}"` : pk(TRE.fit?.[fit[1]], `"${h || "아, 네~"}"`); };
   const reOf = (o) => o.q === 2 ? [o.lk ? fl(pk(TRE.like, `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`), o) : mid(), pk(TRE.likeN, "눈이 반짝였다. 이야기가 30분 넘게 이어졌다.")]
     : o.q === 1 ? [mid(), pk(TRE.fitN, "무난하게 웃으며 이야기를 나눴다.")]
     : [o.dk ? fl(pk(TRE.dis, "\"…아, 네.\""), o) : pk(TRE.off, "\"…아, 네.\""), pk(TRE.offN, "대화가 어색하게 끊겼다. 다음엔 다른 얘기를 해 보자.")];

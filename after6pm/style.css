@@ -1564,3 +1564,9 @@ body .a6und-rh>i{font-size:12px}
 .ap{font-size:12px}
 .attrs span,.dist span,.wsteps span,.tjx-mglock span,.a6bg-c small{font-size:12px}
 .a6cl-wk.hd i{font-size:12px;line-height:16px} /* 취미 모임 보드 요일 머리 10.5 → 12 */
+
+/* 12-04 연애 앨범 열림: 연인·배우자만 보이는 앨범이 처음 열렸을 때 한 번 반짝 */
+.a6lv-al.a6lv-new{border-color:#ff8fb8;animation:a6lvNew 1.6s ease-out 1}
+.a6lv-gh .a6lv-nt{font-size:12px;font-weight:700;color:#ff8fb8;margin-left:auto}.a6lv-gh .a6lv-nt+span{margin-left:6px}
+@keyframes a6lvNew{0%{box-shadow:0 0 0 0 #ff8fb8aa;transform:scale(.97)}40%{box-shadow:0 0 0 8px #ff8fb800;transform:scale(1.01)}100%{box-shadow:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.a6lv-al.a6lv-new{animation:none}}
