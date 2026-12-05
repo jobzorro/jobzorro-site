@@ -910,7 +910,7 @@ export function c2ChanX(s, f, tier) { const K = B2.chan; let sum = 0; for (const
 export const c2ChanN = (s) => Object.keys(C2D.CHANNELS).filter((id) => c2ChLive(s, id) >= B2.chan.live).length;
 const c2ChSee = (s, id) => !C2D.CHANNELS[id].at || (c2of(s).mo || 0) >= C2D.CHANNELS[id].at;
 function c2ChanTick(s, notes, scenes) { const c2 = c2of(s), ch = c2.ch || {}; for (const [id, x] of Object.entries(ch)) if (s.t >= x.on) x.heat = Math.max(0, Math.round((x.heat - (C2D.CHANNELS[id]?.decay ?? B2.chan.decay)) * 100) / 100);
-  for (const [id, CH] of Object.entries(C2D.CHANNELS)) if (CH.at && c2ChSee(s, id) && !(c2.chSeen || {})[id]) { c2.chSeen = c2.chSeen || {}; c2.chSeen[id] = 1; if ((c2.mo || 0) > CH.at + 1) continue; /* 예전 저장: 이미 나온 채널은 조용히 목록에 넣는다 */ notes.push(`컨설팅: 새 채널이 생겼어요 - ${CH.n}(상품과 가격 → 채널 넓히기)`); if (scenes) scenes.push(chStory("컨설팅", `새 채널: ${CH.n}`, CH.say, "consult", [`${jo(CH.n, "이", "가")} 채널 목록에 생겼어요`, CH.d])); } }
+  for (const [id, CH] of Object.entries(C2D.CHANNELS)) if (CH.at && c2ChSee(s, id) && !(D.CSDESK_ON && deskStage(s) < 4) && !(c2.chSeen || {})[id]) { c2.chSeen = c2.chSeen || {}; c2.chSeen[id] = 1; if ((c2.mo || 0) > CH.at + 1 && !(D.CSDESK_ON && s.t - (dkOf(s).s4t ?? -99) <= 1)) continue; /* 예전 저장: 이미 나온 채널은 조용히 목록에 넣는다. 12-05: 책상 판은 채널 목록이 4단계 「판 키우기」에만 있어, 알림도 4단계가 된 뒤에 띄운다(전엔 24·30달에 알림만 뜨고 보드엔 없었다) */ notes.push(`컨설팅: 새 채널이 생겼어요 - ${CH.n}(${D.CSDESK_ON ? "판 키우기" : "상품과 가격"} → 채널 넓히기)`); if (scenes) scenes.push(chStory("컨설팅", `새 채널: ${CH.n}`, CH.say, "consult", [`${jo(CH.n, "이", "가")} 채널 목록에 생겼어요`, CH.d])); } }
 function c2ChanDo(s, op, id) {
   const CH = C2D.CHANNELS[id], ch = c2Ch(s); if (!CH || !c2ChSee(s, id)) return { ok: false, msg: "" };
   if (op === "chopen") { if (ch[id]) return { ok: false, msg: "" }; if (D.CSDESK_ON && deskStage(s) < 4) return { ok: false, msg: "채널 넓히기는 4단계 「브랜드」부터 열려요" }; if (CH.need && !s.cs.niches.includes(CH.need)) return { ok: false, msg: "이직 포지션이 있어야 해요" }; const cost = Math.round(CH.cost * SYN.pi(s)); if (s.cash < cost) return { ok: false, msg: `준비 비용 ${won(cost)}이 모자라요` }; if ((s.ap || 0) < CH.ap) return { ok: false, msg: `행동력 ${jo(CH.ap, "이", "가")} 필요해요` };
@@ -1588,7 +1588,7 @@ function dkFocus(s, ses) { const cs = s.cs; if (!DESK_BAL.focus || cs.focusH ===
 const DK_UNLOCK = {
   2: { t: "후기 10개, 고객 20명. 이름이 조금 알려졌다.", L: [["고객 모으기", "크멍·블로그·숨꼬로 직접 모아요", "gather"], ["보통 가격", "값을 올려 받을 수 있어요", "prod"], ["첨삭 템플릿", "다 만들면 책상이 한 칸 늘어요", "desk"]] },
   3: { t: "종합컨설팅이 열렸다. 이제 사람마다 합격 전략을 짠다.", L: [["전략 고객", "사람마다 진단하고 카드를 골라요", "strat"], ["새 채널 셋", "인별 · 오픈채팅 · 너튜브가 열려요", "gather"], ["합격 장부", "합격 기록과 방법론 카드", "book"], ["광고", "방식과 금액을 골라 문의를 사요", "ad"]] },
-  4: { t: "프리미엄이 열렸다. 이름이 값이 되는 단계다.", L: [["들어온 제안", "강의 제안이 건별로 와요", "offer"], ["판 키우기", "VOD · 스터디 · 마케팅 대행", "grow"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
+  4: { t: "프리미엄이 열렸다. 이름이 값이 되는 단계다.", L: [["들어온 제안", "강의 제안이 건별로 와요", "offer"], ["판 키우기", "VOD · 스터디 · 마케팅 대행 · 채널 넓히기", "grow"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
 };
 function dkStageTick(s, notes, scenes) {
   const cs = s.cs; if (!cs.open) return; let g = deskStage(s); const dk = dkOf(s);
