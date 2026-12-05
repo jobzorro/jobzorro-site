@@ -15,7 +15,8 @@ import { jo, won, addMoney, log, CHAR, ensureRel } from "./core.js";
 export const SENIOR_RIVAL = { pr: "pr_new", cs: "cs_hr", insta: "in_rise", airbnb: "ab_next", ucafe: "uc_cheap", chicken: "ch_other", tarot: "ta_saju", webnovel: "wn_rook", tutoring: "tu_elite", vibe: "vb_cheap", petsit: "ps_darae" };
 export const RIVAL_WHO = { pr_new: "c094", cs_hr: "c030", in_rise: "c071", in_cheap: "c076", ab_next: "c049", uc_cheap: "c081", uc_roast: "c014", ch_other: "c120", ch_craft: "c066", ta_saju: "c121", wn_rook: "c122", tu_elite: "c123", vb_cheap: "c064", cw_somi: "c135" };
 RIVAL_WHO.pr_seah = "c141"; RIVAL_WHO.uc_seah = "c141"; // 12-02 원형 인물 윤세아(금발 아가씨 라이벌): 파티룸·무인카페의 옆 가게. 한 판에 한 투잡에만 나온다(seahMonth)
-SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON). 펫시팅처럼 라이벌은 인물 자료 없이 여기에만 둔다
+RIVAL_WHO.ps_darae = "c144"; // 12-05 펫시팅 라이벌 권다래에게 얼굴(c144, 연애 대상 아님 · 견소미 c135 와 같은 꼴). 선배(온다정 c125)가 아니라서 sr 글은 없다
+SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON). 라이벌은 인물 자료 없이 여기에만 둔다
 const BANMAL = new Set(["c094", "c049"]); // 반말하는 선배(석주원·예소라)
 const whoOk = (s, w) => !!w && !!CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
 import { CG } from "../gen/cg.js";
@@ -99,7 +100,7 @@ export const RIVALS = {
     { id: "by_zero", n: "별사탕직구", d: "수수료 0원 직구 앱", ow: "운영사", bot: true, kind: "price", sk: [28, 42], pc: 50, p: 0.06, intro: "'수수료 0원, 결제하면 통관까지 자동' 광고가 지하철에 붙었다. 규격 설명은 없다. 번역기가 돌린 상세 설명뿐이다. 고객 하나가 물었다. \"여기는 수수료가 없던데요?\"" },
   ] },
   petsit: { max: 2, list: [
-    { id: "ps_darae", n: "권다래", d: "돌봄 앱 인기 1위 전업 시터", ow: "", kind: "skill", sk: [50, 66], pc: 80, p: 0.08, intro: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래, 전업 시터. 후기 812개, 사진은 늘 정면 각도. 한 주치 방문이 나보다 2만 원 싸다. 단골 보호자가 그 프로필을 캡처해 보냈다. \"이분 사진 진짜 잘 찍으시네요.\"" },
+    { id: "ps_darae", n: "권다래", d: "돌봄 앱 인기 1위 전업 시터", ow: "", kind: "skill", sk: [50, 66], pc: 80, p: 0.08, intro: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래, 전업 시터. 후기 812개, 사진은 늘 정면 각도. 한 주치 방문이 나보다 2만 원 싸다. 단골 보호자가 그 프로필을 캡처해 보냈다. \"이분 사진 진짜 잘 찍으시네요.\"", wl: (w, met) => (met ? "휴대폰 알림에 아는 얼굴이 떴다." : "휴대폰 알림에 처음 보는 얼굴이 떴다."), introMet: "돌봄 앱 동네 순위 1위가 바뀌었다. 권다래. 처음 만난 날 고양이 사진 각도를 자랑하던 그 다래다. 후기 812개, 한 주치 방문이 나보다 2만 원 싸다. 같은 날 까톡이 왔다. \"순위 봤어요? 미리 말하는 거예요. 몰래 하면 치사하잖아요.\"" }, // 12-05 얼굴: 권다래(c144, RIVAL_WHO)
     { id: "ps_app", n: "바로돌봄", d: "반값 방문 돌봄 앱", ow: "운영사", bot: true, kind: "price", sk: [28, 42], pc: 55, p: 0.06, intro: "'첫 방문 0원, 시터 30분 안에 배정' 광고가 엘리베이터에 붙었다. 사전 만남은 없다. 비밀번호만 넣으면 된다. 보호자 하나가 물었다. \"이게 더 편하던데요?\"" },
   ] },
   carwash: { max: 2, list: [ // 11-28 출장 세차: 견소미(예약 앱 업체 지역 매니저 · 판 변화 '단지 통계약'의 얼굴) + 매장을 둔 광택 집

@@ -5,13 +5,16 @@
 //   성수기 장식, 영업정지·적자 3달 연속은 어둡게, 계절(겨울 눈·여름 노을·봄 꽃잎·가을 낙엽).
 // - 가게를 누르면 아래 그 가게 카드로 내려가 반짝 표시. 매장이 없으면 빈 부지 그림.
 // - 성능: requestAnimationFrame, 화면 밖·탭 숨김이면 멈춤, 화면이 바뀌어 캔버스가 빠지면 정리.
-// ui.js 에서는 tycoonScene(S, "pr"|"airbnb"|"ucafe") 문자열만 보드 맨 위에 꽂는다. 붙이기(mount)는 이 파일이 알아서 한다.
+// ui.js 에서는 tycoonScene(S, "pr"|"airbnb"|"ucafe") 문자열만 보드 맨 위에 꽂는다(치킨은 jobs/chicken_ui.js 가 "chicken"). 붙이기(mount)는 이 파일이 알아서 한다.
+// 12-05 무인카페·치킨집도 파티룸 틀(매장마다 판 하나)로 바꿨다. 아래 '무인카페·치킨집 보드 거리' 참고.
 import * as D from "./engine/defs.js";
 import { isPeak as prPeak } from "./engine/pr.js";
 import * as PR from "./engine/pr.js";
 import * as AB from "./engine/abnb.js";
 import * as UC from "./engine/ucafe.js";
 import * as E from "./engine/core.js";
+import * as CH from "./engine/jobs/chicken.js";
+import * as BR from "./engine/jobs/chbrand.js";
 
 const H = 212, GY = 150, CURB = 176; // 장면 높이, 가게 바닥선, 인도 끝
 const MODELS = new Map(); let SEQ = 0;
@@ -20,6 +23,7 @@ const PPL = {
   pr: ["c002", "c053", "c009", "c068", "c022", "c079", "c028", "c069", "c038"],
   airbnb: ["c024", "c030", "c047", "c054", "c057", "c070", "c072", "c055"],
   ucafe: ["c010", "c021", "c034", "c051", "c052", "c060", "c074", "c098"],
+  chicken: ["c021", "c030", "c009", "c052", "c070", "c079", "c047", "c060"], // 12-05 치킨집: 퇴근길·동네 차림(위 목록에서 골라 섞음)
 };
 const NEON = { bridal: "#ff7eb6", party: "#ff4fd8", home: "#ffb36b", game: "#5fffb0", study: "#7fd8ff", lecture: "#6aa8ff", work: "#ffcf5a", edu: "#6ff0e0", kids: "#ffe066" };
 
@@ -38,11 +42,17 @@ function model(S, kind) {
     stores = (S.ab?.units || []).map((u, i) => { const R = D.AB_REGIONS[u.rk] || {}, red = lossRun(u.hist || []), pk = (R.peak || []).includes(cal); return { id: u.id, name: u.name, no: String(u.name || "").split(" ")[0] || `${i + 1}호`, idn: parseInt(String(u.id).replace(/\D/g, ""), 10) || i + 1, pv: S._tycPv ? i : null, wait: u.regT != null, t: "ab", sub: u.ty, rk: u.rk, setup: !u.last && !u.months, occ: u.last ? clamp(u.last.occ, 0, 1) : 0, rating: u.rating || 0, red, ban: u.banned || 0, dark: (u.banned || 0) > 0 || red >= 3, peak: pk }; });
     peak = stores.some((x) => x.peak) ? "성수기" : (D.AB_SEASON?.[cal - 1] || 1) >= 1.1 ? "여행 시즌" : "";
     empty = "첫 숙소를 열어 보세요";
-  } else {
+  } else if (kind !== "chicken") {
     const sf = D.UC_SEASON?.[cal - 1] || 1;
     peak = sf >= 1.25 ? "아이스 성수기" : season === "winter" ? "" : "";
-    stores = (S.uc?.stores || []).map((st) => { const red = lossRun(st.hist || []), cups = st.last?.cups || 0; return { id: st.id, name: st.name, t: "uc", setup: !st.last, occ: clamp(cups / 2600, 0, 1), cups, rating: st.rating || 0, red, ban: 0, dark: red >= 3, broken: !!st.broken, cctv: !!st.cctv, nightOff: st.night === false, chain: st.chain || 0, peak: sf >= 1.25 }; });
+    stores = (S.uc?.stores || []).map((st, i) => { const red = lossRun(st.hist || []), cups = st.last?.cups || 0; return { id: st.id, name: st.name, no: String(st.name || "").split(" ")[0] || `${i + 1}호`, idn: parseInt(String(st.id).replace(/\D/g, ""), 10) || i + 1, ak: st.ak, size: st.size || 0, t: "uc", setup: !st.last, occ: clamp(cups / 2600, 0, 1), cups, rating: st.rating || 0, red, ban: 0, dark: red >= 3, broken: !!st.broken, cctv: !!st.cctv, nightOff: st.night === false, chain: st.chain || 0, peak: sf >= 1.25 }; });
     empty = "첫 무인카페를 열어 보세요";
+  }
+  if (kind === "chicken") { // 12-05 치킨집 판: 주문 수 → 손님·오토바이, 형태(홀·배달)·상권·브랜드 간판·깃발·리뷰 이벤트·알바·점장·불매·리뉴얼
+    const C = S.chicken || {}, R3 = CH.CH_F30.renew;
+    peak = ""; empty = "첫 치킨집을 열어 보세요";
+    stores = (C.stores || []).map((st, i) => { const T = CH.TYPES[st.type] || CH.TYPES.hall, ord = st.last?.orders || 0, red = lossRun(st.hist || []); return { id: st.id, name: st.name, no: (String(st.name || "").match(/\d+호점$/) || [`${i + 1}호점`])[0], idn: parseInt(String(st.id).replace(/\D/g, ""), 10) || i + 1, t: "ch", ai: clamp(st.ai ?? 2, 0, 4), type: st.type === "deliv" ? "deliv" : "hall", setup: !st.last || !st.months, occ: clamp((ord / (T.base / 2.4)) * 0.72, 0.08, 1), orders: ord, rating: st.rating || 0, red, mgr: !!st.mgr, flags: st.flags ?? 2, rv: st.rv ?? 2, revEv: !!st.revEv, crewLow: (st.crew ?? 0) < (st.crewNeed ?? 0), renew: (st.freshM || 0) >= R3.boostM, fresh: (st.freshM || 0) > 0, old: !!st.old }; });
+    return { kind, cal, season, peak, stores, empty, off: false, brand: BR.cur(S), boy: C.scandal || 0, step: C.step || 0, pickAi: C.pickA?.ai ?? 2 };
   }
   return { kind, cal, season, peak, stores, empty, off: kind === "ucafe" && season === "winter" };
 }
@@ -69,16 +79,37 @@ function testSetup(S, kind) {
     S.ab.units.forEach((u, i) => { delete u.regT; delete u.trap; u.ty = D.AB_TYPES[fty] ? fty : h.includes("_otel") && i === n - 1 ? "officetel" : tys[i % tys.length]; u.name = `${i + 1}호 ${D.AB_REGIONS[u.rk].n} ${D.AB_TYPES[u.ty].n}`; u.months = 6; u.rating = i === 0 && h.includes("_hi") ? 4.9 : 4.55; u.last = { occ: occ[i % occ.length], nights: Math.round(occ[i % occ.length] * 30), stays: 8, rev: 300 + i * 20, cost: 200, foreign: 60, q: 1 };
       u.hist = [0, 1, 2, 3, 4, 5].map((k) => -30 + k * 28 + i * 8); u.t0 = S.t - 6; u.stV = 1; u.cum = u.hist.reduce((a, b) => a + b, 0); u.stays = 38 + i * 5; u.nightsT = Math.round(u.stays * 2.6); u.bestM = { t: S.t - 2, v: 420 + i * 30 }; u.worstM = { t: S.t - 6, v: 140 + i * 10 };
       if (h.includes("_old") && i === 0) { delete u.stV; delete u.cum; delete u.nightsT; delete u.bestM; delete u.worstM; delete u.t0; } }); // _old = 옛 저장(기록 없음 → 처음 한 번 채움)
+  } else if (kind === "chicken") {
+    // 12-05 치킨집 판 시험: -tyc_n0~3 · _step0~3(0곳 단계) · _deliv(1호 배달형) · _ai<0~4>(1호 상권, 다음 매장은 그다음 상권) · _br<gold|king|hot|cheap> · _crew · _rev · _boy(불매) · _renew(마지막 매장 리뉴얼 공사) · _setup · _dark
+    const C = S.chicken; if (!C) return;
+    if (!n) { C.stores = []; C.step = clamp(+((h.match(/_step(\d)/) || [])[1] ?? 0), 0, 3); return; }
+    const bk = (h.match(/_br([a-z]+)/) || [])[1]; if (BR.BRANDS[bk]) C.brand = bk;
+    if (!C.stores.length) { S.cash += 9000; C.step = 2; C.trained = true; S.ap = 99; try { E.act(S, "ch_prep"); while (S.pending) E.choose(S, 1); } catch (e) { console.warn("tycoon ch test", e); } }
+    const s0 = C.stores[0]; if (!s0) return;
+    const ai0 = clamp(+((h.match(/_ai(\d)/) || [])[1] ?? 2), 0, 4), mul = [1.1, 0.85, 0.7];
+    C.stores = []; C.lv = Math.max(C.lv || 1, n >= 2 ? 4 : 1);
+    for (let i = 0; i < n; i++) {
+      const x = JSON.parse(JSON.stringify(s0)), type = i === 0 ? (h.includes("_deliv") ? "deliv" : "hall") : i === 1 ? "deliv" : "hall", T = CH.TYPES[type], ord = Math.round((T.base / 2.4) * mul[i % 3]), rev = Math.round(ord * 2.4 * (S.pi || 1));
+      Object.assign(x, { id: "K" + (++C.seq), ai: (ai0 + i) % 5, area: BR.AREAS[(ai0 + i) % 5].n, type, name: `${BR.name(S)} ${i + 1}호점`, mgr: i === 1, months: 9 - i * 2, rating: 4.72 - i * 0.14, flags: i === 0 ? 4 : 2, rv: i === 0 ? 3 : 2, crew: T.crew, crewNeed: T.crew, revEv: h.includes("_rev"), freshM: 0, old: false, t0: S.t - (9 - i * 2), stV: 1,
+        last: { ...(x.last || {}), orders: ord, rev, profit: Math.round(rev * 0.11), cost: Math.round(rev * 0.89) }, hist: [0, 1, 2, 3, 4, 5].map((k) => Math.round(rev * 0.11 * (0.5 + k * 0.12))), bestM: { t: S.t - 2, v: Math.round(rev * 1.18) }, worstM: { t: S.t - 7, v: Math.round(rev * 0.7) } });
+      x.cum = x.hist.reduce((a, b) => a + b, 0); C.stores.push(x);
+    }
+    if (h.includes("_crew")) C.stores[0].crew = C.stores[0].crewNeed - 1;
+    if (h.includes("_boy")) C.scandal = 2;
+    if (h.includes("_renew")) C.stores.at(-1).freshM = CH.CH_F30.renew.boostM;
+    if (h.includes("_old")) { const x = C.stores[0]; delete x.stV; delete x.t0; delete x.bestM; delete x.worstM; } // _old = 옛 저장(기록 없음 → 지난달 매출로 채움)
   } else {
-    S.uc.stores = []; const aks = Object.keys(D.UC_AREAS);
-    for (let i = 0; i < n; i++) { UC.search(S, r, aks[i % aks.length]); const L = S.uc.listings.find((l) => l.ak === aks[i % aks.length]); if (L) UC.contract(S, L.id, { machine: i % 2 ? "rent" : "buy" }); }
-    S.uc.stores.forEach((st, i) => { st.months = 5; st.rating = i === 0 && h.includes("_hi") ? 4.8 : 4.4; st.cctv = i === 0; st.last = { cups: Math.round(occ[i] * 2600), theft: 10, rev: 300, cost: 220, q: 1 }; st.hist = [40]; });
+    // _rk<지역> = 전부 그 동네 · _night = 대학가(새벽 1시) 매장이 밤엔 닫음, 다른 매장 옆에 저가 체인 · _chain2 = 체인 두 곳 · _nocctv · _old = 옛 저장(성적표 기록 없음)
+    S.uc.stores = []; const frk = (h.match(/_rk([a-z]+)/) || [])[1], aks = D.UC_AREAS[frk] ? [frk] : Object.keys(D.UC_AREAS);
+    for (let i = 0; i < n; i++) { const ak = aks[i % aks.length]; if (S.uc.left) delete S.uc.left[ak]; UC.search(S, r, ak); const L = S.uc.listings.find((l) => l.ak === ak); if (L) UC.contract(S, L.id, { machine: i % 2 ? "rent" : "buy" }); }
+    S.uc.stores.forEach((st, i) => { st.months = 5; st.rating = i === 0 && h.includes("_hi") ? 4.8 : 4.4; st.cctv = i === 0 && !h.includes("_nocctv"); st.last = { cups: Math.round(occ[i] * 2600), theft: 10, rev: Math.round(occ[i] * 2600 * 0.2), cost: 220, q: 1 }; st.hist = [40, 60, 80, 55, 90]; st.t0 = S.t - 5; st.stV = 1; st.cum = 325; st.cupsT = Math.round(occ[i] * 2600 * 5); st.bestM = { t: S.t - 2, v: Math.round(occ[i] * 2600 * 0.24) }; st.worstM = { t: S.t - 5, v: Math.round(occ[i] * 2600 * 0.13) };
+      if (h.includes("_old") && i === 0) { delete st.stV; delete st.t0; delete st.cum; delete st.cupsT; delete st.bestM; delete st.worstM; } });
   }
-  const list = kind === "pr" ? S.pr.rooms : kind === "airbnb" ? S.ab.units : S.uc.stores;
+  const list = kind === "pr" ? S.pr.rooms : kind === "airbnb" ? S.ab.units : kind === "chicken" ? S.chicken?.stores || [] : S.uc.stores;
   if (h.includes("_setup") && list[0]) { if (kind === "pr") { list[0].status = "setup"; list[0].last = null; } else { list[0].last = null; list[0].months = 0; } }
   if (h.includes("_dark") && list[1]) { if (kind === "airbnb") list[1].banned = 2; else list[1].hist = kind === "pr" ? [-50, -80, -30].map((v, k) => ({ t: S.t - 3 + k, occ: 0.2, rev: 200, profit: v, rating: list[1].rating })) : [-50, -80, -30]; if (kind === "pr") list[1].red = 3; } // 파티룸 hist 는 객체(엔진 avgProfit)
   if (h.includes("_broken") && kind === "ucafe" && list[0]) list[0].broken = 1;
-  if (h.includes("_night") && kind === "ucafe" && list[0]) { list[0].night = false; if (list[1]) list[1].chain = 1; } // v4.29 밤엔 닫음·옆에 체인
+  if (h.includes("_night") && kind === "ucafe" && list[0]) { const nt = list.find((x) => x.ak === "univ") || list[0]; nt.night = false; const ch = list.find((x) => x !== nt); if (ch) ch.chain = h.includes("_chain2") ? 2 : 1; } // v4.29 밤엔 닫음·옆에 체인(12-05 밤엔 닫음은 새벽이 대목인 대학가 매장에: 셔터가 보이게)
 }
 // opt(파티룸만): { sel: 고른 지점 id, onSel(id): 판을 눌러 지점을 고름, onDeco(rm): 성적표의 [가구 배치 보기] }
 export function tycoonScene(S, kind, opt = {}) {
@@ -88,6 +119,7 @@ export function tycoonScene(S, kind, opt = {}) {
     const n = m.stores.length, lab = n ? `내 매장 ${n}곳 장면. 가게를 누르면 그 가게 카드로 가요` : m.empty;
     if (kind === "pr" && n) return `<div class="tyc tyc-pr" data-tyc="${id}" data-k="pr" role="group" aria-label="내 파티룸 ${n}곳. 건물을 누르면 성적표가 떠요"><div class="tp-track"></div><button type="button" class="tp-arr l" aria-label="왼쪽 지점" hidden>‹</button><button type="button" class="tp-arr r" aria-label="오른쪽 지점" hidden>›</button><div class="tp-dots" hidden></div></div>`;
     if (kind === "airbnb" && n) return `<div class="tyc tyc-pr" data-tyc="${id}" data-k="airbnb" role="group" aria-label="내 숙소 ${n}채. 집을 누르면 성적표가 떠요"><div class="tp-track"></div><button type="button" class="tp-arr l" aria-label="왼쪽 숙소" hidden>‹</button><button type="button" class="tp-arr r" aria-label="오른쪽 숙소" hidden>›</button><div class="tp-dots" hidden></div></div>`;
+    if (kind === "ucafe" || kind === "chicken") { const w = kind === "ucafe" ? "무인카페" : "치킨집"; return `<div class="tyc tyc-pr" data-tyc="${id}" data-k="${kind}" role="group" aria-label="${n ? `내 ${w} ${n}곳. 가게를 누르면 성적표가 떠요` : escH(m.empty)}"><div class="tp-track"></div><button type="button" class="tp-arr l" aria-label="왼쪽 매장" hidden>‹</button><button type="button" class="tp-arr r" aria-label="오른쪽 매장" hidden>›</button><div class="tp-dots" hidden></div></div>`; } // 12-05 매장마다 판 하나(0곳도 판 하나)
     return `<div class="tyc" data-tyc="${id}" data-k="${kind}"><canvas role="img" aria-label="${lab}"></canvas><div class="tyc-hit"></div></div>`;
   } catch (e) { return ""; }
 }
@@ -376,6 +408,7 @@ function drawPerson(g, p, t, dpr) {
   if (p.bag === "cup") { const cx = hx + (p.vx >= 0 ? 4 : -4) * sc, cy = hipY - 7 * sc; g.fillStyle = "#f4efe6"; poly(g, [cx - 1.6 * sc, cy, cx + 1.6 * sc, cy, cx + 1.2 * sc, cy + 4 * sc, cx - 1.2 * sc, cy + 4 * sc]); g.fill(); g.fillStyle = "#8a5a3a"; g.fillRect(cx - 1.5 * sc, cy + 1.2 * sc, 3 * sc, 1.2 * sc); g.fillStyle = "#e6e0d6"; g.fillRect(cx - 1.8 * sc, cy - 0.8 * sc, 3.6 * sc, 0.9 * sc); }
   if (p.bag === "balloon") { const bx = hx + (p.vx >= 0 ? 5 : -5) * sc, by = hipY - 30 * sc + Math.sin(t * 2 + p.seed) * 1.2; g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 0.6; g.beginPath(); g.moveTo(hx + (p.vx >= 0 ? 3 : -3) * sc, hipY - 8 * sc); g.lineTo(bx, by + 4 * sc); g.stroke(); g.fillStyle = p.bagC; g.beginPath(); g.ellipse(bx, by, 3.2 * sc, 4 * sc, 0, 0, 7); g.fill(); g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.arc(bx - 1 * sc, by - 1.4 * sc, 0.9 * sc, 0, 7); g.fill(); }
   if (p.bag === "gift") { const cx = hx + (p.vx >= 0 ? 4 : -4) * sc, cy = hipY - 6 * sc; g.fillStyle = p.bagC; g.fillRect(cx - 2.4 * sc, cy, 4.8 * sc, 4 * sc); g.fillStyle = "#fff"; g.fillRect(cx - 0.4 * sc, cy, 0.8 * sc, 4 * sc); }
+  if (p.bag === "box") { const cx = hx + (p.vx >= 0 ? 4.5 : -4.5) * sc, cy = hipY - 5 * sc; g.fillStyle = "#f4f0e6"; g.fillRect(cx - 3 * sc, cy, 6 * sc, 4.4 * sc); g.fillStyle = "#d6542e"; g.fillRect(cx - 3 * sc, cy + 1.4 * sc, 6 * sc, 1.2 * sc); } // 12-05 치킨 포장 상자
   g.restore();
 }
 
@@ -458,6 +491,13 @@ const PB = [
   { dk: "local", n: 3, f: ["#ddd4bd", "#b8ae94"], s: "#8c8268", t: "#e4dcc8", win: "grid", cols: 3, shop: "chicken", roof: "tank", tile: 1, sign: 1, ac: 1 },
   { dk: "local", n: 4, f: ["#c9cfd5", "#a2a8ae"], s: "#7a8086", t: "#d4d9de", win: "grid", cols: 3, shop: "bakery", roof: "flat", sign: 1, cornice: 1 },
   { dk: "local", n: 2, f: ["#e3cbab", "#c0a684"], s: "#8e7656", t: "#ecdabe", win: "grid", cols: 5, shop: "conv", roof: "gable", sign: 1 },
+  // 12-05 무인카페·치킨집 동네 새 건물 6종(1층은 늘 내 가게로 바꿔 끼운다). vsign = 옆으로 붙은 세로 간판(학원가 간판 숲) · vac = 빈 상가 창에 붙은 종이(신도시)
+  { dk: "aptmall", n: 2, f: ["#e6dcc8", "#c9bea6"], s: "#9a8f78", t: "#eee6d6", win: "ribbon", cols: 3, shop: "conv", roof: "flat", sign: 1, cornice: 1, ac: 1 },
+  { dk: "aptmall", n: 3, f: ["#d9dde2", "#b4bac2"], s: "#868c94", t: "#e2e6ea", win: "grid", cols: 4, shop: "bakery", roof: "tank", sign: 1, slab: 1 },
+  { dk: "academy", n: 5, f: ["#e0d6c0", "#bcb096"], s: "#8e846c", t: "#e8dfcc", win: "grid", cols: 4, shop: "conv", roof: "tank", sign: 1, vsign: 1, ac: 1, cornice: 1 },
+  { dk: "academy", n: 6, f: ["#b8c2cc", "#8e98a4"], s: "#68717c", t: "#c4cdd6", win: "ribbon", cols: 4, shop: "book", roof: "flat", sign: 1, vsign: 1, pent: 1, slab: 1 },
+  { dk: "newtown", n: 4, f: ["#eef0f2", "#cfd4da"], s: "#9ea4ac", t: "#f4f6f8", win: "tall", cols: 4, shop: "glass", roof: "flat", slab: 1, vac: 1, canopy: 1 },
+  { dk: "newtown", n: 3, f: ["#e8dccb", "#c8b9a2"], s: "#968873", t: "#efe5d6", win: "curtain", cols: 4, shop: "cafe", roof: "garden", vac: 1, fin: 1 },
 ];
 const SIGNC = ["#2f5aa8", "#c2412f", "#2f7a52", "#e0a62a", "#6a3fa0", "#1f6f8a", "#d06a2a", "#8a2a4a", "#3d3d48"];
 function ptag(g, x, y, text, bg, fg = "#fff", px = 11, left = false) { g.font = font(px); const w = g.measureText(text).width + 12, h = px + 6, x0 = left ? x : x - w / 2; rr(g, x0, y - h / 2, w, h, h / 2); g.fillStyle = bg; g.fill(); g.fillStyle = fg; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(text, x0 + 6, y + 0.5); return w; }
@@ -588,8 +628,11 @@ function building(g, r, G) {
   for (let f = 2; f <= b.n; f++) { const xr = fx(f) + fw(f), y = floorY(f) + fH * 0.3, hh = fH * 0.42; g.fillStyle = "rgba(10,8,24,.5)"; poly(g, [xr + d * 0.3, y - d * 0.3 * k, xr + d * 0.7, y - d * 0.7 * k, xr + d * 0.7, y + hh - d * 0.7 * k, xr + d * 0.3, y + hh - d * 0.3 * k]); g.fill();
     if (b.ac && f % 2 === 0) { const ax = xr + d * 0.12, ay = floorY(f) + fH - 4; g.fillStyle = "#cfd2da"; poly(g, [ax, ay, ax + 5, ay - 2.7, ax + 5, ay + 1, ax, ay + 3.7]); g.fill(); g.fillStyle = "#8a8e98"; g.beginPath(); g.arc(ax + 2.5, ay + 0.5, 1, 0, 7); g.fill(); } }
   if (b.ac) { const px = x + w + d * 0.86; g.strokeStyle = "rgba(200,205,215,.6)"; g.lineWidth = 1; g.beginPath(); g.moveTo(px, PGY - d * 0.86 * k); g.lineTo(px, floorY(b.n) - d * 0.86 * k + 4); g.stroke(); }
-  // 1층 가게
-  shop(g, G);
+  // 12-05 학원가 세로 간판(글자 대신 밝은 네모) · 신도시 빈 상가 종이
+  if (b.vsign) for (let j = 0; j < 2; j++) { const sx = x + w - 8 - j * 9, sy = floorY(Math.min(b.n, 4 + j)) + 2, sh = PGY - gH - 4 - sy; if (sh < 12) continue; g.fillStyle = SIGNC[(j * 3 + r.id) % SIGNC.length]; g.fillRect(sx, sy, 6.5, sh); g.fillStyle = "rgba(255,255,255,.6)"; for (let yy = sy + 4; yy < sy + sh - 4; yy += 7) g.fillRect(sx + 1.6, yy, 3.3, 3.3); }
+  if (b.vac) for (let f = 2; f <= b.n; f++) { if ((f + r.id) % 2) continue; const wn = wins(G, f)[0]; if (!wn) continue; const [wx, wy, ww, wh] = wn, pw = Math.min(ww - 2, 9), ph = Math.min(wh - 2, 7); g.fillStyle = "#fbf6e6"; g.fillRect(wx + 1, wy + 1, pw, ph); g.fillStyle = "#b02a2a"; g.fillRect(wx + 2.5, wy + 2.5, pw - 3, 1.2); g.fillRect(wx + 2.5, wy + 4.6, (pw - 3) * 0.6, 1); }
+  // 1층 가게(12-05 무인카페·치킨집 판은 내 가게를 따로 끼운다)
+  if (!G.noShop) shop(g, G);
   // 지붕
   const tx = fx(b.n), tw = fw(b.n), ty = floorY(b.n);
   if (b.pent) { const pw = tw * 0.32, px = tx + tw - pw - 4; boxF(g, px, ty - d * 0.3, pw, 11, d * 0.6, b); g.fillStyle = "#2a2838"; g.fillRect(px + pw * 0.2, ty - d * 0.3 - 8, pw * 0.3, 8); }
@@ -751,7 +794,7 @@ function prR(m, s) {
 function mountPr(root, m) {
   const K = KIT[m.kind], PCACHE = K.cache, PRV = K.rv;
   const track = root.querySelector(".tp-track"), al = root.querySelector(".tp-arr.l"), ar = root.querySelector(".tp-arr.r"), dots = root.querySelector(".tp-dots");
-  const dpr = Math.min(3, window.devicePixelRatio || 1), rs = m.stores.map((s) => K.R(m, s)), N = rs.length;
+  const dpr = Math.min(3, window.devicePixelRatio || 1), rs = m.stores.length ? m.stores.map((s) => K.R(m, s)) : [K.empty(m)], N = rs.length; // 0곳이면 빈 판 하나(무인카페·치킨집)
   for (const id of PPL[m.kind] || PPL.pr) sprite(id, dpr);
   let pans = [], first = PRV.first, selId = PRV.sel ?? m.sel, raf = 0, vis = true, last = 0, dead = false;
   const nv = () => (N === 1 ? 1 : 2);
@@ -767,7 +810,7 @@ function mountPr(root, m) {
     const i = rs.findIndex((r) => r.rid === id), v = nv(); if (scroll && i >= 0 && (i < first || i >= first + v)) first = clamp(i - (i >= first + v ? v - 1 : 0), 0, Math.max(0, N - v));
     place();
   };
-  const pick = (r) => { sel(r.rid, true); try { m.opt.onSel?.(r.rid); } catch (e) { console.warn("tycoon sel", e); } K.stat(m, r.rid); };
+  const pick = (r) => { if (r.empty) return jump(m.kind, null); sel(r.rid, true); try { m.opt.onSel?.(r.rid); } catch (e) { console.warn("tycoon sel", e); } K.stat(m, r.rid); };
   const build = () => {
     const W = Math.max(240, Math.round(root.clientWidth || 360)), pw = Math.floor(W / nv()), keep = new Set();
     pans = rs.map((r) => { const sig = JSON.stringify([r, pw, dpr]); let c = PCACHE.get(r.rid); if (!c || c.sig !== sig) { c = { sig, el: K.pan(r, pw, dpr) }; PCACHE.set(r.rid, c); } keep.add(r.rid);
@@ -799,29 +842,39 @@ function mountPr(root, m) {
 const escH = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // 달 번호(s.t) → "2028년 12월". 지금 달(S.year·S.cal·S.t)에서 거꾸로 센다(engine/yearend.js 와 같은 식)
 function ymOf(S, t) { const k = S.year * 12 + (S.cal - 1) - (S.t - t); return `${Math.floor(k / 12)}년 ${(((k % 12) + 12) % 12) + 1}월`; }
-function prStat(m, rid) {
-  const S = m.S, rm = S?.pr?.rooms.find((x) => x.id === rid); if (!rm) return;
-  const won = E.won, st = PR.roomStats(rm), dk = D.DISTRICTS[rm.dk] ? rm.dk : "univ", sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v));
-  const openT = rm.openT ?? (rm.status === "open" ? S.t - (rm.months || 0) : null), L = rm.last;
+// 12-05 성적표 창 공통(대표 결정 4: 네 공간 투잡이 같은 창): 맨 위 띠(178px)에 실내 그림을 또렷하게 + 지금 상태 꼬리표, 닫기 단추는 띠 위
+function heroHtml(img, chips, closed) {
+  return `<div class="tp-hero"><div class="tp-himg${closed ? " closed" : ""}" style="background-image:url(${img})"></div>${closed ? '<div class="tp-shut"></div>' : ""}<div class="tp-hchips">${chips.map(([t, c]) => `<i class="${c || ""}">${escH(t)}</i>`).join("")}</div><button type="button" class="tp-x" aria-label="닫기">✕</button></div>`;
+}
+function statOpen(inner, onGo) {
   document.getElementById("tp-stov")?._close?.();
   const ov = document.createElement("div"); ov.id = "tp-stov"; ov.className = "tp-ov";
-  const fl = rm.floor < 0 ? "지하 1층" : `${rm.floor}층`, cn = D.CONCEPTS[rm.concept]?.n || "";
-  ov.innerHTML = `<div class="tp-box" role="dialog" aria-modal="true" aria-labelledby="tp-stt"><div class="tp-bg" style="background-image:url(img/bg/pr_${dk}_${(rm.size || 20) <= 25 ? "s" : "l"}.webp)"></div><div class="tp-in">
-    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(rm.name)}</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div>
-    <span class="tiny muted">${fl} · ${rm.size}평 · ${escH(cn)} · ${rm.deco ? "직접 꾸민 방" : "업체 기본 배치"}</span>
-    <div class="tp-grid"><div><span>개점</span><b>${openT != null ? ymOf(S, openT) : "오픈 준비 중"}</b></div><div><span>운영</span><b>${rm.months || 0}개월</b></div>
-    <div><span>지금까지 번 돈</span><b class="${st.cum < 0 ? "bad" : ""}">${sgn(st.cum)}</b></div><div><span>누적 예약</span><b>${(st.books || 0).toLocaleString()}건</b></div>
-    <div><span>지난달 예약률</span><b>${L ? Math.round(L.occ * 100) + "%" : "-"}</b></div><div><span>별점</span><b class="gold">${rm.status === "open" ? "★" + (rm.rating || 0).toFixed(2) : "-"}</b></div></div>
-    <div class="tp-best"><div><span>최고 매출${st.bestM ? " · " + ymOf(S, st.bestM.t) : ""}</span><b class="up">${st.bestM ? won(st.bestM.v) : "아직 없음"}</b></div><div><span>최저 매출${st.worstM ? " · " + ymOf(S, st.worstM.t) : ""}</span><b class="dn">${st.worstM ? won(st.worstM.v) : "아직 없음"}</b></div></div>
-    <button type="button" class="tp-go">가구 배치 보기</button></div></div>`;
+  ov.innerHTML = `<div class="tp-box" role="dialog" aria-modal="true" aria-labelledby="tp-stt">${inner}</div>`;
   const back = document.activeElement;
   const close = () => { ov.remove(); document.removeEventListener("keydown", onKey, true); try { if (back?.isConnected) back.focus?.(); } catch (e) { /* 포커스 되돌리기 실패는 무시 */ } };
   const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
   ov._close = close; document.addEventListener("keydown", onKey, true);
   ov.onclick = (e) => { if (e.target === ov) close(); };
   ov.querySelector(".tp-x").onclick = close;
-  ov.querySelector(".tp-go").onclick = () => { close(); try { m.opt.onDeco?.(rm); } catch (e) { console.warn("tycoon deco", e); } };
+  ov.querySelector(".tp-go").onclick = () => { close(); try { onGo?.(); } catch (e) { console.warn("tycoon go", e); } };
   document.body.appendChild(ov); ov.querySelector(".tp-x").focus();
+}
+const busyChip = (v, w) => [v >= 0.7 ? `${w} 많음` : v >= 0.4 ? `${w} 보통` : `${w} 적음`];
+function prStat(m, rid) {
+  const S = m.S, rm = S?.pr?.rooms.find((x) => x.id === rid); if (!rm) return;
+  const won = E.won, st = PR.roomStats(rm), dk = D.DISTRICTS[rm.dk] ? rm.dk : "univ", sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v));
+  const openT = rm.openT ?? (rm.status === "open" ? S.t - (rm.months || 0) : null), L = rm.last;
+  const fl = rm.floor < 0 ? "지하 1층" : `${rm.floor}층`, cn = D.CONCEPTS[rm.concept]?.n || "", red = Math.max(rm.red || 0, lossRun(rm.hist || []));
+  const chips = [["지금 밤"], rm.status === "open" && L ? busyChip(L.occ, "예약") : ["공사 중", "g"]];
+  if (rm.banned) chips.push([`영업정지 ${rm.banned}달`, "r"]); else if (red >= 3) chips.push([`적자 ${red}달`, "r"]); if (m.peak) chips.push([m.peak, "b"]);
+  statOpen(`${heroHtml(`img/bg/pr_${dk}_${(rm.size || 20) <= 25 ? "s" : "l"}.webp`, chips)}<div class="tp-in">
+    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(rm.name)}</b></div>
+    <span class="tiny muted">${fl} · ${rm.size}평 · ${escH(cn)} · ${rm.deco ? "직접 꾸민 방" : "업체 기본 배치"}</span>
+    <div class="tp-grid"><div><span>개점</span><b>${openT != null ? ymOf(S, openT) : "오픈 준비 중"}</b></div><div><span>운영</span><b>${rm.months || 0}개월</b></div>
+    <div><span>지금까지 번 돈</span><b class="${st.cum < 0 ? "bad" : ""}">${sgn(st.cum)}</b></div><div><span>누적 예약</span><b>${(st.books || 0).toLocaleString()}건</b></div>
+    <div><span>지난달 예약률</span><b>${L ? Math.round(L.occ * 100) + "%" : "-"}</b></div><div><span>별점</span><b class="gold">${rm.status === "open" ? "★" + (rm.rating || 0).toFixed(2) : "-"}</b></div></div>
+    <div class="tp-best"><div><span>최고 매출${st.bestM ? " · " + ymOf(S, st.bestM.t) : ""}</span><b class="up">${st.bestM ? won(st.bestM.v) : "아직 없음"}</b></div><div><span>최저 매출${st.worstM ? " · " + ymOf(S, st.worstM.t) : ""}</span><b class="dn">${st.worstM ? won(st.worstM.v) : "아직 없음"}</b></div></div>
+    <button type="button" class="tp-go">가구 배치 보기</button></div>`, () => m.opt.onDeco?.(rm));
 }
 
 // ───────── 에어씨앤씨 보드 거리(11-26 대표 요청) ─────────
@@ -1363,35 +1416,331 @@ function aR(m, s) {
 function abStat(m, uid) {
   const S = m.S, u = S?.ab?.units.find((x) => x.id === uid); if (!u) return;
   const won = E.won, st = AB.unitStats(u, S.t), rk = D.AB_REGIONS[u.rk] ? u.rk : "hongdae", Rg = D.AB_REGIONS[rk], T = D.AB_TYPES[u.ty] || D.AB_TYPES.oneroom, sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = u.last;
-  const openT = st.t0 ?? S.t - (u.months || 0);
-  document.getElementById("tp-stov")?._close?.();
-  const ov = document.createElement("div"); ov.id = "tp-stov"; ov.className = "tp-ov";
-  ov.innerHTML = `<div class="tp-box" role="dialog" aria-modal="true" aria-labelledby="tp-stt"><div class="tp-bg" style="background-image:url(img/bg/ab_${rk}.webp)"></div><div class="tp-in">
-    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(u.name)}</b><button type="button" class="tp-x" aria-label="닫기">✕</button></div>
+  const openT = st.t0 ?? S.t - (u.months || 0), red = lossRun(u.hist || []);
+  const chips = [[u.regT != null ? "등록 기다리는 중" : L ? busyChip(L.occ, "예약")[0] : "오픈 준비", u.regT != null ? "g" : ""]];
+  if (u.banned) chips.push([`영업정지 ${u.banned}달`, "r"]); else if (red >= 3) chips.push([`적자 ${red}달`, "r"]); if ((Rg.peak || []).includes(S.cal)) chips.push(["성수기", "b"]); if (u.reg !== "legal") chips.push(["미등록", "r"]);
+  statOpen(`${heroHtml(`img/bg/ab_${rk}.webp`, chips)}<div class="tp-in">
+    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(u.name)}</b></div>
     <span class="tiny muted">${escH(Rg.n)} · ${escH(T.n)} · ${u.reg === "legal" ? "등록 숙소" : "미등록"} · ${u.deco ? "직접 꾸민 방" : "업체 기본 배치"}</span>
     <div class="tp-grid"><div><span>개점</span><b>${ymOf(S, openT)}</b></div><div><span>운영</span><b>${u.months || 0}개월</b></div>
     <div><span>지금까지 번 돈</span><b class="${st.cum < 0 ? "bad" : ""}">${sgn(Math.round(st.cum))}</b></div><div><span>누적 숙박 · ${(st.stays || 0).toLocaleString()}팀</span><b>${(st.nights || 0).toLocaleString()}박</b></div>
     <div><span>지난달 예약률</span><b>${L ? Math.round(L.occ * 100) + "%" : "-"}</b></div><div><span>별점</span><b class="gold">${u.months ? "★" + (u.rating || 0).toFixed(2) : "-"}</b></div></div>
     <div class="tp-best"><div><span>최고 매출${st.bestM ? " · " + ymOf(S, st.bestM.t) : ""}</span><b class="up">${st.bestM ? won(Math.round(st.bestM.v)) : "아직 없음"}</b></div><div><span>최저 매출${st.worstM ? " · " + ymOf(S, st.worstM.t) : ""}</span><b class="dn">${st.worstM ? won(Math.round(st.worstM.v)) : "아직 없음"}</b></div></div>
-    <button type="button" class="tp-go">가구 배치 보기</button></div></div>`;
-  const back = document.activeElement;
-  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey, true); try { if (back?.isConnected) back.focus?.(); } catch (e) { /* 포커스 되돌리기 실패는 무시 */ } };
-  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
-  ov._close = close; document.addEventListener("keydown", onKey, true);
-  ov.onclick = (e) => { if (e.target === ov) close(); };
-  ov.querySelector(".tp-x").onclick = close;
-  ov.querySelector(".tp-go").onclick = () => { close(); try { m.opt.onDeco?.(u); } catch (e) { console.warn("tycoon deco", e); } };
-  document.body.appendChild(ov); ov.querySelector(".tp-x").focus();
+    <button type="button" class="tp-go">가구 배치 보기</button></div>`, () => m.opt.onDeco?.(u));
 }
-// 판 묶음(파티룸·에어씨앤씨가 같은 틀을 쓴다)
-const KIT = { pr: { R: prR, pan: pPanel, stat: prStat, cache: PCACHE, rv: PRV }, airbnb: { R: aR, pan: aPanel, stat: abStat, cache: ACACHE, rv: ARV } };
+
+// ───────── 무인카페·치킨집 보드 거리(12-05 대표 "추천대로" · 시안 docs/board_demo/uc_ch_v1 A안) ─────────
+// 파티룸 판 틀 그대로(매장마다 판 하나 · 1곳 전체 폭 · 2곳 반반 · 3곳부터 ‹ › 와 점 · 고른 판 금빛). 건물은 파티룸 건물 묶음(PB, 새 6종 포함)을 다시 쓰고 1층만 내 가게로 바꿔 끼운다.
+// 판의 시간대 = 그 동네 대목 시간(대표 결정 1). 글자는 판 위 DOM 꼬리표(12px). 깜빡이는 것은 무인카페 CCTV 빨간 점 하나뿐(번쩍임 없음).
+// 상태 → 그림(시안 3장): 고장 = 빨간 키오스크·'점검 중' 종이 · 밤엔 닫음 = 셔터(닫힌 시간이 대목일 때) · 저가 체인 칸(최대 2) · 계절 · 적자 3달 = 불 반쯤 · 오픈 준비·리뉴얼 = 펜스
+//   치킨: 주문 수 → 손님·배달 오토바이 빈도·세워 둔 오토바이 · 홀/배달형 앞면 · 브랜드 간판(갈아타면 바뀜) · 깃발 수 · 리뷰 입간판 · 알바 구함 · 불매 · 0곳 단계(임대 · 가맹 상담 중 · 오픈 예정)
+const QSKY = { day: ["#4f97da", "#8fc3ee", "#d8ecf8"], morning: ["#8db8e2", "#c9def0", "#f8dcb8"], dusk: ["#2b2a5e", "#9c5580", "#f6a46a"], night: ["#0a1130", "#1c2756", "#37457e"] };
+const QLIT = { day: 1, morning: 0.95, dusk: 0.72, night: 0.5 };
+const QTINT = { day: 0, morning: 0.03, dusk: 0.22, night: 0.38 }; // 건물·인도에 덮는 어둠(내 가게 앞면은 덮지 않는다)
+const QWALK = { aptmall: "#8a8278", univ: "#7a7486", office: "#80848f", academy: "#8c8478", newtown: "#9a9488", home: "#8a7e74", local: "#7a5a4c" };
+const UCA = { apt: { s: "아파트 상가", peak: "morning", pn: "아침 8시", hr: 8, dk: "aptmall", aw: "#3f8f6a" }, univ: { s: "대학가", peak: "night", pn: "새벽 1시", hr: 1, dk: "univ", aw: "#6a4fb0" }, office: { s: "오피스가", peak: "day", pn: "점심 12시", hr: 12, dk: "office", aw: "#2f5aa8" }, academy: { s: "학원가", peak: "night", pn: "밤 10시", hr: 22, dk: "academy", aw: "#c2412f" }, newtown: { s: "신도시", peak: "dusk", pn: "저녁 7시", hr: 19, dk: "newtown", aw: "#b8743a" } };
+const CHA = [{ s: "원룸촌", peak: "night", pn: "밤 11시", dk: "home" }, { s: "아파트 단지", peak: "dusk", pn: "토요일 저녁", dk: "aptmall" }, { s: "먹자골목", peak: "night", pn: "금요일 밤 9시", dk: "local" }, { s: "대학가", peak: "night", pn: "밤 10시", dk: "univ" }, { s: "신도시", peak: "dusk", pn: "저녁 7시", dk: "newtown" }];
+const BRC = { gold: { c: "#f2b521", f: "#3a2400" }, king: { c: "#d23a2a", f: "#ffffff" }, hot: { c: "#ff7a1a", f: "#ffffff" }, cheap: { c: "#3f9a4a", f: "#ffffff" } }; // 게임 속 가상 브랜드(engine/jobs/chbrand.js BRANDS) 간판 색
+const qsh = (c, f) => { const n = c.replace("#", ""); return `rgb(${[0, 2, 4].map((i) => clamp(Math.round(parseInt(n.slice(i, i + 2), 16) * f), 0, 255)).join(",")})`; };
+const qNt = (r) => r.time === "night" || r.time === "dusk";
+const QPR = ["univ", "office", "home", "local"]; // 파티룸 동네 소품을 그대로 쓰는 곳
+function qGeo(r, W) {
+  const b = pickB(r), w = Math.round(clamp(W * 0.64, 112, 214)), d = Math.round(w * 0.12), gH = 36, top = b.pent || b.roof === "equip" ? 42 : b.roof === "gable" ? 40 : 32;
+  const fH = clamp((PGY - top - gH) / Math.max(1, b.n - 1), 8.5, 17), h = gH + fH * (b.n - 1), x = Math.round((W - w - d) / 2);
+  const floorY = (k) => (k === 1 ? PGY - gH : PGY - gH - (k - 1) * fH);
+  const ins = (f) => (b.set && f >= b.set[0] ? Math.round(b.set[1] * w) : 0);
+  const fx = (f) => x + ins(f), fw = (f) => w - 2 * ins(f);
+  return { b, w, d, gH, fH, h, x, floorY, fx, fw, ins, sg: b.sign ? 0.3 : 0, lobby: x + w * 0.82, stair: x + 18, noShop: true };
+}
+// 1층 칸: 옆 가게(nx·nw)와 내 가게(mx·mw), 손님이 드나드는 문(door)
+function qUnits(r, G) {
+  const { x, w } = G;
+  if (r.k === "uc" || r.empty) { const mw = Math.round(w * 0.49); return { nx: x + 1, nw: Math.round(w * 0.47), mx: x + w - mw - 1, mw, door: x + w - 11 }; }
+  const mw = Math.round(w * (r.type === "hall" ? 0.62 : 0.5)), mx = x + w - mw - 1; return { nx: x + 1, nw: w - mw - 4, mx, mw, door: mx + mw - 10 };
+}
+function qSky(g, W, r, rnd) {
+  const s = QSKY[r.time], gr = g.createLinearGradient(0, 0, 0, PGY); gr.addColorStop(0, s[0]); gr.addColorStop(0.6, s[1]); gr.addColorStop(1, s[2]); g.fillStyle = gr; g.fillRect(0, 0, W, PGY + 2);
+  if (r.time === "night") { for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + rnd() * 0.55})`; g.fillRect(rnd() * W, rnd() * 80, 1.2, 1.2); } const mx = W * 0.84; g.fillStyle = "rgba(255,246,214,.95)"; g.beginPath(); g.arc(mx, 26, 8, 0, 7); g.fill(); g.fillStyle = s[0]; g.beginPath(); g.arc(mx + 4, 23, 7, 0, 7); g.fill(); }
+  else if (r.time === "dusk") { const cx = W * 0.2, cy = PGY - 36, gg = g.createRadialGradient(cx, cy, 2, cx, cy, 42); gg.addColorStop(0, "rgba(255,200,130,.8)"); gg.addColorStop(1, "rgba(255,200,130,0)"); g.fillStyle = gg; g.fillRect(cx - 42, cy - 42, 84, 84); }
+  else {
+    const sy = r.time === "morning" ? 46 : 30; g.fillStyle = r.time === "morning" ? "rgba(255,236,190,.95)" : "rgba(255,252,230,.95)"; g.beginPath(); g.arc(W * 0.86, sy, 11, 0, 7); g.fill();
+    g.fillStyle = "rgba(255,255,255,.75)"; for (let i = 0; i < 3; i++) { const cx = rnd() * W * 0.7, cy = 18 + rnd() * 40, cw = 14 + rnd() * 16; g.beginPath(); g.ellipse(cx, cy, cw, 4.5, 0, 0, 7); g.ellipse(cx + cw * 0.4, cy - 3, cw * 0.55, 4, 0, 0, 7); g.fill(); }
+  }
+}
+// 먼 풍경: 아파트·신도시는 판상형 아파트, 학원가는 간판 숲, 오피스가는 높은 빌딩, 신도시엔 타워 크레인
+function qFar(g, W, r, rnd) {
+  const L = QLIT[r.time], nt = qNt(r), dk = r.dk, slab = dk === "aptmall" || dk === "newtown";
+  const c1 = r.time === "night" ? "#18204a" : r.time === "dusk" ? "#3c3460" : qsh("#7f9fbd", L), c2 = r.time === "night" ? "#212a58" : r.time === "dusk" ? "#4a3f6e" : qsh("#93b0ca", L);
+  const hi = { office: [75, 55], academy: [48, 40], univ: [32, 34], home: [42, 30], local: [20, 22] }[dk] || [40, 40];
+  if (dk === "local") { g.fillStyle = r.time === "night" ? "#141a3c" : qsh("#6f8fa8", L); g.beginPath(); g.moveTo(0, PGY); for (let x = 0; x <= W + 20; x += 20) g.lineTo(x, PGY - 46 - Math.sin(x * 0.03 + 1) * 16 - rnd() * 6); g.lineTo(W, PGY); g.fill(); }
+  for (let x = -10 - rnd() * 10; x < W + 10;) {
+    const w = slab ? 22 + rnd() * 10 : 16 + rnd() * 22, h = slab ? 70 + rnd() * 50 : hi[0] + rnd() * hi[1], y = PGY - h;
+    g.fillStyle = rnd() < 0.5 ? c1 : c2; g.fillRect(x, y, w, h);
+    if (nt) { g.fillStyle = "rgba(255,214,140,.55)"; for (let yy = y + 5; yy < PGY - 8; yy += slab ? 6 : 8) for (let xx = x + 3; xx < x + w - 3; xx += slab ? 5 : 6) if (rnd() < (slab ? 0.3 : 0.22)) g.fillRect(xx, yy, 2, 2); }
+    else if (slab) { g.fillStyle = "rgba(255,255,255,.22)"; for (let yy = y + 5; yy < PGY - 8; yy += 6) g.fillRect(x + 2, yy, w - 4, 1); }
+    else { g.fillStyle = "rgba(255,255,255,.14)"; for (let yy = y + 6; yy < PGY - 8; yy += 9) g.fillRect(x + 3, yy, w - 6, 2); }
+    if (dk === "academy" && w > 18) for (let yy = y + 5, k = 0; yy < PGY - 14; yy += 11, k++) if (rnd() < 0.7) { g.fillStyle = qsh(SIGNC[(k + Math.floor(x)) % SIGNC.length], nt ? 0.85 : L * 0.9); g.fillRect(x + 2, yy, w - 4, 4); }
+    x += w + (slab ? 6 + rnd() * 8 : 2 + rnd() * 3);
+  }
+  if (dk === "newtown") { const cx = W * 0.72, top = PGY - 128; g.strokeStyle = nt ? "rgba(255,190,90,.45)" : qsh("#c48a3a", L); g.lineWidth = 1.2; g.beginPath(); g.moveTo(cx, PGY - 40); g.lineTo(cx, top); g.moveTo(cx - 34, top + 4); g.lineTo(cx + 18, top + 4); g.moveTo(cx, top - 8); g.lineTo(cx - 34, top + 4); g.moveTo(cx, top - 8); g.lineTo(cx + 18, top + 4); g.moveTo(cx - 26, top + 4); g.lineTo(cx - 26, top + 22); g.stroke(); if (nt) { g.fillStyle = "#ff5a6a"; g.fillRect(cx - 1, top - 10, 2, 2); } }
+  if (dk === "univ") for (let i = 0; i < 6; i++) { g.fillStyle = r.time === "night" ? "rgba(30,60,45,.85)" : qsh("#3f7a52", L); g.beginPath(); g.arc(rnd() * W, PGY - 10, 9 + rnd() * 6, 0, 7); g.fill(); }
+}
+function qGround(g, W, r, rnd) {
+  const L = QLIT[r.time], wk = QWALK[r.dk] || "#8a8278", sw = g.createLinearGradient(0, PGY, 0, PCURB); sw.addColorStop(0, qsh(wk, L * 0.95)); sw.addColorStop(1, qsh(wk, L * 0.78)); g.fillStyle = sw; g.fillRect(0, PGY, W, PCURB - PGY);
+  g.strokeStyle = "rgba(0,0,0,.12)"; g.lineWidth = 0.8; for (let x = (rnd() * 16) | 0; x < W + 10; x += 16) { g.beginPath(); g.moveTo(x, PGY); g.lineTo(x - 8, PCURB); g.stroke(); }
+  g.fillStyle = qsh("#c8c8c8", L); g.fillRect(0, PCURB, W, 2.5);
+  g.fillStyle = r.time === "night" ? "#17161f" : qsh("#3c3e46", L); g.fillRect(0, PCURB + 2.5, W, PH - PCURB);
+  if (r.dk === "office" || r.dk === "academy") { g.fillStyle = "rgba(240,240,250,.5)"; for (let x = W * 0.06; x < W * 0.36; x += 7) g.fillRect(x, PCURB + 6, 4, PH - PCURB - 10); }
+  else { g.fillStyle = "rgba(240,210,120,.6)"; for (let x = 6; x < W; x += 30) g.fillRect(x, 214, 14, 1.6); }
+}
+function qNeigh(g, W, r, G, rnd) {
+  const L = QLIT[r.time], nt = qNt(r), base = { office: "#7c8594", local: "#8a6a58", home: "#9a8a7a", academy: "#a49a88", aptmall: "#a39a8a", newtown: "#b4ada0", univ: "#8c8698" }[r.dk] || "#a39a8a";
+  const hh = { office: [80, 50], local: [36, 26], aptmall: [40, 30], newtown: [56, 36], academy: [64, 40] }[r.dk] || [56, 44];
+  const one = (x0, x1) => { for (let x = x0; x < x1;) { const w = Math.min(x1 - x, 38 + rnd() * 30), h = hh[0] + rnd() * hh[1]; g.fillStyle = qsh(base, L * (0.72 + rnd() * 0.12)); g.fillRect(x, PGY - h, w - 2, h);
+    g.fillStyle = nt ? "rgba(255,210,140,.5)" : "rgba(200,225,245,.38)"; for (let yy = PGY - h + 8; yy < PGY - 32; yy += 14) for (let xx = x + 5; xx < x + w - 9; xx += 11) if (rnd() < 0.5) g.fillRect(xx, yy, 6, 7);
+    g.fillStyle = qsh(SIGNC[(rnd() * SIGNC.length) | 0], L); g.fillRect(x, PGY - 27, w - 2, 5); g.fillStyle = nt ? "rgba(255,196,120,.5)" : "rgba(70,80,100,.45)"; g.fillRect(x + 3, PGY - 21, w - 8, 19); x += w; } };
+  const Lx = G.x - 4, Rx = G.x + G.w + G.d + 4; if (Lx > 0) one(-20, Lx); if (Rx < W) one(Rx, W + 20);
+}
+function qProps(g, W, r, G, rnd) { // 새 동네 소품(건물 양옆 빈 인도)
+  const Lx = G.x - 6, Rx = G.x + G.w + G.d + 6, left = Lx > 22, right = W - Rx > 22, L = QLIT[r.time];
+  const tree = (x, s, young) => { g.fillStyle = qsh("#3a2a20", L); g.fillRect(x - 1, PGY - 16 * s, 2, 16 * s); if (young) { g.strokeStyle = qsh("#b89a6a", L); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x - 5, PGY); g.lineTo(x - 1, PGY - 10 * s); g.moveTo(x + 5, PGY); g.lineTo(x + 1, PGY - 10 * s); g.stroke(); } g.fillStyle = qsh("#2f6a44", L); g.beginPath(); g.arc(x, PGY - 20 * s, (young ? 6 : 9) * s, 0, 7); if (!young) { g.arc(x - 6 * s, PGY - 15 * s, 6 * s, 0, 7); g.arc(x + 6 * s, PGY - 15 * s, 6 * s, 0, 7); } g.fill(); };
+  if (r.dk === "aptmall") { if (left) tree(Lx - 12, 0.9); if (right) { const bx = Rx + 4; g.fillStyle = qsh("#6a4a36", L); g.fillRect(bx, PGY - 6, 18, 2); g.fillRect(bx + 2, PGY - 4, 1.5, 4); g.fillRect(bx + 14, PGY - 4, 1.5, 4); g.fillStyle = qsh("#2f6a44", L); g.fillRect(bx - 2, PGY - 3, 22, 3); } }
+  if (r.dk === "newtown") { if (left) tree(Lx - 12, 0.85, true); if (right) tree(Rx + 12, 0.85, true); }
+  if (r.dk === "academy") { if (left) tree(Lx - 12, 0.85); if (right) { const vx = Rx + 2, vw = Math.min(40, W - Rx - 6), vb = PCURB + 18; g.fillStyle = qsh("#f2c230", L); rr(g, vx, vb - 14, vw, 12, 3); g.fill(); g.fillStyle = qsh("#5a7aa0", L); g.fillRect(vx + 4, vb - 12, vw * 0.5, 4); g.fillStyle = "#15151a"; g.beginPath(); g.arc(vx + 8, vb - 1, 3, 0, 7); g.arc(vx + vw - 8, vb - 1, 3, 0, 7); g.fill(); } } // 학원 차
+}
+function qMid(g, W, r, G, rnd) {
+  qGround(g, W, r, rnd); qNeigh(g, W, r, G, rnd);
+  g.fillStyle = "#2a2838"; g.fillRect(W * 0.05 - 1, PGY - 50, 2.2, 56); g.fillRect(W * 0.05 - 1, PGY - 50, 8, 2); g.fillRect(W * 0.95 - 1, PGY - 50, 2.2, 56); g.fillRect(W * 0.95 - 7, PGY - 50, 8, 2); // 가로등 기둥
+  const Gp = r.k === "ch" ? { ...G, d: W } : G; // 치킨은 오른쪽 인도를 비운다(깃발·오토바이 자리)
+  if (QPR.includes(r.dk)) props(g, W, r, Gp, rnd, "back");
+  building(g, r, G);
+  if (QPR.includes(r.dk)) props(g, W, r, Gp, rnd, "front"); else qProps(g, W, r, Gp, rnd);
+}
+function qLitWin(g, r, G) { // 해 진 뒤 위층 창 몇 칸(정해진 자리)
+  if (!qNt(r)) return; const R = rng(r.id * 131 + 7), b = G.b;
+  for (let f = 2; f <= b.n; f++) for (const [wx, wy, ww, wh] of wins(G, f)) if (R() < (r.time === "night" ? 0.32 : 0.45)) { g.fillStyle = R() < 0.5 ? "rgba(220,232,255,.55)" : "rgba(255,226,170,.5)"; g.fillRect(wx, wy, ww * (b.win === "curtain" || b.win === "ribbon" ? 0.3 + R() * 0.4 : 1), wh); }
+}
+const qGlow = (g, x, y, rad, rgb, a) => { const gr = g.createRadialGradient(x, y, 2, x, y, rad); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); };
+function qFit(g, list, maxW) { for (const t of list) if (g.measureText(t).width <= maxW) return t; return list.at(-1); }
+function qPaper(g, x, y, txt, maxW = 999) { g.font = font(12, 800); const t = qFit(g, Array.isArray(txt) ? txt : [txt], maxW - 8), w = Math.min(maxW, g.measureText(t).width + 8); g.fillStyle = "#fbf6e6"; g.fillRect(x - w / 2, y - 8, w, 16); g.fillStyle = "#b02a2a"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, x, y + 0.5, w - 4); }
+function qFence(g, r, x, w, txt) {
+  const L = QLIT[r.time] < 0.7 ? 0.8 : 1; g.fillStyle = qsh("#e8e0cc", L); g.fillRect(x, PGY - 30, w, 30);
+  g.save(); g.beginPath(); g.rect(x, PGY - 30, w, 5); g.clip(); g.fillStyle = qsh("#f2b521", L); for (let i = 0; i < w; i += 14) g.fillRect(x + i, PGY - 30, 7, 5); g.restore();
+  g.fillStyle = "#3a3020"; g.font = font(12, 800); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(qFit(g, txt, w - 6), x + w / 2, PGY - 13, w - 4);
+  for (const cx of [x - 4, x + w + 4]) { poly(g, [cx - 3.5, PGY + 2, cx + 3.5, PGY + 2, cx, PGY - 9], "#ff7a2e"); g.fillStyle = "#fff"; g.fillRect(cx - 2, PGY - 4, 4, 1.4); }
+}
+function qDimUnit(g, r, x, w, GH, rnd) { const y = PGY - GH, L = QLIT[r.time]; g.fillStyle = qsh("#5a5d68", L); g.fillRect(x, y + 6, w, GH - 6); g.fillStyle = r.time === "night" ? "rgba(255,200,130,.32)" : qsh("#8fa8c0", L); g.fillRect(x + 3, y + 10, w - 6, GH - 12); g.fillStyle = qsh(["#2f7a52", "#6a3fa0", "#1f6f8a", "#8a2a4a"][(rnd() * 4) | 0], L); g.fillRect(x, y, w, 7); }
+function qEmptyUnit(g, r, x, w, GH) { const y = PGY - GH, L = QLIT[r.time]; g.fillStyle = qsh("#3a3c44", L); g.fillRect(x, y, w, GH); g.fillStyle = qsh("#6a6e7a", L); g.fillRect(x + 3, y + 8, w - 6, GH - 10); g.setLineDash([3, 3]); g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 1; g.strokeRect(x + 1.5, y + 1.5, w - 3, GH - 3); g.setLineDash([]); qPaper(g, x + w / 2, y + GH / 2 + 2, "임대", w - 4); }
+function qChainFront(g, r, x, w, GH) { const y = PGY - GH; g.fillStyle = "#ffffff"; g.fillRect(x, y, w, GH); g.fillStyle = "#e0303a"; g.fillRect(x - 1, y, w + 2, 11); g.fillStyle = "#fff"; g.font = font(12, 900); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("₩", x + w / 2, y + 6); g.fillStyle = "#ffeef0"; g.fillRect(x + 3, y + 13, w - 6, GH - 13); g.fillStyle = "#e0303a"; for (let i = 0; i < 3; i++) g.fillRect(x + 6 + i * (w - 12) / 3, PGY - 9, (w - 12) / 3 - 4, 2); if (r.time !== "day") qGlow(g, x + w / 2, PGY + 2, w * 0.7, "255,120,120", 0.28); }
+function qCup(g, x, y, s, c) { g.fillStyle = c; poly(g, [x - 4 * s, y - 4 * s, x + 4 * s, y - 4 * s, x + 3 * s, y + 4 * s, x - 3 * s, y + 4 * s]); g.fill(); g.fillRect(x - 5 * s, y - 5.5 * s, 10 * s, 1.6 * s); }
+function qLeg(g, x, y, s, c) { g.fillStyle = c; g.beginPath(); g.ellipse(x - 1 * s, y - 1.5 * s, 4.2 * s, 3.4 * s, -0.6, 0, 7); g.fill(); g.fillRect(x + 1.5 * s, y + 0.5 * s, 4 * s, 1.6 * s); g.beginPath(); g.arc(x + 6 * s, y + 0.4 * s, 1.2 * s, 0, 7); g.arc(x + 6 * s, y + 2.4 * s, 1.2 * s, 0, 7); g.fill(); }
+// 무인카페 1층 앞면: 흰 유리 · 키오스크(고장 나면 빨강) · 머신 · 차양 띠(동네 색) · 컵 돌출 간판 · 문 위 CCTV
+function qUcFront(g, r, x, w, GH) {
+  const y = PGY - GH, closed = r.closed, L = QLIT[r.time], dim = r.dim ? 0.55 : 1;
+  g.fillStyle = qsh("#eceae4", L); g.fillRect(x, y, w, GH);
+  const gx = x + 3, gy = y + 9, gw = w - 6, gh = GH - 9, gr = g.createLinearGradient(0, gy, 0, gy + gh); gr.addColorStop(0, qsh("#f4f8ff", dim)); gr.addColorStop(1, qsh("#d6e4f2", dim)); g.fillStyle = gr; g.fillRect(gx, gy, gw, gh);
+  g.fillStyle = qsh("#c8a878", dim); g.fillRect(gx + gw * 0.36, gy + gh - 9, gw * 0.4, 9); // 계산대
+  g.fillStyle = "#2a2d38"; rr(g, gx + 4, gy + 3, 9, gh - 3, 2); g.fill(); g.fillStyle = r.broken ? "#ff4a4a" : "#6ab8ff"; g.fillRect(gx + 5.5, gy + 5, 6, 8); // 키오스크
+  g.fillStyle = "#4a4d58"; g.fillRect(gx + gw * 0.46, gy + gh - 19, 12, 10); g.fillStyle = "#9fe0a8"; g.fillRect(gx + gw * 0.46 + 2, gy + gh - 17, 2, 2); // 머신
+  const seat = Math.round(r.occ * 2); for (let i = 0; i < seat; i++) { const sx = gx + gw * 0.24 + i * 9; g.fillStyle = "#3a3644"; g.beginPath(); g.arc(sx, gy + gh - 12, 2.4, 0, 7); g.fill(); g.fillRect(sx - 2.2, gy + gh - 10, 4.4, 5); } // 안쪽 의자 손님
+  if (r.season === "winter" && !closed) { g.fillStyle = "rgba(255,255,255,.38)"; g.fillRect(gx, gy, gw, gh); } // 김 서린 유리
+  g.strokeStyle = qsh("#9aa0aa", L); g.lineWidth = 1.2; g.strokeRect(x + w - 17, gy, 14, gh); // 문
+  g.fillStyle = qsh(r.aw, r.dim ? 0.6 : 1); g.fillRect(x - 2, y, w + 4, 9); g.fillStyle = "rgba(255,255,255,.25)"; for (let i = 0; i < w; i += 10) g.fillRect(x + i, y, 5, 9); // 차양 띠
+  if (closed) { g.fillStyle = "#5c606c"; g.fillRect(gx, gy, gw, gh * 0.84); g.fillStyle = "#4a4d58"; for (let yy = gy + 3; yy < gy + gh * 0.84; yy += 4) g.fillRect(gx, yy, gw, 1); }
+  if (r.broken && !closed) qPaper(g, gx + gw * 0.4, gy + 10, "점검 중", gw * 0.62);
+  const sx = x + w + 3; g.fillStyle = "#2a2d38"; g.fillRect(sx - 3, y - 15, 4, 2); g.fillStyle = closed ? "#6a6d78" : "#fff"; g.beginPath(); g.arc(sx + 6, y - 14, 7.5, 0, 7); g.fill(); qCup(g, sx + 6, y - 14, 0.8, closed ? "#444" : r.aw); // 컵 돌출 간판
+  if (!closed && r.time !== "day") qGlow(g, x + w / 2, PGY + 4, w * 0.75, "220,235,255", 0.4 * dim);
+  if (r.cctv) { g.fillStyle = "#30323a"; g.fillRect(x + w - 11, y + 10, 8, 4); }
+  if (r.season === "summer" && !closed) { g.fillStyle = "#5fc4ff"; g.fillRect(x - 8, PGY - 32, 2, 32); g.fillStyle = "#d8f2ff"; g.fillRect(x - 6, PGY - 32, 12, 18); g.fillStyle = "#5fc4ff"; g.fillRect(x - 3, PGY - 28, 6, 6); } // 아이스 깃발
+}
+// 치킨 1층 앞면: 브랜드 간판 띠(이름 · 닭다리) · 홀형은 넓은 유리와 테이블 · 배달형은 포장 창구·상자·환풍구
+function qChFront(g, r, x, w, GH) {
+  const y = PGY - GH, L = QLIT[r.time], B = BRC[r.brand] || BRC.gold, dim = r.dim ? 0.5 : r.boy ? 0.75 : 1, hall = r.type === "hall";
+  g.fillStyle = qsh("#3a2a22", L); g.fillRect(x, y, w, GH);
+  g.fillStyle = qsh(B.c, dim); g.fillRect(x - 2, y - 3, w + 4, 16);
+  if (r.dim) { g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x + w * 0.55, y - 3, w * 0.45 + 2, 16); }
+  g.font = font(12, 900); const nm = r.bn || "", tw = g.measureText(nm).width, ic = tw + 18 <= w - 4; if (ic) qLeg(g, x + 8, y + 5, 0.95, B.f);
+  g.fillStyle = B.f; g.textAlign = ic ? "left" : "center"; g.textBaseline = "middle"; g.fillText(nm, ic ? x + 17 : x + w / 2, y + 5.5, w - (ic ? 20 : 4));
+  const gy = y + 15, gh = GH - 15;
+  if (hall) {
+    const gw = w - 22, gr = g.createLinearGradient(0, gy, 0, gy + gh); gr.addColorStop(0, qsh("#ffd9a0", dim)); gr.addColorStop(1, qsh("#e8a868", dim)); g.fillStyle = gr; g.fillRect(x + 3, gy, gw, gh);
+    g.fillStyle = qsh("#7a4a2a", dim); for (let i = 0; i < 3; i++) { const tx = x + 8 + i * (gw / 3); g.fillRect(tx, gy + gh - 7, 12, 2); g.fillRect(tx + 5, gy + gh - 5, 2, 5); }
+    const seat = Math.round(r.occ * 6 * (r.boy ? 0.2 : 1)); for (let i = 0; i < seat; i++) { const tx = x + 7 + (i % 3) * (gw / 3) + (i >= 3 ? 12 : 0); g.fillStyle = "#3a2c28"; g.beginPath(); g.arc(tx, gy + gh - 11, 2.6, 0, 7); g.fill(); g.fillRect(tx - 2.3, gy + gh - 9, 4.6, 4.5); }
+    g.strokeStyle = qsh("#c8b098", L); g.lineWidth = 1; for (let i = 1; i < 3; i++) { g.beginPath(); g.moveTo(x + 3 + (gw * i) / 3, gy); g.lineTo(x + 3 + (gw * i) / 3, gy + gh); g.stroke(); }
+  } else {
+    const cw = w * 0.56; g.fillStyle = qsh("#c9ccd2", dim); g.fillRect(x + 3, gy, cw, gh); g.fillStyle = qsh("#ffd9a0", dim); g.fillRect(x + 6, gy + 2, cw - 6, gh * 0.45);
+    g.fillStyle = "#f4f0e6"; for (let i = 0; i < 4; i++) g.fillRect(x + 7 + (i % 2) * 9, gy + gh - 5.5 - ((i / 2) | 0) * 5, 8, 4.5);
+    g.fillStyle = qsh("#aab0ba", L); g.fillRect(x + 3, gy + gh * 0.5, cw, 2);
+    g.fillStyle = "#6a6e78"; g.fillRect(x + w + 3, y - 26, 4, 24); g.fillRect(x + w + 1, y - 28, 8, 3); // 환풍구
+  }
+  g.fillStyle = qsh("#ffc890", dim); g.fillRect(x + w - 17, gy, 14, gh); g.strokeStyle = "#5a3a2a"; g.lineWidth = 1; g.strokeRect(x + w - 17, gy, 14, gh); // 문
+  if (r.crewLow) qPaper(g, x + (hall ? w * 0.36 : w * 0.3), gy + gh * 0.5, ["알바 구함", "알바"], hall ? w * 0.6 : w * 0.56);
+  if (r.time !== "day" && !r.boy) qGlow(g, x + w / 2, PGY + 6, w * 0.8, "255,180,90", 0.45 * dim);
+  const sx = x - 6; g.fillStyle = qsh(B.c, dim); rr(g, sx - 4, y - 28, 10, 22, 3); g.fill(); qLeg(g, sx + 0.5, y - 17, 0.62, B.f); // 돌출 간판
+}
+function qScooter(g, x, y, rider, B) {
+  g.save(); g.translate(x, y);
+  g.fillStyle = "#15151a"; g.beginPath(); g.arc(-8, 0, 3.4, 0, 7); g.arc(9, 0, 3.4, 0, 7); g.fill();
+  g.fillStyle = "#c83a2a"; rr(g, -10, -6, 18, 4, 2); g.fill(); g.fillRect(6, -12, 3, 8); g.fillStyle = "#f4f0e6"; g.fillRect(-13, -14, 9, 8);
+  if (rider) { g.fillStyle = "#2a3550"; g.fillRect(-4, -15, 6, 9); g.fillStyle = B ? B.c : "#f2b521"; g.beginPath(); g.arc(-1, -18, 3.6, 0, 7); g.fill(); g.fillStyle = "#2a3550"; g.fillRect(1, -10, 6, 2); }
+  g.restore();
+}
+// 치킨 가게 밖: 깃발(내 것 · 옆 가게 것) · 야외 테이블(먹자골목·대학가 홀, 저녁·밤, 겨울 빼고) · 리뷰 입간판 · 세워 둔 오토바이
+function qChOut(g, r, U) {
+  const B = BRC[r.brand] || BRC.gold, L = QLIT[r.time], base = PCURB - 2;
+  if (r.type === "hall" && (r.dk === "local" || r.dk === "univ") && qNt(r) && r.season !== "winter") for (let i = 0; i < 2; i++) { const tx = U.mx + 4 + i * 24; g.fillStyle = "#d8322a"; g.fillRect(tx, PGY + 7, 16, 3); g.fillRect(tx + 2, PGY + 10, 2, 7); g.fillRect(tx + 12, PGY + 10, 2, 7); g.fillStyle = "#e8452e"; g.fillRect(tx - 4, PGY + 13, 4, 2); g.fillRect(tx + 16, PGY + 13, 4, 2);
+    if (r.occ > 0.4 && !r.boy) { for (const ox of [-2, 18]) { g.fillStyle = "#2a2430"; g.beginPath(); g.arc(tx + ox, PGY + 3, 2.8, 0, 7); g.fill(); g.fillStyle = ["#5a8fd8", "#e9e3d6", "#7bc47f"][(i + (ox > 0 ? 1 : 0)) % 3]; g.fillRect(tx + ox - 3, PGY + 6, 6, 7); } g.fillStyle = "#ffe08a"; g.fillRect(tx + 6, PGY + 4, 3, 3); } }
+  const flag = (fx, col, mine) => { g.fillStyle = "#555"; g.fillRect(fx, base - 32, 1.4, 34); g.fillStyle = col; g.fillRect(fx + 1.4, base - 32, 7, 21); if (mine) qLeg(g, fx + 4.6, base - 24, 0.42, B.f); else { g.fillStyle = "rgba(255,255,255,.6)"; g.fillRect(fx + 3, base - 27, 4, 1.4); g.fillRect(fx + 3, base - 23, 4, 1.4); } };
+  for (let i = 0; i < Math.min(3, r.flags); i++) flag(U.mx + U.mw - 9 - i * 9, qsh(B.c, L < 0.7 ? 0.9 : 1), true);
+  for (let i = 0; i < Math.min(3, r.rv); i++) flag(U.nx + 4 + i * 9, qsh("#6a6dd8", L < 0.7 ? 0.85 : 1), false);
+  if (r.revEv) { const ax = U.mx + U.mw * 0.42; g.fillStyle = "#2a2a30"; poly(g, [ax - 8, PGY + 14, ax, PGY - 6, ax + 8, PGY + 14]); g.fill(); g.fillStyle = "#f5c04e"; g.font = font(12, 900); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("★", ax, PGY + 5); }
+  const nP = Math.round(r.occ * 3 * (r.boy ? 0.3 : 1)); for (let i = 0; i < nP; i++) qScooter(g, U.nx + 34 + i * 22, base, false, B);
+}
+function qFront(g, W, r, G, U, rnd) {
+  const gH = G.gH;
+  if (r.empty) {
+    qDimUnit(g, r, U.nx, U.nw, gH, rnd);
+    if (r.k === "ch" && r.step === 2) qFence(g, r, U.mx, U.mw, ["오픈 예정"]);
+    else { qEmptyUnit(g, r, U.mx, U.mw, gH); if (r.k === "ch" && r.step === 1) { const by = PGY - gH - 16; g.fillStyle = "#fff"; g.fillRect(U.mx, by, U.mw, 14); g.fillStyle = "#c2412f"; g.font = font(12, 900); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(qFit(g, ["가맹 상담 중", "상담 중"], U.mw - 4), U.mx + U.mw / 2, by + 7.5, U.mw - 4); } }
+  } else if (r.k === "uc") {
+    if (r.chain) qChainFront(g, r, U.nx, U.nw, gH); else qDimUnit(g, r, U.nx, U.nw, gH, rnd);
+    if (r.chain >= 2) { const Rx = G.x + G.w + G.d + 6, cw = Math.min(48, W - Rx - 6); if (cw > 26) qChainFront(g, r, Rx, cw, 26); }
+    if (r.setup) qFence(g, r, U.mx, U.mw, ["오픈 준비"]); else qUcFront(g, r, U.mx, U.mw, gH);
+  } else {
+    qDimUnit(g, r, U.nx, U.nw, gH, rnd);
+    if (r.renew || r.setup) qFence(g, r, U.mx, U.mw, r.renew ? ["리뉴얼 공사 중", "리뉴얼 중"] : ["오픈 준비"]); else qChFront(g, r, U.mx, U.mw, gH);
+    if (!r.renew && !r.setup) qChOut(g, r, U);
+  }
+  if (qNt(r)) for (const lx of [W * 0.05 + 6, W * 0.95 - 6]) { qGlow(g, lx, PGY - 46, 34, "255,220,150", 0.5); g.fillStyle = "#ffe6a8"; g.fillRect(lx - 3, PGY - 48, 6, 3); }
+  if (r.season === "winter") { g.fillStyle = "rgba(255,255,255,.75)"; for (let xx = 0; xx < W; xx += 3) g.fillRect(xx, PCURB - 1 - ((xx * 7) % 3), 3, 2); }
+}
+// 움직이는 것: 손님(캐릭터 그림) · 배달 오토바이 · CCTV 점 · 배달형 환풍구 김 · 계절 입자
+function qMk(st, r, U, rnd, toStore) {
+  const ids = PPL[r.k === "ch" ? "chicken" : "ucafe"], fromL = rnd() < 0.5, id = ids[Math.floor(rnd() * ids.length)], lane = PGY + 9 + rnd() * 14;
+  const p = { id, spr: sprite(id, st.dpr), x: fromL ? -10 : st.W + 10, y: lane, lane, vx: (fromL ? 1 : -1) * (14 + rnd() * 10), ph: rnd() * 6, st: "walk", store: toStore, sc: 0.95 + rnd() * 0.1, seed: rnd() * 9, coat: COATS[Math.floor(rnd() * COATS.length)], fade: 1, bag: null, bagC: COATS[Math.floor(rnd() * COATS.length)] };
+  if (toStore) { p.tx = U.door + (rnd() - 0.5) * 4; p.vx = Math.sign(p.tx - p.x) * Math.abs(p.vx); } else if (r.k === "uc" && rnd() < 0.15) p.bag = "cup";
+  return p;
+}
+const qLive0 = (r) => !r.empty && !r.setup && !r.closed && !r.renew;
+function qStep(st, r, U, dt, rnd) {
+  const live = qLive0(r), busy = r.occ * (r.broken ? 0.5 : 1) * (r.boy ? 0.15 : 1) * (r.dim ? 0.6 : 1);
+  for (const p of st.ppl) {
+    p.ph += dt * Math.abs(p.vx) * 0.42;
+    if (p.st === "walk") { p.x += p.vx * dt; if (p.store && (p.vx > 0 ? p.x >= p.tx : p.x <= p.tx)) { p.x = p.tx; p.st = "in"; } }
+    else if (p.st === "in") { p.y -= 20 * dt; if (p.y <= PGY + 1) p.fade -= dt * 3; if (p.fade <= 0) { p.st = "inside"; p.wait = r.k === "ch" && r.type === "hall" ? 4 + rnd() * 6 : 1.5 + rnd() * 3; } }
+    else if (p.st === "inside") { p.wait -= dt; if (p.wait <= 0) { p.st = "out"; p.fade = 0; p.y = PGY + 1; if (r.k === "uc") { p.bag = "cup"; if (!r.cctv && rnd() < 0.22) p.run = 1; } else if (r.type !== "hall" || rnd() < 0.35) p.bag = "box"; } }
+    else if (p.st === "out") { p.fade = Math.min(1, p.fade + dt * 3); p.y += 22 * dt; if (p.y >= p.lane) { p.y = p.lane; p.st = "leave"; p.vx = (rnd() < 0.5 ? -1 : 1) * (p.run ? 62 : 14 + rnd() * 10); } } // 먹튀(CCTV 없음)는 뛰어 나간다
+    else if (p.st === "leave") p.x += p.vx * dt;
+  }
+  st.ppl = st.ppl.filter((p) => !((p.st === "walk" && !p.store) || p.st === "leave") || (p.x > -20 && p.x < st.W + 20));
+  st.spawn -= dt;
+  if (st.spawn <= 0) { st.spawn = 0.5 + rnd() * 0.9; const have = st.ppl.filter((p) => p.store && p.st !== "leave").length, want = live ? Math.round((0.15 + busy) * 4) : 0; if (have < want) st.ppl.push(qMk(st, r, U, rnd, true)); const amb = st.ppl.filter((p) => !p.store).length; if (amb < 2 + (r.time === "night" ? 0 : 1) && rnd() < 0.6) st.ppl.push(qMk(st, r, U, rnd, false)); }
+  if (r.k === "ch" && live) { // 주문이 많을수록 배달 오토바이가 자주 드나든다
+    st.bk -= dt; if (st.bk <= 0) { st.bk = (5.5 - busy * 4.5) * (0.6 + rnd() * 0.8); if (st.bikes.length < 3) st.bikes.push(rnd() < 0.55 ? { x: U.door - 8, y: PCURB + 13, v: 70 } : { x: -24, y: PCURB + 27, v: 60, park: U.door - 30 }); }
+    for (const k of st.bikes) { if (k.park != null && k.x >= k.park) { k.wait = (k.wait ?? 2) - dt; if (k.wait <= 0) { k.park = null; k.v = 70; } } else k.x += k.v * dt; }
+    st.bikes = st.bikes.filter((k) => k.x < st.W + 30);
+  }
+  if (r.season !== "summer") { const want = r.season === "winter" ? 22 : 6;
+    while (st.fx.length < want) st.fx.push({ x: rnd() * st.W, y: -rnd() * PH, r: r.season === "winter" ? 0.8 + rnd() * 1.4 : 1.3 + rnd(), a: 0.5 + rnd() * 0.5, vy: r.season === "winter" ? 10 + rnd() * 14 : 9 + rnd() * 8, vx: r.season === "winter" ? -3 + rnd() * 6 : 6 + rnd() * 8, rot: rnd() * 6, ph: rnd() * 6 });
+    for (const q of st.fx) { q.ph += dt; q.y += q.vy * dt; q.x += (q.vx + Math.sin(q.ph * 1.7) * 6) * dt; q.rot += dt * 2; if (q.y > PH + 4 || q.x > st.W + 6 || q.x < -6) { q.y = -4; q.x = rnd() * st.W; } } }
+}
+function qLive(g, W, r, G, U, st, t) {
+  const live = qLive0(r);
+  if (r.k === "ch" && r.type !== "hall" && live) { g.fillStyle = "rgba(235,235,240,.35)"; for (let i = 0; i < 3; i++) { const k = (t * 0.6 + i / 3) % 1; g.globalAlpha = 1 - k; g.beginPath(); g.arc(U.mx + U.mw + 5 + Math.sin(t + i) * 3, PGY - G.gH - 30 - k * 30, 3 + k * 5, 0, 7); g.fill(); } g.globalAlpha = 1; } // 환풍구 김
+  if (r.k === "uc" && r.cctv && !r.empty && !r.setup && Math.floor(t) % 2 === 0) { g.fillStyle = "#ff3b3b"; g.beginPath(); g.arc(U.mx + U.mw - 5, PGY - G.gH + 12, 1.5, 0, 7); g.fill(); } // CCTV 점(1초마다 켜졌다 꺼짐, 판의 유일한 깜빡임)
+  for (const p of st.ppl.slice().sort((a, c) => a.y - c.y)) drawPerson(g, p, t, st.dpr);
+  for (const k of st.bikes) qScooter(g, k.x, k.y, true, BRC[r.brand]);
+  for (const q of st.fx) { g.globalAlpha = q.a; if (r.season === "winter") { g.fillStyle = "#fff"; g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); } else { g.fillStyle = r.season === "spring" ? "#ffc0d6" : "#f08a3e"; g.save(); g.translate(q.x, q.y); g.rotate(q.rot); g.beginPath(); g.ellipse(0, 0, q.r * 1.6, q.r * 0.8, 0, 0, 7); g.fill(); g.restore(); } }
+  g.globalAlpha = 1;
+}
+function qTags(r, W) {
+  if (r.empty) return `<div class="tq-t1">${escH(r.title)}</div><div class="tq-t2"><i>${escH(r.cta)}</i></div><div class="tq-cta"><span>${escH(r.btn)}</span></div>`;
+  const [k0, ...rest] = r.chips, cs = [k0, ...rest.sort((a, b) => (b[1] === "r") - (a[1] === "r"))].slice(0, W < 260 ? 2 : 4); // 대목 시간이 먼저, 그다음 빨간 꼬리표
+  return `<div class="tq-t1">${escH(r.title)}</div><div class="tq-t2">${cs.map(([t, c]) => `<i class="${c || ""}">${escH(t)}</i>`).join("")}</div><div class="tq-t3">${r.foot}</div>`;
+}
+function qPanel(r, W, dpr) {
+  const el = document.createElement("div"); el.className = "tp-pan"; el.style.width = W + "px"; el.setAttribute("role", "button"); el.tabIndex = 0; el.setAttribute("aria-label", r.empty ? `${r.title}. ${r.btn}` : `${r.title} 성적표 보기`);
+  const mk = () => { const c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(PH * dpr); return c; };
+  const cv = mk(); cv.style.width = W + "px"; cv.style.height = PH + "px"; el.appendChild(cv);
+  const g = cv.getContext("2d"), G = qGeo(r, W), U = qUnits(r, G), bg = mk(), lay = mk(), b = bg.getContext("2d"), l = lay.getContext("2d"), rnd = rng(r.id * 97 + (r.k === "ch" ? 5011 : 11));
+  b.setTransform(dpr, 0, 0, dpr, 0, 0); l.setTransform(dpr, 0, 0, dpr, 0, 0);
+  qSky(b, W, r, rnd); qFar(b, W, r, rnd); qMid(l, W, r, G, rnd);
+  const tn = QTINT[r.time]; if (tn) { l.setTransform(1, 0, 0, 1, 0, 0); l.globalCompositeOperation = "source-atop"; l.fillStyle = `rgba(8,10,32,${tn})`; l.fillRect(0, 0, lay.width, lay.height); l.globalCompositeOperation = "source-over"; } // 그린 곳에만 어둠
+  b.setTransform(1, 0, 0, 1, 0, 0); b.drawImage(lay, 0, 0); b.setTransform(dpr, 0, 0, dpr, 0, 0);
+  qLitWin(b, r, G); qFront(b, W, r, G, U, rnd);
+  const r2 = rng(r.id * 31 + 5), st = { W, dpr, ppl: [], fx: [], bikes: [], spawn: 0, bk: 1 }; let t = 0;
+  for (let i = 0; i < 240; i++) { t += 1 / 30; qStep(st, r, U, 1 / 30, r2); } // 처음부터 손님이 오가는 중
+  el._tick = (dt) => { t += dt; qStep(st, r, U, dt, r2); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, PH); g.drawImage(bg, 0, 0, W, PH); qLive(g, W, r, G, U, st, t); };
+  el._tick(0);
+  el.insertAdjacentHTML("beforeend", qTags(r, W));
+  return el;
+}
+// 모델 → 판 기록(JSON 으로 비교해 판을 다시 쓸지 정하므로 값만 담는다)
+function ucR(m, s) {
+  const ak = UCA[s.ak] ? s.ak : "apt", A = UCA[ak], closed = !!s.nightOff && A.hr < 7 && !s.setup, red = s.red || 0, chain = Math.min(2, s.chain || 0);
+  const chips = [[`대목 · ${A.pn}`, "k"]];
+  if (m.season === "summer" && s.peak) chips.push(["아이스 성수기", "b"]); if (m.season === "winter") chips.push(["겨울 비수기", "k"]);
+  if (closed) chips.push(["밤 0~7시 닫음", "k"]); else if (s.nightOff) chips.push(["밤엔 닫음", "k"]);
+  if (s.broken && !s.setup) chips.push(["머신 고장", "r"]); if (chain) chips.push([chain > 1 ? `옆에 저가 체인 ${chain}곳` : "옆에 저가 체인", "r"]); if (red >= 3) chips.push([`적자 ${red}달`, "r"]); if (!s.cctv && !s.setup) chips.push(["CCTV 없음", "g"]); if (s.setup) chips.push(["오픈 준비", "g"]);
+  const foot = s.setup ? "다음 달부터 기계가 일해요" : closed ? `<b>★${(s.rating || 0).toFixed(2)}</b> · 지금은 셔터 내림` : `<b>★${(s.rating || 0).toFixed(2)}</b> · 지난달 ${(s.cups || 0).toLocaleString()}잔`;
+  return { k: "uc", id: s.idn, rid: s.id, no: s.no, ak, dk: A.dk, fl: 1, time: A.peak, aw: A.aw, occ: s.occ, setup: !!s.setup, broken: !!s.broken && !s.setup, cctv: !!s.cctv, closed, chain, dim: red >= 3, season: m.season, title: `${s.no} · ${A.s}`, chips, foot };
+}
+function chR(m, s) {
+  const A = CHA[s.ai] || CHA[2], boy = m.boy || 0, B = BR.BRANDS[m.brand] || BR.BRANDS.gold;
+  const chips = [[`대목 · ${A.pn}`, "k"], [s.type === "hall" ? "홀 20평" : "배달 10평", "k"], [s.mgr ? "점장 운영" : "내가 튀김", "k"]];
+  if (boy) chips.push([`본사 불매 ${boy}달`, "r"]); if (s.red >= 3) chips.push([`적자 ${s.red}달`, "r"]); if (s.crewLow && !s.setup) chips.push(["알바 빈자리", "r"]); if (s.renew) chips.push(["리뉴얼 공사", "g"]); else if (s.fresh) chips.push(["새 단장", "b"]); if (s.setup) chips.push(["오픈 준비", "g"]); if (s.revEv) chips.push(["리뷰 이벤트", "b"]); if (s.old) chips.push(["리뉴얼 거부", "r"]);
+  const foot = s.renew ? `리뉴얼 끝나면 주문 +${Math.round(CH.CH_F30.renew.boost * 100)}%` : s.setup ? "다음 정산부터 주문이 들어와요" : `<b>★${(s.rating || 0).toFixed(2)}</b> · 주문 ${(s.orders || 0).toLocaleString()}건`;
+  return { k: "ch", id: s.idn, rid: s.id, no: s.no, ai: s.ai, dk: A.dk, fl: 1, time: A.peak, type: s.type, brand: m.brand, bn: B.n, occ: s.occ, setup: !!s.setup, renew: !!s.renew, flags: s.flags, rv: s.rv, revEv: !!s.revEv, crewLow: !!s.crewLow && !s.setup, dim: s.red >= 3, boy: !!boy, season: m.season, title: `${s.no} · ${A.s}`, chips, foot };
+}
+function ucE(m) { return { k: "uc", empty: 1, id: 1, rid: "_e", dk: "newtown", fl: 1, time: "dusk", occ: 0.3, season: m.season, title: "내 무인카페 0곳", cta: "첫 무인카페 자리를 찾아보세요", btn: "자리 보러 가기" }; }
+function chE(m) {
+  const sp = clamp(m.step | 0, 0, 3), ai = clamp(m.pickAi ?? 2, 0, 4), A = CHA[ai], B = BR.BRANDS[m.brand] || BR.BRANDS.gold;
+  const T = [["가맹 상담 전", "가맹 상담부터 받아 보세요", "창업 준비 보기"], ["점주 교육 중", "교육이 끝나면 견적을 받아요", "창업 준비 보기"], ["계약 준비", "견적을 받고 계약하면 오픈해요", "견적 보기"], ["매장 없음", "자금이 되면 다시 열 수 있어요", "다시 창업하기"]][sp];
+  return { k: "ch", empty: 1, id: 2, rid: "_e", ai, dk: A.dk, fl: 1, time: "dusk", occ: 0.3, season: m.season, step: sp, brand: m.brand, bn: B.n, title: `치킨집 · ${T[0]}`, cta: T[1], btn: T[2] };
+}
+// 성적표: 무인카페 · 치킨집(판을 누르면). 맨 위 띠 = 그 동네 실내 그림(무인카페 uc_<동네>, 치킨 홀형 ch_area<상권>, 배달형 ch_deliv)
+function goCard(key) { const d = document.querySelector(`details[data-fk="${key}"]`); if (!d) return; d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); d.classList.remove("tyc-flash"); void d.offsetWidth; d.classList.add("tyc-flash"); setTimeout(() => d.classList.remove("tyc-flash"), 1600); }
+const qWorst = (ss) => ss.worstM && !(ss.bestM && ss.bestM.t === ss.worstM.t && ss.bestM.v === ss.worstM.v && ss.t0 != null); // 옛 저장을 한 달 치로 어림한 기록은 최고·최저가 같다 → 최저는 모으는 중
+function ucStat(m, rid) {
+  const S = m.S, st = S?.uc?.stores.find((x) => x.id === rid), ms = m.stores.find((x) => x.id === rid); if (!st || !ms) return;
+  const r = ucR(m, ms), won = E.won, ss = UC.storeStats(st, S.t), sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = st.last;
+  const chips = [[`지금 ${UCA[r.ak].pn}`], ...(r.closed ? [] : [L ? busyChip(r.occ, "손님") : ["오픈 준비", "g"]])];
+  if (r.closed) chips.push(["밤 0~7시 닫음", "r"]); if (r.broken) chips.push(["머신 고장", "r"]); if (r.chain) chips.push(["옆에 저가 체인", "r"]); if (r.dim) chips.push(["적자 3달", "r"]); if (!r.cctv && L) chips.push(["CCTV 없음", "g"]);
+  statOpen(`${heroHtml(`img/bg/uc_${r.ak}.webp`, chips, r.closed)}<div class="tp-in">
+    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(st.name)}</b></div>
+    <span class="tiny muted">${st.size || "-"}평 · ${st.machine === "buy" ? "머신 구매" : "머신 렌탈"} · ${st.night === false ? "밤엔 닫음" : "24시간"} · ${st.bean ? "스페셜티" : "가성비 원두"}</span>
+    <div class="tp-grid"><div><span>개점</span><b>${ss.t0 != null ? ymOf(S, ss.t0) : "-"}</b></div><div><span>운영</span><b>${st.months || 0}개월</b></div>
+    <div><span>${ss.cumEst ? "번 돈 · 최근 2년" : "지금까지 번 돈"}</span><b class="${ss.cum < 0 ? "bad" : ""}">${sgn(Math.round(ss.cum))}</b></div><div><span>누적 잔 수</span><b>${(ss.cups || 0).toLocaleString()}잔</b></div>
+    <div><span>지난달 잔 수</span><b>${L ? L.cups.toLocaleString() + "잔" : "-"}</b></div><div><span>별점</span><b class="gold">${L ? "★" + (st.rating || 0).toFixed(2) : "-"}</b></div></div>
+    <div class="tp-best"><div><span>최고 매출${ss.bestM ? " · " + ymOf(S, ss.bestM.t) : ""}</span><b class="up">${ss.bestM ? won(Math.round(ss.bestM.v)) : "아직 없음"}</b></div><div><span>최저 매출${qWorst(ss) ? " · " + ymOf(S, ss.worstM.t) : ""}</span><b class="dn">${qWorst(ss) ? won(Math.round(ss.worstM.v)) : "기록 모으는 중"}</b></div></div>
+    <button type="button" class="tp-go">운영 카드로 가기</button></div>`, () => goCard("uc-" + rid));
+}
+function chStat(m, rid) {
+  const S = m.S, st = S?.chicken?.stores.find((x) => x.id === rid), ms = m.stores.find((x) => x.id === rid); if (!st || !ms) return;
+  const r = chR(m, ms), won = E.won, ss = CH.storeStats(st, S.t), sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = st.last, T = CH.TYPES[st.type] || CH.TYPES.hall, hall = st.type !== "deliv";
+  const chips = [[`지금 ${CHA[r.ai]?.pn || ""}`], L ? busyChip(r.occ, "주문") : ["오픈 준비", "g"], [hall ? "홀+배달" : "배달형"]];
+  if (r.boy) chips.push(["본사 불매", "r"]); if (r.dim) chips.push(["적자 3달", "r"]); if (r.crewLow) chips.push(["알바 빈자리", "r"]); if (r.renew) chips.push(["리뉴얼 공사", "g"]);
+  const pay = st.invested > 0 ? Math.round((Math.max(0, st.cum || 0) / st.invested) * 100) : 0;
+  statOpen(`${heroHtml(hall ? `img/bg/ch_area${clamp(st.ai ?? 2, 0, 4)}.webp` : "img/bg/ch_deliv.webp", chips)}<div class="tp-in">
+    <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(st.name)}</b></div>
+    <span class="tiny muted">${escH(st.area || CHA[r.ai]?.s || "")} · ${escH(T.n)} · ${st.mgr ? "점장 운영" : "내가 튀김"}</span>
+    <div class="tp-grid"><div><span>개점</span><b>${ss.t0 != null ? ymOf(S, ss.t0) : "-"}</b></div><div><span>운영</span><b>${st.months || 0}개월</b></div>
+    <div><span>투자금 회수 · ${sgn(Math.round(ss.cum))}</span><b class="gold">${pay}%</b></div><div><span>지난달 주문</span><b>${L ? L.orders.toLocaleString() + "건" : "-"}</b></div>
+    <div><span>배달퉁 별점 · 플레이스</span><b class="gold">★${(st.rating || 0).toFixed(2)} · ${st.rank || "-"}위</b></div><div><span>알바</span><b class="${st.crew < st.crewNeed ? "bad" : ""}">${st.crew ?? 0}/${st.crewNeed ?? 0}명</b></div></div>
+    <div class="tp-best"><div><span>최고 매출${ss.bestM ? " · " + ymOf(S, ss.bestM.t) : ""}</span><b class="up">${ss.bestM ? won(Math.round(ss.bestM.v)) : "아직 없음"}</b></div><div><span>최저 매출${qWorst(ss) ? " · " + ymOf(S, ss.worstM.t) : ""}</span><b class="dn">${qWorst(ss) ? won(Math.round(ss.worstM.v)) : "기록 모으는 중"}</b></div></div>
+    <button type="button" class="tp-go">매장 카드로 가기</button></div>`, () => goCard("ch-" + rid));
+}
+const UCACHE = new Map(), URV = { first: 0, sel: null }, CCACHE = new Map(), CRV = { first: 0, sel: null };
+// 판 묶음(파티룸·에어씨앤씨·무인카페·치킨집이 같은 틀을 쓴다). empty = 매장 0곳일 때 판 하나
+const KIT = { pr: { R: prR, pan: pPanel, stat: prStat, cache: PCACHE, rv: PRV }, airbnb: { R: aR, pan: aPanel, stat: abStat, cache: ACACHE, rv: ARV },
+  ucafe: { R: ucR, pan: qPanel, stat: ucStat, cache: UCACHE, rv: URV, empty: ucE }, chicken: { R: chR, pan: qPanel, stat: chStat, cache: CCACHE, rv: CRV, empty: chE } };
 
 // ───────── 붙이기·돌리기·정리 ─────────
 function jump(kind, b) {
   const app = document.getElementById("app") || document;
   let el = null;
   if (b) { const name = b.s.name; for (const nm of app.querySelectorAll(".room .nm")) if (nm.textContent.trim() === name) { el = nm.closest(".room"); break; } }
-  else el = app.querySelector(kind === "pr" ? '[data-prflow="district"]' : kind === "airbnb" ? '[data-act="ab_search"]' : '[data-act="uc_search"]')?.closest(".actrow, button, .card") || null;
+  else el = app.querySelector(kind === "pr" ? '[data-prflow="district"]' : kind === "airbnb" ? '[data-act="ab_search"]' : kind === "chicken" ? '[data-act="ch_prep"]' : '[data-act="uc_search"]')?.closest(".actrow, button, .card") || null;
   if (!el) return;
   el.scrollIntoView({ behavior: "smooth", block: "center" });
   el.classList.remove("tyc-flash"); void el.offsetWidth; el.classList.add("tyc-flash"); setTimeout(() => el.classList.remove("tyc-flash"), 1600);
@@ -1399,7 +1748,7 @@ function jump(kind, b) {
 function mount(root) {
   if (root.dataset.on) return; root.dataset.on = "1";
   const m = MODELS.get(+root.dataset.tyc); if (!m) return;
-  if (KIT[m.kind] && m.stores.length) return mountPr(root, m); // 11-26 파티룸·에어씨앤씨는 지점별 거리 판
+  if (KIT[m.kind] && (m.stores.length || KIT[m.kind].empty)) return mountPr(root, m); // 11-26 파티룸·에어씨앤씨, 12-05 무인카페·치킨집은 매장별 거리 판
   const cv = root.querySelector("canvas"), hit = root.querySelector(".tyc-hit"), g = cv.getContext("2d");
   const dpr = Math.min(3, window.devicePixelRatio || 1), rnd = rng(m.stores.length * 977 + m.cal * 31 + 7);
   let W = 0, L = [], bg = null, raf = 0, vis = true, last = 0, t = 0, dead = false;

@@ -142,8 +142,9 @@ function chatMonth(s, r, scenes, B) {
       const sp = st === "spouse" && chatsOf(id).some((ch) => ch.when === "spouse"); // 12-02 배우자 까톡이 있는 사람은 결혼 뒤 그것(과 인생 사건 까톡)만, 없는 사람은 전처럼 연인 까톡
       const wOk = (ch) => sp ? ch.when === "spouse" || ch.when === "any" || (ch.when !== "crush" && !!(ch.hl || HL.DEF[id]?.chatHl?.[ch.k])) /* 12-02 QA3: 인생 사건 까톡(chats.json 의 chatHl 포함)은 결혼 뒤에도, 두근두근 까톡은 빼고 */ : love ? ch.when !== "crush" && ch.when !== "spouse" : ch.when !== "lover" && ch.when !== "spouse";
       const L = chatsOf(id).filter((ch) => wOk(ch) && s.t - (x.chatSeen?.[ch.k] ?? -99) >= (sp ? K.againSp : K.again) && HL.chatOk(s, id, ch)); // 11-25 hl 칸: 인생 사건 앞뒤로만 나오는 까톡
-      if (!love && nc >= 1) continue; if (!L.length || !r.chance(sp ? K.spouseP : love ? K.loverP : K.crushP)) continue; if (!love) nc++;
-      const ch = r.pick(L); (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++;
+      const hs = HL.chatStage(s, id, x); // 12-05 히로인은 확률 대신 단계마다 정해진 간격(heroine.js HLV.chat)
+      if (!love && nc >= 1) continue; if (!L.length || !(hs ? HL.chatDue(s, id, hs) : r.chance(sp ? K.spouseP : love ? K.loverP : K.crushP))) continue; if (!love) nc++;
+      const ch = r.pick(L); (x.chatSeen = x.chatSeen || {})[ch.k] = s.t; scenes.push(chatScene(s, id, ch, false)); n++; if (hs) HL.chatDone(s, id);
     } else if (n === 0 && FCHATS.length && r.chance(K.friendP)) {
       const tone = isJon(c) ? "jon" : "ban", P = c.personality || [];
       let L = FCHATS.filter((ch) => ch.tone === tone && (ch.k !== "army" || x.bond === "army") && s.t - (B.fseen[ch.k] ?? -99) >= 36); const fit = L.filter((ch) => (ch.fit || []).some((p) => P.includes(p))); if (fit.length) L = fit;

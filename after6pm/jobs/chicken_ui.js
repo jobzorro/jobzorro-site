@@ -1,6 +1,7 @@
 // 프랜차이즈 치킨 보드: 매장 카드(배달퉁 별점·플레이스 순위·11% 막대·알바·점장), 창업 준비 체크리스트, 개인회생 위험 신호.
 import * as CH from "../engine/jobs/chicken.js";
 import * as BR from "../engine/jobs/chbrand.js"; // 브랜드(11-23)
+import { tycoonScene } from "../tycoon_ui.js"; // 12-05 보드 외관: 매장마다 거리 판 하나(0곳도 판 하나)
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 커진 보드: 공통 '업의 이해도' 카드를 맨 위 요약 줄 아래(매장 카드 뒤)에
 
 const pct = (v, t) => (t > 0 ? Math.round((v / t) * 100) : 0);
@@ -17,6 +18,13 @@ function chCss() {
 .chx-stg details.more{margin-top:6px}.chx-stg .acts{padding:0;margin-top:6px}`;
   document.head.appendChild(st);
 }
+// 12-05 보드 외관: 위 거리 판 ↔ 매장 탭. 고른 매장 카드만 보인다(c.ui.chSel). 판을 먼저 만든다(시험 해시 tyc_ 가 매장을 만들 수 있어서)
+const chSel = (c) => c.S.chicken.stores.find((x) => x.id === c.ui.chSel) || c.S.chicken.stores[0];
+function chScene(c) {
+  const html = tycoonScene(c.S, "chicken", { sel: chSel(c)?.id ?? null, onSel: (id) => { if (c.ui.chSel === id) return; c.ui.chSel = id; c.render(); } });
+  c.ui.chSel = chSel(c)?.id ?? null; return html;
+}
+function chTabs(c) { const ss = c.S.chicken.stores, sl = chSel(c); return ss.length > 1 ? `<div class="prtabs" role="tablist" aria-label="매장">${ss.map((x, i) => `<button type="button" role="tab" class="${x === sl ? "on" : ""}" aria-selected="${x === sl}" data-chsel="${c.esc(x.id)}">${c.esc((String(x.name || "").match(/\d+호점$/) || [`${i + 1}호점`])[0])}</button>`).join("")}</div>` : ""; }
 let UL = null, ulDone = false; // 시험 주소(-chul)로 만든 해금 장면: 보드를 그린 뒤 한 번 띄운다
 // 커진 보드 맨 위 요약의 '주의할 것 한 가지'(먼저 걸리는 것 하나만)
 function attn(c) {
@@ -214,7 +222,7 @@ function bigPage(c) {
     <details class="more"><summary>매출 100원 · 브랜드 · 상권 · 깃발 규칙 자세히 ▾</summary><div class="more-b tiny muted">${lv < 5 ? `Lv${lv + 1}에 열리는 것: ${esc(LV[lv + 1].open)}<br><br>` : ""}${rules}${C.stores.length && !areaOn ? areaCard(c, true) : ""}</div></details></div>`;
   const danger = (C.stores.length || C.loan > 0) && (() => { const d = CH.danger(S); return d.late > 0 || d.loss > 0 || d.flow < 0 || d.runway <= 6 || d.lv >= 2; })() ? dangerCard(c) : "";
   const area = C.stores.length && areaOn ? `${areaCard(c)}${BR.surveyOpen(S) ? `<div class="acts" style="padding:0">${actRow("ch_survey")}</div>` : ""}` : "";
-  const stores = C.stores.map((st, i) => storeCardBig(c, st, !!nw.store && i === 0)).join("");
+  const sl = chSel(c), stores = sl ? chTabs(c) + storeCardBig(c, sl, !!nw.store && sl === C.stores[0]) : "";
   const grow = C.step >= 3 && !(C.stores.length && (lv < 4 || C.stores.length >= 3)) ? `<div class="acts" style="padding:0">${actRow("ch_prep", undefined, C.stores.length ? `${C.stores.length + 1}호점 출점 상담` : "다시 창업하기(견적·계약)")}</div>` : "";
   const corp = lv >= 5 && !C.corp ? `<div class="row" style="margin-top:6px"><span class="grow tiny muted">법인 전환: 세무 관리로 기타 비용이 줄어요</span><button class="btn sm gold" data-chcorp="1">법인 전환</button></div>` : "";
   const none = !C.stores.length ? `<div class="card tiny muted">매장이 없어요. 투잡 탐색에서 치킨을 접거나, 자금이 되면 다시 창업할 수 있어요.</div>` : "";
@@ -242,9 +250,9 @@ export default {
     if (CH.STG_ON) { // 11-30 커지면 보드 바꾸기: 시작 보드 → 커진 보드(끈 상태는 아래 예전 보드 그대로)
       chCss(); const h = demoHash();
       if (/-chul\b/.test(h) && c.S.chicken.stores.length && !ulDone) { ulDone = true; UL = CH.stageTest(c.S, true); if (UL && /-chmerge/.test(h)) { const M = c.D.MOMENTS.find((m) => m.key === UL.mergeCine); if (M) { const sc = [UL, { kind: "story", title: M.title, text: M.lines[0], cine: M.key, choices: [{ t: "계속", eff: {}, text: "" }] }]; c.E.mergeUnlock(sc); UL = sc[0]; } } }
-      return CH.stageOf(c.S) >= 1 ? bigPage(c) : startPage(c);
+      const sc = chScene(c); return sc + (CH.stageOf(c.S) >= 1 ? bigPage(c) : startPage(c));
     }
-    const { S, esc, won, boardHead, actRow, meter } = c, C = S.chicken, LV = CH.LV, lv = C.lv, last = C.hist.at(-1) || 0;
+    const sc = chScene(c), { S, esc, won, boardHead, actRow, meter } = c, C = S.chicken, LV = CH.LV, lv = C.lv, last = C.hist.at(-1) || 0;
     const inv = C.stores.reduce((a, st) => a + st.invested, 0), cum = C.stores.reduce((a, st) => a + st.cum, 0);
     const nx = LV[Math.min(5, lv)];
     // 다음 단계까지 진행도
@@ -256,7 +264,7 @@ export default {
     else if (lv === 3) prog = st1 ? Math.min(1, Math.max(0, st1.cum) / st1.invested) : 0;
     else if (lv === 4) prog = Math.min(1, C.stores.length / 3);
     else prog = 1;
-    return `${boardHead("chicken")}<div class="card"><h3>${esc(C.brand || C.stores.length || C.step ? BR.name(S) : "브랜드 미정")} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
+    return `${sc}${boardHead("chicken")}<div class="card"><h3>${esc(C.brand || C.stores.length || C.step ? BR.name(S) : "브랜드 미정")} <small>Lv${lv} ${esc(LV[lv].n)}</small></h3>
       ${C.brand || C.stores.length ? `<div class="tiny muted" style="margin:-4px 0 6px">${esc(BR.f(S).tag)} · 올해 주문 ${BR.dem(S) >= 1 ? "+" : "−"}${Math.abs(Math.round((BR.dem(S) - 1) * 100))}% · 재료비 ${Math.round(BR.f(S).mat * 100)}%${BR.f(S).ad ? ` · 광고 분담금 ${(BR.f(S).ad * 100).toFixed(1)}%` : ""} · 업계 ${BR.rank(S).findIndex((x) => x.k === BR.cur(S)) + 1}위</div>` : ""}
       <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${last >= 0 ? "good" : "bad"}">${won(last)}</div></div><div><div class="k">매장</div><div class="v">${C.stores.length}/3곳</div></div>
       <div><div class="k">회수</div><div class="v gold">${inv ? `${pct(Math.max(0, cum), inv)}%` : "-"}</div></div>${C.scandal ? `<div><div class="k">불매</div><div class="v bad">${C.scandal}달</div></div>` : ""}${C.costUp ? `<div><div class="k">닭값 급등</div><div class="v bad">${C.costUp}달</div></div>` : ""}</div>
@@ -265,7 +273,7 @@ export default {
       ${(C.stores.length || C.loan > 0) && (() => { const d = CH.danger(S); return d.late > 0 || d.loss > 0 || d.flow < 0 || d.runway <= 6 || d.lv >= 2; })() ? dangerCard(c) : ""}
       ${C.step < 3 ? prepCard(c) : ""}
       ${C.step >= 3 && C.stores.length ? `${areaCard(c)}${BR.surveyOpen(S) ? `<div class="acts" style="padding:0">${actRow("ch_survey")}</div>` : ""}` : ""}
-      ${C.stores.map((st) => storeCard(c, st)).join("")}
+      ${chTabs(c)}${chSel(c) ? storeCard(c, chSel(c)) : ""}
       ${C.stores.length ? `<details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">깃발·리뷰 이벤트·리뉴얼 자세히 ▾</summary><div class="tiny muted">깃발 하나에 월 ${won(Math.round(CH.CH_F30.flag.cost * (S.pi || 1)))}. 내 깃발 하나 = 주문 +3%(5개째부터 반), 옆 가게 깃발 하나 = −3%. 내가 더 꽂으면 옆 가게도 따라 꽂아요. 리뷰 이벤트는 별점 +0.12, 원가는 매출의 2%. 3달 넘게 하다 끊으면 4달 동안 별점이 내려가요. 가맹 5년마다 본사가 리뉴얼(배달형 2,500만·홀 4,000만)을 요구해요. 거부하면 1년 뒤 재계약이 거절될 수 있어요.</div></details>` : ""}
       ${C.step >= 3 && !(C.stores.length && (lv < 4 || C.stores.length >= 3)) ? `<div class="acts" style="padding:0">${actRow("ch_prep", undefined, C.stores.length ? `${C.stores.length + 1}호점 출점 상담` : "다시 창업하기(견적·계약)")}</div>` : ""}
       ${lv >= 5 && !C.corp ? `<div class="row" style="margin-top:6px"><span class="grow tiny muted">법인 전환: 세무 관리로 기타 비용이 줄어요</span><button class="btn sm gold" data-chcorp="1">법인 전환</button></div>` : ""}
@@ -277,6 +285,7 @@ export default {
     q("[data-chflag]", (el) => { const [id, d] = el.dataset.chflag.split(":"); CH.setFlags(c.S, id, +d); save(); render(); });
     q("[data-chrev]", (el) => { const m = CH.toggleRev(c.S, el.dataset.chrev); save(); render(); if (m) toast([], m); });
     q("[data-chtg]", (el) => { const [id, k] = el.dataset.chtg.split(":"); CH.toggle(c.S, id, k); save(); render(); });
+    q("[data-chsel]", (el) => { c.ui.chSel = el.dataset.chsel; render(); }); // 12-05 매장 탭 → 위 판도 그 매장으로
     q("[data-chcorp]", () => { const m = CH.corp(c.S); save(); render(); toast([], m); });
     if (CH.STG_ON && typeof document !== "undefined") { // 11-30 '새로' 표시: 그 칸을 누르면 사라진다
       document.querySelectorAll("[data-chnew]").forEach((el) => el.addEventListener("pointerdown", () => { CH.stageSeen(c.S, el.dataset.chnew); el.querySelectorAll(".chx-new").forEach((x) => x.remove()); el.removeAttribute("data-chnew"); save(); }, { once: true }));

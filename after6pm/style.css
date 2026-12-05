@@ -656,6 +656,24 @@ body[data-page="insta"] .card{border-radius:20px}
 .tp-go:focus-visible,.tp-x:focus-visible,.tp-arr:focus-visible,.prtabs button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @keyframes tpIn{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion: reduce){.tp-track,.tp-pan canvas,.tp-pan::after,.prtabs button{transition:none}.tp-ov{animation:none}}
+/* 12-05 무인카페·치킨집 판 글자(DOM 꼬리표, 12px 이상) · 성적표 맨 위 실내 그림 띠(네 투잡 공통) */
+.tq-t1,.tq-t2,.tq-t3,.tq-cta{position:absolute;left:8px;right:8px;pointer-events:none;z-index:1}
+.tq-t1{top:6px;font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tq-t2{top:27px;display:flex;flex-wrap:wrap;gap:3px}
+.tq-t2 i,.tp-hchips i{font-style:normal;font-size:12px;font-weight:800;line-height:1;padding:3px 7px;border-radius:999px;background:rgba(10,8,24,.74);color:#fff;white-space:nowrap}
+.tq-t2 i.r,.tp-hchips i.r{background:#c8323c}.tq-t2 i.b,.tp-hchips i.b{background:#2f6fd0}.tq-t2 i.g,.tp-hchips i.g{background:#3c7d4e}
+.tq-t3{bottom:20px;right:auto;max-width:calc(100% - 16px);box-sizing:border-box;font-size:12px;font-weight:700;color:#f2f0ea;background:rgba(10,8,24,.62);padding:2px 8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tq-t3 b{color:#f5c04e}
+.tq-cta{bottom:9px;display:flex;justify-content:center}
+.tq-cta span{font-size:13px;font-weight:800;color:#241a05;background:var(--gold);padding:7px 14px;border-radius:10px}
+.tp-box{max-height:calc(100vh - 32px);overflow:auto}
+.tp-hero{position:relative;height:178px;overflow:hidden}
+.tp-himg{position:absolute;inset:0;background-size:cover;background-position:center}
+.tp-himg.closed{filter:brightness(.42)}
+.tp-hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(18,15,36,0) 45%,rgba(18,15,36,.95))}
+.tp-shut{position:absolute;left:0;right:0;top:0;height:62%;z-index:1;background:repeating-linear-gradient(180deg,#5c606c 0 3px,#4a4d58 3px 5px);box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.tp-hchips{position:absolute;left:12px;right:52px;bottom:10px;z-index:2;display:flex;flex-wrap:wrap;gap:4px}
+.tp-hero .tp-x{position:absolute;right:10px;top:10px;z-index:3}
 
 /* ───────── 인별 앱 창(v4.27): 게임과 다른 흰 바탕 SNS 앱 ───────── */
 .igboard .igquick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}

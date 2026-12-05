@@ -1,15 +1,17 @@
 // After 6PM 상점 화면(12-03 온보딩 재설계, 시안 9번). 상품 목록은 bm.js(BM.slots)에 있고 이 파일은 그리기만 한다.
 // - shopWin(ctx): 상점. 묶음(sec)별로 그린다. 결제·광고 모듈 전이라 QA 모드(#qa) 밖에서는 "준비 중"
 // - apWin(ctx): 행동력 채우기(광고 +1 달 1번 · 에너지 드링크 +2 달 1개). 1회차 첫 3년(rankLock)에는 막는다
+// 12-05 광고 1단계: 광고 자리(행동력 +1)는 ads.js rewarded() 로 받는다. 첫 3년 잠금은 bm.js rankLocked()(미니게임 건너뛰기권·만점 보장권·광고 다시 도전도)
 // ctx = { S, esc, toast, openWin, closeWin, save, render, renderTitle, openBag, who }
 // CSS 는 style.css 의 shop- 접두어 칸.
 import * as BMX from "./bm.js";
 import * as RD from "./engine/round.js";
+import * as ADS from "./ads.js"; // 12-05 보상형 광고
 
 const X = BMX.BM.slots;
 // 1회차 첫 3년(순위 판)인가. 엔진(round.js)의 rankLock 을 그대로 쓴다
 export const apLocked = (S) => !!S && typeof RD.rankLock === "function" && !!RD.rankLock(S);
-export const LOCK_MSG = "1회차 첫 3년에는 쓸 수 없어요";
+export const LOCK_MSG = BMX.LOCK_MSG; // "1회차 첫 3년에는 쓸 수 없어요"
 const keys = (sec) => Object.keys(X).filter((k) => X[k].sec === sec);
 
 // 사기 단추 글자와 상태
@@ -17,9 +19,9 @@ function buyOf(k, S) {
   const x = X[k], qa = BMX.qaOn();
   if (x.sec === "round") return { t: x.where || "쓰는 곳에서", off: false, cls: "shop-out" };
   if (x.how === "ad") {
-    if (k === "apAd" && S && apLocked(S)) return { t: "3년 뒤 열려요", off: true, cls: "shop-out" };
+    if (x.rankLock && S && apLocked(S)) return { t: BMX.LOCK_BTN, off: true, cls: "shop-out" }; // 12-05 광고 다시 도전도
     if (k === "apAd" && S && S.bmApT === S.t) return { t: "이번 달 씀", off: true, cls: "shop-out" };
-    return { t: BMX.owned("noAds") ? "바로 받기" : "광고 보기", off: false, cls: "shop-out" };
+    return { t: ADS.btnText(k), off: false, cls: "shop-out" };
   }
   if ((x.how === "own" || x.how === "pack") && x.max && BMX.owned(k) >= x.max) return { t: x.max === 1 ? (x.how === "pack" ? "받았어요" : "갖고 있어요") : `${BMX.owned(k)}/${x.max} 가득`, off: true, cls: "shop-out" };
   if (x.soon && !qa) return { t: `${BMX.priceText(k)} · 준비 중`, off: true, cls: "shop-out" };
@@ -49,14 +51,14 @@ export function shopWin(ctx) {
   const grid = (ks) => `<div class="shop-mini">${ks.map((k) => mini(k, S, esc)).join("")}</div>`;
   const loggedIn = !!(ctx.who && ctx.who());
   openWin(`<div class="shop"><div class="shop-hd"><b>🛍️ 상점</b><button class="x" data-close aria-label="닫기">✕</button></div>
-    <div class="shop-note">${qa ? "QA 모드예요. 누르면 결제 없이 바로 적용돼요." : "결제·광고가 연결되면 열려요. 지금은 무엇을 팔 예정인지만 보여 드려요."}</div>
+    <div class="shop-note">${qa ? "QA 모드예요. 누르면 결제 없이 바로 적용돼요(광고는 가짜 광고)." : ADS.ready() ? "광고 보고 받기는 열려 있어요. 결제는 연결되면 열려요." : "결제·광고가 연결되면 열려요. 지금은 무엇을 팔 예정인지만 보여 드려요."}</div>
     ${sec("한 번 사면 계속", big("noAds", "gold", "추천", S, esc) + grid(keys("own")))}
     ${sec("시작 꾸러미", big("starter", "grn", "한 번만", S, esc))}
     ${sec("내 방 꾸미기", grid(keys("deco")))}
     ${sec("쓰는 아이템", grid(keys("use")))}
     ${sec("광고 보고 받기", grid(keys("ad")))}
     ${sec("회차 보상", `<div class="shop-fine" style="margin:0 4px 6px">상점에서 미리 사지 않고, 쓰는 자리에서 골라요.</div>` + grid(keys("round")))}
-    <div class="shop-foot">게임 속 돈(원)은 팔지 않습니다. <b>순위는 실력으로만.</b> 1회차 첫 3년(순위에 들어가는 판)에는 행동력 아이템을 쓸 수 없어요. 다시 살기권은 팔지 않아요.${loggedIn ? "" : " <b>로그인하지 않으면 앱을 지울 때 산 것도 사라질 수 있어요.</b>"}</div>
+    <div class="shop-foot">게임 속 돈(원)은 팔지 않습니다. <b>순위는 실력으로만.</b> 1회차 첫 3년(순위에 들어가는 판)에는 행동력 아이템·미니게임 건너뛰기권·만점 보장권·광고 다시 도전을 쓸 수 없어요. 다시 살기권은 팔지 않아요.${loggedIn ? "" : " <b>로그인하지 않으면 앱을 지울 때 산 것도 사라질 수 있어요.</b>"}</div>
     <button class="shop-close" data-shoplogin>${loggedIn ? "닫기" : "👤 로그인해서 지키기"}</button>
     <div class="shop-links"><button data-shopx="restore">구매 복원</button><button data-shopx="terms">이용약관</button><a href="privacy.html" target="_blank" rel="noopener">개인정보 처리방침</a></div></div>`, (w) => {
     w.querySelectorAll("[data-shop]").forEach((b) => b.onclick = async () => {
@@ -87,12 +89,13 @@ export function apWin(ctx) {
   const left = Math.max(0, 36 - (S.t ?? 0));
   const body = lock
     ? `<div class="shop-lockbox"><b>🔒 ${LOCK_MSG}</b><span>1회차 첫 3년은 다른 플레이어와 순위를 겨루는 판이라 행동력 아이템을 막아 둬요. 순위는 실력으로만! 3년 결산 뒤(앞으로 ${left}달)에는 쓸 수 있어요.</span></div>`
-    : `<div class="col" style="gap:8px;margin-top:12px"><button class="btn gold" data-bma="apAd" ${adUsed ? "disabled" : ""}>${BMX.owned("noAds") ? "바로" : "광고 보고"} 행동력 +1 ${adUsed ? "(이번 달에 씀)" : "(달 1번)"}</button><button class="btn" data-bma="apItem" ${itUsed ? "disabled" : ""}>${esc(BMX.label("apItem"))} · 행동력 +2 ${itUsed ? "(이번 달에 씀)" : "(달 1개)"}</button></div>
-      <div class="tiny muted" style="margin-top:8px">${BMX.invOf("apItem") ? "사 둔 에너지 드링크부터 꺼내 써요." : BMX.qaOn() ? "QA 모드라 바로 통과해요." : "광고와 결제가 연결되면 열려요. 지금은 준비 중이에요."}</div>`;
+    : `<div class="col" style="gap:8px;margin-top:12px"><button class="btn gold" data-bma="apAd" ${adUsed ? "disabled" : ""}>${BMX.owned("noAds") ? "바로" : "광고 보고"} 행동력 +1 ${adUsed ? "(이번 달에 씀)" : "(달 1번)"}${!adUsed && !ADS.can("apAd") ? " · 준비 중" : ""}</button><button class="btn" data-bma="apItem" ${itUsed ? "disabled" : ""}>${esc(BMX.label("apItem"))} · 행동력 +2 ${itUsed ? "(이번 달에 씀)" : "(달 1개)"}</button></div>
+      <div class="tiny muted" style="margin-top:8px">${BMX.invOf("apItem") ? "사 둔 에너지 드링크부터 꺼내 써요." : BMX.qaOn() ? "QA 모드예요. 광고는 가짜 광고, 에너지 드링크는 바로 통과해요." : ADS.ready() || BMX.owned("noAds") ? "광고는 끝까지 보면 +1. 에너지 드링크는 결제가 연결되면 열려요." : "광고와 결제가 연결되면 열려요. 지금은 준비 중이에요."}</div>`;
   openWin(`<h2>행동력 채우기 <button class="x" data-close>✕</button></h2><div class="small muted">이번 달에 할 일이 남았는데 행동력이 모자랄 때 써요. 지금 ${S.ap}/${S.apMax}.</div>${body}`, (w) => w.querySelectorAll("[data-bma]").forEach((b) => b.onclick = async () => {
     const k = b.dataset.bma; if (apLocked(S)) return toast([], LOCK_MSG);
     if (k === "apAd" && S.bmApT === S.t) return; if (k === "apItem" && S.bmItT === S.t) return toast([], "에너지 드링크는 한 달에 1개까지예요");
-    const pr = await BMX.pay(k); if (!pr.ok) return toast([], pr.msg);
+    const pr = k === "apAd" ? await ADS.rewarded("apAd") : await BMX.pay(k, { S }); if (!pr.ok) return pr.msg && toast([], pr.msg); // 12-05 광고는 ads.js
+    if (k === "apAd" && S.bmApT === S.t) return; // 광고를 보는 사이 두 번 눌린 경우
     const n = X[k].ap; S.ap += n; if (k === "apAd") S.bmApT = S.t; else S.bmItT = S.t; S.bmApN = (S.bmApN || 0) + n;
     closeWin(); toast([`행동력 +${n}`], pr.msg); save(); render();
   }), false, true);

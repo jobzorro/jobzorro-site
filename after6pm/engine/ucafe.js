@@ -48,7 +48,7 @@ export function contract(s, id, o) {
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 4000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= q.total; addMoney(s, "exp", "무인카페 오픈", q.total);
   const n = U.stores.length + 1, A = D.UC_AREAS[L.ak];
-  const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: 0.2, rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: false, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0 };
+  const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: 0.2, rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: false, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0, t0: s.t, stV: 1, cum: 0, cupsT: 0 };
   U.stores.push(st); U.listings = U.listings.filter((x) => x !== L);
   log(s, `${st.name} 무인카페 오픈 (${o.machine === "buy" ? "기계 구매" : "기계 렌탈"}). ${won(q.total)}`, "work");
   return { ok: true, msg: `${st.name} 오픈! 다음 달부터 기계가 일해요`, store: st };
@@ -63,6 +63,20 @@ export function close(s, id) {
   return { ok: true, msg: `${st.name} 양도: 보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} ${q.key >= 0 ? `+ 권리금 ${won(q.key)}` : `− 철거비 ${won(-q.key)}`} = ${won(back)}`, q };
 }
 const avg = (st) => { const h = st.hist.slice(-6); return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
+// 12-05 성적표 평생 기록(보드 판을 누르면 뜨는 창): t0 계약한 달 · cum 지금까지 번 돈 · cupsT 누적 잔 · bestM·worstM 매출(rev)이 가장 높은·낮은 달 {t, v}
+// 옛 저장은 처음 한 번 채운다(번 돈은 hist 24달, 잔은 지난달 잔 × 운영 달, 최고·최저는 지난달 매출만)
+function fillStats(st, t) {
+  if (st.stV) return;
+  const h = st.hist || [], m = st.months || 0;
+  if (st.cum == null && m > h.length) st.cumEst = 1; // 12-05 QA: 옛 저장은 hist(최근 24달)만 남아 있어 그보다 오래 운영했으면 '최근 2년'으로 보인다
+  st.cum = st.cum ?? Math.round(h.reduce((a, x) => a + (+x || 0), 0));
+  st.cupsT = st.cupsT ?? Math.round((st.last?.cups || 0) * m);
+  if (st.t0 == null && t != null) st.t0 = t - m;
+  if (!st.bestM && st.last && st.last.rev != null && t != null) { st.bestM = { t: t - 1, v: st.last.rev }; st.worstM = { t: t - 1, v: st.last.rev }; }
+  st.stV = 1;
+}
+// 화면용(저장을 건드리지 않음). t = 지금 달 번호(s.t)
+export function storeStats(st, t) { let c = st; if (!st.stV) { c = { hist: st.hist, last: st.last, months: st.months, t0: st.t0 }; fillStats(c, t); } return { cum: c.cum || 0, cumEst: !!c.cumEst, cups: c.cupsT || 0, bestM: c.bestM || null, worstM: c.worstM || null, t0: c.t0 ?? null }; }
 export function setPrice(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (st) st.price = clamp(Math.round(v * 100) / 100, 0.1, 0.45); }
 export function setBean(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (st) st.bean = v ? 1 : 0; }
 export function buyCctv(s, id) { const st = s.uc.stores.find((x) => x.id === id); if (!st || st.cctv) return { ok: false, msg: "이미 있어요" }; const c = Math.round(80 * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "무인카페 CCTV·결제 경보", c); st.cctv = true; return { ok: true, msg: `${st.name} CCTV·미결제 경보 설치(${won(c)})` }; }
@@ -86,6 +100,7 @@ export function month(s, r, notes, scenes) {
   UND.fxNote(s, "ucafe", U, notes, [[UND.TH.숙련, "이제 자리를 보면 유동인구와 예상 잔 수가 숫자로 잡혀요(보던 자리에 표시)"], [UND.TH.장인, `매장을 넘길 때 권리금을 ${Math.round(UC_UND.key * 100)}% 더 받아 내요`]]);
   const CH = U.ch = U.ch || {}, ban = regOn(s); // 11-26 챌린지 상태(옛 저장엔 없다)
   for (const st of U.stores) {
+    fillStats(st, s.t); // 12-05 성적표 평생 기록(옛 저장은 처음 한 번 채운다)
     const A = D.UC_AREAS[st.ak], seas = D.UC_SEASON[s.cal - 1], q = U.agent ? 1 : clamp(st.ap / needAp(s, st), 0, 1);
     st.clean = clamp(st.clean * 0.4 + q * 60, 0, 100);
     const quality = 0.85 + st.bean * 0.15 + (st.machine === "buy" ? 0.08 : 0) + (SYN.on(s, "cook_uc") ? 0.08 : 0) + 스크.q - oldQ(st); // 11-26 낡은 기계를 안 바꾸면 맛이 떨어진다
@@ -120,6 +135,7 @@ export function month(s, r, notes, scenes) {
     if (st.months % UC_CH.lease.every === 0) { const LS = UC_CH.lease, hot = avg(st) >= LS.hotAvg * pi, rg = hot ? LS.hot : LS.up, up = Math.round(r.range(rg[0], rg[1]) * 1000) / 1000; st.rentAsk = { up, t: s.t }; scenes.push(leaseScene(s, st, up, hot)); }
     st.last = { cups, theft, rev, cost, q };
     st.hist.push(rev - cost); if (st.hist.length > 24) st.hist.shift();
+    st.cum += rev - cost; st.cupsT += cups; if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev }; // 12-05 성적표 평생 기록
     if (st.months >= 12) st.peak = Math.max(st.peak || 0, avg12(st)); // 11-26 1년 평균 이익의 고점(여름·겨울 차이를 지우려고 1년으로 본다)
     if (!st.moveAsk && moveDue(st) && scenes.length - n0 < 2) { st.moveAsk = s.t; scenes.push(moveScene(s, st)); }
     s.cash += rev - cost; addMoney(s, "inc", "무인카페 매출", rev); addMoney(s, "exp", "무인카페 비용", cost); total += rev - cost;

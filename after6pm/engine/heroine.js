@@ -3,7 +3,7 @@
 //   사이에 따라 장면(같이 겪는다) · 까톡 한 통 · 달 마감 소식 한 줄로 전해진다. 모르는 사이면 아무것도 안 뜬다.
 // - 장면(beats)과 갈림길(fork): 조건(need)·표시(who)·뜨는 길(from)을 자료가 정한다. 선택 처리 이름은 hl_ 로 시작한다.
 // - 결말(end): together 함께 · far 멀리서 이어 감(지도에서 사라짐) · letgo 보내 줌 · stay 붙잡아 남음 · with 같이 내려감. 연인·배우자가 아니면 그 사람이 혼자 정한다(life.solo).
-// - 저장: s.hl[id] = { plan{열쇠:일어날 달}, L{열쇠:일어난 달}, B{장면:고른 번호}, BT{장면:본 달}, BN{장면:본 횟수}, mem{기억:달}, bT, end, endT, away, home, sp, due, loans[], lock{}, saw[], exRe, exN(헤어진 뒤 처음 소식이 간 달), evT(간격 까톡을 센 달), tripOnce{late.trip 줄:여행 번호} } · s.hlx = { sT }
+// - 저장: s.hl[id] = { plan{열쇠:일어날 달}, L{열쇠:일어난 달}, B{장면:고른 번호}, BT{장면:본 달}, BN{장면:본 횟수}, mem{기억:달}, bT, end, endT, away, home, sp, due, loans[], lock{}, saw[], exRe, exN(헤어진 뒤 처음 소식이 간 달), evT(간격 까톡을 센 달), tripOnce{late.trip 줄:여행 번호}, cT(보통 까톡이 온 마지막 달) · cN(보통 까톡 수) } · s.hlx = { sT }
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -12,7 +12,9 @@ import { CHAR, addAff, addMoney, isRomanceable, heartOpen, ensureRel, log, jo, c
 
 export const DEF = GEN.HEROINE || {};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const HLV = { gap: 2, within: 3, chatAff: 20, exGap: 18, keep: 55, visit: { ap: 2, cash: 15, aff: 8, mental: 4 }, farMiss: 3, farTrip: { cash: 200, gap: 12 } };
+export const HLV = { gap: 2, within: 3, chatAff: 20, exGap: 18, keep: 55, visit: { ap: 2, cash: 15, aff: 8, mental: 4 }, farMiss: 3, farTrip: { cash: 200, gap: 12 },
+  chat: { crush: 3, lover: 2.7, far: 3, spouse: 4.3 }, // 12-05 보통 까톡 간격(달). 두근두근 · 곁의 연인 · 멀리 있는 연인 · 배우자. 한 통마다 ±1달 안에서 흔들린다(씨앗 해시, 반올림, 최소 2달). 예전 확률(두근두근 33% · 연인 80% · 배우자 25%, 같은 까톡은 14·24달 쉼)이 낸 판당 횟수에 맞췄다(봇 900판)
+  awayLate: 24 }; // 12-05 "그 사건이 날 때까지" 떠나는데 그 사건이 이미 지났으면 이 달 수만큼 떠난다(전에는 영영 안 돌아왔다)
 const arr = (v) => (v == null ? [] : [].concat(v));
 const box = (s) => (s.hlx = s.hlx || { sT: -9 });
 const pickAt = (seed, key, lo, hi) => lo + (hashStr(String(seed) + ":hl:" + key) % Math.max(1, hi - lo + 1));
@@ -75,7 +77,7 @@ export function ensure(s) {
     if (x?.exT != null && H.exN == null) { const t = Object.values(H.L).filter((v) => v >= x.exT + HLV.exGap).sort((a, b) => a - b)[0]; if (t != null) H.exN = t; }
   }
 }
-function setAway(H, v, t0) { if (v == null) return; if (v === 0 || v === false) { delete H.away; return; } H.away = typeof v === "number" && v > 0 ? t0 + v : v; } // 달 수 · −1(기한 없음) · "L3"(그 사건이 날 때까지)
+function setAway(H, v, t0) { if (v == null) return; if (v === 0 || v === false) { delete H.away; return; } if (typeof v === "string" && H.L?.[v] != null) v = HLV.awayLate; H.away = typeof v === "number" && v > 0 ? t0 + v : v; } // 달 수 · −1(기한 없음) · "L3"(그 사건이 날 때까지)
 function fire(s, id, ev0, notes, scenes, silent) {
   const d = DEF[id], H = s.hl[id], c = CHAR[id], x = s.rel?.[id], ev = evx(s, id, ev0);
   const t0 = (H.L[ev.k] = silent ? H.plan[ev.k] : s.t);
@@ -114,6 +116,15 @@ function everyChat(s, id, H, x, scenes) {
   scenes.push({ kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: f, title: `${c.name} · ${chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).map((m) => fillMe(s, m)).join("\n"), best: [],
     choices: [...ch.opts.map((o) => ({ t: fillMe(s, o.t), eff: { aff: (f ? { 2: 2, 1: 1, 0: -1 } : Q_LOVE)[o.q] ?? 0, mental: o.q === 2 && !f ? 1 : 0 }, text: fillMe(s, o.re), chatQ: o.q })), { t: "답하지 않는다", eff: { aff: f ? -1 : Q_IGNORE }, text: txt(s, id, ch.ignore) || "읽고 답하지 않았다. 며칠 동안 연락이 없었다.", chatQ: -1 }] });
 }
+/* 12-05 보통 까톡(love.js chatMonth)을 확률 대신 정해진 간격으로: 단계(chatStage)마다 HLV.chat 달에 한 통, ±1달 흔들림.
+   처음 그 단계에 들어 까톡을 물은 달부터 센다(cT). 이번 달 까톡이 이미 있거나 고를 까톡이 없으면 다음 달로 밀린다(밀린 만큼 다음 간격이 늘지는 않는다: 온 달부터 다시 센다) */
+export function chatStage(s, id, x) { if (!DEF[id] || !s.hl?.[id] || !x) return null; return x.spouse ? "spouse" : x.lover ? (isAway(s, id) ? "far" : "lover") : "crush"; }
+export function chatDue(s, id, stg) {
+  const H = s.hl[id]; if (H.cT == null) { H.cT = s.t; return false; }
+  const g = Math.round((HLV.chat[stg] || 3) - 1 + (hashStr(String(s.seed) + ":hlc:" + id + ":" + (H.cN || 0)) % 201) / 100);
+  return s.t - H.cT >= Math.max(2, g);
+}
+export function chatDone(s, id) { const H = s.hl?.[id]; if (!H) return; H.cT = s.t; H.cN = (H.cN || 0) + 1; }
 function soloApply(s, id, notes, silent) { // 곁에 연인·배우자가 없으면 그 사람이 혼자 정한다
   const d = DEF[id], H = s.hl[id], ev = (d.life || []).find((e) => e.k === H.sp), So = ev?.solo; if (!So) { delete H.sp; return; }
   const x = s.rel?.[id]; if (x?.lover || x?.spouse) return; // 연인·배우자면 갈림길이 묻는다(옛 저장도 같다)
@@ -312,6 +323,7 @@ export function month(s, notes, scenes) {
     const d = DEF[id], c = CHAR[id]; if (!d || !c) continue; const x = s.rel?.[id];
     for (const ev of d.life || []) if (ev.sync && H.L[ev.k] == null && H.plan?.[ev.k] > s.t && s.t >= ev.at[0] && syncOn(s, ev.sync)) H.plan[ev.k] = s.t; // 그 일이 생긴 달로 당긴다
     if (x?.helper && isHidden(s, id)) { x.helper = null; notes.push(`${jo(c.name, "이", "가")} 멀리 떠나 투잡을 도와주지 못하게 됐다`); }
+    if (typeof H.away === "string" && H.L?.[H.away] != null) H.away = s.t + HLV.awayLate; // 12-05 QA: 예전 저장에서 이미 지난 사건까지 떠나 있던 경우도 풀어 준다
     if (typeof H.away === "number" && H.away > 0 && H.away <= s.t) { delete H.away; H.mem.back = s.t; if (H.end === "far") { H.end = "back"; H.endT = s.t; } if (x) notes.push(`${jo(c.name, "이", "가")} 돌아왔다`); }
     if (H.loans?.length) { for (const l of H.loans.filter((q) => q.due <= s.t)) { s.cash += l.amt; addMoney(s, "inc", "돌려받은 돈", l.amt); notes.push(`${jo(c.name, "이", "가")} 빌려 간 ${l.amt}만을 갚았다`); } H.loans = H.loans.filter((q) => q.due > s.t); }
     for (const ev of d.life || []) if (H.L[ev.k] == null && H.plan?.[ev.k] != null && H.plan[ev.k] <= s.t) fire(s, id, ev, notes, scenes, false);

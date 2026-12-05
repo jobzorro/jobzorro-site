@@ -33,6 +33,7 @@ import * as LVX from "./engine/love.js"; // 두근두근·연애 행동·까톡(
 import * as SPO from "./engine/spouse.js"; // 배우자의 일과 수입(11-25, 시험 주소용)
 import * as WED from "./engine/wed.js"; // 결혼 성향·먼저 꺼내는 결혼 얘기(11-25)
 import * as BMX from "./bm.js"; // 돈 버는 자리(11-24, 아직 꺼짐)
+import * as ADS from "./ads.js"; // 12-05 보상형 광고(미니게임 다시 도전). ID를 넣기 전에는 준비 중
 import * as STU from "./settings_ui.js"; // 12-03 설정 창(다섯 묶음)
 import * as SHOP from "./shop_ui.js"; // 12-03 상점 · 행동력 채우기
 import * as OBU from "./onboard_ui.js"; // 12-03 온보딩 C: 해금 사다리 · 메인 퀘스트 · 새로 열림 카드 · 첫 달 안내 · 투잡 골목
@@ -344,11 +345,11 @@ function mgOffer(id, arg) {
   const finish = (boost, lines) => { S.mgT = S.mgT || {}; S.mgT[job] = S.t; { const n = mgCnt(); S.mgYr = S.year; S.mgN = n + 1; S.mgK = n ? [...(S.mgK || []), gk] : [gk]; /* 올해 한 게임(같은 게임은 1년에 한 번) */ } S.mgBoost = boost; closeWin(); const res = E.act(S, id, arg); if (!res.ok) { S.mgBoost = 0; return toast([], res.msg); } OBU.note(S, id, arg, E); res.lines = [...lines, ...(res.lines || [])]; afterRes(res); };
   openWin(`<h2>${esc(G.n)} <span class="tag gold">${mgCnt() ? "하반기의 큰 일" : "상반기의 큰 일"}</span></h2><div class="small"><b class="gold">${esc(MG_EV[job] || "큰 일이 왔다")}</b></div><div class="small muted">${esc(G.desc || "")}</div><div class="tiny muted" style="margin-top:4px">미니게임은 1년에 두 번, 큰 일이 왔을 때만 나와요. 잘하면 능력치가 오르고, 같이 일하는 사람의 믿음도 올라요.</div>
     <div class="tiny muted" style="margin-top:6px">점수에 따라 이번 달 ${esc(D.ACTIONS[id].n)} 효과가 ×0.7~1.5. ${canSkip ? `건너뛰면 ${D.STATS[stat]} ${skill} 기준 보통 결과예요.` : `${MG_SKIP_AT}번 해 보면 건너뛰기가 생겨요(지금 ${plays}번).`} 하는 법은 시작 화면에서 알려 드려요.</div>
-    <div class="row" style="margin-top:12px">${canSkip ? `<button class="btn grow" data-mgskip>건너뛰기 (보통 결과)</button>` : ""}<button class="btn gold grow" data-mgplay>미니게임 하기</button></div>${BMX.bmOn() ? `<button class="btn" style="width:100%;margin-top:8px" data-mgskipbest>${esc(BMX.label("mgSkip"))} · 안 하고 최고 결과</button>` : ""}
+    <div class="row" style="margin-top:12px">${canSkip ? `<button class="btn grow" data-mgskip>건너뛰기 (보통 결과)</button>` : ""}<button class="btn gold grow" data-mgplay>미니게임 하기</button></div>${BMX.bmOn() ? (BMX.rankLocked("mgSkip", S) ? `<button class="btn" style="width:100%;margin-top:8px" disabled>🔒 ${esc(BMX.BM.slots.mgSkip.n)} · ${BMX.LOCK_BTN}</button>` /* 12-05 1회차 첫 3년(순위 판) 잠금 */ : `<button class="btn" style="width:100%;margin-top:8px" data-mgskipbest>${esc(BMX.label("mgSkip"))} · 안 하고 최고 결과</button>`) : ""}
     <button class="btn" style="width:100%;margin-top:8px" data-mgcancel data-close>취소 (이번엔 안 함)</button>`, (w) => {
     w.querySelector("[data-mgcancel]").onclick = () => closeWin();
     w.querySelector("[data-mgskip]")?.addEventListener("click", () => { const r = mgSkipResult(false, normalB); finish(r.boost, [r.line]); }); // 세 번 해 본 뒤 무료 건너뛰기: 보통 결과
-    w.querySelector("[data-mgskipbest]")?.addEventListener("click", async () => { const pr = await BMX.pay("mgSkip"); if (!pr.ok) return toast([], pr.msg); const r = mgSkipResult(true, normalB); finish(r.boost, [r.line, ...E.mgTrust(S, job), ...GC.mgReward(S, E.R(S), job), ...E.mgStat(S, job, r.grade)]); }); // 12-03 건너뛰기권: 한 판 대성공과 같은 결과(믿음·카드·능력치까지)
+    w.querySelector("[data-mgskipbest]")?.addEventListener("click", async () => { const pr = await BMX.pay("mgSkip", { S }); if (!pr.ok) return toast([], pr.msg); const r = mgSkipResult(true, normalB); finish(r.boost, [r.line, ...E.mgTrust(S, job), ...GC.mgReward(S, E.R(S), job), ...E.mgStat(S, job, r.grade)]); }); // 12-03 건너뛰기권: 한 판 대성공과 같은 결과(믿음·카드·능력치까지)
     w.querySelector("[data-mgplay]").onclick = () => {
       openWin(`<div class="mghost"></div><button class="mgquit" data-mgquit>그만하기 (보통 결과)</button>`, async (w2) => {
         // 게임 안에서 오류가 나거나(이벤트 처리 중 오류는 Promise로 안 잡힌다) 그만하기를 누르면 보통 결과로 닫는다
@@ -366,8 +367,10 @@ function mgOffer(id, arg) {
         if (err || !r || !Number.isFinite(+r.score)) return finish(normalB, [`미니게임을 끝까지 못 했어요: 보통 결과(효과 ×${normalB})`]); // 오류가 나도 보통 결과로 닫는다
         mgRecord(gk, r); try { const m3 = meta(); m3.mgAv = { avatar: S.me.avatar || null, gender: S.me.gender || "F" }; setMeta(m3); } catch (e) {} // 시작 화면 '미니게임 다시 하기'용
         let sc = Math.max(0, Math.min(1, +r.score));
-        // 돈 버는 자리(꺼져 있으면 안 나온다): 망쳤을 때 광고 보고 다시 하기 · 만점 보장권
-        if (BMX.bmOn() && sc < 0.6) { const pick = await new Promise((res) => openWin(`<h2>아쉬운 결과 <span class="tag red">${esc(r.grade || "보통")}</span></h2><div class="small muted">올해의 큰 일은 한 번뿐이에요. 어떻게 할까요?</div><div class="col" style="gap:8px;margin-top:12px"><button class="btn gold" data-bmp="mgRetry">${esc(BMX.label("mgRetry"))}</button><button class="btn" data-bmp="mgBest">${esc(BMX.label("mgBest"))}</button><button class="btn" data-bmp="">이대로 받기</button></div>`, (w3) => w3.querySelectorAll("[data-bmp]").forEach((bt) => bt.onclick = async () => { const k = bt.dataset.bmp; if (k) { const pr = await BMX.pay(k); if (!pr.ok) return toast([], pr.msg); } res(k); }), true, true));
+        // 돈 버는 자리(꺼져 있으면 안 나온다): 망쳤을 때 광고 보고 다시 하기(ads.js · 해마다 1번) · 만점 보장권
+        // 12-05 1회차 첫 3년(순위 판)에는 둘 다 막는다(bm.js rankLocked). S.mgBmRetry: 다시 도전을 쓴 해(전부터 적던 값, 이제 해마다 1번을 지킨다)
+        if (BMX.bmOn() && sc < 0.6) { const lkR = BMX.rankLocked("mgRetry", S), lkB = BMX.rankLocked("mgBest", S), usedR = S.mgBmRetry === S.year, lk = (n) => `🔒 ${esc(n)} · ${BMX.LOCK_BTN}`;
+          const pick = await new Promise((res) => openWin(`<h2>아쉬운 결과 <span class="tag red">${esc(r.grade || "보통")}</span></h2><div class="small muted">올해의 큰 일은 한 번뿐이에요. 어떻게 할까요?</div><div class="col" style="display:flex;flex-direction:column;gap:8px;margin-top:12px"><button class="btn gold" data-bmp="mgRetry" ${lkR || usedR ? "disabled" : ""}>${lkR ? lk(BMX.BM.slots.mgRetry.n) : usedR ? `${esc(BMX.BM.slots.mgRetry.n)} · 올해 씀(해마다 1번)` : esc(ADS.label("mgRetry"))}</button><button class="btn" data-bmp="mgBest" ${lkB ? "disabled" : ""}>${lkB ? lk(BMX.BM.slots.mgBest.n) : esc(BMX.label("mgBest"))}</button>${lkR || lkB ? `<div class="tiny muted">1회차 첫 3년은 순위를 겨루는 판이라 막아 둬요. 순위는 실력으로만!</div>` : ""}<button class="btn" data-bmp="">이대로 받기</button></div>`, (w3) => w3.querySelectorAll("[data-bmp]").forEach((bt) => bt.onclick = async () => { const k = bt.dataset.bmp; if (k) { if (bt.disabled) return; bt.disabled = true; const pr = k === "mgRetry" ? await ADS.rewarded("mgRetry") : await BMX.pay(k, { S }); bt.disabled = false; if (!pr.ok) return pr.msg && toast([], pr.msg); } res(k); }), true, true));
           if (pick === "mgRetry") { closeWin(); S.mgBmRetry = S.year; return mgOffer(id, arg); }
           if (pick === "mgBest") { sc = 1; r.grade = "대성공"; } }
         const b = +(0.7 + sc * 0.8).toFixed(2), trust = sc >= 0.6 ? E.mgTrust(S, job) : [];
@@ -589,7 +592,7 @@ const wonS = (m) => { const a = Math.abs(Math.round(m)); if (a < 10000) return w
 function runwayInfo() {
   const rw = E.runway(S), used = S.loans.find((l) => l.n === "신용대출")?.amt || 0; if (!(rw.late || rw.months <= 12 || used > 0)) return null;
   const red = !!(rw.late || rw.months <= 3);
-  const short = rw.late ? `연체 ${rw.late}` : rw.months === Infinity ? "대출" : `${rw.months}달치`; // 현금 칸 이름 자리(5자 안쪽)
+  const short = rw.late ? `연체 ${rw.late}` : rw.months === Infinity || rw.months > 12 ? "대출" : `${rw.months}달치`; // 12-05: 신용대출만 남고 넉넉하면 "1538달치" 대신 "대출" // 현금 칸 이름 자리(5자 안쪽)
   const long = rw.late ? `⚠ 카드값 연체 ${rw.late}개월째 · ${3 - rw.late}달 더 밀리면 개인회생` : `${rw.months === Infinity ? "흑자 중" : `버틸 수 있는 달 <b>${rw.months}개월</b>`} · 남은 신용 한도 <b>${won(rw.credit)}</b>${used ? ` · 신용대출 ${won(used)}` : ""}`;
   return { red, short, long };
 }
@@ -1467,12 +1470,18 @@ function pgUcafe() {
     <div class="row wrap"><span class="small">점검 <b class="${U.agent || st.ap >= n ? "good" : "bad"}">${U.agent ? "대행" : `${st.ap}/${n}`}</b></span><span class="grow"></span>${U.agent ? "" : `<button class="btn sm" data-act="uc_check" data-arg="${st.id}">점검 ⚡1</button>`}<button class="btn sm" data-act="uc_promo" data-arg="${st.id}">홍보 ⚡1</button><button class="btn sm" data-ucbean="${st.id}">${st.bean ? "가성비로" : "스페셜티로"}</button>${st.cctv ? "" : `<button class="btn sm" data-uccctv="${st.id}">CCTV 80만</button>`}</div>
     ${UC.chRows(S, st).map((x) => `<div class="row wrap tiny"><span class="muted">${esc(x.k)}</span><span class="${x.bad ? "bad" : ""}">${esc(x.v)}</span><span class="grow"></span>${x.btn ? `<button class="btn sm" data-${x.btn[0]}="${st.id}">${esc(x.btn[1])}</button>` : ""}</div>`).join("") /* 11-26 챌린지: 주변 경쟁·기계 나이·재계약·출입 인증기 */}
     ${more("매장 양도 · 더 보기", `<div class="row"><span class="grow tiny muted">장사를 접고 매장을 넘겨요.</span><button class="btn sm danger" data-ucclose="${st.id}">양도</button></div>`)}</div>`, U.stores.length <= 1, "room", lowAp ? `<button class="btn sm" data-act="uc_check" data-arg="${st.id}">점검 ⚡1</button>` : ""); };
-  return `${tycoonScene(S, "ucafe")}${boardHead("ucafe")}<div class="card"><h3>무인카페 <small>${U.stores.length}곳</small></h3>
+  // 12-05 보드 외관: 매장 탭(운영 설정 밑) ↔ 위 거리 판. 고른 매장 카드만 보인다(ui.ucSel)
+  const pickSel = () => U.stores.find((x) => x.id === ui.ucSel) || U.stores[0];
+  let sel = pickSel(); ui.ucSel = sel ? sel.id : null;
+  const scene = tycoonScene(S, "ucafe", { sel: ui.ucSel, onSel: (id) => { if (ui.ucSel === id) return; ui.ucSel = id; render(); } });
+  if (!U.stores.includes(sel)) { sel = pickSel(); ui.ucSel = sel ? sel.id : null; } // 시험 해시(tyc_)가 장면에서 매장을 새로 만든 경우
+  const tabs = U.stores.length > 1 ? `<div class="prtabs" role="tablist" aria-label="매장">${U.stores.map((x, i) => `<button type="button" role="tab" class="${x === sel ? "on" : ""}" aria-selected="${x === sel}" data-ucsel="${esc(x.id)}">${esc(String(x.name || "").split(" ")[0] || `${i + 1}호`)}</button>`).join("")}</div>` : "";
+  return `${scene}${boardHead("ucafe")}<div class="card"><h3>무인카페 <small>${U.stores.length}곳</small></h3>
     <div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${last >= 0 ? "good" : "bad"}">${won(last)}</div></div>${U.agent || U.stores.length >= 2 ? `<div><div class="k">관리 대행</div><div class="v">${U.agent ? "계약 중" : "없음"}</div></div>` : ""}${U.beanUp ? `<div><div class="k">원두값 급등</div><div class="v bad">${U.beanUp}개월</div></div>` : ""}</div>
     ${more("머신·원두·먹튀 자세히", `<div class="tiny muted">기계가 일하고 나는 새벽에 청소·재고를 채워요. 머신을 사면 처음에 비싸지만 매달 렌탈비가 없고 맛이 조금 더 좋아요. 렌탈은 고장 나도 수리가 공짜예요. 여름 아이스가 성수기, 겨울은 비수기. CCTV가 없으면 먹튀가 3배예요. 한 잔 가격을 올리면 잔 수가 줄어요.</div>`)}</div>
   <div class="acts" style="padding:0">${actRows(["uc_search", ...(U.agent || U.stores.length >= 2 ? [["uc_agent", undefined, U.agent ? "관리 대행 해지" : "관리 대행 계약(매장당 월 40만, 투잡 칸 +1)"]] : [])])}</div>
   ${(() => { const pn = SP.ucPanels(spc()); return pn ? fold("uc-ops", `<span class="tjx-s1"><b>운영 설정</b><span class="tiny muted">영업 시간·원두 재고</span></span><span class="tjx-s2">${SP.ucOpsSum(spc())}</span>`, `<div class="tjx-ops">${pn}</div>`, false, "tjx-opsbox") : ""; })()}
-  ${U.stores.map(store).join("")}
+  ${tabs}${sel ? store(sel) : ""}
   ${U.listings.length ? `<div class="sec">보던 자리 <span class="muted small">${U.listings.length}개</span></div>${((f) => U.listings.slice(0, 2).map(f).join("") + more(`보던 자리 더 보기 ${U.listings.length - 2}`, U.listings.length > 2 ? U.listings.slice(2).map(f).join("") : ""))((l) => { const A = D.UC_AREAS[l.ak], qr = UC.quote(S, l, { machine: "rent" }), qb = UC.quote(S, l, { machine: "buy" }); return `<div class="room"><div class="body"><div class="nm">${esc(A.n)} ${l.size}평</div>${A.risk ? `<div class="tiny bad">⚠ ${esc(A.risk)}</div>` : ""}<div class="small">보증금 ${won(l.dep)} · 월세 <b>${won(l.rent)}</b> · 권리금 ${won(l.key)} · 유동인구 ${"●".repeat(Math.round(l.traffic * 3))} · 경쟁 ${l.comp}곳</div>${((sv) => (sv ? `<div class="tiny gold"><span class="tag gold">업의 이해도 덕분</span> 유동 지수 <b>${sv.traffic.toFixed(2)}</b>(이 상권 평균 ${sv.vs >= 0 ? "+" : "−"}${Math.abs(sv.vs)}%) · 경쟁을 넣은 예상 약 <b>${sv.cups.toLocaleString()}잔</b>/월</div>` : ""))(UC.undSurvey(S, l)) /* 11-28 숙련(300)부터 입지 조사가 숫자로 */}
       <div class="row wrap" style="margin-top:6px"><button class="btn sm" data-uccon="${l.id}:rent">머신 렌탈로 열기 (${won(qr.total)})</button><button class="btn sm gold" data-uccon="${l.id}:buy">머신 사서 열기 (${won(qb.total)})</button></div></div></div>`; })}` : ""}`;
 }
@@ -2251,7 +2260,8 @@ function bind() {
   q("[data-igopen]", (el) => IGA.openInsta(igctx(), el.dataset.igopen));
   q("[data-inniche]", (el) => { const r = INS.setNiche(S, el.dataset.inniche); toast([], r.msg || ""); save(); render(); });
   q("[data-inface]", (el) => { const r = INS.setFace(S, el.dataset.inface === "1"); toast([], r.msg); save(); render(); });
-  q("[data-uccon]", (el) => { const [id, m] = el.dataset.uccon.split(":"); const r = UC.contract(S, id, { machine: m, bean: 0 }); toast([], r.msg); save(); render(); });
+  q("[data-uccon]", (el) => { const [id, m] = el.dataset.uccon.split(":"); const r = UC.contract(S, id, { machine: m, bean: 0 }); toast([], r.msg); if (r.ok && r.store) ui.ucSel = r.store.id; save(); render(); });
+  q("[data-ucsel]", (el) => { ui.ucSel = el.dataset.ucsel; render(); }); // 12-05 매장 탭 → 위 판도 그 매장으로
   q("[data-ucprice]", (el) => { const [id, d] = el.dataset.ucprice.split(":"); const st = S.uc.stores.find((x) => x.id === id); UC.setPrice(S, id, st.price + +d); save(); render(); });
   q("[data-ucbean]", (el) => { const st = S.uc.stores.find((x) => x.id === el.dataset.ucbean); UC.setBean(S, st.id, !st.bean); toast([], st.bean ? "스페셜티 원두: 맛·별점 +, 원가 +" : "가성비 원두: 원가 −"); save(); render(); });
   q("[data-uccctv]", (el) => { const r = UC.buyCctv(S, el.dataset.uccctv); toast([], r.msg); save(); render(); });

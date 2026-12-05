@@ -2,9 +2,11 @@
 // ui.js 가 dctx()(S·save·render·toast·openWin·closeWin·esc·won) + E(엔진)를 넘긴다.
 // - pickWin(ctx, next): S.gc.offers 맨 앞 카드 묶음을 뒤집어 보여 주고 1장 고르게 한다. 다 고르면 next()
 // - bagWin(ctx): 가방(종류별 칸·모은 개수·세트 효과·상점·소모품 쓰기·내 카드·카드팩)
-// - 광고 무료 팩: 실제 광고 연동 전이라 '광고 자리' 상자만 보여 준다. 하루 1개는 실제 날짜(localStorage, 실패해도 동작)
+// - 광고 무료 팩: 12-05부터 ads.js rewarded("freePack")(보상형 광고 · 광고 없애기면 바로 · ID 전에는 지금처럼 '광고 자리' 막대). 하루 1개는 실제 날짜(localStorage, 실패해도 동작)
 import * as GC from "./engine/cards.js";
 import * as IT from "./engine/items.js";
+import * as ADS from "./ads.js"; // 12-05 보상형 광고
+import { owned } from "./bm.js";
 
 const AD_KEY = "a6_adpack_day";
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
@@ -69,15 +71,12 @@ export function pickWin(ctx, next) {
   }, true, true);
 }
 
-// 광고 자리(실제 광고 연동 전). 끝나면 done()
-function adWin(ctx, done) {
-  css();
-  ctx.openWin(`<h2>광고 보고 무료 카드팩</h2><div class="ad-box" data-adbox><b>광고 자리</b><span>여기에 광고가 들어갈 예정이에요. 지금은 잠깐 기다리면 팩이 열려요.</span><div class="ad-bar"><i></i></div></div><button class="btn" style="width:100%;margin-top:10px" data-adx>그만두기</button>`, (w) => {
-    let alive = true; w.querySelector("[data-adx]").onclick = () => { alive = false; ctx.closeWin(); bagWin(ctx); };
-    // 나중에 광고 SDK: if (window.ADS?.ready) return window.ADS.rewarded({ slot: "card_pack" }).then(ok => ok && done());
-    requestAnimationFrame(() => { const bar = w.querySelector(".ad-bar i"); if (bar) bar.style.width = "100%"; });
-    setTimeout(() => { if (alive && w.querySelector("[data-adbox]")) done(); }, 2500);
-  }, true, true);
+// 광고 보고 무료 카드팩(12-05 ads.js). 보상이면 done(), 못 받으면 알림만(가방은 그대로 열려 있다)
+async function adWin(ctx, done) {
+  if (adUsed()) return; // 광고를 보는 사이 다른 데서 이미 받은 경우
+  const r = await ADS.rewarded("freePack");
+  if (r.ok) { if (r.via === "noAds") ctx.toast([], r.msg); return done(); }
+  if (r.msg) ctx.toast([], r.msg);
 }
 function packOpen(ctx, free) {
   const { S, E, save, toast } = ctx;
@@ -128,7 +127,7 @@ export function bagWin(ctx, tab0) {
       <div class="bag-top"><div><b>${B.total}/${B.totalAll}</b><span>모은 물건</span></div><div><b>${Object.keys(g.own).length}</b><span>성장 카드</span></div><div><b>${g.shards}/${GC.SHARD_N}</b><span>카드 조각</span></div></div>
       ${busy ? `<button class="btn gold" style="width:100%;padding:11px" data-gcpick>고를 카드가 ${g.offers.length}묶음 있어요</button>` : ""}
       <div class="bag-pack"><b>카드팩</b> <span class="bag-mini">5장 중 1장 · 최종 아이템은 전설 칸에서만</span>
-        <div class="row2"><button data-pack ${pl <= 0 || busy ? "disabled" : ""}>${won(pp)} 사기 (올해 ${pl}/${GC.PACK.perYear})</button><button class="ad" data-adpack ${ad || busy ? "disabled" : ""}>${ad ? "오늘 무료 팩 받음" : "광고 보고 무료 1팩"}</button></div></div>
+        <div class="row2"><button data-pack ${pl <= 0 || busy ? "disabled" : ""}>${won(pp)} 사기 (올해 ${pl}/${GC.PACK.perYear})</button><button class="ad" data-adpack ${ad || busy ? "disabled" : ""}>${ad ? "오늘 무료 팩 받음" : owned("noAds") ? "무료 1팩 바로 받기" : "광고 보고 무료 1팩"}</button></div></div>
       <div class="bag-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${n} ${cnt(k)}/${all(k)}</button>`).join("")}</div>${body}`;
   };
   const bind = (w) => {

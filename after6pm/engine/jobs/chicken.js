@@ -174,8 +174,18 @@ function newStore(s, type, disc, opts = {}) {
   const pk = !C.stores.length && C.pickA ? C.pickA : null, ai = pk ? pk.ai : (C.seq + (opts.area || 0)) % 5, areaN = BR.AREAS[ai].n; if (pk && !opts.loc) opts = { ...opts, loc: pk.loc }; // 11-23 첫 매장은 내가 고른 자리
   return { id: "K" + (++C.seq), name: `${BR.name(s)} ${n}호점`, area: areaN, ai, type, rent: Math.round(T.rent * BR.AREAS[ai].rent * pi(s)), invested: q.total, dep: T.dep, equip: Math.round(T.fit * 0.45 * pi(s)),
     loc: opts.loc || 1, months: 0, rating: 4.6, buzz: 25, rank: 18, fry: 0.45, ap: 0, shifts: 0, mk: 0, crew: T.crew, crewNeed: T.crew, morale: 60,
-    mgr: false, mgrIdle: 0, price: 1, app: false, flags: CH_F30.flag.def, rv: CH_F30.flag.def, revEv: false, revM: 0, revOff: 0, fam: false, inc: false, cum: 0, loss: 0, last: null, hist: [], revOk: 0, risk: opts.risk || 0 };
+    mgr: false, mgrIdle: 0, price: 1, app: false, flags: CH_F30.flag.def, rv: CH_F30.flag.def, revEv: false, revM: 0, revOff: 0, fam: false, inc: false, cum: 0, loss: 0, last: null, hist: [], revOk: 0, risk: opts.risk || 0, t0: s.t, stV: 1 };
 }
+// 12-05 성적표 평생 기록(보드 판을 누르면 뜨는 창): t0 계약한 달 · bestM·worstM 매출(rev)이 가장 높은·낮은 달 {t, v}. 번 돈은 원래 있던 cum
+// 옛 저장은 처음 한 번 채운다(계약한 달은 지금 − 운영 달, 최고·최저는 지난달 매출만)
+function fillStats(st, t) {
+  if (st.stV) return;
+  if (st.t0 == null && t != null) st.t0 = t - (st.months || 0);
+  if (!st.bestM && st.last && st.last.rev != null && t != null) { st.bestM = { t: t - 1, v: st.last.rev }; st.worstM = { t: t - 1, v: st.last.rev }; }
+  st.stV = 1;
+}
+// 화면용(저장을 건드리지 않음). t = 지금 달 번호(s.t)
+export function storeStats(st, t) { let c = st; if (!st.stV) { c = { last: st.last, months: st.months, t0: st.t0 }; fillStats(c, t); } return { cum: st.cum || 0, bestM: c.bestM || null, worstM: c.worstM || null, t0: c.t0 ?? null }; }
 
 // ───────── 이벤트 16개(+통장 경보) ─────────
 function scene(s, id, st, extra = {}) {
@@ -550,6 +560,7 @@ export default {
     const RL = CH_REAL, uPro = undPro(s), uW = uPro ? CH_UND.waste : 1, uH = uPro ? CH_UND.hidLab : RL.hidLab; // 11-28 업의 이해도 전문부터: 폐기·숨은 인건비가 준다
     UND.fxNote(s, "chicken", C, notes, [[UND.TH.전문, `발주량과 근무표가 손에 익었어요. 폐기(초보 로스)가 절반으로, 숨은 인건비가 ${+(RL.hidLab * 100).toFixed(1)}% → ${+(CH_UND.hidLab * 100).toFixed(1)}%로 줄어요`], [UND.TH.장인, "가맹 계약 갱신 때 '장부를 펴 놓고 조건을 다시 쓴다' 선택지가 생겨요"]]);
     for (const st of C.stores) {
+      fillStats(st, s.t); // 12-05 성적표 평생 기록(옛 저장은 처음 한 번 채운다)
       const T = TYPES[st.type], need = needAp(s, st) + (C.selfFill && !st.mgr ? 1 : 0), q = st.mgr ? clamp(0.85 + 0.15 * st.ap / need, 0, 1) : clamp(st.ap / need, 0, 1), own = st.mgr ? 0 : Math.min(RL.self.max, st.shifts);
       const age0 = st.months, ageK = ageMul(st); // 11-27 매장 나이(이번 달 정산 기준)
       // 알바: 사기·이탈·태업
@@ -593,6 +604,7 @@ export default {
       st.last = { orders, rev, cost, profit, mat: Math.round(mat), fee: Math.round(fee), lab: Math.round(lab), rent: st.rent, other: Math.round(other), q, unc, hq: Math.round(hqM), rider: Math.round(rider), waste: Math.round(waste), promo: Math.round(promo), ad: Math.round(rev * adR), age: +ageK.toFixed(3), ...(uPro ? { und: Math.round(waste0 - waste + labB * (RL.hidLab - uH) * CHRK) } : {}) };
       st.hist.push(profit); if (st.hist.length > 24) st.hist.shift();
       st.cum += profit; total += profit; rev0 += rev;
+      if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev }; // 12-05 성적표 평생 기록
       st.revOk = rev >= 4000 * P ? st.revOk + 1 : 0;
       if (st.fam) { s.fam.happy = clamp(s.fam.happy - 2 * mod(s, "chFamTire", 1), 0, 100); C.fams++; }
       // 알바 이탈
