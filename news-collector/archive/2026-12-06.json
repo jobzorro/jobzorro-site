@@ -1,0 +1,513 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-06",
+  "generated_at": "2026-12-06 07:55",
+  "stats": {
+    "collected": 2177,
+    "deduped": 2042,
+    "recent": 790,
+    "fresh": 603,
+    "relevant": 75,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "BBQ, 글로벌 사업 경력직 채용…57개국 해외사업 확대",
+          "lead": "제너시스BBQ 그룹이 글로벌 사업 확대를 위한 경력직 인재 확보에 나선다.",
+          "summary": "BBQ는 오는 9일까지 글로벌 사업 부문 경력사원을 공개 채용한다고 밝혔다.모집 대상은",
+          "url": "https://www.shinailbo.co.kr/news/articleView.html?idxno=5091393",
+          "source": "신아일보",
+          "published": "2026-12-05 14:10",
+          "score": 13,
+          "keywords": [
+            "경력직 채용",
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "제너시스BBQ가 9일까지 글로벌 사업 부문 경력사원을 공개 채용한다.",
+          "ai_why": "해외영업·글로벌 기획 경력자라면 지금 지원하세요. 마감이 9일이라 주말에 이력서 정리 안 하면 놓치거든요?",
+          "ai_tags": [
+            "영업",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "광주 택시조합, 자율주행 실증사업에 안전요원 채용 연계",
+          "lead": "(전남광주=연합뉴스) 정다움 기자 = 광주택시운송사업조합은 4일 광주 자율주행 실증 사업의 원활한 운영을 위해 자회사를 설립하고 참여 업체의 안...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261204126300054",
+          "source": "연합뉴스",
+          "published": "2026-12-04 16:11",
+          "score": 0,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "광주택시조합이 자회사를 세워 자율주행 실증사업 안전요원 채용을 연계한다.",
+          "ai_why": "자율주행 현장 일자리가 생긴다는 신호입니다. 다만 사무직 커리어와는 결이 다르니 흐름만 체크하고 기다리세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "\"스카이댄스, CNN 직원 희망퇴직 실시\"…정리해고 뒤이을 듯",
+          "lead": "(애틀랜타=연합뉴스) 이종원 통신원 = 뉴스 전문 채널 CNN이 직원들을 대상으로 희망퇴직을 실시했다고 현지언론 애틀랜타저널 컨스티튜션(AJC)...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261205022300009",
+          "source": "연합뉴스",
+          "published": "2026-12-05 09:28",
+          "score": 35,
+          "keywords": [
+            "희망퇴직",
+            "정리해고",
+            "해고"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "파라마운트·워너 합병 두 달 만에… CNN 장기 근속자 희망퇴직",
+              "source": "IT조선",
+              "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5fdlpsbGNJd1Z1cC1ZV2JmSUpaazRMUU1ITGw1RTN4b2NvT1QtT1gtNzM1NjZwVzZ4N1NYenBXYjFXQUluNFBWbEIxV3dxdnRBNU9zSVFmNmQ5T3VQa00zWV9DLXVlWi1nQXZMZ1ZrUjfSAXRBVV95cUxOSUZvdVJ0S2U1MlNBR3VFdUpzUE92N0FCQUNDNGZGbWJHZDN5MVEyUlQtY1lGemVDVW9fYno0WUZNcG1wUGlsNGM0bFc1bkk3MWR0LVh1d3Bvcm1zQjVrbWdBcDlnc3RsQXY4b1oxRHRFbHlGbQ?oc=5"
+            },
+            {
+              "title": "CNN, 15년 이상 근속자 희망퇴직…대규모 감원 신호탄",
+              "source": "شبكة تواصل الإخبارية",
+              "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTFBpMnNwQ040eDlBdXRzQ3ROWG5yRVhvQTNNTjEtdTFuOUtROW5nUzlnN1lyR0MweVgwakhHcTEzdGh6aG9pV2NEMDlYTTRjN2NNSFNV?oc=5"
+            }
+          ],
+          "ai_line": "CNN이 직원 대상 희망퇴직을 실시했고 정리해고가 뒤따를 전망이다.",
+          "ai_why": "희망퇴직 다음엔 정리해고라는 공식은 국내도 같습니다. 회사가 흔들리면 재직자는 선퇴사 말고 재직 중 환승을 준비하세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "CJ, 2027년 정기 임원인사…신임 경영리더 37명 승진",
+          "lead": "(서울=연합뉴스) 한주홍 기자 = CJ그룹이 CJ제일제당[097950] 라이프스타일 식품사업부문 대표에 박린 전 식품한국 총괄을, 핵심소재사업부...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261204127200030",
+          "source": "연합뉴스",
+          "published": "2026-12-04 16:10",
+          "score": 23,
+          "keywords": [
+            "승진",
+            "인사"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "CJ그룹이 제일제당 일부 사업부문 대표를 교체하고 신임 경영리더 37명을 승진시켰다.",
+          "ai_why": "사업부문 수장이 바뀌면 조직개편과 수시채용이 따라오거든요? CJ 노리는 경력자는 공고 알림 켜두고 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "“월 1000만원 벌어도 저축은 0원”…맞벌이 부부 퇴직 앞두고 어쩌나 [퇴직금 들고 나왔습니다]",
+          "lead": "“부부가 함께 퇴직할 날이 얼마 남지 않았는데 모아놓은 돈이 너무 적습니다.",
+          "summary": "맞벌이로 매달 천만원 이상 벌고 있는데도 통장에 남는 돈이 거의 없습니다.” 은퇴를 앞둔 5060세대 가운데 적지 않은 소득에도 노후 준비에 어려움을 겪는 사람이 있다. 자녀 교육비와 생활비, 사회생활에 필요한 각종 지출이 늘어나면서 정작 자신의 노후를 위해 저축한 돈은 많지 않은",
+          "url": "https://www.mk.co.kr/news/economy/12226963",
+          "source": "매일경제",
+          "published": "2026-12-06 06:21",
+          "score": 17,
+          "keywords": [
+            "퇴직금"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "맞벌이로 월 천만원 넘게 벌어도 퇴직을 앞두고 저축이 거의 없는 가구가 있다.",
+          "ai_why": "남 얘기 아닙니다. 연봉 올리는 이직만큼 지출 구조 점검도 커리어 전략이니 30~40대는 퇴직연금부터 확인하세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "삼성전자 전삼노 노조, 반도체 성과급 지급 제동…DX 위주 전환",
+          "lead": "(서울=연합뉴스) 김민지 기자 = 삼성전자 3대 노조 중 하나인 전국삼성전자노동조합(이하 전삼노)이 내년 초 지급하기로 한 반도체 부문 특별경영...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261205039100003",
+          "source": "연합뉴스",
+          "published": "2026-12-06 06:13",
+          "score": 17,
+          "keywords": [
+            "성과급",
+            "노조"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "전삼노가 내년 초 반도체 부문 특별 성과급 지급에 제동을 걸고 DX 위주로 방향을 틀었다.",
+          "ai_why": "성과급은 부문 실적과 노사 관계에 따라 출렁입니다. 삼성 지원자는 DS·DX 중 어디를 쓸지 보상 구조까지 따져보고 준비하세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "＂직원들 나가라＂ 가짜 담화문…에스엘 구조조정설 왜 나왔나 [팩트체크]",
+          "lead": "자동차 부품 업체 에스엘의 대규모 구조조정을 예고하는 이성엽 대표이사 부회장 명의 담화문이 지난 3일 온라인과 메신저를 통해 퍼졌다.담화문은 \"현 시점의 막대한 경영 손실과 실적 악화는 더 이상 감내하기 어려...",
+          "summary": "",
+          "url": "https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612040084",
+          "source": "한국경제TV",
+          "published": "2026-12-04 21:00",
+          "score": 17,
+          "keywords": [
+            "구조조정"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "에스엘 대표 명의 구조조정 담화문이 3일 온라인에 퍼졌지만 가짜로 드러났다.",
+          "ai_why": "카더라에 흔들려 선퇴사하면 손해는 본인 몫입니다. 재직자도 지원자도 루머 말고 공시와 실적 숫자로 확인하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "기획처, '미래대응기금' 정규 직제화 추진…후속 작업 속도낸다",
+          "lead": "미래대응기금법이 지난 2일 국회 본회의를 통과한 가운데 기획예산처가 후속 작업을 위해 미래대응기금 관련 조직 신설에 속도를 내고 있다.",
+          "summary": "6일 정부 부처에 따르면 기획처는 행정안전부와 미래대응기금 관련 조직을 정규 직제화하기 위한 협의를 진행 중이다.",
+          "url": "https://www.mt.co.kr/economy/2026/12/06/2026120415454813873",
+          "source": "머니투데이",
+          "published": "2026-12-06 06:00",
+          "score": 15,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "미래대응기금법 통과 후 기획처가 관련 조직의 정규 직제화를 행안부와 협의 중이다.",
+          "ai_why": "정부 조직 신설은 경력채용으로 이어질 수 있습니다. 재무·기획 경력자는 공공 쪽 공고를 지켜보며 기다리세요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 7,
+          "title": "'308억이라지만' 차가운 대구 민심... '빨간 유니폼' 구자욱, '고향' 대구서 박수 받을 수 있을까",
+          "lead": "무려 15년 동안 몸담았던 고향팀 삼성 라이온즈를 떠났다.",
+          "summary": "푸른피의 전설을 예고했던 구자욱(33)은 이제 SSG 랜더스 소속이 됐고 붉은색 유니폼을 입게 됐다. 구자욱이 새 시즌 찾게 될 홈구장에서 박수를 받을 수 있을까",
+          "url": "https://www.mt.co.kr/sports/2026/12/06/2026120515011498894",
+          "source": "머니투데이",
+          "published": "2026-12-06 01:21",
+          "score": 15,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "구자욱이 15년 몸담은 삼성을 떠나 SSG로 옮기면서 대구 팬심이 싸늘하다.",
+          "ai_why": "15년 다닌 곳을 떠나도 몸값은 성과가 증명합니다. 장기근속 재직자일수록 퇴사 말고 몸값 받는 환승이직을 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 8,
+          "title": "CJ, 새 임원 과반은 80년대생·30%는 여성…CEO 대부분 유임",
+          "lead": "CJ그룹이 2027년 정기 임원 인사에서 신임 경영리더 37명을 승진시켰다.",
+          "summary": "이 가운데 80년대생이 54%, 40대 이하는 87%였고, 여성 비중은 29.7%로 높아졌다. 주요 계열사 CEO는 대부분 유임했고, CJ제일제당은 일부 사업부문 대표를 교체했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261204500215",
+          "source": "서울신문",
+          "published": "2026-12-04 16:07",
+          "score": 15,
+          "keywords": [],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 9,
+          "title": "AI 해킹 위협 커지자…금감원, 대출중개법인 보안 강화 주문",
+          "lead": "(서울=연합뉴스) 강류나 기자 = 금융감독원이 최근 금융권에서 인공지능(AI)을 악용한 보안 위협이 커지자 대출중개법인에 정보기술(IT) 보안 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261204077200002",
+          "source": "연합뉴스",
+          "published": "2026-12-04 15:00",
+          "score": 14,
+          "keywords": [
+            "감원"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "금감원이 AI 악용 보안 위협 증가에 대출중개법인의 IT 보안 강화를 주문했다.",
+          "ai_why": "금융권 보안 수요가 커지는 신호입니다. 개발 직군은 정보보안 역량을, 문과는 컴플라이언스 쪽 경험을 준비하세요.",
+          "ai_tags": [
+            "개발"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "삼성, 하만 넘는 '역대 최대 M&A' 임박…美 냉각기업 모덱서스 인수 막바지",
+          "lead": "삼성전자가 미국 데이터센터 냉각시스템 기업 모덱서스 솔루션스 인수를 위한 막바지 협상을 벌이고 있다.",
+          "summary": "거래가 성사되면 2017년 하만(80억달러) 인수를 넘어 삼성전자 역대 최대 규모 인수합병(M&A)이 될 전망이다. 메모리 중심 사업 구조에서 벗어나 AI 데이터센터 인프라로 영역을 넓히려는 행보로 풀이된다. 블룸버그통신은 4일(현지시간) 복수 소식통을 인용해 삼성전자가 모덱서스 현금 인수 거래 마무리 작업을 진행 중이며 이르면 다음 주 발표될",
+          "url": "https://www.etnews.com/20261205000074",
+          "source": "전자신문",
+          "published": "2026-12-05 14:34",
+          "score": 32,
+          "keywords": [
+            "인수",
+            "M&A",
+            "삼성"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "삼성전자가 미 냉각기업 모덱서스 인수 막바지로, 성사 시 역대 최대 M&A가 된다.",
+          "ai_why": "메모리 너머 AI 인프라로 판을 넓힌다는 뜻입니다. 삼성 지원자는 반도체만 말고 인수 후 통합·인프라 직무까지 준비하세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "맘스터치·케이조선·BKR…올해 ‘빅 딜’ 해 넘길까 [M&A복덕방]",
+          "lead": "올해 인수·합병(M&A) 시장을 달군 대형 딜 일부가 해를 넘겨야 마무리될 전망이다.",
+          "summary": "맘스터치와 BKR(버거킹), 노랑통닭 등 식음료(F&B) 딜이 대표적이다. 맘스터치는 본입찰이 12월로 밀렸고 BKR과 노랑통닭은 원매자 물색 단계에 머물러 있다. 인수단 구성이 바뀐 케이조선도 연내 매듭을 짓기 어려운 상황이다. 맘스터치, 본입찰 12월로 연기…우협은 연",
+          "url": "https://www.mk.co.kr/news/stock/12226943",
+          "source": "매일경제",
+          "published": "2026-12-05 21:28",
+          "score": 26,
+          "keywords": [
+            "M&A",
+            "조선"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "맘스터치·BKR·노랑통닭·케이조선 등 대형 딜 일부가 해를 넘겨 마무리될 전망이다.",
+          "ai_why": "주인이 바뀌면 조직도 바뀝니다. 매각 중인 회사 지원을 고민한다면 딜 결과가 나올 때까지 기다리세요.",
+          "ai_tags": [
+            "기획",
+            "MD"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "피터앤파트너스, 공모주 주가 추적 ‘K-IPO 지수’ 출시",
+          "lead": "기업 컨설팅 전문기업 피터앤파트너스가 신규 상장 공모주의 공모가 대비 주가 추이를 추적하는 ‘K-IPO 지수’ 서비스를 선보였다.",
+          "summary": "피터앤파트너스는 4일 코스피·코스닥 신규 상장 공모주의 상장 이후 주가 성과를 공모가 기준으로 측정하는 K-IPO 지수 서비스를 시작했다고 밝혔다. 지수는 매 거래일 구성 종목의 종가를 공모가로 나눈 비율의 평균에 100을 곱해",
+          "url": "https://www.mk.co.kr/news/stock/12226112",
+          "source": "매일경제",
+          "published": "2026-12-04 13:47",
+          "score": 24,
+          "keywords": [
+            "IPO"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "피터앤파트너스가 공모가 대비 공모주 주가 성과를 추적하는 지수를 내놨다.",
+          "ai_why": "상장사 지원 전 공모가 대비 주가로 회사 체력을 보는 습관, 의외로 쓸모 있거든요? 재무 지망생은 지금 준비하세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "내년 조선업계 수주 17%↓ 전망…발주량 줄고 중국과 경쟁 심화",
+          "lead": "(서울=연합뉴스) 임성호 기자 = 국내 조선업계의 내년 선박 수주 규모가 세계적인 발주 감소 흐름과 중국 업체와의 경쟁이 심화하는 영향으로 올해...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261204142200003",
+          "source": "연합뉴스",
+          "published": "2026-12-06 06:47",
+          "score": 23,
+          "keywords": [
+            "수주",
+            "조선"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "국내 조선업계 내년 수주가 발주 감소와 중국 경쟁으로 17% 줄 것으로 전망된다.",
+          "ai_why": "수주는 몇 년 뒤 실적의 선행지표입니다. 조선사 지원자는 회사별 수주잔고부터 확인하고 지원하세요.",
+          "ai_tags": [
+            "영업",
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "청년고용 확대 정책 당정협의회",
+          "lead": "[서울=뉴시스] 김근수 기자 = 김민석 더불어민주당 대표와 이형일 부총리 겸 재정경제부 장관, 정부 관계자를 비롯한 민주당 의원들이 4일 오전 서울 여의도 국회 의원회관에서 열린 청년고용 확대 정책 당정협의회에 참석하고 있다. 2026.12.04. ks@newsis.com",
+          "summary": "",
+          "url": "https://www.newsis.com/view/NISI20261204_0021555508",
+          "source": "뉴시스",
+          "published": "2026-12-04 08:14",
+          "score": 29,
+          "keywords": [
+            "청년고용",
+            "고용",
+            "정책",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "「M포토」 ‘청년고용 확대 정책 당정협의회’서 발언하는 김민석 대표",
+              "source": "M이코노미뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFB0S1NfaGowRWd0bUdwNXljVVYydENocG5yWFpaNGVPYUJ0MnNjNDllNXlHbGtndkJFaXB1bHNzNmJvR1dQZ0xDXzRnMnFFMEY0VlY0VE1MYjVZekEyTUhMSnFnbi1SeWc?oc=5"
+            },
+            {
+              "title": "청년고용 확대 정책 발언하는 권칠승 정책위의장",
+              "source": "뉴스핌",
+              "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE9KSGtpLW84U0lPYWE2bzlNWUxYaUpwbHJ2RFJLMHJIRkhtM3RvTkVVb3JwS00yVWhjajNoSEdodkhNQ1F1U3MyME9MUWx3VnRVYjlZN3VhVmZGZVIz?oc=5"
+            },
+            {
+              "title": "청년고용 확대 정책 당정협의회, 발언하는 이형일 부총리",
+              "source": "뉴스핌",
+              "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTE80NmpqZzRxTmJFbHdjcnh5VEw3a245cUdjT1lZcXAzQ3hUQUY2RXptMUF5akpxNVBIcjIzYUFXSERlTkk2NTQxR3pibnMwT3ItR1Rxb3pCdTM1QjBl?oc=5"
+            }
+          ],
+          "ai_line": "여당 대표와 부총리 등이 4일 청년고용 확대 정책 당정협의회를 열었다.",
+          "ai_why": "정책은 예산과 공고로 내려올 때가 진짜입니다. 신입은 3~4월 공채 전까지 청년 지원사업 공고를 챙기며 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "'고용충격'… 美 11월 일자리 6000개 감소, 실업률 4.0%",
+          "lead": "지난달 미국 내 일자리가 6000개 감소했다.",
+          "summary": "4일 뉴시스에 따르면 이날 미국 노동부는 자국에서 정부기관 포함 비농업 사업체 일자리는 지난달 6000개 감소했다고 밝혔다. 이는 9만개 정도 증가를 예상했던 전문가 전망과 전혀 다른 고용 상황이다.",
+          "url": "https://www.mt.co.kr/world/2026/12/04/2026120422413284627",
+          "source": "머니투데이",
+          "published": "2026-12-04 22:44",
+          "score": 26,
+          "keywords": [
+            "실업률",
+            "일자리",
+            "고용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "미국 11월 비농업 일자리가 예상과 달리 6000개 줄고 실업률은 4.0%였다.",
+          "ai_why": "미국 고용 냉각은 외국계 채용에 시차를 두고 옵니다. 외국계 노리는 경력자는 선퇴사 말고 재직 중에 기다리세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "정년 연장에 청년 고용 우려...당정 \"창업까지 지원 확대\"",
+          "lead": "민주당 정년연장특위가 정년 연장 법안을 발의하면서 청년 고용에 대한 우려가 커지고 있습니다.",
+          "summary": "당정은 청년 고용뿐 아니라 창업까지 지원을 확대하기로 했는데, 정년 연장 법안에 대해선 아직 공식 입장이 아니라며 청년층과의 충분한 소통을 강조했습니다. 박조은 기자가 보도합니다. 수출 1조 달러 시대를 맞아 무역의 날 기념식에 참석한 이재명 대통령은 경제 성장의 성과가 국민 모두에게 돌아가야 한다고 밝혔습니다.",
+          "url": "https://www.ytn.co.kr/_cs/_ln_0101_202612041802359230_005.html",
+          "source": "YTN",
+          "published": "2026-12-04 18:02",
+          "score": 26,
+          "keywords": [
+            "청년 고용",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "당정 \"청년 고용 넘어 창업까지…패자부활전 생태계 필요\"(종합)",
+              "source": "연합뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFAtczhMSmp6cTh2aUo3ZHk1ZFZaa0RQME1OOHNRLUx2SDBzSXFvS3NXRkRZaFhvYm1Bd2Y1blhHay13RkZ3MGxvWUF5RkFRbHVlT0l1bGJnSHJoeUtfdTc0WNIBYEFVX3lxTFAtczhMSmp6cTh2aUo3ZHk1ZFZaa0RQME1OOHNRLUx2SDBzSXFvS3NXRkRZaFhvYm1Bd2Y1blhHay13RkZ3MGxvWUF5RkFRbHVlT0l1bGJnSHJoeUtfdTc0WA?oc=5"
+            },
+            {
+              "title": "더불어민주당 '65세 정년 연장 입법' 속도···당정 청년 고용 대책 고심",
+              "source": "대구MBC",
+              "url": "https://news.google.com/rss/articles/CBMiTEFVX3lxTE9QTllyeFVueTdFbXFtUWlLSGhiZFRaLVMxQk1fRWsxNDN2eXRtZW92a09yX2dBckpndW1Ka044S2JFODk3LXhBenBueDA?oc=5"
+            },
+            {
+              "title": "당정 \"청년 고용서 창업까지 지원\"…65세 정년연장법엔 선그어",
+              "source": "뉴스웍스",
+              "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE5ZRDE1OFJXSkZ4bENabnpSdzV4V0JLWjJXS0FWd0FIVnhqbkdnRDIycUtSQUI5X0lsT3M5M2lvamJIbVVVc0ZtdHZaUl9QMF8weGdNQVgtcTQ0UFVOdjRrWEJoSm96S08xNVVTdkplY9IBc0FVX3lxTFBNTEJWZUphMGl6bmdjU2dyUVZFUE9ubzlwQU9zeEM3SFlHaTJFd2tzRkFrTExuZlVQSXl2SmpzelJ4cmN6bWxHTHJtMU5IaXExMGlodFpQY2M1OUJTVXVFcUtnejVHaTdxR3RHUjN5NEVmeWs?oc=5"
+            }
+          ],
+          "ai_line": "정년연장 법안 발의로 청년 고용 우려가 커지자 당정이 창업 지원 확대를 밝혔다.",
+          "ai_why": "정년 연장은 40대엔 기회, 신입엔 문이 좁아질 변수입니다. 신입은 확정 전 내년 상반기 공채에 먼저 지원하세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[ET시선] AI 해킹 시대, 거래소 경쟁력은 이용자 보호",
+          "lead": "인공지능(AI)이 사이버 공격의 진입 장벽을 낮추고 있다.",
+          "summary": "공격 과정 자동화로 해킹 속도와 규모도 커지고 있다. 은행과 증권사, 가상자산 거래소 등 금융권 전반이 보안 위협에 노출돼 있다. 특히 24시간 거래가 이뤄지고 국경을 넘어 자산을 이전할 수 있는 가상자산 시장에서는 한 번의 보안 사고가 막대한 피해로 이어질 수 있다. 그러나 국내 가상자산 거래소 간 경쟁을 들여다보면 아쉬운 대목이 적지 않다. 수수료 무료화부터 현금성 리워드, 각종 경",
+          "url": "https://www.etnews.com/20261204000234",
+          "source": "전자신문",
+          "published": "2026-12-05 15:00",
+          "score": 15,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "AI가 해킹 진입장벽을 낮추면서 거래소 경쟁력은 이용자 보호에 달렸다는 지적이다.",
+          "ai_why": "AI는 공격도 돕는 도구입니다. 핀테크·거래소 지원자는 수수료 경쟁보다 보안 투자 여부로 회사를 고르세요.",
+          "ai_tags": [
+            "개발",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "“화장실 청소영상 제발 파세요”…미국기업이 한국 가사업체 구애한 까닭",
+          "lead": "빅터칭 미소 창업자·대표 청소부터 요리·미용·목공까지 1000가지가 넘는 서비스 제공 최근 데이터 분야 신사업 진출 피지컬AI 시대 빅테크와 협업",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12226717",
+          "source": "매일경제",
+          "published": "2026-12-05 06:02",
+          "score": 14,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "가사서비스 기업 미소가 피지컬AI 시대를 맞아 데이터 신사업과 빅테크 협업에 나섰다.",
+          "ai_why": "현장 노하우가 AI 학습 데이터로 팔리는 시대입니다. 40대는 내 경력 중 데이터가 될 노하우부터 정리해 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "PM"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "CJ 신임 임원 과반이 80년대생이라는 건 리더 시계가 40대로 내려왔다는 뜻이고, 승진 트랙 밖에 있는 40대라면 버티기보다 환승이직 설계를 시작할 때입니다.",
+    "삼성은 AI 데이터센터로 판을 넓히는데 조선은 내년 수주 감소가 전망되고 F&B 딜은 해를 넘기거든요? 같은 업계라도 회사마다 체력이 다르니 직무보다 회사를 먼저 보세요.",
+    "오늘 할 일은 하나입니다. 글로벌 사업 경력자라면 9일 마감인 BBQ 공고에 이번 주말 안에 지원서를 넣으세요."
+  ]
+}
