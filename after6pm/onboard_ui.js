@@ -40,10 +40,13 @@ const UNLOCK = {
 };
 export function unlockList(S, t = T(S)) {
   const L = (UNLOCK[t] || []).slice();
+  if (t === 7 && (S.sj?.active || []).length) return [["투잡 시작", "투잡을 시작했어요. 보드에서 키워 가요", "bolt"]]; // 12-05 이미 시작한 뒤에 "시작할 수 있어요"가 뜨던 것
   if (t === 3 && S.fam?.sup?.amt) L.push(["가계부 · 부모님 생활비", `매달 ${S.fam.sup.amt}만 원, 36개월 차까지 나가요`, "coin"]);
   return L;
 }
 export const unlockDue = (S) => obOn(S) && (S.obU ?? 0) < T(S);
+// 12-05 2차(A-12): 13개월 차 카드(두 번째 투잡 칸)는 12월 마감 줄(평가·연말 결산·성장 카드·1월 고정 단막. 「저글링」은 12-05 흐름 개편으로 13~14개월 차 마감으로 옮겨졌다) 맨 끝에 바로 붙이지 않는다. 1월 홈이 먼저 보이고 한 박자 뒤에 따로 띄운다(ui.js obAfter 가 기다린다)
+export const unlockHold = (S) => obOn(S) && T(S) === 12 && unlockList(S).length > 0;
 // 카드를 보여 주고 닫히면 끝나는 Promise. 이번 달 목록이 비면 조용히 표시만 한다
 export function unlockCard(c) {
   const { S } = c; const t = T(S), L = unlockList(S, t); S.obU = t; c.save();
@@ -69,13 +72,13 @@ const coMates = (S, E) => Object.keys(S.rel || {}).filter((id) => { const c = E.
 const firstSide = (S) => { const t0 = S.flags?.questDone; return (S.hist || []).some((h) => (t0 == null || h.t >= t0) && (h.side || 0) > 0); };
 // 각 퀘스트: from·to(이 달 안에 못 하면 지나간다, to 없으면 끝낼 때까지), goals = [이름, 지금, 목표, 갈 화면]
 const QUESTS = [
-  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수와 점심", cnt(S, "sasu"), 1, "co"]], done: "이번 달 말, 첫 월급이 들어와요" },
+  { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"]], done: "이번 달 말, 첫 월급이 들어와요" },
   { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
   { n: 3, title: "수습 통과", from: 2, to: 2, goals: (S) => [["팀장 호감 55", Math.round(S.co?.boss || 0), 55, "co"], ["취미 모임 나가기", cnt(S, "hb"), 1, "hobby"]] },
   { n: 4, title: "먼저 자료를 찾자 1", from: 3, to: 3, goals: (S) => [["투잡 너튜브 보기", cnt(S, "yt"), 3, "sj"]] },
   { n: 5, title: "먼저 자료를 찾자 2", from: 4, to: 4, goals: (S) => [["투잡 장소 직접 가 보기", Object.keys(S.sj?.vis || {}).length, 3, "map:sjst"]] },
   { n: 6, title: "파고들기", from: 5, goals: (S) => [["이해도 100% 투잡", SJ.foundCount(S), 2, "sj"], ...(T(S) >= 6 ? [["준비하기", cnt(S, "prep"), 1, "sj"]] : [])], skip: (S) => (S.sj?.active || []).length > 0 },
-  { n: 7, title: "첫 수입", from: 7, goals: (S) => [["투잡 시작", (S.sj?.active || []).length ? 1 : 0, 1, "sj"], ["투잡으로 첫 돈 벌기", firstSide(S) ? 1 : 0, 1, (S.sj?.active || [])[0] || "sj"]], skip: (S) => !(S.sj?.active || []).length && (S.sj?.obAsk || 0) >= SJ.OB.ask },
+  { n: 7, title: "첫 수입", from: 7, goals: (S) => [["투잡 시작", (S.sj?.active || []).length ? 1 : 0, 1, "sj"], ["투잡으로 첫 흑자 달 만들기", firstSide(S) ? 1 : 0, 1, (S.sj?.active || [])[0] || "sj"]], skip: (S) => !(S.sj?.active || []).length && (S.sj?.obAsk || 0) >= SJ.OB.ask },
   { n: 8, title: "숨통", from: 8, goals: (S) => [["투잡 월수입 50만", Math.max(0, Math.round(S.lastSide || 0)), 50, (S.sj?.active || [])[0] || "sj"]], skip: (S) => !(S.sj?.active || []).length },
   { n: 9, title: "비상금 모으기", from: 10, goals: (S, E) => { const need = Math.round(E.monthlySpend(S) * 6); return [["현금 여섯 달 치 생활비", Math.max(0, Math.round(S.cash)), need, "me"]]; }, hint: "여섯 달은 버틸 돈이 있어야 투자도 열려요" },
 ];
@@ -91,6 +94,20 @@ export function questNow(S, E) {
     return { ...q, G, ok: G.every(([, v, need]) => v >= need) };
   }
   return null;
+}
+// 12-05 2차(B-2): 지금 퀘스트가 홈에 머문 달 수(앞 퀘스트를 끝낸·지나간 달과 from 가운데 늦은 쪽부터 센다. 새 저장 항목 없음). 여섯 달이 넘으면 홈이 투잡 '다음 단계까지' 줄을 같이 보여 준다
+export function questStay(S, E) {
+  const q = questNow(S, E); if (!q) return 0; const Q = q0(S); let from = q.from;
+  for (const x of QUESTS) { if (x.n >= q.n) break; const d = Q.done[x.n] ?? Q.miss[x.n]; if (d != null) from = Math.max(from, d); }
+  return Math.max(0, T(S) - from);
+}
+// 12-05 2차(A-11): 퀘스트 ⑦(첫 흑자 달)을 끝냈을 때 알림 띠 대신 작은 축하 창 한 장("새로 열림" 카드 틀 그대로)
+export const firstSideAmt = (S) => { const t0 = S.flags?.questDone, h = (S.hist || []).find((x) => (t0 == null || x.t >= t0) && (x.side || 0) > 0); return Math.round(h ? h.side : S.lastSide || 0); };
+export function firstCard(c, amt) {
+  return new Promise((res) => {
+    c.openWin(`<div class="ob-new ob-first"><div class="ob-new-k">퀘스트 ⑦ 첫 수입 완료</div><h2>첫 흑자 달</h2><div class="ob-first-n">+${c.esc(c.won(Math.max(0, amt)))}</div><div class="ob-first-s">그달 투잡 순이익</div>
+      <div class="ob-first-t">월급 말고, 내 힘으로 처음 남긴 달이에요.</div><button class="btn gold" style="width:100%;margin-top:14px;padding:12px" data-obok>확인</button></div>`, (w) => { w.querySelector("[data-obok]").onclick = () => { c.closeWin(); c.render(); res(); }; }, true, true);
+  });
 }
 // 끝낸 퀘스트가 있으면 적고 돌려준다(화면이 알림을 띄운다)
 export function questTick(S, E) { const q = questNow(S, E); if (!q || !q.ok) return null; q0(S).done[q.n] = T(S); return q; }

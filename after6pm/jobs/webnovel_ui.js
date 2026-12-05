@@ -1,6 +1,7 @@
 // 웹소설 투잡 화면 플러그인. 규약은 engine/jobs/README.md
 // 보드: 소문 줄 + 새 작품 기획(장르·소재·주인공·독자층 칩) → 기획 완성도 연출 → 내 작품 카드(조합·단계별 반응·고쳐 쓰기) + 공모전 + 서재(책등) + 작가 노트 + 엔딩 길
 import * as WN from "../engine/jobs/webnovel.js";
+import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 import * as FX from "../fx.js"; // 읽기만: 소리 설정(get().sound)
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 보드 두 가지: 커진 보드에서 공통 '업의 이해도' 카드를 맨 위가 아니라 작품 카드 아래에
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
@@ -227,7 +228,7 @@ export default {
         <div class="small" style="margin-top:6px">${need ? `이번 달 <b>${need}화</b> 올려요 · 비축 <b class="${lack ? "bad" : "good"}">${W.bank}화</b>${lack ? ` → <b class="bad">${lack}화 모자람(펑크 위험)</b>` : " · 넉넉해요"}` : `휴재 중: 독자가 매달 7%쯤 빠지고, 피로가 크게 풀려요${W.resume ? (W.rwBack ? " · 고쳐 쓰는 중, 다음 달 다시 연재" : ` · 비축 10화가 모이면 다시 연재(지금 ${W.bank}화)`) : ""}`}</div>
         <details><summary class="tiny muted" style="cursor:pointer">주기별 차이 자세히 ▾</summary><div class="tiny muted">주 5회는 노출 +22%지만 피로·멘탈이 크게 깎여요. 회사 다니면서 주 5회면 매달 스태미너 −3.</div></details>
         <div class="row wrap" style="margin-top:8px;gap:4px">${actBtn(c, "wn_write", undefined, `원고 쓰기 +${WN.writeEps(S)}화`, "gold")}${actBtn(c, "wn_plot", undefined, "플롯 다듬기")}${actBtn(c, "wn_reader", undefined, "독자 소통")}</div>
-        <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : "AI 도구 월 5만"}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 15만</button>`}${w.ep >= 80 && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
+        <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>` /* 12-05 엔진과 같은 식(물가) */}${w.ep >= 80 && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
         ${rw}
         <details class="more"><summary>접고 새로 쓰기 · 더 보기 ▾</summary><div class="more-b"><div class="row"><span class="grow tiny muted">지금 작품을 접어요. 독자의 20~35%가 다음 작품으로 따라와요${W.drops >= WN.WN_CH.drop.lazyFrom - 1 ? " · 또 접으면 '연중 작가' 딱지" : ""}. 누르면 한 번 더 물어봐요.</span><button class="btn sm danger" data-wndrop="1">연재 중단</button></div></div></details>
       </div></div>`;
@@ -295,7 +296,9 @@ export default {
     c.q("[data-wnsched]", (el) => { WN.setSched(c.S, +el.dataset.wnsched); done(`연재 주기: ${WN.SCHED[+el.dataset.wnsched].n}`); });
     c.q("[data-wnai]", () => { const on = WN.toggleAi(c.S); done(on ? "AI 집필 도구 구독(월 5만): 원고 +25%" : "AI 도구 해지"); });
     c.q("[data-wncover]", () => { const r = WN.buyCover(c.S); done(r.msg); });
-    c.q("[data-wnfin]", () => { const r = WN.finishNow(c.S); done(r.msg); });
+    // 12-05 2차 확인 창 규칙: 조기 완결은 한 번 정하면 못 되돌린다(목표 화수가 지금 화수로 굳고 연독률이 내려간다) → 먼저 묻는다
+    c.q("[data-wnfin]", () => { const w = c.S.webnovel.work, go2 = () => { const r = WN.finishNow(c.S); done(r.msg); }; if (!w || w.ep < 80) return go2();
+      bigAsk(c, { title: "조기 완결할까요?", desc: `'${w.n || ""}' ${w.ep}화에서 끝내요. 다음 달 정산 때 완결돼요.`, lose: `남은 ${Math.max(0, (w.goal || 0) - w.ep)}화 분량(목표 ${w.goal}화) · 연독률 −6%p`, note: "급하게 끝내면 '용두사미' 소리를 들을 수 있어요.", irreversible: true, danger: true, yes: "완결한다", onYes: go2 }); });
     c.q("[data-wndrop]", () => c.openWin(`<h2>연재를 중단할까요? <button class="x" data-close>✕</button></h2><div class="small">'${c.esc(c.S.webnovel.work?.n || "")}' ${c.S.webnovel.work?.ep || 0}화에서 멈춰요. 비축분은 버리고, 독자의 20~35%만 다음 작품으로 따라와요. 서재에는 기울어진 책으로 남아요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>계속 쓴다</button><button class="btn danger grow" data-wnyes>중단한다</button></div>`, (w) => { w.querySelector("[data-wnyes]").onclick = () => { const r = WN.dropWork(c.S); c.closeWin(); done(r.msg); }; }));
     // 기획 칩
     c.q("[data-wng]", (el) => { WN.setDraft(c.S, { g: el.dataset.wng, aud: "" }); done(); });
@@ -507,7 +510,7 @@ function page2(c) {
     const manage = fold(`작품 관리 · ${w.paid ? "유료 연재" : "무료 연재"}${w.mgmt && !w.indie ? " · 매니지먼트" : ""}${W.ai ? " · AI 도구" : ""}`, `<div class="tiny">${isNew ? `<span class="tag">#${esc(WN.SUBS[w.sub]?.n || "")}</span><span class="tag">${esc(WN.PROS[w.pro]?.n || "")}</span><span class="tag">${esc(WN.AUDS[w.aud]?.n || "")}</span>` : ""}${w.mgmt && !w.indie ? '<span class="tag green">매니지먼트</span>' : ""}${WN.DEAL_N[w.deal] ? `<span class="tag gold">${WN.DEAL_N[w.deal]}</span>` : ""}${w.indie ? '<span class="tag">혼자 연재</span>' : ""}${w.cover ? '<span class="tag">표지</span>' : ""}${W.ai ? '<span class="tag blue">AI 도구</span>' : ""}</div>
       <div class="tiny muted" style="margin-top:4px">${w.paid ? "51화부터 유료" : w.mgmt ? "50화에 유료 전환" : "매니지먼트 계약 전"}${w.adv > 0 ? ` · 선인세 회수 중 ${won(Math.round(w.adv))} 남음` : ""}${w.exT > 0 ? ` · 메인 배너 노출 ${w.exT}달 남음` : ""}</div>
       ${WN.DEAL_N[w.deal] || w.indie ? `<div class="tiny muted" style="margin-top:4px">독점: 선인세와 메인 배너(6달 노출 ×1.25, 그 뒤 ×1.08). 선인세만큼은 연재 수익에서 먼저 깎여요. 기다리면 무료: 독자 유입 ×1.3, 한 명당 결제 ×0.72. 비독점: 결제 ×1.18, 노출 ×0.9, 업로드 관리 피로 +4/달. 혼자 연재: 작가 몫 55%, 노출 ×0.88, 피로 +3/달, 편집자 없음.</div>` : ""}
-      <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : "AI 도구 월 5만"}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 15만</button>`}${w.ep >= 80 && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
+      <div class="row wrap" style="margin-top:6px;gap:4px"><button class="btn sm" data-wnai="1">${W.ai ? "AI 도구 해지" : `AI 도구 월 ${won(Math.round(5 * (S.pi || 1)))}`}</button>${w.cover ? "" : `<button class="btn sm" data-wncover="1">표지 ${won(Math.round(15 * (S.pi || 1)))}</button>` /* 12-05 엔진과 같은 식(물가) */}${w.ep >= 80 && w.goal > w.ep ? `<button class="btn sm" data-wnfin="1">조기 완결</button>` : ""}</div>
       <div class="row" style="margin-top:8px"><span class="grow tiny muted">접으면 독자의 20~35%가 다음 작품으로 따라와요${W.drops >= WN.WN_CH.drop.lazyFrom - 1 ? " · 또 접으면 '연중 작가' 딱지" : ""}.</span><button class="btn sm danger" data-wndrop="1">연재 중단</button></div>`);
     main = `<div class="card"${at("work")}><div class="row"><div class="grow" style="min-width:0"><div class="nm">'${esc(w.n)}'${nw("work")}</div>
         <div class="tiny"><span class="tag">${esc(G.n)}</span>${w.ser ? `<span class="tag gold">시리즈 ${w.ser.p}부</span>` : ""}${w.paid ? '<span class="tag gold">유료 연재</span>' : ""}${shapeTag}</div></div>

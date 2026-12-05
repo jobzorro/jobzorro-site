@@ -131,7 +131,7 @@ const STG_U = {
   1: { t: "첫 승인이 났다. 이제 닦을 건물이 있다.", L: [["이번 달 세차", "맑은 주에 거점을 돌고, 그 건물에서 정기 고객을 모아요", "main"], ["장비와 계약", "약품·타월 정비, 작업 전 사진, 배상 보험", "gear"]] },
   2: { t: "건물 두 곳을 돈다. 주말이 모자라기 시작했다.", L: [["단가표", "상품마다 값을 직접 정할 수 있어요", "price"], ["같이 도는 사람", "주말 알바를 구하면 거점을 한 곳 더 맡아요", "crew"], ["용품 가방", "고급 거점의 차는 가방에 든 용품으로 처방을 짜요", "bag"]] },
   3: { t: "동네에서 세차 하면 내 이름이 나온다. 혼자 닦는 대수에는 끝이 보인다.", L: [["본업화 관문", "관문 넷을 풀면 차량 관리 회사가 돼요", "gate"]] },
-  4: { t: "관문 넷을 다 풀었다. 이제 닦는 사람이 아니라 맡기는 사람이다.", L: [["법인 계약", "입찰로 법인 차량을 따서 달마다 맡아요", "corp"], ["직원과 작업 차량", "직원을 뽑고 작업 차량으로 대수를 늘려요", "corp"]] }, // 11-30 QA: 3단계 보드의 🔒 이름과 같게
+  4: { t: "관문 넷을 다 풀었다. 이제 닦는 사람이 아니라 맡기는 사람이다.", L: [["법인 계약과 직원", "입찰로 법인 차량을 따서 달마다 맡아요. 직원을 뽑고 작업 차량으로 대수를 늘려요", "corp"]] }, // 12-05 화면 칸 이름(법인 계약과 직원)과 같게 한 줄로 // 11-30 QA: 3단계 보드의 🔒 이름과 같게
 };
 const STG_CINE = { 1: "cw_first", 3: "cw_three", 4: "cw_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
 const stgNow = (s) => { const C = s.carwash; return isCo(s) ? 4 : Math.max(C.lv || 0, C.bases.length ? 1 : 0); };
@@ -294,7 +294,7 @@ export const classicN = (C) => (C.vips || []).filter((v) => v.st === "auto" && M
 export const keeperOn = (C) => !!C?.keeper && !C.classicBad && classicN(C) >= 1; // 히든 길: 전속 관리인
 const STARTERS = ITEMS.filter((x) => x.start).map((x) => x.id);
 export const gearCost = (C) => CW_BAL.gear.cost + CW_BAL.rx.gearEach * Math.max(0, Object.keys(C.own || {}).length - STARTERS.length); // 용품이 늘수록 타월·소모품 정비가 비싸진다
-const buyPick = (s) => { for (const v of waits(s.carwash)) { const it = shopFor(s, v).map((x) => ITEM[x.id]).find((x) => itemCost(s, x) <= s.cash); if (it) return it.id; } return null; };
+export const buyPick = (s) => { for (const v of waits(s.carwash)) { const it = shopFor(s, v).map((x) => ITEM[x.id]).find((x) => itemCost(s, x) <= s.cash); if (it) return it.id; } return null; };
 // ── 시세와 내 단가(자료: MARKET · SVC) ── 단가 = 차 기준가 × 서비스 상품 × 내 가격 수준. 내 가격 수준은 상품마다(기본·꼼꼼·프리미엄) 따로다. 오토(기본)는 시세를 늦게·낮게 따라가고, 직접 정하면 실력만큼 더 부를 수 있다. 법인 계약은 입찰가라 여기에 안 걸린다
 export const rateOf = (C, p) => (C?.rate?.[p || 0] ?? 100) / 100; // 내 가격 수준(기준가 대비 배율). p: 상품 번호
 export const priceAuto = (C, p) => C?.pauto?.[p || 0] !== 0;
@@ -380,8 +380,8 @@ function ev(s, r, id, b) {
     if (hasTag(s, "tar")) { c.splice(1, 0, { t: "가방의 타르 제거제로 불려서 닦는다(추가 요금)", eff: { hp: -2 }, text: "제거제를 뿌리고 기다렸다. 타르가 갈색 물로 흘러내렸다. 문지르지 않았다. 흰색이 돌아왔다." }); keys.splice(1, 0, "tarkit"); }
   } else {
     const back = backAll(C), n = C.bases.filter((y) => y.back > 0).reduce((a, y) => a + Math.min(y.cust, y.back), 0), refund = Math.round(back * CW_BAL.price * rateOf(C, 0) * P);
-    t = "3주 연속 비"; x = `${season(s) || "이번 달"}. 세 주를 내리 못 나갔다. 정기 고객 ${n}명의 ${back}회차가 밀렸다. "이번 달은 언제 오세요?" 문자가 쌓인다.`;
-    c = [{ t: "평일 밤에 몰아서 한다", eff: { hp: -10, ...(out(s) ? {} : { eye: 6 }) }, text: "퇴근하고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 다음 날 회의에서 졸았다." },
+    t = wxOf(s).includes("ice") ? "3주째 못 나갔다" : "3주 연속 비"; x = `${season(s) ? `${season(s)}. 세 주를` : "이번 달은 세 주를"} 내리 못 나갔다. 정기 고객 ${n}명의 ${back}회차가 밀렸다. "이번 달은 언제 오세요?" 문자가 쌓인다.`;
+    c = [{ t: "평일 밤에 몰아서 한다", eff: { hp: -10, ...(out(s) ? {} : { eye: 6 }) }, text: out(s) ? "해가 지고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 나흘째 아침에는 못 일어났다." : "퇴근하고 지하 주차장으로 갔다. 사흘 밤을 새벽 1시까지 닦았다. 다음 날 회의에서 졸았다." },
       { t: `밀린 회차를 환불한다(−${won(refund)})`, eff: {}, text: "밀린 회차 값만큼 돌려주고 사과 문자를 보냈다. 답장은 대부분 짧았다. \"괜찮아요. 다음 달에 봬요.\"" },
       { t: "다음 달로 넘긴다", eff: {}, text: "\"날씨 때문에 다음 달에 몰아서 해 드릴게요.\" 답이 없는 고객이 몇 있다." }];
     keys.push("night", "refund", "push");
@@ -460,7 +460,7 @@ export default {
     const cost = (v) => { const c = Math.round(v); s.cash -= c; addMoney(s, "exp", "세차 비용", c); C.mCost += c; return c; };
     const borrow = (need) => { const lack = need - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= need; addMoney(s, "exp", "세차 비용", need); };
     if (id === "cw_scout" && arg === "hi") { const top = tierTop(s), hi = r.chance(0.65) ? top : r.int(1, top), L = newLead(s, r, false, hi); return { lines: [`봐 둔 곳: ${L.n}`, `${TIERS[hi].short || TIERS[hi].n} · 자리 ${L.cap}대 · ${L.zone ? "동선 밖" : "동선 안"}`, "여기 차는 처방을 짜야 해요. 꼼꼼 세차·프리미엄 케어를 찾는 사람이 많아요"], msg: hi >= 3 ? "차고 문이 열리자 덮개를 쓴 차가 세 대 보였다. 관리인이 내 손부터 봤다." : hi === 2 ? "일요일 아침, 주차장에 같은 색 차가 한 대도 없었다. 다들 자기 타월을 들고 있었다." : "지하 3층까지 내려갔다. 기둥마다 번호가 아니라 이름표가 붙어 있었다." }; }
-    if (id === "cw_scout") { const L = newLead(s, r); return { lines: [`봐 둔 건물: ${L.n}`, `${L.zone ? "동선 밖(한 번에 2대)" : "동선 안(한 번에 3대)"} · 주차 ${L.cap}대 규모`, L.drain ? "배수 시설을 쓸 수 있어요" : "물 버릴 곳이 없어요(회수해서 처리)"], msg: L.zone ? "퇴근길에서 삼십 분을 더 가야 한다. 차는 많다." : "집과 회사 사이에 있다. 주차장 구석에 수도와 배수구를 확인했다." }; }
+    if (id === "cw_scout") { const L = newLead(s, r); return { lines: [`봐 둔 건물: ${L.n}`, `${L.zone ? "동선 밖(한 번에 2대)" : "동선 안(한 번에 3대)"} · 주차 ${L.cap}대 규모`, L.drain ? "배수 시설을 쓸 수 있어요" : "물 버릴 곳이 없어요(회수해서 처리)"], msg: L.zone ? (out(s) ? "늘 다니던 길에서 삼십 분을 더 가야 한다. 차는 많다." : "퇴근길에서 삼십 분을 더 가야 한다. 차는 많다.") : (out(s) ? "집에서 가깝다. 주차장 구석에 수도와 배수구를 확인했다." : "집과 회사 사이에 있다. 주차장 구석에 수도와 배수구를 확인했다.") }; }
     if (id === "cw_talk") {
       const L = (arg && C.leads.find((x) => x.id === arg)) || C.leads.find((x) => x.talkT !== s.t), p = talkP(s, L); L.talkT = s.t;
       if (r.chance(p)) { C.leads = C.leads.filter((x) => x !== L); const b = { id: "B" + (++C.seq), n: L.n, tier: L.tier || 0, zone: L.zone, cap: L.cap, drain: L.drain, x: L.x, y: L.y, cust: 0, owed: 0, back: 0, done: 0, sat: 50, since: s.t, hold: 0, night: 0 }; C.bases.push(b); log(s, `${L.n}에서 출장 세차 승인을 받았다.`, "work");
@@ -626,7 +626,7 @@ export default {
     if (goneP) notes.push(`출장 세차: 값이 부담스럽다며 정기 고객 ${goneP}명이 끊었어요. 지금 값이 시세보다 많이 높아요.`);
     if (!C.gift && (s.sj?.rp?.carwash?.sen || 0) >= 3) { // 선배(봉하준)를 세 번 찾아가면 자기 거점의 한 층을 넘겨준다(한 번)
       const gb = C.bases.find((q) => !q.tier && !q.hold && roomOf(C, q) > 0);
-      if (gb) { const n = Math.min(2, roomOf(C, gb)), sn = CHAR.c130?.name || "선배"; gb.cust += n; C.gift = s.t; notes.push(`출장 세차: ${sn}의 전화. "저 B2는 이제 못 돌아요. 그 층 두 대, 그쪽이 맡아 줘요. 차주한테는 말해 놨어요." ${gb.n} 정기 고객 +${n}명.`); log(s, `선배가 거점 한 층을 넘겨줬다(정기 +${n}).`, "work"); }
+      if (gb) { const n = Math.min(2, roomOf(C, gb)), sn = CHAR.c130?.name || "선배"; gb.cust += n; C.gift = s.t; notes.push(`출장 세차: ${sn}의 전화. "저 B2는 이제 못 돌아요. ${n >= 2 ? "그 층 두 대" : "그 층 차"}, 그쪽이 맡아 줘요. 차주한테는 말해 놨어요." ${gb.n} 정기 고객 +${n}명.`); log(s, `선배가 거점 한 층을 넘겨줬다(정기 +${n}).`, "work"); }
     }
     for (const id of Object.keys(KNOWN)) { // 아는 사람이 손님으로(한 사람에 한 번)
       const x = s.rel?.[id], c = CHAR[id]; if (!c || !x || C.known[id] != null || (x.aff || 0) < KNOWN_AFF) continue;

@@ -93,7 +93,7 @@ const HINT_OK = {
   webnovel: (s) => (s.webnovel?.done || 0) >= 1,
   tutoring: (s, f) => (f.ipBig || 0) >= 1 || ((s.tutoring?.studs || []).length >= 3 && (s.tutoring?.stars || 0) >= 4.5),
   chicken: (s) => (s.chicken?.stores || []).some((x) => (x.months || 0) >= 6),
-  vibe: (s) => (s.vibe?.lv || 0) >= 2,
+  vibe: (s) => (s.vibe?.lv || 0) >= 2 && !(s.co?.quit || s.co?.fired), // 12-05 사내 벤처 분사: 회사를 다닐 때만 낌새가 온다
 };
 const hintOk = (s, job, f) => { try { return HINT_OK[job] ? !!HINT_OK[job](s, f) : true; } catch (e) { return true; } };
 function trendRoom(s, f) { return !!f.trend && (s.pr?.rooms || []).some((rm) => rm.concept === f.trend && rm.status !== "closed" && (rm.months || 0) >= 1); }
@@ -152,7 +152,7 @@ export function hiddenMonth(s, r, notes, scenes) {
     const p = s.sj.rp?.[job], since = p?.t0 !== undefined ? s.t - p.t0 : 0;
     const rows = condRows(s, job), ready = rows.every((c) => c.ok);
     // 문 열림
-    if (x.seen !== undefined && ready && (job !== "pr" || prArrive(s, f))) { openPath(s, r, job, scenes, notes); continue; }
+    if (x.seen !== undefined && ready && (job !== "pr" || prArrive(s, f)) && (job !== "vibe" || !(s.co?.quit || s.co?.fired))) { /* 12-05 분사는 회사를 다닐 때만 열린다 */ openPath(s, r, job, scenes, notes); continue; }
     if (job === "pr") prCycle(s, r, f, notes, rows);
     if (scenes.some((y) => y.kind === "event")) continue;
     // 낌새 장면
@@ -164,7 +164,7 @@ export function hiddenMonth(s, r, notes, scenes) {
   }
 }
 const timeDone = (job, f) => (job === "chicken" ? f.deal : f.inhouse);
-const timeReady = (s, job) => (job === "chicken" ? (s.chicken?.stores || []).length >= 2 : (s.vibe?.lv || 0) >= 2);
+const timeReady = (s, job) => (job === "chicken" ? (s.chicken?.stores || []).length >= 2 : (s.vibe?.lv || 0) >= 2 && !(s.co?.quit || s.co?.fired)); // 12-05 사내 도입 회의는 회사를 다닐 때만
 function track(s, r, job, f, notes) {
   if (job === "ucafe" && (s.uc?.stores || []).some((x) => (x.bean || 0) >= 1)) f.beanM = (f.beanM || 0) + 1;
   if (job === "insta" && (s.ins?.eraT ?? -99) >= 0 && (s.ins.eraT ?? -99) >= (f.t0 ?? (f.t0 = s.t))) f.era = 1;
@@ -183,7 +183,7 @@ function prCycle(s, r, f, notes, rows) {
 function hintScene(s, job, f) {
   const d = HID[job], hw = d.hint.who && CHAR[d.hint.who] && !s.rel[d.hint.who]?.spouse ? d.hint.who : null;
   if (hw) { if (!s.cast.includes(hw)) s.cast.push(hw); ensureRel(s, hw); }
-  return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(hw ? { who: hw, expr: "smile" } : {}), text: d.hint.text(hw ? CHAR[hw].name : "", s, f), onChoose: "hd_hint", hd: job,
+  return { kind: "event", tag: "히든 길 낌새", title: d.hint.title, ...(hw ? { who: hw, expr: "smile" } : {}), text: d.hint.text(hw ? CHAR[hw].name : "아는 사람", s, f) /* 12-05 인물을 못 세울 때(배우자) 이름이 비어 ': "…"' 로 시작했다 */, onChoose: "hd_hint", hd: job,
     choices: [{ t: "귀담아듣고 메모한다", eff: { mental: 1, ...(hw ? { aff: 3 } : {}) }, text: "수첩 맨 뒷장에 적었다. 이게 길이 될지도 모른다." }, { t: "흘려듣는다", eff: {}, text: "재밌는 얘기였다. 나랑은 상관없겠지." }] };
 }
 function openPath(s, r, job, scenes, notes) {

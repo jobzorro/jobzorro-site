@@ -1,6 +1,7 @@
 // 출장 세차 화면(11-27, 1단계): 거점 지도(깃발) · 이번 달 네 주의 날씨 · 거점별 회차 · 봐 둔 건물 · 본업화 관문 넷 · 차량 관리 회사
 // 2단계(11-27): 용품 가방 · 처방 카드 · 차 도감 · 처방 노트(창 하나에 탭 넷). 자료는 engine/jobs/carwash_data.js
 import * as X from "../engine/jobs/carwash.js";
+import { loanText, bigAsk, needAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
 import * as UNDC from "../engine/und.js"; // 11-28 업의 이해도: 등급 · 업계 상위 % 는 공통 계산을 쓴다
 import { undCard as undCardC } from "../und_ui.js"; // 11-28 업의 이해도 공통 카드
 import { CW_BAL, lvName, gateDone, man1, GATES, WX_N, wxOf, dryWeeks, season, isCo, gateStep, gateOpen, custAll, owedAll, backAll, careNeed, staffCap, baseMax, corpMax, carCap, runCap, perRun, needWaste, talkP, bidP, bldHelp, gating, ageK } from "../engine/jobs/carwash.js";
@@ -124,6 +125,11 @@ function rxWin(c, vid) {
   });
 }
 let TAB = "bag";
+// 12-05 QA 뒤 손질: 용품 사기 확인 창 글(값은 엔진 act 와 같은 itemCost). 가게 단추는 현금이 모자라면 눌리지 않아 대출 글은 없다
+function buyAsk(c, id) {
+  const S = c.S, it = X.ITEM[id] || X.ITEM[X.buyPick(S)]; if (!it) return null;
+  return { title: "용품을 살까요?", desc: `${it.n} · ${X.TIER_N[it.tier]}`, cost: X.itemCost(S, it), costNote: "용품값", yes: "사기" };
+}
 function kitWin(c, tab) { // 가방 · 가게 · 도감 · 노트
   if (tab) TAB = tab;
   c.openWin(`<div id="cw-kw"></div>`, (w) => {
@@ -160,7 +166,11 @@ function kitWin(c, tab) { // 가방 · 가게 · 도감 · 노트
       box.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => { c.closeWin(); c.render(); }));
       box.querySelectorAll("[data-cwtab]").forEach((b) => (b.onclick = () => { TAB = b.dataset.cwtab; paint(); if (win) win.scrollTop = 0; }));
       box.querySelectorAll("[data-cwpack]").forEach((b) => (b.onclick = () => act("cw_pack", b.dataset.cwpack)));
-      box.querySelectorAll("[data-cwbuy]").forEach((b) => (b.onclick = () => act("cw_buy", b.dataset.cwbuy)));
+      box.querySelectorAll("[data-cwbuy]").forEach((b) => (b.onclick = () => { // 12-05 QA 뒤 손질: 100만 이상 용품은 확인 창(ask_ui 규칙). 확인하면 사고 가게 탭을 다시 연다
+        const id = b.dataset.cwbuy, sp = buyAsk(c, id);
+        if (!needAsk(sp)) return act("cw_buy", id);
+        bigAsk(c, { ...sp, onYes: () => { const r = c.E.act(c.S, "cw_buy", id); if (!r.ok) c.toast([], r.msg); else { c.save(); if (r.lines?.length) c.toast(r.lines, r.msg); } kitWin(c, "shop"); } });
+      }));
     };
     paint();
   });
@@ -337,6 +347,19 @@ export default {
       <div style="margin-top:4px"><span class="cw-tg ${C.photo ? "g" : ""}">작업 전 사진 ${C.photo ? "찍는 중" : "안 찍음"}</span><span class="cw-tg ${C.ins ? "g" : ""}">배상 보험 ${C.ins === 2 ? "한도 올림" : C.ins ? `가입 · 월 ${won(Math.round(B.ins[1] * P))}` : "없음"}</span><span class="cw-tg ${C.waste ? "g" : needWaste(C) ? "r" : ""}">처리업체 ${C.waste ? `계약 · 월 ${won(Math.round(B.waste * P))}` : needWaste(C) ? "없음(물 회수 거점 있음)" : "없음"}</span>${C.dump && !C.waste ? '<span class="cw-tg r">집에서 버리는 중</span>' : ""}</div>
       <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gear")}${actRow("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : actRow("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기")}${C.g.site && C.waste ? "" : actRow("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약")}</div></div>
     ${crew}${gates}${corp}`;
+  },
+  // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 사업장·차량·채용처럼 100만 이상이 한 번에 나가는 일과, 직원을 내보내는 일(되돌릴 수 없음). 금액은 엔진 act 와 같은 식(모자라면 사업자대출)
+  ask(c, id, arg) {
+    const { S, won } = c, C = S.carwash, B = CW_BAL, G = B.gate, P = S.pi || 1, co = isCo(S), wage = Math.round(B.co.wage * P);
+    if (id === "cw_gate") { const k = GATES[gateStep(C)]?.[0];
+      if (k === "site") { const pc = X.siteCost(S), tot = pc.dep + pc.fit; return { title: "세차 사업장을 계약할까요?", cost: tot, costNote: `보증금 ${won(pc.dep)} · 폐수 처리 시설 ${won(pc.fit)}`, monthly: `월세 ${won(Math.round(G.rent * P))}`, loan: loanText(c, tot), yes: "계약하기" }; }
+      if (k === "crew") { const add = Math.max(0, 2 - C.staff), tot = Math.round((G.van + G.hire * add) * P); return { title: "작업 차량을 들이고 직원을 뽑을까요?", cost: tot, costNote: `작업 차량 ${won(Math.round(G.van * P))}${add ? ` · 채용 ${add}명 ${won(tot - Math.round(G.van * P))}` : ""}`, monthly: `월급 ${won(wage)}(1인)`, loan: loanText(c, tot), yes: "들이기" }; }
+      return null; }
+    if (id === "cw_van") { const need = Math.round(G.van * P); return { title: `작업 차량 ${C.vans + 1}호를 들일까요?`, cost: need, costNote: "차량값", loan: loanText(c, need), yes: "들이기" }; }
+    if (id === "cw_hire" && arg === "out") return co ? { title: "직원 한 명을 내보낼까요?", cost: wage, costNote: "마지막 월급", lose: `직원 1명(남는 사람 ${Math.max(0, C.staff - 1)}명)`, note: C.corps?.length ? "법인 대수를 못 채우면 계약이 끊길 수 있어요." : "", irreversible: true, danger: true, yes: "내보낸다" } : null; // 주말 알바는 돈이 안 들고 다시 구하면 된다 → 창 없음
+    if (id === "cw_buy") return buyAsk(c, arg); // 12-05 QA 뒤 손질
+    if (id === "cw_hire") { const cst = Math.round((co ? G.hire : B.crew.hire) * P); return { title: co ? "직원을 채용할까요?" : "주말 알바를 구할까요?", cost: cst, costNote: "채용비", monthly: co ? `월급 ${won(wage)}(1인)` : "", yes: "채용하기" }; }
+    return null;
   },
   bind(c) {
     c.q("[data-cwrx]", (el) => rxWin(c, el.dataset.cwrx));

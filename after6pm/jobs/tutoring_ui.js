@@ -1,6 +1,7 @@
 // 화상과외 보드: 주간 시간표(평일 저녁 타임) · 시범수업 문의 카드 · 학생 카드(학생 만족 vs 학부모 만족, 성적) · 단계 진행.
 // 규약: engine/jobs/README.md
 import * as TU from "../engine/jobs/tutoring.js";
+import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 import { undCard as undCardC } from "../und_ui.js"; // 11-28 업의 이해도 공통 카드
 
 const DAYS = ["월", "화", "수", "목", "금", "토"];
@@ -116,7 +117,9 @@ export default {
     c.q("[data-tuagent]", () => done(TU.toggleAgent(c.S)));
     c.q("[data-tugrp]", () => done(TU.openGroup(c.S) ? "4인 소그룹반을 열었어요. 빈자리는 소개로 차요" : "빈 타임이 없어요. 타임을 먼저 늘리세요"));
     c.q("[data-tulic]", () => done(TU.doLicense(c.S)));
-    c.q("[data-tudrop]", (el) => done(TU.dropStud(c.S, el.dataset.tudrop)));
+    // 12-05 2차 확인 창 규칙: '수업 마무리'는 이번 달 수업을 끝내는 것이 아니라 그 학생을 내보내는 일이다(되돌릴 수 없음) → 누구를 · 달마다 얼마를 잃는지 먼저 보여 준다
+    c.q("[data-tudrop]", (el) => { const id = el.dataset.tudrop, st = c.S.tutoring.studs.find((x) => x.id === id), go2 = () => done(TU.dropStud(c.S, id)); if (!st) return go2();
+      bigAsk(c, { title: `${TU.studLabel(st)} 수업을 그만둘까요?`, desc: "이번 달 수업을 끝내는 것이 아니에요. 이 학생을 더는 가르치지 않아요.", lose: `${TU.studLabel(st)} · 월 수업료 ${c.won(Math.round(TU.feeOf(c.S, st)))}`, note: "비는 타임은 새 문의로 다시 채워야 해요.", irreversible: true, danger: true, yes: "그만 가르친다", onYes: go2 }); });
     if (TU.TU2) bind2(c, done);
     if (TUL && c.E.openScene) { const sc = TUL; TUL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -tuunlock: 해금 장면
     if (TU.TUSTG && typeof document !== "undefined") document.querySelectorAll("[data-tunew]").forEach((el) => el.addEventListener("pointerdown", () => { let ch = false; for (const k of el.dataset.tunew.split(",")) ch = TU.stgSeen(c.S, k) || ch; el.querySelectorAll(".tu-new").forEach((x) => x.remove()); if (ch) c.save(); }, { once: true }));

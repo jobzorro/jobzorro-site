@@ -220,7 +220,7 @@ function applyNow(s, now, f) {
   if (now.brk) { const k = now.brk === "top" ? Object.keys(D.STATS).sort((a, b) => (s.st?.[b] || 0) - (s.st?.[a] || 0))[0] : now.brk; s.brk = s.brk || {}; s.brk[k] = Math.max(s.brk[k] ?? -1, s.t + D.STAT_BRK.months); out.push(`${D.STATS[k]} 돌파 중 ${D.STAT_BRK.months}달`); } // v4.28
   if (now.hp) { s.hp = clamp((s.hp || 0) + now.hp, 0, s.hpMax || 100); out.push(now.hp >= 999 ? "스태미너 가득" : `스태미너 +${now.hp}`); }
   if (now.mental) { const a = Math.round(now.mental * f); s.mental = clamp((s.mental || 0) + a, 0, 100); out.push(`멘탈 +${a}`); }
-  if (now.cash) { const a = Math.round(now.cash * f * Math.max(1, s.pi || 1)); s.cash += a; out.push(`현금 +${a}만`); }
+  if (now.cash) { const a = Math.round(now.cash * f * Math.max(1, s.pi || 1)); s.cash += a; if (s.month?.inc) s.month.inc["성장 카드"] = (s.month.inc["성장 카드"] || 0) + a; /* 12-05 장부에도 적는다(현금만 늘고 가계부에 없었다) */ out.push(`현금 +${a}만`); }
   return out;
 }
 // 봇·자동 고르기용: 등급 높은 것 → 영구 효과 → 첫 칸

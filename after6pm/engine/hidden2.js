@@ -167,7 +167,7 @@ export const P2 = {
     c: [[`같은 가게 투잡 ${H2_P.longY}년`, (s, f) => r1(yrs(s, f.job)), H2_P.longY], ["첫 자리 12년 지키기", (s, f) => r1(SPACE.includes(f.job) ? Math.max(0, ...places(s, f.job).map((x) => x.months || 0)) / 12 : yrs(s, f.job)), H2_P.longPlace], ["평판 4.9 5년 지키기", (s, f) => r1((f.qM || 0) / 12), H2_P.longQY]],
     where: (s, f) => (f.job && act(s, f.job) ? [f.job] : null), live: (s, f) => act(s, f.job),
     hintOk: (s, f) => f.job && SPACE.includes(f.job) && yrs(s, f.job) >= 10,
-    hint: { title: "\"여기 10년째죠?\"", text: (s, f) => `단골이 말했다. "여기 10년째죠? 우리 애가 여기서 ${f.job === "pr" ? "생일 파티를 했었는데" : "처음 와 봤는데"} 벌써 고등학생이에요."` },
+    hint: { title: "\"여기 10년째죠?\"", text: (s, f) => `단골이 말했다. "여기 10년째죠? 우리 애가 ${f.job === "pr" ? "여기서 생일 파티를 했었는데" : "유치원 때 처음 왔는데"} 벌써 고등학생이에요."` },
     open: (s, f) => `방송국에서 전화가 왔다. '우리 동네 명물' 촬영. 방송이 나간 주말, 처음 보는 손님들이 줄을 섰다. ${JN(f.job)} ${H2_P.longY}년이 동네 이름이 됐다.`,
     rew: (s, f) => `동네 명물: ${JN(f.job)} 부대비용 −${Math.round(H2_REW.long.cut * 100)}%p(손님 자동)·월 고정 수입(방송·권리금)`,
     R: (s, f) => ({ fix: H2_REW.long.fix, cut: { [f.job]: H2_REW.long.cut } }) },

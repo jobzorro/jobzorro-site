@@ -4,7 +4,7 @@
 // 11-23: 다른 투잡·엔진 사건과 틀이 겹치던 5개(s07·s15·s16·s17·s19)를 숙소에서만 생기는 일(s23~s27)로 바꿨다. 옛 id 는 다시 쓰지 않는다(옛 저장의 seen).
 // 숙소 단계 5개(영업신고증 → 첫 리뷰 → 예약률 50% → 리뷰 50개 → 숙소 브랜드)에 맞춘 화보, 특전 2장, 시너지 2개.
 import * as D from "../defs.js";
-import { addMoney, won } from "../core.js";
+import { addMoney, won, jo } from "../core.js";
 import * as SYN from "../syn.js";
 import * as AB from "../abnb.js";
 
@@ -87,7 +87,7 @@ function evList(s) {
     { id: "s23", ph: 1, u: best, ok: () => st >= 12 && !X.autoMsg && !A.cohost, on: true, t: "새벽 5시에 도착해요", x: "새벽 4시 10분, 휴대폰이 울렸다. \"We land at 5 AM. Can we check in early? Or just leave our bags?\" 체크인은 오후 3시다. 이번 달만 이런 문의가 아홉 통. 손님 시계는 전부 다른 나라에 맞춰져 있다.",
       c: [{ t: "4개 국어 자동 안내와 짐 보관 지도를 만든다", eff: { hp: -4, stat: { write: 1, lang: 0.5 } }, text: "얼리 체크인 규칙, 역 물품보관함 위치, 와이파이, 쓰레기 버리는 날. 예약이 확정되면 자동으로 나간다." },
           { t: "앞 손님이 없는 날만 얼리 체크인을 돈 받고 해 준다", eff: { abs_cash: Math.round(adr(best) * 0.5), hp: -3 }, text: "반일 요금을 받았다. 대신 달력을 볼 때마다 앞뒤 날짜를 세게 됐다." },
-          { t: "깰 때마다 답한다", eff: { hp: -3, mental: -2 }, text: "4시 12분에 답장을 보냈다. 다시 잠들지 못하고 출근했다." }] },
+          { t: "깰 때마다 답한다", eff: { hp: -3, mental: -2 }, text: company(s) ? "4시 12분에 답장을 보냈다. 다시 잠들지 못하고 출근했다." : "4시 12분에 답장을 보냈다. 다시 잠들지 못하고 아침을 맞았다." }] },
     { id: "s18", ph: 2, u: best, ok: () => st >= 40, on: true, t: "벽에 뚫린 구멍", x: `퇴실 점검을 갔다. ${best.name} 벽에 주먹만 한 구멍, 침구에 정체불명의 얼룩.${X.proof ? " 다행히 체크인 전 사진 12장이 있다." : " 입실 전 사진은… 이번에도 없다."}`,
       c: [{ t: "입실 사진을 근거로 플랫폼에 파손 신고한다", ...(X.proof ? { eff: { abs_cash: Math.round(30 * pi), hp: -2 }, text: "사진 12장이 증거가 됐다. 보상금이 들어왔다. 루틴이 돈이 됐다." } : { check: { stat: "talk", dc: 65 }, ok: { text: "게스트가 잘못을 인정했다. 운이 좋았다.", eff: { abs_cash: Math.round(20 * pi), mental: -3 } }, ng: { text: "\"증거가 부족합니다.\" 플랫폼 답변 한 줄. 수리는 내 돈으로.", eff: { cash: -Math.round(25 * pi), mental: -6 } } }) },
           { t: "보증금으로 끝내고 퍼티를 사다 직접 메운다", eff: { cash: -Math.round(8 * pi), hp: -7, stat: { hands: 1 } }, text: "퍼티, 사포, 페인트. 새벽 1시에 벽이 다시 하얘졌다." }] },
@@ -100,7 +100,7 @@ function evList(s) {
     { id: "s10", ph: 2, u: best, ok: () => !X.taxDone && s.cal >= 8 && us.reduce((a, u) => a + (u.last?.rev || 0), 0) >= 380 * pi, on: true, t: "4,800만 원의 벽", x: "올해 숙소 매출이 4,500만 원을 넘어간다. 4,800만 원을 넘기면 과세 유형이 바뀔 수 있다. 공유숙박업 부가가치율은 25%. 세무 상담 예약 버튼 위에서 손가락이 멈춘다.",
       c: [{ t: "세무 상담을 받고 비용 증빙을 정리한다", eff: { cash: -Math.round(30 * pi), stat: { num: 1 } }, text: "영수증 상자 세 개를 쏟았다. 청소비·소모품·수수료가 다 경비였다." },
           { t: "연말까지 예약을 일부 막는다", eff: { cash: -p25, abs_star: -0.03 }, text: "달력에 X 표를 쳤다. 성수기 금요일을 막은 게 제일 아팠다." }] },
-    { id: "s11", ph: 2, u: oldest, ok: () => us.length === 1 && oldest.months >= 12 && (X.goodM || 0) >= 6, on: true, t: "두 번째 숙소", x: `${oldest.name}이 1년째 안정적이다. 숙소가 몰린 동네 말고, 관광객이 덜 몰린 옆 구에 괜찮은 매물이 나왔다는 연락이 왔다. 몰려 있다는 건, 다른 곳엔 빈자리가 있다는 뜻이기도 하다.`,
+    { id: "s11", ph: 2, u: oldest, ok: () => us.length === 1 && oldest.months >= 12 && (X.goodM || 0) >= 6, on: true, t: "두 번째 숙소", x: `${jo(oldest.name, "이", "가")} 1년째 안정적이다. 숙소가 몰린 동네 말고, 관광객이 덜 몰린 옆 구에 괜찮은 매물이 나왔다는 연락이 왔다. 몰려 있다는 건, 다른 곳엔 빈자리가 있다는 뜻이기도 하다.`,
       c: [{ t: "덜 붐비는 동네 매물을 보러 간다", eff: { hp: -4, stat: { num: 0.5 } }, text: "중개사가 매물 3개를 보여 줬다. 보증금을 조금 깎아 주겠단다(에어씨앤씨 화면 매물 목록)." },
           { t: "1호 숙소 퀄리티를 올린다", eff: { cash: -Math.round(Math.min(150 * pi, P * 0.3)), abs_photo: 8, abs_star: 0.05, item: "ab_bed" }, text: "매트리스와 커튼을 바꿨다. 리뷰에 \"bed was like a cloud\"가 달렸다." }] },
     { id: "s12", ph: 2, u: best, ok: () => us.length >= 2 && company(s) && us.every((u) => u.months >= 10), on: true, t: "숙소 둘, 사직서 하나", x: "숙소 수익이 1년째 안정적으로 들어온다. 성수기마다 청소 일정 조율하느라 본업 회의에 집중을 못 한다. 팀장이 묻는다. \"요즘 무슨 일 있어요? 자꾸 핸드폰 보던데.\"",
@@ -113,7 +113,7 @@ function evList(s) {
       c: [{ t: "요금을 10% 올린다", eff: {}, text: "올려도 찼다. 대신 기대치가 높아진 손님들은 별점이 박하다." },
           { t: "요금은 그대로, 촬영지 산책 지도를 만든다", eff: { hp: -3, stat: { sense: 0.5 }, abs_star: 0.05 }, text: "\"This host knows the real spots!\" 리뷰가 지도처럼 길어졌다." }] },
     // ── 위기 ──
-    { id: "s13", ph: 1, u: ill || best, ok: () => st >= 3, on: true, t: "신고증 없는 숙소는 삭제", x: ill ? `숙박앱 공지가 떴다. 영업신고증이 없는 숙소는 노출이 중단된다. ${ill.name}은 미등록이다. 친구 호스트는 기한을 넘겨 숙소가 통째로 사라졌다고 한다.` : "숙박앱 공지가 떴다. 영업신고증이 없는 숙소는 노출이 중단된다. 내 숙소는 이미 등록돼 있다. 우리 동네 미등록 숙소 리스팅이 한 달 새 절반이 사라졌다.",
+    { id: "s13", ph: 1, u: ill || best, ok: () => st >= 3, on: true, t: "신고증 없는 숙소는 삭제", x: ill ? `숙박앱 공지가 떴다. 영업신고증이 없는 숙소는 노출이 중단된다. ${jo(ill.name, "은", "는")} 미등록이다. 친구 호스트는 기한을 넘겨 숙소가 통째로 사라졌다고 한다.` : "숙박앱 공지가 떴다. 영업신고증이 없는 숙소는 노출이 중단된다. 내 숙소는 이미 등록돼 있다. 우리 동네 미등록 숙소 리스팅이 한 달 새 절반이 사라졌다.",
       c: ill ? (ill.house
         ? [{ t: "서류를 챙겨 기한 전에 등록한다", eff: { cash: -Math.round(80 * pi), hp: -3 }, text: "구청 민원실을 두 번 갔다. 신고증 사진을 리스팅 첫 줄에 올렸다." },
            { t: "미루다가 마감 전날 몰아서 한다", check: { stat: "num", dc: 50 }, ok: { text: "마감 3시간 전 접수 완료. 심장이 아직 뛴다.", eff: { cash: -Math.round(80 * pi), mental: -6 } }, ng: { text: "서류 하나가 빠졌다. 한 달 동안 리스팅이 내려갔다.", eff: { mental: -8 } } }]

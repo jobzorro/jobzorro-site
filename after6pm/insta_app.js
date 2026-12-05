@@ -41,7 +41,7 @@ function chBoard() {
   const c = chInfo(); if (!c) return ""; const esc = X.esc, s = S(), A = c.C.ai;
   const state = c.hold ? `<span style="color:#e0245e;font-weight:700">버틴 지 ${c.hm}달 · 노출 −${c.cut}%</span> · 지금 갈아타면 팔로워 약 ${c.keep}%가 따라와요(1년 늦을 때마다 −${INS.mvShow().late}%p)` : c.P.newM > 0 ? `막 이사 왔어요. 새 문법을 익히는 ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}` : c.P.era ? "대세 안에 있어요. 대세는 4년쯤마다 또 바뀌어요." : "아직은 여기가 대세예요. 다만 요즘 애들은 다른 곳을 본다는 말이 들려요.";
   return `<div class="card igboard" style="margin-top:8px"><div class="row"><div class="grow"><h3 style="margin:0">플랫폼</h3><div class="tiny muted">${state}</div></div>${c.hold ? `<button class="btn sm" data-igopen="move">갈아타기</button>` : ""}</div>
-    <div class="kv" style="margin-top:8px"><div><div class="k">지금 대세</div><div class="v" style="font-size:13px">${esc(c.era)}</div></div><div><div class="k">내가 있는 곳</div><div class="v ${c.hold ? "bad" : "good"}" style="font-size:13px">${esc(c.at)}</div></div><div><div class="k">협찬 단가</div><div class="v ${c.pay < 100 ? "bad" : ""}">${c.pay}%</div></div></div>
+    <div class="kv a6c-kvw" style="margin-top:8px"><div><div class="k">지금 대세</div><div class="v" style="font-size:13px">${esc(c.era)}</div></div><div><div class="k">내가 있는 곳</div><div class="v ${c.hold ? "bad" : "good"}" style="font-size:13px">${esc(c.at)}</div></div><div><div class="k">협찬 단가</div><div class="v ${c.pay < 100 ? "bad" : ""}">${c.pay}%</div></div></div>
     ${c.on ? `<div class="tiny" style="margin-top:8px">'진짜 사람' 신뢰도 <b>${c.real}</b> <span class="muted">· ${s.t >= A.t0 ? `AI 계정 탓에 단가가 해마다 ${INS.aiShow().perY}%씩(최대 ${INS.aiShow().max}%) 내려가요. 신뢰도가 높으면 절반만` : "곧 중요해져요"}</span></div><div class="meter" style="margin-top:4px"><i style="width:${c.real}%;background:${c.real >= 60 ? "#2e9e5b" : c.real >= 35 ? "#d9a520" : "#e0245e"}"></i></div>
     <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">무엇으로 오르나 ▾</summary><div class="tiny muted">${REAL_HOW} 현장 촬영(⚡1, 한 달 1번)은 앱의 피드에 있어요.</div></details>` : ""}</div>`;
 }
@@ -56,7 +56,7 @@ function chFeed() {
     <div class="igacts" style="padding:0;margin-top:6px">${c.hold ? `<button class="igbtn pri" data-igmove>갈아타기</button>` : ""}${c.on ? `<button class="igbtn" data-igfield ${whyS ? `data-why="${esc(whyS)}"` : ""}>현장 촬영 ⚡1</button>` : ""}</div></div>
     ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow().min}%)</span></button></div>` : ""}`;
 }
-function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return L[k].n + " 계정"; }
+function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return /계정$/.test(L[k].n) ? L[k].n : L[k].n + " 계정"; } // 12-05 "새 계정 계정"
 
 // ───────── 창 열고 닫기 ─────────
 export function openInsta(ctx, t = "feed", opt = {}) {

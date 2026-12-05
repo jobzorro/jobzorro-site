@@ -1,5 +1,6 @@
 // 타로 보드 화면: 상담 큐(문의)·멘탈·단계 조건이 한눈에. 규약: engine/jobs/README.md
 import * as TR from "../engine/jobs/tarot.js";
+import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 
 const MON = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
@@ -92,10 +93,17 @@ export default {
     const done = (res) => { if (res && res.msg) c.toast([], res.msg); c.save(); c.render(); };
     c.q("[data-trprice]", (el) => { TR.setPrice(c.S, +el.dataset.trprice); done({ msg: `가격: ${TR.priceList(c.S)[TR.priceIx(c.S)].n}` }); });
     c.q("[data-trniche]", (el) => done(TR.setNiche(c.S, el.dataset.trniche)));
-    c.q("[data-trtog]", (el) => done(TR.toggle(c.S, el.dataset.trtog)));
+    // 12-05 2차 확인 창 규칙(ask_ui.js): 월 구독을 끄면 지금 구독자가 모두 0명이 된다(되돌릴 수 없음) → 구독자가 있을 때만 묻는다
+    c.q("[data-trtog]", (el) => { const k = el.dataset.trtog, T = c.S.tarot, go2 = () => done(TR.toggle(c.S, k)); if (k !== "sub" || !T.subOn || !(T.subs > 0)) return go2();
+      bigAsk(c, { title: "월 구독을 끌까요?", desc: "구독을 끝내면 지금 구독자가 모두 떠나요.", lose: `구독자 ${T.subs}명 · 월 ${c.won(Math.round(T.subs * 3.5 * (c.S.pi || 1)))}`, note: "다시 켜면 0명부터 모아요.", irreversible: true, danger: true, yes: "구독 끝내기", onYes: go2 }); });
     c.q("[data-trstyle]", (el) => done(TR.setStyle(c.S, +el.dataset.trstyle)));
     c.q("[data-trcut]", () => done(TR.cutHeavy(c.S)));
-    c.q("[data-trroom]", (el) => done(TR.setRoom(c.S, el.dataset.trroom)));
+    // 12-05 2차 확인 창 규칙: 상담실 계약(보증금 + 인테리어 · 달마다 월세)과 계약 해지(인테리어값은 못 돌려받음). 금액은 엔진 TR.setRoom · 월 정산과 같은 식. 엔진이 거절할 때는 창 없이 거절 글 그대로
+    c.q("[data-trroom]", (el) => { const k = el.dataset.trroom, S = c.S, T = S.tarot, pi = S.pi || 1, won = c.won, go2 = () => done(TR.setRoom(S, k)), dep = Math.round(500 * pi), all = Math.round(800 * pi), rent = Math.round(55 * pi);
+      if (k === T.room || (!T.brand && T.lv < 5 && k !== "none")) return go2();
+      if (k === "lease") { if (S.cash < all) return go2(); return bigAsk(c, { title: "상담실을 계약할까요?", cost: all, costNote: `보증금 ${won(dep)} · 인테리어 ${won(all - dep)}`, monthly: `월세 ${won(rent)}`, back: `해지하면 보증금 ${won(dep)}`, note: "인테리어값은 해지해도 못 돌려받아요. 단가 +30%.", yes: "계약하기", onYes: go2 }); }
+      if (T.room === "lease") return bigAsk(c, { title: "상담실 계약을 끝낼까요?", back: `보증금 ${won(dep)}`, lose: `상담실(인테리어 ${won(all - dep)}) · 단가 +30%`, note: "다시 계약하면 보증금과 인테리어값을 또 내요.", irreversible: true, danger: true, yes: "해지하기", onYes: go2 });
+      go2(); });
     if (TR.STG_ON) {
       document.querySelectorAll("[data-trnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.trnew.split(",")) TR.stageSeen(c.S, k); el.querySelectorAll(".trx-new").forEach((x) => x.remove()); c.save(); }, { once: true }));
       if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -trul: 해금 장면
@@ -183,7 +191,7 @@ function stagePage(c) {
       <div class="sec" style="margin-top:8px">상담 방식</div>
       <div class="pick">${tog("boundary", T.boundary, "상담 범위 안내문", "30분·질문 3개: 멘탈 소모 −35%, 문의 −8%")}${g >= 4 ? tog("tail", T.tail, "꼬리 질문 3,000원", "리딩당 수입 +, 평판 조금 −") : ""}${g >= 4 || T.subOn ? tog("sub", T.subOn, "월 구독 리딩", `월 3.5만 · 지금 ${T.subs}명 · 리포트마다 멘탈 −`) : ""}</div></div>` : "";
   // 6) 저절로 들어오는 돈(4단계) · 상담 공간(5단계)
-  const rooms = [["none", "온라인만", "고정비 0"], ["hourly", "주말 공간 대여", "월 12만 · 단가 +10%"], ["lease", "상담실 계약", `보증금 ${won(Math.round(500 * (S.pi || 1)))}·인테리어 ${won(Math.round(300 * (S.pi || 1)))} · 단가 +30%`]];
+  const rooms = [["none", "온라인만", "고정비 0"], ["hourly", "주말 공간 대여", "월 12만 · 단가 +10%"], ["lease", T.room === "lease" ? "상담실 계약 중" : "상담실 계약", T.room === "lease" ? `월세 ${won(Math.round(55 * (S.pi || 1)))}/월 · 단가 +30%` : `보증금 ${won(Math.round(500 * (S.pi || 1)))}·인테리어 ${won(Math.round(800 * (S.pi || 1)) - Math.round(500 * (S.pi || 1)))} · 월세 ${won(Math.round(55 * (S.pi || 1)))} · 단가 +30%`] /* 12-05 2차: 월세를 적는다. 계약한 뒤에는 '계약 중 · 월세' */];
   const kitS = g >= 4 ? `<div class="card trx-stg"${at("kit", "room")}><h3>저절로 들어오는 돈${nw("kit")} <small>${won(L?.kit || 0)}/월</small></h3>
       <div class="kv"><div><div class="k">구독</div><div class="v">${T.subs}명</div></div><div><div class="k">리딩 키트</div><div class="v">${T.kits}개</div></div><div><div class="k">키트 작업</div><div class="v">${T.kitProg}%</div></div>${T.bot ? '<div><div class="k">챗봇 상품</div><div class="v">월 6만</div></div>' : ""}</div>
       ${T.kitProg ? meter(T.kitProg, 100, "var(--purple)") : ""}

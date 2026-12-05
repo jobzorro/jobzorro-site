@@ -144,15 +144,15 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
   if (!cs.failHist) cs.failHist = []; cs.failHist.push(fail); if (cs.failHist.length > L.keep) cs.failHist.shift(); // 11-27 합격률용: 달마다 불합격 수
   if (cs.cold && !cs.cold.on && cs.cold.end != null && s.t >= cs.cold.end) cs.cold.pp = (cs.cold.pp || 0) + pass; // 한파 뒤에 낸 합격자(회복)
   cs.passBest = Math.max(cs.passHist.slice(-L.win).reduce((a, b) => a + b, 0), (cs.passBest || 0) * (cs.cold?.on ? 1 : L.decay)); // 가장 좋았던 12달(조금씩 잊힌다. 한파 중에는 멈춤)
-  if (cs.open && s.t >= L.from && !cs.liveSeen) { cs.liveSeen = true; scenes.push(chStory("컨설팅", "\"작년 합격 사례는 없나요?\"", "상담을 문의하던 사람이 후기 목록을 한참 내리다 묻는다. \"작년 합격 사례는 없나요? 3년 전 건 좀…\"\n\n답을 고르는 사이 채팅방에서 나갔다. 틀린 말은 아니다. 나라도 작년 것부터 찾아봤을 것이다.", "consult", ["이제부터 최근 1년 합격 실적을 평소와 견줘요", "꾸준히 내면 벌점이 없어요. 쉬면 문의와 결제가 줄어요"])); }
+  if (cs.open && s.t >= L.from && !cs.liveSeen) { cs.liveSeen = true; scenes.push(chStory("컨설팅", "\"작년 합격 사례는 없나요?\"", "상담을 문의하던 사람이 후기 목록을 한참 내리다 묻는다. \"작년 합격 사례는 없나요? 예전 건 좀…\"\n\n답을 고르는 사이 채팅방에서 나갔다. 틀린 말은 아니다. 나라도 작년 것부터 찾아봤을 것이다.", "consult", ["이제부터 최근 1년 합격 실적을 평소와 견줘요", "꾸준히 내면 벌점이 없어요. 쉬면 문의와 결제가 줄어요"])); }
   // ① AI로 고가 문의 감소: 예고 → 본 장면
   if (cs.open && s.t >= P.warn && !cs.premSeen && D.CS2_ON) { cs.premSeen = true; scenes.push(chStory("컨설팅", "\"AI한테 물어보니\"", "상담을 문의하던 사람이 묻는다. \"AI한테 물어보니 이 정도는 나오던데, 자소서 첨삭에 이 값을 내야 하나요?\"\n\n바로 답하지 못했다. 맞춤법과 구조라면 AI도 한다. 자소서를 비싸게 팔 수 없는 이유다. 비싼 값은 AI가 못 하는 일에만 붙는다. 그 사람이 어디에 넣어야 붙는지, 그걸 어떻게 납득시키는지.", "consult", ["자기소개서는 보통 가격까지만 팔아요", "종합·이직·공기업 같은 사람별 전략은 AI 때문에 줄지 않아요"])); }
-  if (cs.open && s.t >= P.warn && !cs.premSeen) { cs.premSeen = true; scenes.push(chStory("컨설팅", "\"AI한테 물어보니\"", "상담을 문의하던 사람이 묻는다. \"AI한테 물어보니 이 정도는 나오던데, 180만 원 값을 하나요?\"\n\n바로 답하지 못했다. 맞춤법과 구조라면 AI도 한다. 내가 주는 것이 그것뿐이라면 저 말이 맞다. 비싼 상품부터 설명이 길어지겠다.", "consult", ["6년 차부터 가격대가 높을수록 문의와 결제가 줄어요", "실력이 가격 기준을 넉넉히 넘거나 합격 실적이 살아 있으면 덜 맞아요"])); }
+  if (cs.open && s.t >= P.warn && !cs.premSeen) { cs.premSeen = true; scenes.push(chStory("컨설팅", "\"AI한테 물어보니\"", "상담을 문의하던 사람이 묻는다. \"AI한테 물어보니 이 정도는 나오던데, 180만 원 값을 하나요?\"\n\n바로 답하지 못했다. 맞춤법과 구조라면 AI도 한다. 내가 주는 것이 그것뿐이라면 저 말이 맞다. 비싼 상품부터 설명이 길어지겠다.", "consult", ["7년 차부터 가격대가 높을수록 문의와 결제가 줄어요", "실력이 가격 기준을 넉넉히 넘거나 합격 실적이 살아 있으면 덜 맞아요"])); }
   if (cs.open && s.t >= P.from && !cs.premOn && !scenes.length && premStat(s).perYear > 0) { cs.premOn = true; const ps = premStat(s); scenes.push(chStory("컨설팅", "비싼 것부터 안 팔린다", "견적을 보내면 답이 없다. 싼 상품 문의는 그대로인데 비싼 쪽만 조용하다.\n\n값을 내릴까. 아니면 AI가 못 주는 것을 더 분명히 보여 줘야 하나. 합격시킨 사람들 말고는 내세울 것이 없다.", "consult", [`${D.CS_PRICE[ps.k].n} 가격대: 문의 해마다 −${Math.round(ps.perYear * 100)}%, 최대 −${Math.round(ps.max * 100)}%`, "저가는 줄지 않아요", "실력과 합격 실적으로 절반까지 덜 맞아요"])); }
   // ② 전형 변화: 예고 → 본 장면 → 2~3년마다 또 바뀜
   if (!cs.form) cs.form = { a: 0, n: 0 };
   const fm = cs.form;
-  if (cs.open && s.t >= F.warn && !cs.formSeen) { cs.formSeen = true; scenes.push(chStory("뉴스", "자소서가 없는 전형", "뉴스 자막이 지나간다. '대형 그룹, 자소서 폐지하고 직무 과제 전형 도입.'\n\n한 곳뿐이다. 아직은. 그런데 내가 파는 것은 자소서다. 과제 전형은 나도 풀어 본 적이 없다.", "home", ["6년 차부터 자소서 수요가 해마다 조금씩 새 전형으로 옮겨 가요", "컨설팅 화면의 [새 전형 연구]로 전형 대응도를 올려 두세요"])); }
+  if (cs.open && s.t >= F.warn && !cs.formSeen) { cs.formSeen = true; scenes.push(chStory("뉴스", "자소서가 없는 전형", "뉴스 자막이 지나간다. '대형 그룹, 자소서 폐지하고 직무 과제 전형 도입.'\n\n한 곳뿐이다. 아직은. 그런데 내가 파는 것은 자소서다. 과제 전형은 나도 풀어 본 적이 없다.", "home", ["7년 차부터 자소서 수요가 해마다 조금씩 새 전형으로 옮겨 가요", "컨설팅 화면의 [새 전형 연구]로 전형 대응도를 올려 두세요"])); }
   if (cs.open && s.t >= F.from + 2 && cs.formSeen && !cs.formOn && !scenes.length) { cs.formOn = true; scenes.push(chStory("컨설팅", "묻는 것이 달라졌다", "이번 시즌 공고를 훑었다. 자소서 칸이 없는 공고가 눈에 띄게 늘었다. 과제, 역량 검사, 포트폴리오.\n\n문의하는 사람은 그대로 있다. 다만 묻는 것이 달라졌다. \"과제 전형도 봐 주시나요?\" 본 적이 없다고는 말하지 못했다.", "consult", [`자소서 수요 해마다 −${Math.round(F.perYear * K * 100)}%, 최대 −${Math.round(Math.min(F.cap, F.max * K) * 100)}%`, `전형 대응도 ${Math.round(fm.a)}: 대응도만큼만 새 전형 문의를 받아요`])); }
   if (s.t >= F.from) {
     if (fm.shiftT == null) fm.shiftT = Math.max(s.t, F.from) + r.int(F.shift[0], F.shift[1]);
@@ -169,7 +169,7 @@ function chMonth(s, r, pass, notes, scenes, fail = 0) {
     const h = cs.passHist; cd.on = true; cd.end = s.t + cd.len; cd.n = (cd.n || 0) + 1; cd.healed = false; cd.hurt = false; cd.monoT = s.t; cd.monoK = "";
     cd.base = Math.max(h.length ? h.reduce((a, b) => a + b, 0) / h.length * 12 : 0, h.length >= L.win ? h.slice(-L.win).reduce((a, b) => a + b, 0) * 0.8 : 0); // 한파 직전의 평소 1년 합격자 수(회복 속도의 기준)
     { const hp = h.reduce((a, b) => a + b, 0), hf = (cs.failHist || []).reduce((a, b) => a + b, 0); cd.rate0 = hp + hf >= 10 && (cs.failHist || []).length >= 6 ? hp / (hp + hf) : (cs.passes || 0) + (cs.fails || 0) >= 10 ? cs.passes / (cs.passes + cs.fails) : 0; cd.cp = 0; cd.cf = 0; cd.pp = 0; } // 한파 직전 평소 합격률(고정) · 한파 고객 합격·불합격 · 한파 뒤 합격자
-    if (cs.open) { scenes.push(chStory("컨설팅", "채용 한파가 왔다", "오히려 채용 한파다. 그래서 문의는 늘어나고 있다. 다들 돈을 주고서라도 붙어야 하니까.\n\n다만, 잘 보낼 자신이 조금 떨어진다. 일단 서류라도 붙여야 면접에서 승부를 볼 텐데…", "consult", [`채용 한파 약 ${cd.len}달`, `신입 쪽 문의 +${up}% · 합격률 −${pp}%p · 환불 요구 ↑`, "떨어지는 사람이 많으면 한파 뒤에 문의가 빠져요"])); log(s, "채용 한파가 시작됐다.", "work"); }
+    if (cs.open) { scenes.push(chStory("컨설팅", "채용 한파가 왔다", "채용 한파가 왔다. 문의는 오히려 늘었다. 다들 돈을 주고서라도 붙어야 하니까.\n\n다만, 잘 보낼 자신이 조금 떨어진다. 일단 서류라도 붙여야 면접에서 승부를 볼 텐데…", "consult", [`채용 한파 약 ${cd.len}달`, `신입 쪽 문의 +${up}% · 합격률 −${pp}%p · 환불 요구 ↑`, "떨어지는 사람이 많으면 한파 뒤에 문의가 빠져요"])); log(s, "채용 한파가 시작됐다.", "work"); }
   } else if (cd.on && s.t >= cd.end) {
     cd.on = false; cd.warned = false; cd.at += r.int(C.gap[0], C.gap[1]); if (cd.at < s.t + C.warn + 2) cd.at = s.t + r.int(C.gap[0], C.gap[1]); cd.len = r.int(C.len[0], C.len[1]);
     const st = liveStat(s), d = Math.round((1 - st.mult) * 100);
@@ -253,12 +253,12 @@ export function setAgency(s, id) {
   const was = s.cs.agency; s.cs.agency = id || null; if (id && id !== was) { s.cs.agT = s.t; s.cs.agMk = 0; }
   return { ok: true, msg: id ? `마케팅 대행: ${CS_AGENCY.list[id].n} (월 ${won(agFee(s))}, 주 ${CS_AGENCY.per}회)` : D.CSDESK_ON ? "마케팅 대행 해지. 브랜드 단계에서는 문의가 크게 줄어요" : "마케팅 대행 해지. 표준 가격부터는 문의가 크게 줄어요" };
 }
-export const agLine = (a) => `${a.n} · 월 ${a.fee}만 · 취업 ${a.job} · 이직 ${a.move}`;
+export const agLine = (a, s) => `${a.n} · 월 ${s ? won(Math.round(a.fee * SYN.pi(s))) : a.fee + "만"} · 취업 ${a.job} · 이직 ${a.move}`; // 12-05 전체 점검 ②-8: s 를 넘기면 실제 청구액(물가 반영, agFee 와 같은 식)으로 쓴다. 안 넘기면 예전처럼 기준 값
 export function agencyScene(s) {
   const L = Object.entries(CS_AGENCY.list);
   return { kind: "event", tag: "투잡", title: "마케팅 대행사를 고를 때", onChoose: "cs_ag", ag: "pick", bg: "cowork", best: [],
-    text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a)}: ${a.d}`).join("\n")}`,
-    choices: [...L.map(([k, a]) => ({ t: `${jo(a.n, "과", "와")} 계약한다 (월 ${a.fee}만)`, eff: {}, text: `${jo(a.n, "과", "와")} 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
+    text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a, s)}: ${a.d}`).join("\n")}`,
+    choices: [...L.map(([k, a]) => ({ t: `${jo(a.n, "과", "와")} 계약한다 (월 ${won(Math.round(a.fee * SYN.pi(s)))})`, eff: {}, text: `${jo(a.n, "과", "와")} 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
 }
 // 서다인(커리어노트 마케팅 브랜드 마케터) 사건 셋: 계약 다음 달 첫 미팅 · 4달째 제목 다툼 · 9달째 이직 고민
 const MK_EV = [
@@ -593,7 +593,7 @@ function csEv(s, r, id) {
   if (id === "refund") return E("불합격 환불 요구", "최종 불합격한 고객. \"돈 아까워요. 전액 환불 안 해 주면 크멍에 후기 쓸게요.\"", [c(`전액 환불한다 (−${won(P * 2)})`), c("규정대로 거절한다", { stat: "talk", dc: 50 }), c("다음 시즌 무료 재첨삭을 약속한다 (다음 달 행동력 −2)")]);
   if (id === "overprice") return E("가격값 못 한다는 후기", `크멍 후기: "${D.CS_PRICE[LP(s)].n} 가격 받고 맞춤법만 봐 줌. 비추." 지금 실력 ${skill(s)}, 이 가격이 요구하는 실력 ${priceNeed(s)}.`, [c("가격을 한 단계 내린다"), c("실력으로 메운다 (다음 달 행동력 −2, 핵심 능력 +5)"), c("그냥 둔다 (후기 −2)")]);
   if (id === "stalker") return E("선 넘는 고객", `합격시켜 준 고객이 ${employedCs(s) ? "퇴근길에 회사 앞에" : "저녁마다 집 앞 골목에"} 서 있었다. DM 하루 50개. "선생님은 제 인생의 은인이에요. 우리 운명 아닐까요?"`, [c("단호하게 차단한다 (멘탈 −6, 다시 올 수 있음)"), c(employedCs(s) ? "경찰에 신고한다 (멘탈 −3, 회사에 소문)" : "경찰에 신고한다 (멘탈 −3)"), c("좋게 타이른다", { stat: "talk", dc: 55 })]);
-  if (id === "stalker2") return E("또 나타났다", `차단했던 그 사람이 새 계정으로 크멍 상담을 신청했다. ${employedCs(s) ? "회사 로비에서" : "집 앞 편의점에서"} 내 이름을 부르는 소리가 들린다.`, [c("경찰에 신고하고 접근금지 신청 (돈 −50, 멘탈 −5)"), c("이사 가고 활동명을 바꾼다 (돈 −300, 오픈채팅 −30%)")]);
+  if (id === "stalker2") return E("또 나타났다", `차단했던 그 사람이 새 계정으로 크멍 상담을 신청했다. ${employedCs(s) ? "회사 로비에서" : "집 앞 편의점에서"} 내 이름을 부르는 소리가 들린다.`, [c("경찰에 신고하고 접근금지 신청 (−50만, 멘탈 −5)"), c("이사 가고 활동명을 바꾼다 (−300만, 오픈채팅 −30%)")]);
   if (id === "romance") { const who = r.pick(s.cast.filter((x) => isRomanceable(s, CHAR[x]) && !CHAR[x].rank && !s.rel[x]?.lover)); s._csWho = who; return E("고객에서 인연으로", `면접 코칭을 받던 ${CHAR[who].name}님이 합격 소식과 함께 물었다. "선생님, 축하 저녁 제가 사도 될까요?"`, [c("좋아요, 가요 (인연 시작, 호감 +25)"), c("고객과는 선을 긋는다 (신뢰 +)")], { who }); }
   if (id === "ai") return E("AI 탐지에 걸렸다", "고객 자소서가 기업 AI 탐지기에 걸렸다는 연락이 왔다. 내가 첨삭한 문단이다.", [c("내가 직접 다시 쓴다 (다음 달 행동력 −1)"), c("고객이 AI를 썼다고 한다 (후기 −2)"), c("'AI 티 점검' 단계를 만든다", { stat: "write", dc: 50 })]);
   if (id === "ghost") return E("\"그냥 다 써 주세요\"", "마감 이틀 전, 고객 메시지. \"첨삭 말고 선생님이 처음부터 써 주시면 안 돼요? 두 배 드릴게요. 제 경험은 메모로 보낼게요.\" 메모는 세 줄이다.", [c("대필은 안 한다고 하고, 30분 통화로 경험을 끌어낸다", { stat: "talk", dc: 45 }), c(`두 배 받고 써 준다 (+${won(P * 2)})`), c("소제목과 첫 문장만 잡아 주고 본인이 채우게 한다 (다음 달 행동력 −1)")]);
@@ -676,7 +676,7 @@ export function passive(s) { return Math.round(s.cs.vod.income || 0); }
 export function todos(s) {
   const cs = s.cs, t = [];
   if (D.CSDESK_ON && cs.open && cs.dk?.adAsk) t.push({ lv: 1, text: "컨설팅 광고 방식을 정해 주세요", go: "cs" });
-  if (D.CSDESK_ON && cs.open && adLosing(s)) t.push({ lv: 1, text: `컨설팅 광고가 석 달째 손해예요(월 ${won(cs.ads + adFeeOf(s))})`, go: "cs" }); /* 11-30 QA B-2 */
+  if (D.CSDESK_ON && cs.open && adLosing(s)) t.push({ lv: 1, text: `컨설팅 광고가 최근 석 달을 합치면 손해예요(월 ${won(cs.ads + adFeeOf(s))})`, go: "cs" }); /* 11-30 QA B-2 */
   if (!cs.open && cs.niche) { const st = entrySteps(s).find((x) => !x.done); if (st) t.push({ lv: 1, text: `컨설팅 개업 준비: ${st.n}`, go: "cs" }); }
   if (cs.queue.length) { const units = cs.queue.reduce((a, q) => a + q.left, 0); const ap = Math.ceil(units / (D.CSDESK_ON ? deskSlots(s, 1).n : capacity(s, 1))); const late = cs.queue.filter((q) => q.wait >= 1).length; t.push({ lv: late ? 2 : 1, text: `컨설팅 대기 고객 ${cs.queue.length}명(행동 ${ap}번)${late ? ` · ${late}명은 이번 달 안 하면 취소` : ""}`, go: "cs" }); }
   if (cs.open && cs.ch.blog.posts && s.t - cs.ch.blog.lastT >= 2 && !(D.CSDESK_ON && deskStage(s) < 2)) t.push({ lv: 0, text: `블로그 ${s.t - cs.ch.blog.lastT}개월째 글 없음(검색 지수 하락 중)`, go: "cs" });
@@ -721,7 +721,7 @@ function chBox(S) {
   const cr = st.cold, crTxt = cr.ok ? ` 이번 한파 합격률 ${Math.round(cr.rate * 100)}% (평소 ${Math.round(cr.base * 100)}%)` : cr.base > 0 ? ` 평소 합격률 ${Math.round(cr.base * 100)}%` : "";
   const why = st.phase === "cold" ? `지금은 문의가 몰려요. 떨어지는 사람이 많으면 한파 뒤에 문의가 빠져요.${crTxt}`
     : st.phase === "after" ? `한파 때 합격률이 ${Math.round(cr.rate * 100)}%로 내려가 후기가 덜 모였어요(평소 ${Math.round(cr.base * 100)}%). 문의 −${d}%. 합격자를 내면 회복돼요.`
-    : S.t < L.from ? "3년 차부터 최근 1년 합격을 평소와 견줘요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : !st.on ? "아직 벌점이 없어요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : d < 1 ? "꾸준히 내면 벌점이 없어요. 쉬면 깎여요. 지금은 벌점 0이에요." : `${st.dry > 0 ? `${st.z}달째 합격자가 없어요. ` : ""}최근 1년 합격이 평소만 못해 문의와 신뢰가 ${d}% 줄었어요. 다시 합격자를 내면 돌아와요.`;
+    : S.t < L.from ? "4년 차부터 최근 1년 합격을 평소와 견줘요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : !st.on ? "아직 벌점이 없어요. 꾸준히 내면 벌점이 없어요. 쉬면 깎여요." : d < 1 ? "꾸준히 내면 벌점이 없어요. 쉬면 깎여요. 지금은 벌점 0이에요." : `${st.dry > 0 ? `${st.z}달째 합격자가 없어요. ` : ""}최근 1년 합격이 평소만 못해 문의와 신뢰가 ${d}% 줄었어요. 다시 합격자를 내면 돌아와요.`;
   const cold = stage === "on" ? `<div class="tiny bad" style="margin-top:8px"><span class="tag">채용 한파</span> 진행 중 · 남은 ${Math.max(0, cd.end - S.t)}달 · 신입 쪽 문의 +${up}% · 합격률 −${pp}%p · 떨어진 고객 ${Math.round(Math.min(0.6, C.failRef * K) * 100)}%가 환불 요구${rf ? ` · 실력 부족 환불 +${rf}%` : ""}</div>`
     : stage === "warn" ? `<div class="tiny bad" style="margin-top:8px"><span class="tag">한파 예고</span> 약 ${Math.max(1, cd.at - S.t)}달 뒤 채용 한파 · 문의는 늘고 합격률은 내려가요</div>` : "";
   const tip = stage ? `<div class="tiny muted" style="margin-top:4px">한파는 일은 많은데 뒤가 무서운 시기예요. 붙여 주지 못하면 환불 요구가 오고${cs.guar ? ", 걸어 둔 합격 보장은 약속보다 더 돌려 달라는 말까지 나와요" : ", 합격 보장을 걸면 더 아파요"}. 경력 이직은 한파를 타지 않아요.</div>` : "";
@@ -732,10 +732,10 @@ function chBox(S) {
   const ps = premStat(S), fs = formStat(S), pc = Math.round(ps.cut * 100), fc = Math.round(fs.f * 100), a = Math.round(fs.a), pn = D.CS_PRICE[ps.k].n;
   const lostPct = Math.round(ks.reduce((s0, k) => s0 + (1 - formX(S, k)), 0) / ks.length * 100);
   const shWhy = [ps.sk >= 0.5 ? "실력이 가격 기준을 넉넉히 넘어요" : "", ps.lv >= 0.99 ? "합격 실적이 살아 있어요" : ""].filter(Boolean);
-  const premLine = D.CS2_ON ? "자기소개서는 AI 때문에 비싸게 못 팔아요(보통까지만). 종합·이직·공기업 같은 사람별 전략은 가격대로 깎이지 않아요." : S.t < P.from ? `6년 차부터 가격대가 높을수록 문의와 결제가 줄어요(저가는 그대로). 지금 가격대: ${pn}.`
+  const premLine = D.CS2_ON ? "자기소개서는 AI 때문에 비싸게 못 팔아요(보통까지만). 종합·이직·공기업 같은 사람별 전략은 가격대로 깎이지 않아요." : S.t < P.from ? `7년 차부터 가격대가 높을수록 문의와 결제가 줄어요(저가는 그대로). 지금 가격대: ${pn}.`
     : ps.perYear <= 0 ? `${pn} 가격대는 AI 때문에 줄지 않아요.`
     : `${pn} 가격대 문의 −${pc}%(해마다 −${Math.round(ps.perYear * 100)}%, 최대 −${Math.round(ps.max * 100)}%). ${shWhy.length ? `${shWhy.join(", ")}: 원래 −${Math.round(ps.raw * 100)}%에서 덜 맞는 중이에요.` : "실력이 가격 기준을 넉넉히 넘거나 합격 실적이 살아 있으면 절반까지 덜 맞아요."}`;
-  const formLine = !cs.formSeen ? "" : S.t < F.from ? "6년 차부터 자소서 수요가 해마다 조금씩 새 전형(직무 과제·역량 검사·포트폴리오·직무 면접)으로 옮겨 가요. 미리 연구해 두면 그대로 받아요."
+  const formLine = !cs.formSeen ? "" : S.t < F.from ? "7년 차부터 자소서 수요가 해마다 조금씩 새 전형(직무 과제·역량 검사·포트폴리오·직무 면접)으로 옮겨 가요. 미리 연구해 두면 그대로 받아요."
     : `자소서 수요 −${fc}%가 새 전형으로 옮겨 갔어요. 대응도만큼만 받아요. 지금 내 문의 ${lostPct > 0 ? `−${lostPct}%` : lostPct < 0 ? `+${-lostPct}%` : "±0%"}. 전형은 2~3년마다 또 바뀌어 대응도가 ${F.shiftCut} 깎여요.`;
   const bar = cs.formSeen ? `<div class="tiny muted" style="margin-top:8px">전형 대응도 ${a}/100</div><div class="meter"><i style="width:${a}%;background:${a >= fs.target ? "var(--green)" : "var(--blue)"}"></i></div>
     <div class="pick" style="margin-top:6px"><button data-cspol="f:study"><b>새 전형 연구 ⚡1</b><span class="tiny muted">대응도 +${F.study}~${F.study + 2} · 새 전형 고객을 합격시켜도 올라요</span></button></div>` : "";
@@ -757,7 +757,7 @@ function f30Core(S, esc, won) {
     <div class="pick">${Object.entries(CS_F30.mask).map(([k, x]) => btn(`m:${k}`, (cs.mask || "name") === k, x.n, x.d)).join("")}</div>` : "";
   const l = showL ? `<div class="tiny muted" style="margin-top:8px">강의 ${cs.lectN}회${employedCs(S) ? ` · 올해 연차 ${cs.leave || 0}/${CS_F30.bid.leaveMax}일` : ""} · 기관 입찰은 2·3·8·9월 예산 시즌에 와요</div>` : "";
   return `<div class="card"><h3>운영 원칙 <small>${esc(G.n)}</small></h3>${g}${m}${l}${a}
-    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">자세히 ▾</summary><div class="tiny muted" style="margin-top:4px">합격 보장은 결제를 늘리지만, 고용 한파처럼 시즌이 나쁘면 불합격이 몰려 환불도 몰려요. 실력(합격률)이 높을수록 남는 장사예요. 후기를 대충 가리면 회사·이름이 비쳐 논란이 터질 수 있어요. 대학 강의를 한 번 하면 기관 특강 입찰 공고가 오고, 평일 강의는 연차를 써야 해요.</div></details></div>`;
+    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">자세히 ▾</summary><div class="tiny muted" style="margin-top:4px">합격 보장은 결제를 늘리지만, 채용 한파처럼 시즌이 나쁘면 불합격이 몰려 환불도 몰려요. 실력(합격률)이 높을수록 남는 장사예요. 후기를 대충 가리면 회사·이름이 비쳐 논란이 터질 수 있어요. 대학 강의를 한 번 하면 기관 특강 입찰 공고가 오고, 평일 강의는 연차를 써야 해요.</div></details></div>`;
 }
 // 시험(#autoN-cs-f30guar|f30mask|f30leak|f30bid): 장면을 바로 만든다
 export function f30Scene(s, r, what) {
@@ -998,7 +998,7 @@ function c2Leads(s, r, lvMult, G) {
   for (const w of [...c2.wait]) if (c2Free(s, w.tier) > 0 && c2Sell(s, w.f, w.tier)) { c2.wait.splice(c2.wait.indexOf(w), 1); c2New(s, r, w.f, w.tier); cs.newThisMonth++; }
   for (const b of [...c2.back]) if (b.t <= s.t) { // 예전에 붙여 보낸 사람이 이직하려고 돌아온다
     c2.back.splice(c2.back.indexOf(b), 1); const tier = ["top", "prem", "std"].find((t) => c2Sell(s, "move", t) && c2Free(s, t) > 0);
-    if (tier) { const c = c2New(s, r, "move", tier, { back: 1 }); c.pk = "mv3"; cs.newThisMonth++; log(s, `몇 해 전 붙여 보낸 고객이 이직 상담으로 돌아왔다${b.side ? "(계열사에서 사내 이동에 성공했다고 한다)" : ""}.`, "work"); }
+    if (tier) { const c = c2New(s, r, "move", tier, { back: 1 }); c.pk = "mv3"; cs.newThisMonth++; log(s, `예전에 붙여 보낸 고객이 이직 상담으로 돌아왔다${b.side ? "(계열사에서 사내 이동에 성공했다고 한다)" : ""}.`, "work"); }
   }
   for (const f of C2D.STRAT) for (const tier of c2Tiers(f)) {
     if (!c2Sell(s, f, tier)) continue;
@@ -1184,7 +1184,7 @@ function c2Cards(s, notes) {
     const ok = g.start || (g.pass && (cs.passes || 0) >= g.pass) || (g.sp && (c2.spAll || 0) >= g.sp) || (g.fail && (cs.fails || 0) >= g.fail) || (g.lect && (cs.lectN || 0) >= g.lect) || (g.blog && cs.ch.blog.posts >= g.blog) || (g.tmpl && cs.template >= g.tmpl) || (g.form && (cs.form?.a || 0) >= g.form) || (g.career && cs.niches.includes("career")) || (g.pub && cs.niches.includes("public")) || (g.rev && cs.reviews >= g.rev);
     if (ok) { c2.cards[cd.id] = { w: 0, t: s.t }; if (!g.start) got.push(cd.n); }
   }
-  if (notes && got.length) notes.push(got.length <= 3 ? `컨설팅: 방법론 카드 ${got.map((n) => `「${n}」`).join(" ")}${got.length > 1 ? "을" : ""} 얻었어요` : `컨설팅: 방법론 카드 ${got.length}장을 얻었어요(「${got[0]}」 등)`);
+  if (notes && got.length && !(D.CSDESK_ON && deskStage(s) < 3)) notes.push(got.length <= 3 ? `컨설팅: 방법론 카드 ${jo(got.map((n) => `「${n}」`).join(" "), "을", "를")} 얻었어요` : `컨설팅: 방법론 카드 ${got.length}장을 얻었어요(「${got[0]}」 등)`); // 12-05 전체 점검 ①-3: 책상 판은 카드를 보는 「합격 장부」가 3단계에 열린다. 그 전에 얻은 카드는 조용히 모으고 3단계 해금 달에 한 번 알린다(dkStageTick). 한 장일 때 빠지던 조사도 붙였다
 }
 // 달마다 상담: 처리 용량에서 전략 고객 몫을 먼저 쓴다
 export const c2Due = (s) => D.CS2_ON && !!s.cs.c2 && s.cs.c2.cases.some((c) => !c.up);
@@ -1588,7 +1588,7 @@ function dkFocus(s, ses) { const cs = s.cs; if (!DESK_BAL.focus || cs.focusH ===
 const DK_UNLOCK = {
   2: { t: "후기 10개, 고객 20명. 이름이 조금 알려졌다.", L: [["고객 모으기", "크멍·블로그·숨꼬로 직접 모아요", "gather"], ["보통 가격", "값을 올려 받을 수 있어요", "prod"], ["첨삭 템플릿", "다 만들면 책상이 한 칸 늘어요", "desk"]] },
   3: { t: "종합컨설팅이 열렸다. 이제 사람마다 합격 전략을 짠다.", L: [["전략 고객", "사람마다 진단하고 카드를 골라요", "strat"], ["새 채널 셋", "인별 · 오픈채팅 · 너튜브가 열려요", "gather"], ["합격 장부", "합격 기록과 방법론 카드", "book"], ["광고", "방식과 금액을 골라 문의를 사요", "ad"]] },
-  4: { t: "프리미엄이 열렸다. 이름이 값이 되는 단계다.", L: [["들어온 제안", "강의 제안이 건별로 와요", "offer"], ["판 키우기", "VOD · 스터디 · 마케팅 대행 · 채널 넓히기", "grow"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
+  4: { t: "프리미엄이 열렸다. 이름이 값이 되는 단계다.", L: [["들어온 제안", "강의 제안이 건별로 와요", "offer"], ["판 키우기", "VOD · 스터디 · 채널 넓히기", "grow"], ["마케팅 대행", "「고객 모으기」 칸에서 대행사를 골라요", "gather"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] }, // 12-05 전체 점검 ②-10: 마케팅 대행은 '판 키우기'가 아니라 '고객 모으기' 접힘에 있다(cs_desk_ui.js)
 };
 function dkStageTick(s, notes, scenes) {
   const cs = s.cs; if (!cs.open) return; let g = deskStage(s); const dk = dkOf(s);
@@ -1596,6 +1596,7 @@ function dkStageTick(s, notes, scenes) {
   const t0 = g === 4 && !Object.keys(cs.c2?.open || {}).some((k) => /:(prem|top)$/.test(k)) ? "컨설팅 Lv4가 됐다. 이름이 값이 되는 단계다." : U.t;
   dk.nw = { ...(dk.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) }; dk.fx = g;
   notes.push(`컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」 해금: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `컨설팅 ${g}단계 「${D.CSDESK_STAGE[g]}」에 올랐다.`, "work");
+  if (g === 3 && D.CS2_ON) { const n = C2D.CARDS.filter((cd) => !cd.get?.start && cs.c2?.cards?.[cd.id]).length; if (n) notes.push(`컨설팅: 지금까지 모은 방법론 카드 ${n}장을 「합격 장부」에서 볼 수 있어요`); } // 12-05 전체 점검 ①-3: 1~2단계에 얻은 카드를 장부가 열리는 달에 한 번 알린다(새 저장 항목 없음: 해금 장면을 본 단계 dk.sn 이 3이 되는 달)
   if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title: `${g}단계 · ${D.CSDESK_STAGE[g]} 해금`, text: t0 + "\n\n" + U.L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "consult", onChoose: "cs_ev", ev: "ch_note", chNote: [], dkUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] });
 }
 // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)

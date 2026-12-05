@@ -248,7 +248,7 @@ export function adCard(S, nwTag = "", attr = "") {
   const A = CS.adInfo ? CS.adInfo(S) : null; if (!A || !A.show) return ""; css(); css3();
   const sum = A.on ? `월 ${won(A.total)} · ${AD_N[A.mode] || "방식 미정"}${A.fee ? ` <span class="muted">(수수료 ${won(A.fee)} 포함)</span>` : A.mode === "ag" && A.free ? ` <span class="muted">(마케팅 대행 중이라 수수료 없음)</span>` : ""}` : "광고 꺼짐";
   const last = A.last ? `<div class="a6cs-one">지난달: 문의 ${n1(A.last.lead)}건 · 결제 ${A.last.pay}명${A.last.p2 ? `(종합 ${A.last.p2}명)` : ""} · 쓴 돈의 <b class="${A.last.verdict === "bad" ? "bad" : A.last.verdict === "good" ? "good" : ""}">${n1(A.last.x)}배</b></div>` : A.on ? `<div class="a6cs-one">다음 달부터 성적이 나와요.</div>` : "";
-  return `<div class="card a6desk a6cs"${attr}><h3><span>광고</span>${nwTag}</h3><div class="row" style="gap:8px;align-items:center"><div class="grow small">${sum}</div><button class="btn sm" data-adopen>설정</button></div>${A.losing ? `<div class="a6cs-one"><b class="bad">석 달째 손해예요.</b> [설정]에서 금액을 줄이거나 꺼 보세요.</div>` : ""}${A.ask ? `<div class="a6cs-one"><b class="bad">광고 방식을 정해 주세요.</b> 예전 광고비를 지금 방식으로 옮겨 뒀어요.</div>` : ""}${last}</div>`;
+  return `<div class="card a6desk a6cs"${attr}><h3><span>광고</span>${nwTag}</h3><div class="row" style="gap:8px;align-items:center"><div class="grow small">${sum}</div><button class="btn sm" data-adopen>설정</button></div>${A.losing ? `<div class="a6cs-one"><b class="bad">최근 석 달을 합치면 손해예요.</b> [설정]에서 금액을 줄이거나 꺼 보세요.</div>` : ""}${A.ask ? `<div class="a6cs-one"><b class="bad">광고 방식을 정해 주세요.</b> 예전 광고비를 지금 방식으로 옮겨 뒀어요.</div>` : ""}${last}</div>`;
 }
 let adSel = null;
 function adHtml(S) {

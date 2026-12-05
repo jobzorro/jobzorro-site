@@ -594,7 +594,7 @@ export function month(s, r, notes, scenes) {
   }
   // v4.27 규모가 커지면 생기는 일: 새벽 전화(매니저 없으면)
   if (open.length >= 2 && !pr.sys.manager && r.chance(D.PR_HARD.nightCall * (open.length - 1))) {
-    const rm = r.pick(open), L = ["새벽 2시, 손님 전화. \"비밀번호가 안 열려요.\"", "새벽 3시, \"보일러가 안 돌아요\" 문자.", "새벽 1시, 옆 가게 사장님 전화. \"거기 문 열려 있던데요?\"", "새벽 4시, \"화장실이 막혔어요\" 사진 세 장.", "새벽 2시, \"와이파이가 안 돼요. 환불해 주세요.\""];
+    const rm = r.pick(open), L = ["새벽 2시, 손님 전화. \"문이 안 열려요.\"", "새벽 3시, \"보일러가 안 돌아요\" 문자.", "새벽 1시, 옆 가게 사장님 전화. \"거기 문 열려 있던데요?\"", "새벽 4시, \"화장실이 막혔어요\" 사진 세 장.", "새벽 2시, \"와이파이가 안 돼요. 환불해 주세요.\""];
     s.hp = Math.max(0, s.hp - 3); s.mental = Math.max(0, s.mental - 3); notes.push(`${rm.name}: ${r.pick(L)} 잠을 설쳤다 (스태미너·멘탈 −3)`);
   }
   // 11-26 침대 단속(대표 요청·수정): 파티룸은 숙박업 등록이 없다. 꾸미기에서 진짜 침대를 두면 30~42달 뒤 구청에서 전화가 온다(예고).
@@ -767,7 +767,7 @@ function settle(s, r, rm, ctx) {
     const ll = rm.hid.landlord;
     notes.push(`소음 민원 ${rm.complaints}회${rm.seen?.landlord ? "" : " · 건물주 성향이 드러났다: " + ll}`); rm.seen = rm.seen || {}; rm.seen.landlord = true;
     const evict = ll === "싫어함" ? 0.35 : ll === "찜찜" ? 0.1 : 0;
-    if (!rm.notice && rm.complaints >= 2 && r.chance(evict)) { rm.notice = s.t + 3; scenes.push(storyS("건물주의 내용증명", `${rm.name}에 내용증명이 왔다. "계약 만료 후 갱신 불가. 3개월 안에 비워 주세요." 숨은 정보를 확인 안 한 대가.`)); }
+    if (!rm.notice && rm.complaints >= 2 && r.chance(evict)) { rm.notice = s.t + 3; scenes.push(storyS("건물주의 내용증명", `${rm.name}에 내용증명이 왔다. "계약 만료 후 갱신 불가. 3개월 안에 비워 주세요." 민원이 쌓이자 건물주가 먼저 움직였다.`)); }
   }
   if (rm.notice && s.t >= rm.notice) { notes.push("계약 해지로 문을 닫았다"); rm.status = "closed"; s.pr.rooms = s.pr.rooms.filter((x) => x !== rm); const back = rm.dep; s.cash += back; addMoney(s, "inc", "보증금 회수", back); log(s, `${rm.name} 강제 폐업(건물주). 권리금은 날렸다.`, "work"); }
   // 파손
@@ -839,7 +839,7 @@ export function refPrice(s, rm) { const c = D.CONCEPTS[rm.concept], it = D.INTER
 // ───────── 성수기 사고: 제일 벌 때 터진다 ─────────
 const CRISIS = [
   { id: "boiler", n: "보일러 고장", ok: (s, rm) => [12, 1, 2].includes(s.cal) && !rm.ondol, stat: "hands", text: (rm) => `토요일 밤 9시, ${rm.name} 손님 전화. "사장님, 바닥이 얼음장이에요!" 보일러가 멈췄다. 이번 주말 예약이 줄줄이 걸려 있다.` },
-  { id: "ondol", n: "온돌 배관 터짐", ok: (s, rm) => [12, 1, 2].includes(s.cal) && rm.ondol, stat: "hands", text: (rm) => `${rm.name} 바닥에서 물이 스며 나온다. 온돌 배관이 얼어 터졌다. 크리스마스 예약이 코앞이다.` },
+  { id: "ondol", n: "온돌 배관 터짐", ok: (s, rm) => [12, 1, 2].includes(s.cal) && rm.ondol, stat: "hands", text: (rm) => `${rm.name} 바닥에서 물이 스며 나온다. 온돌 배관이 얼어 터졌다. 이번 주말 예약이 줄줄이 걸려 있다.` },
   { id: "aircon", n: "에어컨 고장", ok: (s) => [7, 8].includes(s.cal), stat: "hands", text: (rm) => `35도 폭염, ${rm.name} 에어컨에서 미지근한 바람만 나온다. 후기에 "사우나인 줄"이 달리기 직전이다.` },
   { id: "double", n: "이중 예약", ok: (s) => !s.pr.sys.booking, stat: "talk", text: (rm) => `${rm.name} 문 앞에 두 팀이 서 있다. 우주공간과 네이바 예약이 같은 시간에 잡혔다. 둘 다 생일 케이크를 들고 있다.` },
   { id: "leak", n: "윗집 누수", ok: () => true, stat: "talk", text: (rm) => `${rm.name} 천장에서 물이 떨어진다. 윗집 배관이 샜다. 이번 주 예약 손님들이 걱정스러운 까톡을 보낸다.` },
@@ -956,8 +956,8 @@ export function todos(s) {
   }
   const pend = s.pr.listings.filter((l) => !(l.seen.visit && l.seen.meet && l.seen.app));
   if (pend.length) t.push({ lv: 0, text: `확인 안 한 매물 정보 ${pend.length}곳`, go: "pr" });
-  // 비수기(3~6월, 9~11월) 앞두고 현금 점검
-  if ([2, 8].includes(s.cal) && s.pr.rooms.some((x) => x.status === "open")) { const need = reserveNeed(s); const low = s.cash < need; t.push({ lv: low ? 2 : 0, text: `${s.cal === 2 ? "3~6월" : "9~11월"} 비수기가 와요: 월세 ${RESERVE_MONTHS}달 치+생활비 2달 치 ${won(need)} ${low ? `필요(현금 ${won(Math.max(0, s.cash))})` : "준비됨"}`, go: "pr" }); }
+  // 비수기(2~6월, 9~10월 · isPeak 기준) 현금 점검
+  if ([2, 8].includes(s.cal) && s.pr.rooms.some((x) => x.status === "open")) { const need = reserveNeed(s); const low = s.cash < need; t.push({ lv: low ? 2 : 0, text: `${s.cal === 2 ? "2~6월 비수기예요" : "9~10월 비수기가 와요"}: 월세 ${RESERVE_MONTHS}달 치+생활비 2달 치 ${won(need)} ${low ? `필요(현금 ${won(Math.max(0, s.cash))})` : "준비됨"}`, go: "pr" }); }
   if ([11, 6].includes(s.cal) && s.pr.rooms.length) t.push({ lv: peakSel(s) === 1 ? 2 : 0, text: s.cal === 11 ? `다음 달 12월 극성수기! 12월 가격 ${peakSel(s) === 1 ? "아직 그대로(동네는 1.5배 넘게 받아요)" : `+${Math.round((peakSel(s) - 1) * 100)}%`}${s.pr.rooms.some((x) => capOf(x.size) >= 40) ? " · 큰 방은 대형 단체가 몰려요" : ""}` : "7·8월 성수기가 온다: 성수기 가격·에어컨 점검", go: "pr" });
   return t;
 }

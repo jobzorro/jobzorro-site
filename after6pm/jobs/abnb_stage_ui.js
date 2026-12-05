@@ -22,7 +22,7 @@ export function gate(S) {
   const A = S.ab;
   if (!ABS.on()) return { on: false, g: 4, ops: true, ad: true, deck: false };
   css(); const g = ABS.stageOf(S);
-  return { on: true, g, ops: g >= 2 || !!A.peakSet || (A.revEv || "none") !== "none", ad: g >= 2 || A.ad != null, deck: g >= 4 };
+  return { on: true, g, ops: g >= 2 || !!A.peakSet || (A.revEv || "none") !== "none" || (A.clean || "self") !== "self" /* 12-05 청소 방식을 바꾼 판은 1단계에도 '청소·손님·이웃' 칸이 보여야 되돌린다 */, ad: g >= 2 || A.ad != null, deck: g >= 4 };
 }
 // '새로' 표시(누르면 사라진다)
 export const nw = (S, k) => (ABS.on() && S.ab.stg?.nw?.[k] ? `<span class="a6ab-new" data-a6abnew="${k}">새로</span>` : "");

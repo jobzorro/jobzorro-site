@@ -448,7 +448,7 @@ function f30Month(s, r, notes, scenes, n0, shortSum) {
 function cleanAskScene(s) {
   const C = AB_F30.clean;
   return { kind: "event", tag: "에어씨앤씨", title: "청소는 누가 하지", onChoose: "ab_cleanask",
-    text: `체크아웃 11시, 체크인 3시. 그 사이 4시간에 침구를 갈고 머리카락을 줍고 분리수거까지 끝내야 한다. 이번 달도 점심시간에 회사를 빠져나왔다. 청소를 어떻게 할까?`,
+    text: `체크아웃 11시, 체크인 3시. 그 사이 4시간에 침구를 갈고 머리카락을 줍고 분리수거까지 끝내야 한다. ${(s.co?.quit || s.co?.fired) ? "이번 달도 오전을 통째로 비웠다." : "이번 달도 점심시간에 회사를 빠져나왔다."} 청소를 어떻게 할까?`,
     choices: [
       { t: "지금처럼 내가 한다 (청소비 싸고, 행동력 듬)", eff: {}, text: "고무장갑을 가방에 넣고 다니기로 했다." },
       { t: `건당 대행에 맡긴다 (1건 ${C.gig.per}만, 가끔 펑크)`, eff: {}, text: "청소 대행 앱에 숙소를 등록했다. 별점 4.9 이모님이 잡혔다." },
@@ -458,10 +458,10 @@ function cleanAskScene(s) {
 function raceScene(s, u) {
   const fee = Math.round(AB_F30.raceFee * SYN.pi(s)), disc = Math.max(3, Math.round(u.adr * 0.4));
   return { kind: "event", tag: "에어씨앤씨", title: "체크인까지 3시간", onChoose: "ab_race", f30: { id: u.id, fee, disc },
-    text: `낮 12시, 청소 대행 문자. "죄송해요, 오늘 못 가요." ${u.name} 다음 손님은 3시 체크인, 비행기는 이미 착륙했다. 나는 회사 책상 앞이다.`,
+    text: `낮 12시, 청소 대행 문자. "죄송해요, 오늘 못 가요." ${u.name} 다음 손님은 3시 체크인, 비행기는 이미 착륙했다. ${(s.co?.quit || s.co?.fired) ? "나는 지하철로 한 시간 거리에 있다." : "나는 회사 책상 앞이다."}`,
     choices: [
       { t: `긴급 청소를 웃돈 주고 부른다 (${won(fee)})`, eff: {}, text: "두 배 값에 다른 업체가 잡혔다. 2시 50분, 침대 위 수건 백조가 완성됐다." },
-      { t: "점심시간에 회사를 빠져나와 직접 한다 (스태미너 −8, 회사 눈치)", eff: {}, text: "택시 안에서 김밥을 먹었다. 오후 회의에 땀에 젖은 셔츠로 들어갔다." },
+      (s.co?.quit || s.co?.fired) ? { t: "하던 일을 접고 달려가 직접 한다 (스태미너 −8)", eff: {}, text: "택시 안에서 김밥을 먹었다. 2시 55분, 땀에 젖은 셔츠로 문을 닫고 나왔다." } : { t: "점심시간에 회사를 빠져나와 직접 한다 (스태미너 −8, 회사 눈치)", eff: {}, text: "택시 안에서 김밥을 먹었다. 오후 회의에 땀에 젖은 셔츠로 들어갔다." },
       { t: `체크인을 2시간 늦추고 할인해 준다 (${won(disc)})`, eff: {}, text: "\"No problem…\" 손님 답장에 점이 세 개다." },
     ] };
 }

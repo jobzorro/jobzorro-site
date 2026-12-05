@@ -128,6 +128,8 @@ function prRules(c) {
   const pol = Object.values(K.dec.pol).map((x) => `${x.n}: 12월 예약 ${x.occ >= 1 ? "+" : "−"}${Math.abs(Math.round((x.occ - 1) * 100))}% · 노쇼 ${Math.round(x.noshow * 100)}%${x.keep ? ` · 위약금 ${Math.round(x.keep * 100)}%` : ""}`).join("<br>");
   return `<div class="card"><h3>운영 규칙</h3>${rows.join("")}${more(`매년 9월에 12월 예약을 열어요. 연말 한 달이 1년을 좌우해요.<br>${pol}<br>보증금을 받으면 예약이 ${Math.round((1 - K.depo.occ) * 100)}% 줄고 파손 손해가 ${Math.round((1 - K.depo.dmg) * 100)}% 줄어요. 돌려줄 때 얼룩 분쟁이 생길 수 있어요.<br>신분증을 확인하면 단체 예약이 조금 줄지만, 미성년자 출입으로 영업정지 ${K.minor.ban}달을 맞을 일이 없어요.`)}</div>`;
 }
+// 12-05 1단계 보드용: 장면에서 고른 규칙(보증금 · 신분증 확인 · 12월 취소)이 있으면 '운영 규칙' 칸만 따로 내준다(2단계 전에도 되돌릴 수 있게)
+export function prRulesS1(c) { const P = c.S.pr; return P.depoAsk != null || P.depo || P.minorT != null || P.idCheck || P.decY != null ? prRules(c) : ""; }
 function abF30(c) {
   const S = c.S, A = S.ab, K = AB.AB_F30, cur = A.clean || "self", nb = AB.nbGet(S);
   const units = A.units.map((u) => segRow(c.esc(u.name.replace(/^(\d+호) (\S+).*/, "$1 $2")), [[0, "단기만"], [0.3, "장기 30%"], [0.6, "장기 60%"]], u.longR || 0, `ab:long:${u.id}`)).join("");

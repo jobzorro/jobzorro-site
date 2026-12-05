@@ -8,7 +8,7 @@
 // 상태: s.wv = { [job](1차)·[job+"2"](2차): { t, mode: "shift"|"half"|"stay"|"prep"|"own", mt, askT, askN, path: "a"|"b"(1차에 탄 길), hit(2차에 맞은 길), dodge, prepFor }, _at, _hit, _pre }
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
-import { addMoney, log, won } from "./core.js";
+import { addMoney, log, won, jo } from "./core.js";
 import { profitOf } from "./rival.js";
 import { CS_AI, aiDrop, c2Wave, c2PathA } from "./cs.js"; // c2*: 11-27 처방형 개편(스위치 CS2_ON 일 때만 쓴다)
 import { prWaveMonth } from "./prwave.js";
@@ -305,7 +305,7 @@ function scene(s, job, n, late) {
   const sub = rdy ? "준비가 끝났다" : late ? "아직 늦지 않았다" : n === 2 ? "판이 또 바뀐다" : "판이 바뀐다";
   const p = n === 2 && !W.ch ? pathNow(s, job) : null, hitT = p ? `\n내가 고른 길(${pathT(job, p)})이 정면으로 맞았다.` : "";
   return { kind: "event", tag: "WARNING", warn: { head: W.head, sub: `${nm} · ${sub}` }, title: rdy ? `${W.head} · 이제 갈아탈 수 있다` : late ? `${W.head} · 다시 고를 때` : W.head, onChoose: "wv_ev", wvJob: job, wvN: n, wvLate: !!late,
-    text: `${rdy ? `조건을 채웠다. '${W.n}'에 맞설 준비가 됐다.` : late ? `'${W.n}'가 온 지 ${Math.round((s.t - x.t) / 12)}년. 예전 방식의 자리는 더 좁아졌다.` : W.text + hitT}\n${tail}${reqT}`, choices: ch };
+    text: `${rdy ? `조건을 채웠다. '${W.n}'에 맞설 준비가 됐다.` : late ? `${jo(`'${W.n}'`, "이", "가")} 온 지 ${Math.round((s.t - x.t) / 12)}년. 예전 방식의 자리는 더 좁아졌다.` : W.text + hitT}\n${tail}${reqT}`, choices: ch };
 }
 
 export const WV_CHOOSE = {

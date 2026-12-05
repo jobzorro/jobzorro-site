@@ -104,6 +104,7 @@ export function feeOf(s, st) {
 }
 const regionPick = (r) => { let x = r.range(0, 100); for (const R of REGION) { if ((x -= R.w) <= 0) return R.k; } return "seoul"; };
 const regionN = (k) => (REGION.find((x) => x.k === k) || REGION[0]).n;
+const regionS = (k) => regionN(k).replace(/\(.*\)$/, ""); // 12-05 문장 속 이름: 괄호 설명은 뺀다(해외(시차) → 해외)
 function subjPick(s, r, g) {
   const T = T_(s);
   if (g === "성인") return SYN.on(s, "tu_vibe") && r.chance(0.5) ? "코딩 기초" : "영어 회화";
@@ -160,7 +161,7 @@ function enroll(s, r, L) {
 }
 function lose(s, st, why, notes) {
   const T = T_(s); T.studs = T.studs.filter((x) => x !== st); T.lost++;
-  if (notes && why) notes.push(`화상과외: ${studLabel(st)}(${regionN(st.reg)}) ${why}`);
+  if (notes && why) notes.push(`화상과외: ${studLabel(st)}(${regionS(st.reg)}) ${why}`);
 }
 // 단계 오르기(내려가지는 않는다)
 export function lvReady(s, lv) {
@@ -194,7 +195,7 @@ function evList(s, r, rev) {
   const T = T_(s), pi = SYN.pi(s), sm = Math.max(3, Math.round(rev * 0.08));
   return [
     { id: "e01", ph: "early", ok: () => T.studs.length < 2 && T.msgs >= 3, t: "메시지 199통째",
-      x: "과외온에서 학부모들에게 먼저 제안을 보냈다. 오늘로 199통째. 답장은 0. 캐시 잔액이 바닥을 보인다.",
+      x: "과외온에서 학부모들에게 먼저 제안을 보냈다. 오늘로 199통째. " + (T.studs.length || T.leads.length ? "답장은 손에 꼽는다." : "답장은 0.") + " 캐시 잔액이 바닥을 보인다.",
       c: [{ t: "캐시를 충전해 계속 보낸다", eff: { cash: -Math.round(5 * pi), tu_lead: 1 }, text: "200통째에 답장이 왔다. \"시범수업 가능할까요?\"" },
           { t: "소개글을 학부모 시선으로 전면 수정", eff: { stat: { write: 0.8 }, tu_prof: 15 }, text: "'명문대 출신' 대신 '숙제 검사는 매일 사진으로'를 맨 위에 올렸다." }] },
     { id: "e02", ph: "early", ok: () => T.wins < 3, t: "시범수업 전화",
@@ -266,17 +267,17 @@ function evList(s, r, rev) {
           { t: "모른 척한다", eff: { mental: -3 }, text: "다음 수업부터 화면 구석의 녹화 표시가 자꾸 눈에 밟혔다." }] },
     // 위기(조건으로 따로 부른다)
     { id: "e14", ph: "crisis", ok: () => T.lv >= 2 && avgPar(s) < 58, t: "엄마 단톡의 소문",
-      x: "그만둔 학생 어머니가 반 엄마 단톡에 한 줄을 남겼다고 한다. \"그 화상 선생님, 회사 다니면서 하는 거라 답이 늦어요.\" 틀린 말이 아니라 더 아프다. 그 얘기가 과외온 후기 칸까지 올라와 별점이 0.3 내려갔다.",
+      x: "그만둔 학생 어머니가 반 엄마 단톡에 한 줄을 남겼다고 한다. \"그 화상 선생님, " + (employed(s) ? "회사 다니면서 하는 거라" : "학생이 너무 많아서") + " 답이 늦어요.\" 틀린 말이 아니라 더 아프다. 그 얘기가 과외온 후기 칸까지 올라와 별점이 0.3 내려갔다.",
       pre: () => { T.stars = clamp(T.stars - 0.3, 2.5, 5); },
       c: [{ t: "학부모 모두에게 답장 시간 약속을 돌린다", eff: { mental: -3, tu_stars: 0.15, tu_par: 4 }, text: "\"질문은 밤 10시 전에 꼭 답합니다.\" 약속을 글로 박았다. 이제 지켜야 한다." },
           { t: "한 주 동안 학부모 참관 수업을 연다", eff: { hp: -6, tu_stars: 0.2, tu_rev: 2 }, text: "화면 구석에 어머니 얼굴이 하나씩 떴다. 평소보다 판서를 두 배로 했다. 후기가 두 개 붙었다." },
           { t: "소문은 수업으로 덮는다", eff: { tu_par: -3 }, text: "아무 말도 하지 않았다. 단톡은 내가 못 들어가는 방이다." }] },
     { id: "e15", ph: "crisis", ok: () => used(s) >= 7 && s.hp < 55, t: "목이 나갔다",
-      x: `주 ${used(s)}시간 수업에 회사 회의까지. 아침에 목소리가 안 나온다. 오늘 수업이 세 개다.`,
+      x: `주 ${used(s)}시간 수업에 ${employed(s) ? "회사 회의까지" : "상담 전화까지"}. 아침에 목소리가 안 나온다. 오늘 수업이 세 개다.`,
       c: [{ t: "이번 주 전부 휴강하고 보강 약속", eff: { hp: 20, cash: -sm, tu_stars: -0.05, tu_par: -4 }, text: "꿀물과 도라지즙. 보강 일정 짜느라 주말이 사라졌다." },
           { t: "채팅과 판서로 버틴다", eff: { hp: -10, tu_stars: -0.05 }, text: "말 대신 판서로 수업했다. 학생이 웃었다. \"선생님 오늘 묵언 수행이에요?\"" }] },
     { id: "e16", ph: "crisis", ok: () => [12, 1].includes(s.cal) && T.yr >= 300 && !T.taxed, t: "현금 과외비와 연말정산",
-      x: "학부모 몇 분이 계좌이체로 과외비를 보낸다. 연말이 다가오자 회사 동료가 묻는다. \"부업 소득 신고했어?\"",
+      x: `학부모 몇 분이 계좌이체로 과외비를 보낸다. ${s.cal === 12 ? "연말이 다가오자" : "해가 바뀌자"} ${employed(s) ? "회사 동료가 묻는다. \"부업 소득 신고했어?\"" : "같이 과외하는 선생이 묻는다. \"과외 소득 신고했어?\""}`,
       c: [{ t: "종합소득세를 성실히 신고한다", eff: { cash: -Math.round(T.yr * 0.04), mental: 3, tu_tax: 1 }, text: "세금은 아깝지만 밤에 잠이 잘 온다." },
           { t: "그냥 둔다", eff: { tu_tax: 2 }, text: "계좌 내역은 남는다. 찜찜함도 남는다." }] },
   ];
@@ -302,7 +303,7 @@ function dropScene(s, st, from, to) {
   s._tuEv = { id: st.id };
   T_(s).seen.e13 = (T_(s).seen.e13 || 0) + 1;
   return { kind: "event", tag: "화상과외", title: "성적이 떨어졌다", onChoose: "tu_drop", ...(T_(s).seen.e13 === 1 ? { cine: "tu_drop" } : {}), // 화보는 처음 한 번만
-    text: `${studLabel(st)}(${regionN(st.reg)}) 시험 결과가 나왔다. ${from}점에서 ${to}점. 학부모의 문자가 짧다. "이번 달까지만 할게요."`,
+    text: `${studLabel(st)}(${regionS(st.reg)}) 시험 결과가 나왔다. ${from}점에서 ${to}점. 학부모의 문자가 짧다. "이번 달까지만 할게요."`,
     choices: [{ t: "오답 분석표를 만들어 설득 통화", check: { stat: "talk", dc: 45 }, ok: { text: "\"이렇게까지 봐 주시는 줄 몰랐어요.\" 한 달만 더 보기로 했다.", eff: { hp: -8 } }, ng: { text: "\"죄송하지만 학원으로 옮길게요.\"", eff: { hp: -8, mental: -3 } } },
       { t: "깔끔하게 보내 드린다", eff: { mental: -3 }, text: "마지막 수업에 \"그동안 감사했어요\"라고 학생이 먼저 말했다." }] };
 }
@@ -338,8 +339,8 @@ function ipsiScene(s, r) {
 function licScene(s, kind) {
   const T = T_(s), L = TU_F30.lic, pi = SYN.pi(s);
   if (kind === "ask") { T.licT = s.t; return { kind: "event", tag: "화상과외", title: "개인과외교습자 신고", onChoose: "tu_lic",
-    text: `학생이 ${heads(s)}명이 됐다. 과외 카페 공지: "개인 과외도 교육청에 교습자 신고를 해야 합니다. 안 하면 과태료." 신고하면 소득이 잡히고, 회사에 겸직이 알려질 수도 있다.`,
-    choices: [{ t: `교육청에 신고한다 (수업료의 ${Math.round(L.taxR * 100)}% 세금, 회사 눈치 +${L.eye})`, eff: {}, text: "신고증이 나왔다. 학부모에게 영수증을 줄 수 있게 됐다." },
+    text: `학생이 ${heads(s)}명이 됐다. 과외 카페 공지: "개인 과외도 교육청에 교습자 신고를 해야 합니다. 안 하면 과태료." ${employed(s) ? "신고하면 소득이 잡히고, 회사에 겸직이 알려질 수도 있다." : "신고하면 소득이 잡히고 세금이 붙는다."}`,
+    choices: [{ t: `교육청에 신고한다 (수업료의 ${Math.round(L.taxR * 100)}% 세금${employed(s) ? `, 회사 눈치 +${L.eye}` : ""})`, eff: {}, text: "신고증이 나왔다. 학부모에게 영수증을 줄 수 있게 됐다." },
       { t: "일단 신고 없이 받는다 (적발되면 과태료)", eff: {}, text: "계좌이체 내역이 조금씩 쌓인다." }] }; }
   const fine = Math.round((L.fine[0] + (s.t % 7) / 6 * (L.fine[1] - L.fine[0])) * pi); s._tuF30 = { fine };
   return { kind: "event", tag: "화상과외", title: "과태료 고지서", onChoose: "tu_lic",
@@ -394,15 +395,16 @@ const CH_MOOD = [
     c: [{ t: "\"감사합니다\" 하고 답한다", eff: { mental: -1 }, text: "굳이 보내 주신 이유를 밤새 생각했다." }, { t: "답하지 않고 수업 자료를 고친다", eff: { mental: -2 }, text: "공감 스물세 개 중에 내 학부모가 몇인지 세지 않기로 했다." }] },
   { id: "m5", t: "십 년 뒤", x: "수업이 끝나고 노트북을 닫았다. 방이 조용하다. 내 일은 십 년 뒤에도 있을까. 시험이 없어지면 나는 무엇을 가르치는 사람일까. 답은 안 나오고 내일 수업은 8시다.",
     c: [{ t: "불을 끄고 눕는다", eff: { mental: -2 }, text: "천장을 오래 봤다." }, { t: "내일 수업 프린트를 한 장 더 만든다", eff: { mental: -1 }, text: "십 년 뒤는 모르겠고, 내일 것은 만들 수 있다." }] },
-  { id: "m6", t: "예전 제자의 연락", x: "몇 해 전 가르친 학생에게서 메시지가 왔다. \"선생님, 저 취업했어요. 그때 배운 문제는 하나도 기억 안 나요. 근데 모르는 걸 모른다고 말하는 건 선생님한테 배웠어요. 선생님한테 배운 건 시험이 아니었어요.\"",
+  { id: "m6", t: "예전 제자의 연락", x: "예전에 가르친 학생에게서 메시지가 왔다. \"선생님, 저 취업했어요. 그때 배운 문제는 하나도 기억 안 나요. 근데 모르는 걸 모른다고 말하는 건 선생님한테 배웠어요. 선생님한테 배운 건 시험이 아니었어요.\"",
     c: [{ t: "길게 답장을 쓴다", eff: { mental: 2 }, text: "썼다 지웠다 하다가 \"축하한다. 밥 사라.\"만 보냈다." }, { t: "메시지를 저장해 둔다", eff: { mental: 2 }, text: "힘든 날에 다시 읽으려고 맨 위에 고정했다." }] },
 ];
 function moodScene(s, r) {
   const T = T_(s), C = TU_CH;
-  const i = CH_MOOD.findIndex((m, k) => !T.seen[m.id] && s.t >= C.mood[k]);
+  if (!T.studs.length) return null; // 12-05 학생이 한 명도 없는 달에는 수업·학부모 얘기가 안 나온다
+  const i = CH_MOOD.findIndex((m, k) => !T.seen[m.id] && s.t >= C.mood[k] && (m.id !== "m6" || (T.grads || []).length >= 1)); // m6 예전 제자: 졸업시킨 학생이 있을 때만
   if (i < 0 || !r.chance(C.moodP)) return null;
   const m = CH_MOOD[i]; T.seen[m.id] = 1;
-  return { kind: "event", tag: "화상과외", title: m.t, text: m.x, choices: m.c };
+  return { kind: "event", tag: "화상과외", title: m.t, text: employed(s) ? m.x : m.x.replace("퇴근길, 사거리", "저녁 장을 보러 가는 길, 사거리"), choices: m.c };
 }
 // 달마다 한 번: 적합도 회복 · 예고 · 개편. 장면이 있으면 돌려준다(없으면 null)
 function evalTick(s, r, notes, room) {
@@ -418,8 +420,8 @@ function evalTick(s, r, notes, room) {
     log(s, `화상과외 평가 개편 ${n}차 '${evalName(n)}'`, "work");
     return reformScene(s, n, TU2 ? T.fit : to);
   }
-  if (!T.evWarn && s.t >= T.evNext - C.warn) { T.evWarn = true; notes.push(`화상과외: 교육청 예고. 약 ${T.evNext - s.t}달 뒤 평가 방식이 '${evalName(T.evN + 1)}'(으)로 바뀐다. 미리 '새 평가 연구'를 해 두면 충격이 준다`); }
-  if (room && !T.seen.x01 && s.t >= C.news) { T.seen.x01 = 1; return newsScene(); } // 장면 자리가 없으면 다음 달로 미룬다
+  if (!T.evWarn && s.t >= T.evNext - C.warn) { T.evWarn = true; notes.push(`화상과외: 교육청 예고. 약 ${T.evNext - s.t}달 뒤 평가 방식이 ${jo(`'${evalName(T.evN + 1)}'`, "으로", "로")} 바뀐다. 미리 '새 평가 연구'를 해 두면 충격이 준다`); }
+  if (room && !T.seen.x01 && s.t >= C.news && T.studs.length >= 1) { T.seen.x01 = 1; return newsScene(); } // 장면 자리가 없으면 다음 달로 미룬다
   return null;
 }
 const F30_CHOOSE = {
@@ -644,8 +646,8 @@ function gateScene(s) {
       { t: "\"수업은 똑같이 열심히 합니다\"", eff: {}, text: "\"아, 네…\" 전화가 짧게 끝났다. 열심히는 이제 기본이다." }] };
 }
 function gradScene(st) {
-  return { kind: "event", tag: "화상과외", title: "3년을 맡은 학생",
-    text: `${jo(st.subj, "을", "를")} 3년 가르친 학생이 수능을 마쳤다. 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
+  return { kind: "event", tag: "화상과외", title: "오래 맡은 학생",
+    text: `${jo(st.subj, "을", "를")} ${(st.months || 0) >= 36 ? "3년 넘게" : "3년 가까이"} 가르친 학생이 수능을 마쳤다. 처음 화면에 뜬 얼굴은 중학생이었다. 그동안 막힌 곳이 몇 번 바뀌었고, 수업안도 그만큼 고쳐 썼다. 마지막 수업에 아이가 말했다. "쌤, 제 노트 버리지 마세요."`,
     choices: [{ t: "노트 맨 앞에 이름 대신 별표를 그린다", eff: { mental: 4 }, text: "다음에 비슷한 아이가 오면 이 장부터 펼칠 것이다." }, { t: "\"밥은 네가 사라\"", eff: { mental: 3 }, text: "웃는 얼굴이 화면에서 사라졌다. 저녁 8시 타임이 비었다." }] };
 }
 // 달마다: 수업안 학생 한 명의 이번 달 효과. 돌려주는 값을 정산 식이 쓴다
@@ -998,13 +1000,13 @@ export default {
       gainStat(s, "talk", 0.3);
       out.push(`이번 달 수업 ${T.ap}/${n}`, boost >= 1.15 ? "학생 집중도 최고: 만족·성적 +" : "학생 만족 +");
       lvCheck(s, out);
-      return { lines: out, msg: r.pick(["\"카메라 켜 주세요~\" 오늘도 첫마디는 이거다.", "퇴근하자마자 노트북을 열었다. 넥타이는 화면 밖에.", "판서 펜이 미끄러졌다. 학생이 \"선생님 글씨 귀여워요\" 했다.", "섬마을 학생 화면이 끊겼다. \"선생님, 여기 배가 지나가서요.\"", "8시 정각. 화면 속 네 개의 얼굴이 동시에 \"안녕하세요\"."]) };
+      return { lines: out, msg: r.pick(["\"카메라 켜 주세요~\" 오늘도 첫마디는 이거다.", employed(s) ? "퇴근하자마자 노트북을 열었다. 넥타이는 화면 밖에." : "저녁을 먹자마자 노트북을 열었다. 밥그릇은 화면 밖에.", "판서 펜이 미끄러졌다. 학생이 \"선생님 글씨 귀여워요\" 했다.", T.studs.some((x) => x.reg === "isl") ? "섬마을 학생 화면이 끊겼다. \"선생님, 여기 배가 지나가서요.\"" : "학생 화면이 끊겼다. \"선생님, 와이파이가 또 이래요.\"", T.studs.some((x) => x.grp) ? "8시 정각. 화면 속 네 개의 얼굴이 동시에 \"안녕하세요\"." : "8시 정각. 화면 속 얼굴이 손을 흔들며 \"안녕하세요\"."]) };
     }
     if (id === "tu_find") {
       const c = Math.round(3 * pi); s.cash -= c; addMoney(s, "exp", "화상과외 비용", c); T.msgs++;
       const p = clamp(0.2 + T.prof / 250 + (T.lv - 1) * 0.05 + (s.st.mkt || 0) / 400, 0.15, 0.7) * SEASON[s.cal - 1] * T.expo * SJ.ramp(s, "tutoring") * SJ.skillRamp(s, "tutoring") * (TU2 ? inqF(xNow(s)) : 1); // v4.25b 배우는 기간
       gainStat(s, "mkt", 0.3);
-      if (r.chance(p)) { const L = newLead(s, r, "app"); return { lines: [`과외온 캐시 −${won(c)}`, `시범수업 문의: ${leadLabel(L)}(${regionN(L.reg)})`], msg: r.pick(["답장 알림! \"혹시 화상으로도 꼼꼼히 봐 주시나요?\"", `${regionN(L.reg)}에서 연락이 왔다. 화상이라 거리는 상관없다.`]) }; }
+      if (r.chance(p)) { const L = newLead(s, r, "app"); return { lines: [`과외온 캐시 −${won(c)}`, `시범수업 문의: ${leadLabel(L)}(${regionS(L.reg)})`], msg: r.pick(["답장 알림! \"혹시 화상으로도 꼼꼼히 봐 주시나요?\"", `${regionS(L.reg)}에서 연락이 왔다. 화상이라 거리는 상관없다.`]) }; }
       return { lines: [`과외온 캐시 −${won(c)}`, "답장 없음"], msg: r.pick(["읽음 표시만 40개. 답장은 0.", "\"이미 선생님 구했어요.\" 그나마 답장이 온 게 이거다.", "소개글을 다시 봤다. 내가 학부모라도 안 고를 것 같다."]) };
     }
     if (id === "tu_trial") {
@@ -1014,7 +1016,7 @@ export default {
         const st = enroll(s, r, L);
         out.push(`정규 학생 등록: ${studLabel(st)}`, `월 수업료 ${won(st.fee)}${st.how === "app" ? ` (과외온 수수료 ${Math.round(T.cut * 100)}%)` : ""}`);
         lvCheck(s, out);
-        return { lines: out, msg: ["isl", "ovs"].includes(st.reg) ? `${regionN(st.reg)} 학생이다. "동네에 과외 선생님이 없어서요." 화상이라 가능한 인연.` : r.pick(["\"다음 주부터 정기로 할게요!\" 노트북 앞에서 혼자 박수를 쳤다.", "학생이 마지막에 \"오늘 처음으로 이해됐어요\" 했다. 그걸로 결정됐다."]) };
+        return { lines: out, msg: ["isl", "ovs"].includes(st.reg) ? `${regionS(st.reg)} 학생이다. "동네에 과외 선생님이 없어서요." 화상이라 가능한 인연.` : r.pick(["\"다음 주부터 정기로 할게요!\" 노트북 앞에서 혼자 박수를 쳤다.", "학생이 마지막에 \"오늘 처음으로 이해됐어요\" 했다. 그걸로 결정됐다."]) };
       }
       T.leads = T.leads.filter((x) => x.id !== L.id); T.conv = Math.max(0, T.conv - 0.05);
       return { lines: [`시범수업 불발(성공 확률 ${Math.round(p * 100)}%)`, "말빨 +"], msg: r.pick(["\"생각해 보고 연락드릴게요.\" 연락은 오지 않았다.", "학원이랑 고민하신단다. 30분 뒤에 전화할 걸 그랬다.", "\"선생님 좋은데 아이가 대면을 원해서요.\""]) };
@@ -1052,7 +1054,7 @@ export default {
       const X = X2(s), L = learnable(s), c = L.find((x) => x.id === arg) || L[0]; if (!c) return null;
       X.lp[c.id] = (X.lp[c.id] || 0) + 1;
       if (X.lp[c.id] >= (c.lp || 1)) { X.cards.push(c.id); delete X.lp[c.id]; return { lines: [`교수법 '${c.n}'을 익혔다`, `수업 가방 ${X.cards.length}장`], msg: r.pick(["주말 연수 영상 여섯 시간. 마지막 과제는 내 수업을 찍어서 내는 것이었다.", "선배 선생님의 수업 녹화본을 세 번 돌려 봤다. 말을 줄이고 기다리는 시간이 길었다.", "배운 것을 다음 수업에 바로 써 봤다. 어색했지만 학생은 눈치채지 못했다."]) }; }
-      return { lines: [`교수법 '${c.n}' 연수 ${X.lp[c.id]}/${c.lp || 1}`], msg: r.pick(["연수 자료를 출퇴근 지하철에서 읽었다. 반쯤은 이미 아는 얘기, 반쯤은 뜨끔한 얘기.", "이론은 알겠다. 내 학생 얼굴을 떠올리면 누구에게 쓸지가 어렵다."]) };
+      return { lines: [`교수법 '${c.n}' 연수 ${X.lp[c.id]}/${c.lp || 1}`], msg: r.pick([(employed(s) ? "연수 자료를 출퇴근 지하철에서" : "연수 자료를 지하철에서") + " 읽었다. 반쯤은 이미 아는 얘기, 반쯤은 뜨끔한 얘기.", "이론은 알겠다. 내 학생 얼굴을 떠올리면 누구에게 쓸지가 어렵다."]) };
     }
     if (id === "tu_make") {
       T.buzz = clamp(T.buzz + 12 * (SYN.on(s, "tu_insta") ? 1.3 : 1), 0, 60);
@@ -1286,7 +1288,7 @@ export default {
     { key: "tu_lv4", title: "입시 전문 화상 강사", test: (s) => (s[K]?.lv || 1) >= 4,
       lines: [`시간당 ${LV[4].hr}만 원. 처음 ${LV[1].hr}만 원 받던 날이 생각났다.`, "평일 저녁 시간표가 빈칸 없이 찼다. 회사 캘린더보다 빽빽하다."] },
     { key: "tu_lv5", title: "화상과외 브랜드", test: (s) => (s[K]?.lv || 1) >= 5,
-      lines: ["자료집 판매 알림이 새벽에도 울린다. 내가 자는 동안에도 누군가 내 설명을 듣고 있다.", "조교를 뽑았다. 면접 질문은 하나였다. \"학생이 졸면 어떻게 깨워요?\""] },
+      lines: ["자료집 판매 알림이 새벽에도 울린다. 내가 자는 동안에도 누군가 내 설명을 듣고 있다.", "조교 면접 질문은 하나로 정해 뒀다. \"학생이 졸면 어떻게 깨워요?\""] },
     ...(D.TU2_ON ? [ // 11-27 수업안
       { key: "tu2_note", title: "첫 수업 노트", test: (s) => (s[K]?.x2?.notes?.length || 0) >= 1,
         lines: ["시험지 사진이 왔다. 지난번보다 열두 점이 올랐다. 석 달 전에 짠 수업안을 노트에 옮겨 적었다.", "다음에 비슷한 아이가 오면 처음부터 헤매지 않아도 된다. 노트 한 장의 값이다."] },
@@ -1342,7 +1344,7 @@ function hashChance(s, p) { return ((s.t * 9301 + 49297) % 233280) / 233280 < p;
 // T.sg = { sn: 해금 장면을 본 단계, nw: '새로' 표시가 남은 칸, op: 한번 열린 칸(다시 안 닫힌다) }. 예전 저장은 지금 단계까지 본 것으로 친다(장면을 몰아 띄우지 않는다)
 export const TUSTG = !!D.TU_STAGE_ON;
 const STG_UNLOCK = {
-  2: { t: "첫 정규 학생이 생겼다. 이제 달마다 수업이 돌아간다.", L: [["정규 학생", "학생 만족 · 학부모 만족 · 성적을 봐요", "studs"], ["수업료", "시세를 보고 오토나 직접으로 정해요", "price"], ["운영과 정산", "유료 광고 · 학부모 리포트 · 지난달 정산", "ops"]] },
+  2: { t: "첫 정규 학생이 생겼다. 이제 달마다 수업이 돌아간다.", L: [["정규 학생", "학생 만족 · 학부모 만족 · 성적을 봐요", "studs"], ["수업료", "시세를 보고 오토나 직접으로 정해요", "price"], ["운영 · 지난달 정산", "유료 광고 · 학부모 리포트 · 지난달 정산", "ops"]] },
   3: { t: "학부모 단톡에 이름이 돈다. 값을 올렸으니 학생마다 맞춰야 한다.", L: [["수업 가방", "새로 받는 학생부터 수업안을 짜요", "bag"], ["업의 이해도", "맞춘 수업안이 실력으로 쌓여요", "und"], ["평가 방식", "평가가 바뀌면 수업을 다시 맞춰요", "eval"]] },
   4: { t: "입시 전문이라는 말이 붙었다. 혼자 가르치는 것 너머가 보인다.", L: [["소그룹반", "한 타임에 네 명을 가르쳐요", "ops"], ["모집 채널", "설명회 · 맘카페 · 영상 · 학원 제휴", "full"], ["본업으로 가려면", "조건을 채우면 길이 열려요", "full"]] },
   5: { t: "이름이 브랜드가 됐다. 수업 밖에서도 돈이 들어온다.", L: [["조교 채용", "수업 준비와 관리를 맡겨요", "ops"], ["자료 판매", "자료집 · 녹화 보강이 달마다 팔려요", "mat"]] }, // 11-30 QA: '새로'는 운영 칸의 자료 판매 줄에(2단계부터 있던 정산 칸이 아니라)

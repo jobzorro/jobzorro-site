@@ -71,8 +71,15 @@ export function yearData(s) {
   const mon = (t) => ((s.cal - 1 - (s.t - t)) % 12 + 12) % 12 + 1; // t 가 몇 월이었나
   const moments = D.MOMENTS.filter((m) => yt(s.moments?.[m.key])).map((m) => ({ t: s.moments[m.key], text: m.title, p: 0 }));
   const KEY = /승진|본잡|오픈|개업|출간|퇴사|사직|이직|결혼|태어|연인|첫 |호점|합격|계약|엔딩|파이어|해고|퇴임|매각|양도|폐업|특전 카드/;
-  const logs = (s.log || []).filter((l) => yt(l.t) && !/숨은 특성/.test(l.text) && (["love", "life", "end", "good"].includes(l.kind) || KEY.test(l.text))).map((l) => ({ t: l.t, text: l.text, p: ["love", "life", "end"].includes(l.kind) ? 1 : /특전 카드/.test(l.text) ? 3 : 2 }));
-  const seen = new Set(), hi = [...moments, ...logs].sort((a, b) => a.p - b.p).filter((h) => !seen.has(h.text) && seen.add(h.text)).slice(0, 3).sort((a, b) => a.t - b.t).map((h) => `${mon(h.t)}월 · ${h.text}`);
+  // 12-05 A-13: 그해 투잡 단계 오름("○○ N단계 「…」에 올랐다")을 싣는다. 투잡마다 가장 높은 단계 하나만 남기고, 그중 가장 최근 한 줄은 세 칸 안에 꼭 넣는다
+  //   (전에는 단계 기록이 KEY 낱말에 안 걸려 화보가 없는 단계 오름은 빠졌다. 파티룸·과외·타로·치킨·구매대행은 기록 자체가 없었다 → core.js unlLog 가 남긴다)
+  const STG = /^(.+?) (\d)단계(?: 「.+」에 올랐다\.| '.+')$/, stg = {}; // 화상과외는 "화상과외 N단계 '이름'" 꼴로 적는다
+  for (const l of s.log || []) { const m = yt(l.t) ? STG.exec(String(l.text)) : null; if (!m) continue; const o = stg[m[1]]; if (!o || +m[2] > o.g) stg[m[1]] = { t: l.t, text: l.text, g: +m[2], p: 0.5 }; }
+  const stages = Object.values(stg).sort((a, b) => b.t - a.t || b.g - a.g);
+  const logs = (s.log || []).filter((l) => yt(l.t) && !/숨은 특성/.test(l.text) && !STG.test(String(l.text)) && (["love", "life", "end", "good"].includes(l.kind) || KEY.test(l.text))).map((l) => ({ t: l.t, text: l.text, p: ["love", "life", "end"].includes(l.kind) ? 1 : /특전 카드/.test(l.text) ? 3 : 2 }));
+  const seen = new Set(), all = [...moments, ...stages, ...logs].sort((a, b) => a.p - b.p).filter((h) => !seen.has(h.text) && seen.add(h.text));
+  let top = all.slice(0, 3); if (stages.length && !top.includes(stages[0])) top = [...top.slice(0, 2), stages[0]];
+  const hi = top.sort((a, b) => a.t - b.t).map((h) => `${mon(h.t)}월 · ${h.text}`);
   const past = (s.yearLog || []).slice(-4).reverse();
   const ev = s.co.lastEval && s.co.lastEval.year === s.year ? s.co.lastEval : null;
   const minMental = H.length ? Math.min(...H.map((h) => h.mental ?? 100)) : 100;

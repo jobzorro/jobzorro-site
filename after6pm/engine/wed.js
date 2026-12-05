@@ -211,6 +211,7 @@ function sayYes(s, id, P, H, out) {
 export const WD_CHOOSE = {
   wd_ask(s, r, i, okv, sc, H) { // 먼저 꺼낸 얘기·다시 꺼낸 얘기·최후통첩·한 번 더 묻기
     const id = sc.who, x = s.rel?.[id], k = sc.wdK?.[i]; if (!x || !CHAR[id]) return [];
+    if (!x.lover && !x.spouse) return []; // 12-05 장면이 쌓인 사이에 헤어졌으면 결혼 얘기는 없던 일
     const P = rec(s, id), out = [], nm = CHAR[id].name, t0 = P.qT ?? s.t; // 장면은 달 마감에 쌓이고 답은 다음 달 첫머리에 고른다. 사이는 꺼낸 달(qT)부터 센다
     if (k === "yes") sayYes(s, id, P, H, out);
     else if (k === "delay") {

@@ -86,7 +86,7 @@ export function can(s, id, arg) { if (id === "uc_search") { const w = arg && D.U
 export function act(s, r, id, arg, boost = 1) {
   const U = s.uc;
   if (id === "uc_search") { const ls = search(s, r, arg || "apt"); return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: D.UC_AREAS[arg || "apt"].tip }; }
-  if (id === "uc_agent") { U.agent = !U.agent; return { lines: [U.agent ? "관리 대행 계약: 매장당 월 40만, 청소·재고를 맡겨요" : "관리 대행 해지"], msg: U.agent ? "\"매일 아침 7시에 들러서 원두 채울게요.\"" : "다시 내가 새벽에 간다." }; }
+  if (id === "uc_agent") { U.agent = !U.agent; return { lines: [U.agent ? `관리 대행 계약: 매장당 월 ${won(Math.round(40 * SYN.pi(s)))}, 청소·재고를 맡겨요` : "관리 대행 해지"], msg: U.agent ? "\"매일 아침 7시에 들러서 원두 채울게요.\"" : "다시 내가 새벽에 간다." }; }
   const st = U.stores.find((x) => x.id === arg) || U.stores[0];
   if (id === "uc_check") { const hf = clamp(0.85 + (s.st.hands || 0) / 300, 0.85, 1.25); st.ap += boost * hf; st.clean = Math.min(100, st.clean + Math.round(30 * boost * hf)); if (st.broken) { st.broken = 0; } gainStat(s, "hands", 0.3); return { lines: [`${st.name} 점검 ${Math.round(st.ap * 10) / 10}/${needAp(s, st)}`, "청결 +"], msg: r.pick(["새벽 6시, 원두 채우고 얼음통 비우고 테이블 닦기.", "컵 뚜껑이 다 떨어져 있었다. 편의점으로 뛰었다.", "그라인더 청소. 커피 가루가 손톱에 꼈다."]) }; }
   if (id === "uc_promo") { st.buzz = Math.min(100, (st.buzz || 0) + 12 + s.st.mkt / 10); gainStat(s, "mkt", 0.4); return { lines: [`${st.name} 동네 입소문 +`], msg: "아파트 단톡방에 \"첫 잔 1,000원\" 쿠폰을 뿌렸다." }; }
@@ -162,7 +162,7 @@ function ucEvent(s, r, st, rev) {
   const L0 = [
     { t: "먹튀 영상", x: `${st.name} CCTV에 결제 안 하고 음료만 들고 가는 학생 셋이 찍혔다. 이번 달만 다섯 번째.`, c: [{ t: "가게에 경고문과 영상 캡처를 붙인다", eff: { mental: -2 }, text: "먹튀가 줄었다. 대신 동네 맘카페에 '무서운 카페' 글이 올라왔다." }, { t: "경찰에 신고한다", eff: { mental: -4 }, text: "부모님이 찾아와 사과하고 음료값을 냈다." }] },
     { t: "10대 아지트", x: `밤마다 ${st.name}에 중학생들이 모여 컵라면을 먹고 간다. 쓰레기와 소음 민원.`, c: [{ t: "밤 10시 이후 출입 제한(키오스크 설정)", eff: { cash: -Math.round(rev * 0.08) }, text: "조용해졌다. 야간 매출도 같이 줄었다." }, { t: "직접 가서 웃으며 정리 부탁", check: { stat: "talk", dc: 45 }, ok: { text: "\"네 사장님!\" 단골이 됐다.", eff: { mental: 2 } }, ng: { text: "무시당했다. 다음 날 더 많이 왔다.", eff: { mental: -6 } } }] },
-    { t: "얼음 기계 멈춤", x: `35도 폭염 토요일, ${st.name} 제빙기가 멈췄다. 아이스 주문이 다 실패하고 있다.`, c: [{ t: "편의점 얼음을 사서 달려간다", eff: { hp: -10, cash: -3 }, text: "얼음 20봉지. 손이 얼었다. 매출은 지켰다." }, { t: "그냥 둔다", eff: { cash: -Math.round(rev * 0.1) }, text: "\"아이스 안 돼요\" 리뷰가 달렸다." }] },
+    { t: "얼음 기계 멈춤", x: `${[6, 7, 8].includes(s.cal) ? "35도 폭염 토요일" : "손님 많은 토요일 오후"}, ${st.name} 제빙기가 멈췄다. 아이스 주문이 다 실패하고 있다.`, c: [{ t: "편의점 얼음을 사서 달려간다", eff: { hp: -10, cash: -3 }, text: "얼음 20봉지. 손이 얼었다. 매출은 지켰다." }, { t: "그냥 둔다", eff: { cash: -Math.round(rev * 0.1) }, text: "\"아이스 안 돼요\" 리뷰가 달렸다." }] },
     { t: "동네 맘카페 후기", x: `동네 맘카페에 "${st.name} 원두 바꿨나요? 요즘 맛있어요" 글이 올라왔다.`, c: [{ t: "감사 댓글과 쿠폰을 단다", eff: { mental: 3 }, text: "다음 주 매출이 확 뛰었다." }] },
   ];
   const L = L0.filter((e) => !(st.night === false && e.t === "10대 아지트")); // 밤에 닫은 매장엔 아지트가 없다
@@ -213,8 +213,8 @@ function nightScene(s, r, st) {
   return { kind: "event", tag: "무인카페", title: "새벽의 무인카페", onChoose: "uc_night", f30: { id: st.id, c: k === 2 ? Math.round(c * 4) : c },
     text: `${x} 24시간 매장의 밤은 내 몫이다.`,
     choices: [
-      { t: `경찰·보안 업체에 맡기고 아침에 치운다 (${won(k === 2 ? c * 4 : c)})`, eff: {}, text: "출근 전 6시에 들러 바닥을 닦았다." },
-      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 출근했다." },
+      { t: `경찰·보안 업체에 맡기고 아침에 치운다 (${won(k === 2 ? c * 4 : c)})`, eff: {}, text: (s.co?.quit || s.co?.fired) ? "아침 6시에 들러 바닥을 닦았다." : "출근 전 6시에 들러 바닥을 닦았다." },
+      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: (s.co?.quit || s.co?.fired) ? "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 집에 왔다." : "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 출근했다." },
       { t: "이참에 밤엔 닫는다", eff: {}, text: "자동문 잠금 견적을 받았다." },
     ] };
 }
@@ -286,7 +286,7 @@ export const crowdP = (st) => Math.min(UC_CH.crowd.pMax, (UC_CH.crowd.p0 + UC_CH
 function moveScene(s, st) {
   const q = saleQuote(s, st), y = Math.floor(st.months / 12) + 1, tr = Math.round(trend(st) * 100);
   return { kind: "event", tag: "무인카페", title: "이 자리는 단물이 빠졌다", onChoose: "uc_move", f30: { id: st.id }, best: [],
-    text: `${st.name}, ${y}년 차. 처음엔 이 골목에 무인카페가 여기뿐이었다. 지금은 주변 경쟁이 ${st.comp}곳이고, 월세는 재계약 때마다 올랐고, 기계 소리도 예전 같지 않다.${tr < 0 ? ` 1년 평균 이익은 제일 좋던 때보다 ${-tr}% 줄었다.` : ""} 옆 동네에는 새 상가가 올라가고 있다. ${q.key > 0 ? `장사가 되는 지금 넘기면 권리금을 받는다(지금 약 ${won(q.key)}). 늦을수록 헐값이 된다.` : "이미 적자라 권리금은 못 받는다. 더 끌면 손해만 쌓인다."}`,
+    text: `${st.name}, ${y}년 차. ${rivalN(st) > 0 ? `문을 연 뒤로 옆에 ${rivalN(st)}곳이 더 생겼다. 지금은 주변 경쟁이 ${st.comp}곳이고` : `처음 문을 열 때와는 골목이 달라졌다. 지금 주변 경쟁은 ${st.comp}곳이고`}, 월세는 재계약 때마다 올랐고, 기계 소리도 예전 같지 않다.${tr < 0 ? ` 1년 평균 이익은 제일 좋던 때보다 ${-tr}% 줄었다.` : ""} 옆 동네에는 새 상가가 올라가고 있다. ${q.key > 0 ? `장사가 되는 지금 넘기면 권리금을 받는다(지금 약 ${won(q.key)}). 늦을수록 헐값이 된다.` : "이미 적자라 권리금은 못 받는다. 더 끌면 손해만 쌓인다."}`,
     choices: [
       { t: "조금 더 지켜본다", eff: {}, text: "장부를 덮었다. 권리금은 장사가 될 때 받는 돈이라는 말이 머리에 남았다." },
       { t: `지금 넘긴다 (보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} ${q.key >= 0 ? `+ 권리금 ${won(q.key)}` : `− 철거비 ${won(-q.key)}`})`, eff: {}, text: "인수자가 기계 앞에서 사진을 찍었다. 열쇠를 넘기고 옆 동네 부동산에 전화를 걸었다." },

@@ -8,7 +8,7 @@
 // 상태: s.ms = { met:{job:{id,t,g,score,retry}}, cur:{kind,job,turn,score,qs,st}, ins, monT, sideT, letY }
 // onChoose: "ms_q"(스승 턴) · "sn_q"(선배 턴) · "ms_side"(투잡 인연). 봇: botPick(s, sc, rnd). 난수는 r 만.
 import * as D from "./defs.js";
-import { CHAR, jo, log, gainStat, ensureRel, giveBrk, helloOf } from "./core.js";
+import { CHAR, jo, log, gainStat, ensureRel, giveBrk, helloOf, unlWait } from "./core.js";
 import * as SJ from "./sj.js";
 import * as GEN from "../gen/data.js"; // 12-03 스승의 편지 추가 줄(extras.json letter)
 import { hidSee, hidReveal } from "./hidden.js";
@@ -155,9 +155,9 @@ const shuffle3 = (r) => r.shuffle([0, 1, 2]);
 const EXPR = ["smile", "neutral", "angry"];
 // 턴 장면: k = 0 좋은 / 1 평범 / 2 엉뚱. 선택지 순서는 섞는다. 좋은 질문은 멘탈 +1(봇 기본 선택이 좋은 질문이 되게)
 function turnScene(s, r, job, turn, pre = "", expr = "smile") {
-  const id = MENTOR_OF[job], c = CHAR[id], T = Q[job][turn];
+  const id = MENTOR_OF[job], c = CHAR[id], T = qOf(s, job, turn);
   const choices = shuffle3(r).map((k) => { const o = T[1 + k]; const laugh = k === 2 && o[2]; return { t: o[0], q: k, eff: { aff: MS_GAIN.aff[k] + (laugh ? 3 : 0), ...(k === 0 ? { mental: 1 } : {}) }, text: o[1] + (laugh ? " (엉뚱하지만 웃음 · 호감 +1)" : "") }; });
-  const out = s.co.quit || s.co.fired, t0 = out ? String(T[0]).replace(/"회사 다니면서[^"]*"/, "\"이제 이게 본업이죠?\"") : T[0]; // 11-25 퇴사한 사람에게 "회사 다니면서 하죠?"라고 묻지 않는다
+  const out = s.co.quit || s.co.fired, t0 = out ? String(T[0]).replace(/"회사(는)? 다니면서[^"]*"/, M_BAN.has(job) ? "\"이제 이게 본업이지?\"" : "\"이제 이게 본업이죠?\"") : T[0]; // 11-25 퇴사한 사람에게 "회사 다니면서 하죠?"라고 묻지 않는다
   return { kind: "event", tag: "스승", mentor: job, title: `스승 · ${c.name} ${turn + 1}/4 · ${out && turn === 2 ? "혼자 버티는 법" : TURN_N[turn]}`, who: id, expr, text: (pre ? pre + "\n\n" : "") + t0, onChoose: "ms_q", ms: { job, turn }, choices };
 }
 function startMentor(s, r, job, pre) {
@@ -169,13 +169,37 @@ function startMentor(s, r, job, pre) {
   return turnScene(s, r, job, 0, pre);
 }
 const M_BAN = new Set(["chicken", "petsit", "carwash"]); // 반말하는 스승(추금례, 구본환, 탁만석)
+// 12-05 뿌리 1(B-1·B-2): 퇴사한 판의 3턴은 '회사와 병행' 대신 '혼자 버티는 법' 공통 한 벌(존댓말 스승 · 반말 스승). 꼴은 Q 와 같다
+const Q_OUT = {
+  yo: ["\"이제 이게 본업이죠?\"", ["\"수입이 끊긴 달은 어떻게 버티셨어요?\"", "\"생활비 여섯 달 치요. 그게 바닥나기 전에 다음 수를 둬요.\""], ["\"하루를 어떻게 나눠 쓰세요?\"", "\"출근하듯이요. 아홉 시에 앉고, 여섯 시에 일어나요.\""], ["\"이제 늦잠 자도 되죠?\"", "\"ㅎ 돼요. 통장이 깨워 줄 거예요.\"", 1]],
+  ban: ["\"이제 이게 본업이지?\"", ["\"수입이 끊긴 달은 어떻게 버티셨어요?\"", "\"생활비 여섯 달 치. 그게 바닥나기 전에 다음 수를 둬.\""], ["\"하루를 어떻게 나눠 쓰세요?\"", "\"출근하듯이 해. 아홉 시에 앉고, 여섯 시에 일어나.\""], ["\"이제 늦잠 자도 되죠?\"", "\"ㅎ 돼. 통장이 깨워 줄 거야.\"", 1]],
+};
+// 12-05 QA 뒤 손질: 퇴사한 판에서 3턴 밖에도 재직을 전제로 한 글을 바꾼다. 꼴 { 투잡: { 턴: { 칸(0 좋은·1 평범·2 엉뚱): [질문, 답, 웃음?] } } }
+const Q_OUTJ = {
+  cs: { 3: { 0: ["\"경력직 고객은 신입이랑 뭐가 달라요?\"", "히든 길 힌트: \"직장 5년은 다녀 본 사람이 해야 돼요. 커리어 120에 합격자 50명쯤 되면 문이 열려요.\""] } },
+  airbnb: { 3: { 0: ["\"게스트 말고 장기 손님은 어디서 와요?\"", "히든 길 힌트: \"출장자요. 합법 숙소 세 채, 별점 4.8, 일하며 쌓은 인맥(커리어 100)이면 기업이 먼저 계약하자고 해요.\""] } },
+  petsit: { 3: { 1: ["\"돌봄 업체는 언제 차려요?\"", "\"단골이 너를 기다리게 될 때.\""] } }, // 이 줄과 다음 줄은 내 가게 뜻의 '회사'지만 퇴사 판에서는 낱말을 비운다
+  buying: { 3: { 1: ["\"법인은 언제 세워요?\"", "\"거래처가 당신 이름 말고 상호를 물을 때요.\""] } },
+  vibe: {
+    0: { 0: ["\"첫 고객은 누구였어요?\"", "\"옆자리 차장님이요. 제 툴을 처음 써 준 사람이에요.\""] },
+    1: { 2: ["\"남의 코드 가져다 쓰면 빠르죠?\"", "\"…그건 변호사가 더 빨라요.\""] },
+    3: { 0: ["\"혼자 만든 툴을 더 키울 수 있을까요?\"", "\"분사 같은 길은 소속이 있을 때 열려요. 이제는 고객 열 명이 같은 걸 물을 때까지 키워요.\""], 2: ["\"개발자로 취업하면 되죠?\"", "\"그것도 길이에요. 근데 지금 길이 더 재밌어요.\""] },
+  },
+};
+const qOf = (s, job, turn) => {
+  if (!(s.co?.quit || s.co?.fired)) return Q[job][turn];
+  if (turn === 2) return Q_OUT[M_BAN.has(job) ? "ban" : "yo"];
+  const P = Q_OUTJ[job]?.[turn]; if (!P) return Q[job][turn];
+  return Q[job][turn].map((x, i) => (i > 0 && P[i - 1] ? P[i - 1] : x));
+};
+const WORD_OUT = { vibe: "남의 문제를 푸는 사람이 어디서든 돈을 벌어요." }; // 12-05 퇴사한 판의 스승 한마디
 const S_BAN = new Set(["pr", "airbnb"]); // 반말하는 선배(석주원·예소라)
 const ROUTE_PRE = {
   youtube: (c) => `${JN0(c)} 너튜브 라이브 Q&A. 내 사연이 뽑혔다. 화면 속 ${jo(c.name, "이", "가")} 내 닉네임을 부른다. ${M_BAN.has(c.mentor) ? '"질문 네 개까지 받을게."' : '"질문 네 개까지 받을게요."'}`,
   seminar: (c) => `세미나 쉬는 시간. 연사로 나온 ${jo(c.name, "이", "가")} 내 앞에 멈춰 섰다. ${M_BAN.has(c.mentor) ? '"아까 손 들었지? 커피 들고 와."' : '"아까 손 들었죠? 커피 들고 와요."'}`,
   interview: (c) => `해 본 사람이 웃으며 말했다. "제 스승님 소개해 드릴까요?" 며칠 뒤, ${jo(c.name, "과", "와")} 마주 앉았다.`,
   senior: (c) => `선배가 연락처 하나를 건넸다. ${S_BAN.has(c.mentor) ? '"이제 나 말고 그분한테 가 봐."' : '"이제 저 말고 그분한테 가 봐요."'} ${c.name}. 그 이름을 모르는 사람이 없다.`,
-  insure: (c) => `회사 근처 건물 로비에 포스터가 붙었다. '${c.name} 특강 · 퇴근 후 7시'. 질문 시간에 손이 먼저 올라갔다.`,
+  insure: (c, out) => (out ? `동네 문화센터 로비에 포스터가 붙었다. '${c.name} 특강 · 저녁 7시'. 질문 시간에 손이 먼저 올라갔다.` : `회사 근처 건물 로비에 포스터가 붙었다. '${c.name} 특강 · 퇴근 후 7시'. 질문 시간에 손이 먼저 올라갔다.`),
   dm: (c) => `알림 하나. ${c.name}에게서 DM이 왔다. "피드 잘 보고 있어요. 커피 한 잔 해요."`,
 };
 function JN0(c) { return D.SIDEJOBS[c.mentor]?.n || ""; }
@@ -204,10 +228,12 @@ function seniorTurn(s, r, job, turn, prevQ) {
   if (turn === 0) { M.cur = { kind: "s", job, turn: 0, score: 0, qs: [], st }; if (who) { if (!s.cast.includes(who)) s.cast.push(who); ensureRel(s, who); } }
   const nm = who ? `${CHAR[who].name}(${E.whoN})` : E.whoN;
   const ban = S_BAN.has(job);
-  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${ban ? '"막혔지? 다들 그때 연락해."' : '"막혔죠? 다들 그때 연락해요."'} 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${ban ? '"이제 다음 단계 얘기할 때네."' : '"이제 다음 단계 얘기할 때네요."'}`][st];
+  const tg = who ? `{${who}}` : "{지문}"; // 12-05 따옴표 앞 꼬리표로 말하는 사람을 못 박는다(소개 글의 '인사팀' 같은 낱말에 다른 조연 이름·얼굴이 붙었다). 인물이 없으면 바탕 글로
+  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}${ban ? '"막혔지? 다들 그때 연락해."' : '"막혔죠? 다들 그때 연락해요."'} 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}${ban ? '"이제 다음 단계 얘기할 때네."' : '"이제 다음 단계 얘기할 때네요."'}`][st];
   const T = SEN_Q[job][turn];
-  const choices = shuffle3(r).map((k) => ({ t: T[k][0], q: k, eff: { ...(who ? { aff: SN_GAIN.aff[k] } : {}), ...(k === 0 ? { mental: 1 } : {}) }, text: T[k][1] }));
-  const text = turn === 0 ? `${intro}\n\n${E.sen[st].t}\n\n무엇을 더 물어볼까?` : `선배가 커피를 한 모금 마셨다. ${ban ? '"또 궁금한 거 있어?"' : '"또 궁금한 거 있어요?"'}`;
+  const outFix = (t) => (s.co?.quit || s.co?.fired ? String(t).replace(/^"회사 /, "\"전 회사 ").replace("그 순간 퇴사예요", "그 순간 소송이에요").replace("그럼 회사 얘기를", "그럼 그 회사 얘기를") : t); // 12-05 퇴사한 판: "회사 코드 복붙해도 되죠?" 같은 질문은 '전 회사'로
+  const choices = shuffle3(r).map((k) => ({ t: outFix(T[k][0]), q: k, eff: { ...(who ? { aff: SN_GAIN.aff[k] } : {}), ...(k === 0 ? { mental: 1 } : {}) }, text: outFix(T[k][1]) }));
+  const text = turn === 0 ? `${intro}\n\n${tg}${E.sen[st].t}\n\n무엇을 더 물어볼까?` : `선배가 커피를 한 모금 마셨다. ${tg}${ban ? '"또 궁금한 거 있어?"' : '"또 궁금한 거 있어요?"'}`;
   return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3 · 질문 ${turn + 1}/2`, ...(who ? { who, expr: prevQ === 2 ? "neutral" : "smile" } : {}), text, onChoose: "sn_q", sn: { job, turn }, choices };
 }
 
@@ -224,7 +250,7 @@ function finishMentor(s, r, job, out) {
   else if (g === "C") out.push(`"${M_BAN.has(job) ? "공부 더 하고 와." : "공부 더 하고 와요."}" 1년 뒤 한 번 더 기회`);
   log(s, `${c.name} 스승 등급 ${g}`, "work");
   const zl = job === "cs" ? "Zorro의 한마디" : `${c.name}의 한마디`;
-  s.sceneQ.unshift({ kind: "story", tag: "스승", who: id, expr: g === "C" ? "neutral" : "smile", title: zl, text: `"${WORD[job]}"\n\n${g === "C" ? "스승이 웃으며 일어섰다. 다음엔 숫자를 들고 오라고 했다." : `등급 ${g}. 스승이 명함 뒤에 한 줄을 적어 줬다.`}`, choices: [{ t: "계속", eff: {}, text: "" }] });
+  s.sceneQ.unshift({ kind: "story", tag: "스승", who: id, expr: g === "C" ? "neutral" : "smile", title: zl, text: `"${((s.co?.quit || s.co?.fired) && WORD_OUT[job]) || WORD[job]}"\n\n${g === "C" ? "스승이 웃으며 일어섰다. 다음엔 숫자를 들고 오라고 했다." : `등급 ${g}. 스승이 명함 뒤에 한 줄을 적어 줬다.`}`, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 function finishSenior(s, r, job, out) {
   const M = msState(s), cur = M.cur, E = SJ.ENTRY[job], p = SJ.rp(s, job); M.cur = null;
@@ -272,13 +298,22 @@ export function mentorMonth(s, r, notes, scenes) {
   }
   if (M.cur) return; // 질문 장면이 이어지는 중
   const busy = scenes.some((x) => x.mentor || x.onChoose === "ms_side");
+  // 12-05 A-8: 달 마감에 끼어드는 만남(특강·DM)은 붐비는 달을 피한다. 붐비는 달 = 12월(연말 결산) · 단계 오름(해금 장면)이 있는 달 · 마감 뒤 장면이 이미 둘 이상인 달.
+  //   뽑혔는데 붐비면 ms.wait = { k: "insure"|"dm", job, t } 에 적어 두고 다음 달에 다시 본다(석 달 넘게 밀리면 12월만 피해 낸다). 예전 저장에는 없다(= 기다리는 만남 없음)
+  const out = !!(s.co?.quit || s.co?.fired), crowd = s.cal === 12 || unlWait(scenes) || scenes.filter(Boolean).length >= 2;
+  const meet = (k, job) => { if (k === "insure") M.ins = s.t; delete M.wait; scenes.push(startMentor(s, r, job, k === "insure" ? ROUTE_PRE.insure(CHAR[MENTOR_OF[job]], out) : ROUTE_PRE.dm(CHAR[MENTOR_OF[job]]))); };
+  if (!busy && M.wait) {
+    const w = M.wait, ok = !!w.job && canMeet(s, w.job) && SJ.isActive(s, w.job) && (w.k !== "insure" || M.ins < 0);
+    if (!ok) delete M.wait;
+    else if (!crowd || (s.t - (w.t ?? s.t) >= 3 && s.cal !== 12)) { meet(w.k, w.job); return; }
+  }
   // 2) 보험: 시작 13~24달, 아직 못 만난 투잡 스승 특강(판에 한 번)
-  if (!busy && M.ins < 0) {
+  if (!busy && !M.wait && M.ins < 0) {
     const cand = (s.sj.active || []).filter((job) => { const p = s.sj.rp?.[job]; if (!p || p.t0 === undefined) return false; const m = s.t - p.t0; return m >= MS_P.insureFrom && m <= MS_P.insureTo && canMeet(s, job); });
-    if (cand.length && r.chance(MS_P.insure)) { const job = r.pick(cand); M.ins = s.t; scenes.push(startMentor(s, r, job, ROUTE_PRE.insure(CHAR[MENTOR_OF[job]]))); return; }
+    if (cand.length && r.chance(MS_P.insure)) { const job = r.pick(cand); if (crowd) M.wait = { k: "insure", job, t: s.t }; else { meet("insure", job); return; } }
   }
   // 3) 인별: 팔로워 1천 넘으면 스승 DM
-  if (!busy && SJ.isActive(s, "insta") && (s.ins?.f || 0) >= MS_P.instaF && canMeet(s, "insta") && r.chance(MS_P.instaDm)) { scenes.push(startMentor(s, r, "insta", ROUTE_PRE.dm(CHAR[MENTOR_OF.insta]))); return; }
+  if (!busy && !M.wait && SJ.isActive(s, "insta") && (s.ins?.f || 0) >= MS_P.instaF && canMeet(s, "insta") && r.chance(MS_P.instaDm)) { if (crowd) M.wait = { k: "dm", job: "insta", t: s.t }; else { meet("dm", "insta"); return; } }
   // 4) 투잡 인연
   sideMonth(s, r, scenes);
 }
@@ -291,7 +326,7 @@ function sideMonth(s, r, scenes) {
   if (!cand.length) return;
   const [c, sd] = r.pick(cand); M.sideT = s.t;
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요."; // 11-23 새 역할(side)에 딸린 대사를 먼저. 없으면 인사말(3단계부터 hello3). 옛 조력자 대사(helper.line)는 다른 투잡 얘기라 쓰지 않는다
-  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${c.name}(${c.job}) · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd,
+  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${c.name}(${c.job}) · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
     choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: { aff: 6 } }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: { aff: 2 } } }, { t: "인사만 하고 다음을 기약한다", eff: { aff: 2 }, text: "\"다음에 꼭 얘기해요.\"" }] });
 }
 
@@ -301,7 +336,7 @@ export const MS_CHOOSE = {
     const M = msState(s), m = sc?.ms, ch = sc?.choices?.[i]; if (!m || !ch || !M.cur || M.cur.kind !== "m") return [];
     const q = ch.q ?? 1; M.cur.score += MS_GAIN.score[q]; M.cur.qs.push(q); M.cur.turn = m.turn + 1;
     const out = [["좋은 질문", "평범한 질문", "엉뚱한 질문"][q], ...turnGain(s, m.job, q, "m")];
-    if (m.turn < 3) s.sceneQ.unshift(turnScene(s, r, m.job, m.turn + 1, "", q === 2 && Q[m.job][m.turn][3][2] ? "surprised" : EXPR[q]));
+    if (m.turn < 3) s.sceneQ.unshift(turnScene(s, r, m.job, m.turn + 1, "", q === 2 && qOf(s, m.job, m.turn)[3][2] ? "surprised" : EXPR[q]));
     else finishMentor(s, r, m.job, out);
     return out;
   },

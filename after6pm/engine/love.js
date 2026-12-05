@@ -224,11 +224,22 @@ export const LVT = {
 export const lvtOn = () => !!D.LOVE_TENSION_ON;
 const LT = () => GEN.LOVE_T || {}, LPd = (id) => (GEN.LOVE_P || {})[id] || null;
 const arrOk = (L) => Array.isArray(L) && L.length > 0;
+// 12-05 말투 벌: 사귄 뒤 공통 글은 반말 벌이 바탕이고, 존댓말 인물이면 같은 자리의 존댓말 벌(_p)을 쓴다. 존댓말 벌이 없는 줄은 반말 벌 그대로(안전)
+// 존댓말 인물: data/love_tension.json 의 jon 목록(연인 인사말 기준으로 가른 표). 연인 인사말이 없는 사람(바람 상대 등)은 첫인사(isJon)로 본다
+export function jonOf(id) { const J = LT().jon; if (Array.isArray(J) && J.includes(id)) return true; if (!CHAR[id] || (GEN.LOVE_HELLO || {})[id]) return false; return isJon(CHAR[id]); }
+const pv = (id, o, k) => (o && jonOf(id) && typeof o[k + "_p"] === "string" && o[k + "_p"] ? o[k + "_p"] : o?.[k]);
+const JON_F = ["title", "text", "t", "textBad"];
+function jonD(id, D0) { // 장면 한 편을 존댓말 벌로(title_p·text_p·choices[].t_p·text_p·textBad_p). 반말 인물이거나 벌이 없으면 그대로
+  if (!D0 || !jonOf(id)) return D0;
+  const sw = (o) => { if (!o || typeof o !== "object") return o; const q = { ...o }; for (const k of JON_F) if (typeof o[k + "_p"] === "string" && o[k + "_p"]) q[k] = o[k + "_p"]; return q; };
+  const q = sw(D0); if (Array.isArray(D0.choices)) q.choices = D0.choices.map(sw); return q;
+}
 // 씨앗 해시 난수(0~1). 같은 판·같은 키면 늘 같은 값
 const hr = (s, ...k) => hashStr(String(s.seed) + ":lvt:" + k.join(":")) / 4294967296;
 // 12-03 hr 은 FNV 그대로라 마지막 글자(달)만 바뀌면 앞자리가 거의 같다(위기 글이 몇 번이고 같은 편). 새 고르기는 비트를 한 번 더 섞은 hmx 를 쓴다
 const hmx = (s, ...k) => { let h = hashStr(String(s.seed) + ":lvt2:" + k.join(":")); h ^= h >>> 16; h = Math.imul(h, 0x7feb352d); h ^= h >>> 15; h = Math.imul(h, 0x846ca68b); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const hpick = (s, L, ...k) => (arrOk(L) ? L[Math.floor(hr(s, ...k) * L.length)] : null);
+const hpickJ = (s, id, name, ...k) => { const L = LT()[name]; if (!arrOk(L)) return null; const i = Math.floor(hr(s, ...k) * L.length), P = jonOf(id) ? LT()[name + "_p"] : null; return (Array.isArray(P) && typeof P[i] === "string" && P[i]) || L[i]; }; // 줄 묶음(sore·proposeFail): 같은 번째 줄의 존댓말 벌(<이름>_p)
 const tnOf = (x) => (x.tn = x.tn || {});
 const gbox = (s) => (s.lvt = s.lvt || {});
 // 자리표: {n} {n:이} {n:은} {n:을} {n:과} {job} {me}
@@ -323,6 +334,7 @@ let H = {};
 export function setHooks(o) { H = { ...H, ...o }; }
 // 장면 꼴: 글 데이터 장면({id,title,text,choices:[{key,t,text}]})을 엔진 장면으로. eff 는 key 로 엔진이 정한다
 function mkScene(s, id, D0, o) {
+  D0 = jonD(id, D0); // 12-05 말투 벌
   const c = CHAR[id], ch = (D0?.choices || []).filter((q) => q && q.t && q.key);
   if (!D0?.text || !ch.length) return null;
   const order = o.shuffle ? ch.map((q, i) => [q, hr(s, "sh", o.fn, id, s.t, i)]).sort((a, b) => a[1] - b[1]).map((q) => q[0]) : ch;
@@ -330,18 +342,18 @@ function mkScene(s, id, D0, o) {
     choices: order.map((q) => ({ t: lvtFill(s, id, q.t), key: q.key, eff: { ...(o.eff?.[q.key] || {}) }, text: lvtFill(s, id, q.text || ""), ...(q.textBad ? { textBad: lvtFill(s, id, q.textBad) } : {}) })) };
 }
 const D_CRISIS = {
-  bore: { title: "요즘 우리", text: "{n:이} 휴대폰을 보다가 말했다. \"요즘 우리 좀 그렇지 않아? 만나도 각자 화면만 보는 것 같아.\"", choices: [{ key: "good", t: "휴대폰을 엎어 두고 이번 주말 계획부터 같이 짠다", text: "오랜만에 둘이 같은 지도를 들여다봤다." }, { key: "mid", t: "\"다들 그렇대. 괜찮아\"", text: "{n:은} 고개를 끄덕였지만 표정은 그대로였다." }, { key: "bad", t: "\"피곤해서 그래. 나중에 얘기하자\"", text: "그날 밤 까톡은 오지 않았다." }] },
-  misun: { title: "그 연락 누구야?", text: "늦은 밤 내 휴대폰에 알림이 연달아 떴다. 일 때문에 온 연락이었는데 {n:이} 화면을 봤다. \"이 시간에? 누군데?\"", choices: [{ key: "good", t: "화면을 그대로 보여 주고 무슨 일인지 설명한다", text: "다 듣고 나서야 {n:이} 웃었다. \"미안, 괜히.\"" }, { key: "mid", t: "\"일이야\" 하고 넘긴다", text: "대화는 끝났지만 공기는 조금 남았다." }, { key: "bad", t: "\"뭘 그런 걸 신경 써?\"", text: "{n:은} 아무 말 없이 먼저 일어났다." }] },
-  jeal: { title: "전 애인의 연락", text: "옛날 사람에게서 \"잘 지내?\" 한 줄이 왔다. 하필 {n:과} 같이 있을 때였다.", choices: [{ key: "good", t: "그 자리에서 답하지 않고 {n}에게 먼저 말한다", text: "{n:이} 잠깐 말이 없다가 손을 잡았다." }, { key: "mid", t: "짧게 답하고 화면을 끈다", text: "\"답은 했네.\" 한마디가 오래 남았다." }, { key: "bad", t: "몰래 답장을 보낸다", text: "그걸 {n:이} 봤다." }] },
+  bore: { title: "요즘 우리", text: "{n:이} 휴대폰을 보다가 말했다. \"요즘 우리 좀 그렇지 않아? 만나도 각자 화면만 보는 것 같아.\"", text_p: "{n:이} 휴대폰을 보다가 말했다. \"요즘 우리 좀 그렇지 않아요? 만나도 각자 화면만 보는 것 같아요.\"", choices: [{ key: "good", t: "휴대폰을 엎어 두고 이번 주말 계획부터 같이 짠다", text: "오랜만에 둘이 같은 지도를 들여다봤다." }, { key: "mid", t: "\"다들 그렇대. 괜찮아\"", t_p: "\"다들 그렇대요. 괜찮아요\"", text: "{n:은} 고개를 끄덕였지만 표정은 그대로였다." }, { key: "bad", t: "\"피곤해서 그래. 나중에 얘기하자\"", t_p: "\"피곤해서 그래요. 나중에 얘기해요\"", text: "그날 밤 까톡은 오지 않았다." }] },
+  misun: { title: "그 연락 누구야?", text: "늦은 밤 내 휴대폰에 알림이 연달아 떴다. 일 때문에 온 연락이었는데 {n:이} 화면을 봤다. \"이 시간에? 누군데?\"", text_p: "늦은 밤 내 휴대폰에 알림이 연달아 떴다. 일 때문에 온 연락이었는데 {n:이} 화면을 봤다. \"이 시간에요? 누군데요?\"", choices: [{ key: "good", t: "화면을 그대로 보여 주고 무슨 일인지 설명한다", text: "다 듣고 나서야 {n:이} 웃었다. \"미안, 괜히.\"", text_p: "다 듣고 나서야 {n:이} 웃었다. \"미안해요, 괜히.\"" }, { key: "mid", t: "\"일이야\" 하고 넘긴다", t_p: "\"일이에요\" 하고 넘긴다", text: "대화는 끝났지만 공기는 조금 남았다." }, { key: "bad", t: "\"뭘 그런 걸 신경 써?\"", t_p: "\"뭘 그런 걸 신경 써요?\"", text: "{n:은} 아무 말 없이 먼저 일어났다." }] },
+  jeal: { title: "전 애인의 연락", text: "옛날 사람에게서 \"잘 지내?\" 한 줄이 왔다. 하필 {n:과} 같이 있을 때였다.", choices: [{ key: "good", t: "그 자리에서 답하지 않고 {n}에게 먼저 말한다", text: "{n:이} 잠깐 말이 없다가 손을 잡았다." }, { key: "mid", t: "짧게 답하고 화면을 끈다", text: "\"답은 했네.\" 한마디가 오래 남았다.", text_p: "\"답은 했네요.\" 한마디가 오래 남았다." }, { key: "bad", t: "몰래 답장을 보낸다", text: "그걸 {n:이} 봤다." }] },
 };
 const D_GATE = {
-  parents: { title: "부모님 첫인사", text: "{n}의 부모님과 처음 밥을 먹는 날. 식당 문 앞에서 {n:이} 내 넥타이를 한 번 더 고쳐 줬다.", choices: [{ key: "ok", t: "긴장한 그대로 솔직하게 내 얘기를 한다", text: "아버님이 술잔을 채워 주셨다. 통과한 것 같다." }, { key: "delay", t: "\"아직 준비가 덜 됐다\"며 날을 미룬다", text: "{n:은} 괜찮다고 했다. 날짜는 석 달 뒤로 밀렸다." }, { key: "shaky", t: "잘 보이려고 하지 않은 말까지 보탠다", text: "돌아오는 차 안이 조용했다. \"그 얘긴 왜 했어?\"" }] },
-  money: { title: "돈 이야기", text: "{n:이} 노트를 펼쳤다. \"우리 둘이 모은 돈 다 까 볼까? 빚이랑 투잡 수입까지.\"", choices: [{ key: "ok", t: "통장과 빚을 한 줄도 빼지 않고 적는다", text: "숫자가 다 적힌 노트를 둘이 한참 봤다. 생각보다 무섭지 않았다." }, { key: "delay", t: "\"다음 달에 정리해서 보여 줄게\"", text: "{n:은} 노트를 덮었다. 다음 달이 석 달이 됐다." }, { key: "shaky", t: "빚 한 줄은 빼고 적는다", text: "{n:은} 숫자를 보다가 고개를 들었다. 뭔가 비는 걸 아는 얼굴이었다." }] },
-  life: { title: "서로의 인생", text: "{n:이} 조심스럽게 말했다. \"나 다른 도시로 가게 될 것 같아. 너는 어떻게 하고 싶어?\"", choices: [{ key: "follow", t: "\"같이 가자. 방법은 찾으면 돼\"", text: "{n:이} 한참 웃었다. 울면서." }, { key: "long", t: "\"장거리로 해 보자\"", text: "\"그래, 해 보자.\" 대답은 했는데 둘 다 자신은 없었다." }, { key: "hold", t: "\"가지 말라고 하면 안 돼?\"", text: "{n:은} 대답 대신 내 손을 오래 잡고 있었다." }] },
+  parents: { title: "부모님 첫인사", text: "{n}의 부모님과 처음 밥을 먹는 날. 식당 문 앞에서 {n:이} 내 넥타이를 한 번 더 고쳐 줬다.", choices: [{ key: "ok", t: "긴장한 그대로 솔직하게 내 얘기를 한다", text: "아버님이 술잔을 채워 주셨다. 통과한 것 같다." }, { key: "delay", t: "\"아직 준비가 덜 됐다\"며 날을 미룬다", text: "{n:은} 괜찮다고 했다. 날짜는 석 달 뒤로 밀렸다." }, { key: "shaky", t: "잘 보이려고 하지 않은 말까지 보탠다", text: "돌아오는 차 안이 조용했다. \"그 얘긴 왜 했어?\"", text_p: "돌아오는 차 안이 조용했다. \"그 얘긴 왜 했어요?\"" }] },
+  money: { title: "돈 이야기", text: "{n:이} 노트를 펼쳤다. \"우리 둘이 모은 돈 다 까 볼까? 빚이랑 투잡 수입까지.\"", text_p: "{n:이} 노트를 펼쳤다. \"우리 둘이 모은 돈 다 까 볼까요? 빚이랑 투잡 수입까지요.\"", choices: [{ key: "ok", t: "통장과 빚을 한 줄도 빼지 않고 적는다", text: "숫자가 다 적힌 노트를 둘이 한참 봤다. 생각보다 무섭지 않았다." }, { key: "delay", t: "\"다음 달에 정리해서 보여 줄게\"", t_p: "\"다음 달에 정리해서 보여 줄게요\"", text: "{n:은} 노트를 덮었다. 다음 달이 석 달이 됐다." }, { key: "shaky", t: "빚 한 줄은 빼고 적는다", text: "{n:은} 숫자를 보다가 고개를 들었다. 뭔가 비는 걸 아는 얼굴이었다." }] },
+  life: { title: "서로의 인생", text: "{n:이} 조심스럽게 말했다. \"나 다른 도시로 가게 될 것 같아. 너는 어떻게 하고 싶어?\"", text_p: "{n:이} 조심스럽게 말했다. \"다른 도시로 가게 될 것 같아요. 어떻게 하고 싶어요?\"", choices: [{ key: "follow", t: "\"같이 가자. 방법은 찾으면 돼\"", t_p: "\"같이 가요. 방법은 찾으면 돼요\"", text: "{n:이} 한참 웃었다. 울면서." }, { key: "long", t: "\"장거리로 해 보자\"", t_p: "\"장거리로 해 봐요\"", text: "\"그래, 해 보자.\" 대답은 했는데 둘 다 자신은 없었다.", text_p: "\"그래요, 해 봐요.\" 대답은 했는데 둘 다 자신은 없었다." }, { key: "hold", t: "\"가지 말라고 하면 안 돼?\"", t_p: "\"가지 말라고 하면 안 돼요?\"", text: "{n:은} 대답 대신 내 손을 오래 잡고 있었다." }] },
   sideq: { title: "그 부업은 언제까지?", text: "상견례 자리. 국을 뜨시던 {n}의 아버님이 숟가락을 내려놓으셨다. \"그 부업은 언제까지 할 생각인가?\"", choices: [{ key: "proof", t: "숫자로 지금과 계획을 차분히 말씀드린다", text: "아버님이 고개를 끄덕이셨다. \"계획이 있으면 됐네.\"" }, { key: "cut", t: "\"결혼하면 줄일 생각입니다\"", text: "\"그래, 두고 보세.\" 대답은 반쯤 열려 있었다." }, { key: "stand", t: "\"평생 할 겁니다\"", text: "어머님이 {n}의 손을 꼭 잡으셨다. 식탁이 조용해졌다." }] },
 };
 const D_RIVAL = { id: "rv_def", title: "처음 보는 얼굴", text: "{n}의 인별에 처음 보는 사람과 찍은 사진이 올라왔다. 둘이 같은 컵을 들고 있다.", choices: [{ key: "push", t: "이번 주 안에 따로 보자고 한다", text: "답장은 바로 왔다. \"좋아요.\"" }, { key: "wait", t: "모른 척한다", text: "좋아요를 누르려다 말았다." }] };
-const D_CLASH = { title: "급한 일과 약속", text: "{n:과} 오래전에 잡아 둔 저녁 약속. 출발하려는데 {job} 쪽에서 급한 연락이 왔다. 지금 안 가면 손님 하나를 놓친다.", choices: [{ key: "job", t: "\"미안, 오늘만\" 하고 일하러 간다", text: "일은 잘 끝났다. 까톡 창은 조용했다." }, { key: "date", t: "일은 내일로 미루고 약속 장소로 간다", text: "{n:이} 먼저 와서 손을 흔들었다. 손님 하나는 다른 데로 갔다." }] };
+const D_CLASH = { title: "급한 일과 약속", text: "{n:과} 오래전에 잡아 둔 저녁 약속. 출발하려는데 {job} 쪽에서 급한 연락이 왔다. 지금 안 가면 손님 하나를 놓친다.", choices: [{ key: "job", t: "\"미안, 오늘만\" 하고 일하러 간다", t_p: "\"미안해요, 오늘만요\" 하고 일하러 간다", text: "일은 잘 끝났다. 까톡 창은 조용했다." }, { key: "date", t: "일은 내일로 미루고 약속 장소로 간다", text: "{n:이} 먼저 와서 손을 흔들었다. 손님 하나는 다른 데로 갔다." }] };
 const D_CLASH_CO = { title: "야근과 약속", text: "{n:과} 잡아 둔 저녁. 퇴근 10분 전에 팀장님이 불렀다. \"오늘 이거 끝내고 가지?\"", choices: [{ key: "job", t: "남아서 끝낸다", text: "보고서는 끝났다. 약속은 끝나 있었다." }, { key: "date", t: "\"내일 아침 일찍 하겠습니다\" 하고 나온다", text: "팀장님 표정이 조금 굳었다. 저녁은 따뜻했다." }] };
 const EFF_CR = { good: { aff: LVT.crisis.eff.good, mental: 2 }, mid: { aff: LVT.crisis.eff.mid }, bad: { aff: LVT.crisis.eff.bad, mental: -3 } };
 const EFF_GATE = { ok: { aff: LVT.gate.ok, mental: 3 }, delay: {}, shaky: { aff: LVT.gate.shaky, mental: -3 }, follow: { aff: LVT.gate.ok, mental: -2 }, long: { aff: -1 }, hold: {} };
@@ -353,7 +365,7 @@ function crisisScene(s, id, kind, stage) {
   const L = LT().crisis?.[kind], P = LPd(id)?.crisis?.[kind]; let base = (arrOk(L) && (L[stage - 1] || L[L.length - 1])) || D_CRISIS[kind];
   // 12-03 반복 줄이기: 같은 단계 글이 여럿이면(1단계 5편) 돌린다. 그 사람 글(P)이 있으면 첫 위기는 P, 그 뒤엔 P와 공통 변형(원래 공통 1편 대신) 가운데 바로 전과 다른 편(저장 칸 rel[id].tn.crL[갈래])
   const SL = arrOk(L) ? L.filter((x) => x && x.stage === stage) : [];
-  const usP = (b) => (typeof P === "string" ? { ...b, text: P } : { ...b, ...P });
+  const usP = (b) => { const q = typeof P === "string" ? { ...b, text: P } : { ...b, ...P }; delete q.text_p; if (typeof P !== "string" && P.title) delete q.title_p; return q; }; // 12-05 그 사람 글에는 공통 글의 존댓말 벌(text_p)을 덮지 않는다(선택지는 공통 것이라 벌을 탄다)
   if (SL.length > 1) {
     const x = s.rel?.[id], T = x ? tnOf(x) : {}, last = T.crL?.[kind];
     const keys = P && stage === 1 ? ["P", ...SL.slice(1).map((o) => o.id)] : SL.map((o) => o.id);
@@ -370,7 +382,7 @@ function oneSay(s, id, one) { const t = one ? lvtFill(s, id, one).trim() : ""; i
 function breakupScene(s, id, kind) {
   const L = (LT().breakup || []).filter((b) => b && b.text && (!b.kind || b.kind === kind)), b = hpick(s, L, "bk", id, s.t), one = LPd(id)?.breakup;
   const n = CHAR[id]?.name || "그 사람";
-  return { kind: "story", who: id, tag: "이별", title: b?.title ? lvtFill(s, id, b.title) : `${n}와의 끝`, text: (b ? lvtFill(s, id, b.text) : `${jo(n, "이", "가")} 말했다. 여기까지 하자고. 붙잡을 말이 떠오르지 않았다.`) + oneSay(s, id, one), choices: [{ t: "계속", eff: {}, text: "" }] };
+  return { kind: "story", who: id, tag: "이별", title: b?.title ? lvtFill(s, id, pv(id, b, "title")) : `${n}와의 끝`, text: (b ? lvtFill(s, id, pv(id, b, "text")) : `${jo(n, "이", "가")} 말했다. 여기까지 하자고. 붙잡을 말이 떠오르지 않았다.`) + oneSay(s, id, one), choices: [{ t: "계속", eff: {}, text: "" }] };
 }
 function crRaise(s, id, out, why) { // 위기 단계 올리기(위기 장면 밖에서는 2까지만. 3은 마지막 위기 장면에서만)
   const x = s.rel[id], C = (tnOf(x).cr = x.tn.cr || { lv: 0 }); const was = C.lv || 0;
@@ -444,7 +456,7 @@ function gateScene(s, id, k) {
 }
 // 진짜 거절 대사 · 놓침 장면 · 화해 장면
 export function rejectLine(s, id) { const L = LT().rejectReal; return lvtFill(s, id, hpick(s, L, "rj", id, s.t) || "\"고마워요. 근데 아직은… 친구로 있고 싶어요.\""); }
-export function proposeFailLine(s, id) { return lvtFill(s, id, hpick(s, LT().proposeFail, "pf", id, s.t) || "\"아직은… 우리 조금 더 생각해 보자.\""); }
+export function proposeFailLine(s, id) { return lvtFill(s, id, hpickJ(s, id, "proposeFail", "pf", id, s.t) || (jonOf(id) ? "\"아직은… 우리 조금 더 생각해 봐요.\"" : "\"아직은… 우리 조금 더 생각해 보자.\"")); }
 function makeupScene(s, id, kind) {
   const D0 = (Array.isArray(LT().makeup) ? hpick(s, LT().makeup.filter((q) => q?.text && q.choices?.length), "mk", id, s.t) : LT().makeup?.[kind]) || { title: "다음 날", text: "어젯밤 까톡은 거기서 끊겼다. 아침에 {n}의 프로필 사진이 바뀌어 있었다.", choices: [{ key: "good", t: "먼저 전화해서 미안하다고 한다", text: "한참 신호가 가다가 받았다. \"…나도.\"" }, { key: "bad", t: "저쪽에서 먼저 연락하길 기다린다", text: "사흘 동안 아무도 먼저 연락하지 않았다." }] };
   return mkScene(s, id, D0, { fn: "lv_makeup", tag: "화해", eff: { good: { aff: 5 }, mid: { aff: 1 }, bad: { aff: -3 } }, shuffle: true, data: { kind } });
@@ -481,7 +493,7 @@ function tensionMonth(s, r, notes, scenes) {
     if (T.boreAt == null) T.boreAt = hr(s, "bore0", id, x.loverSince ?? 0) >= BW[2] ? -1 : (x.loverSince ?? s.t) + BW[0] + Math.floor(hr(s, "bore", id, x.loverSince ?? 0) * (BW[1] - BW[0] + 1)); // -1: 권태기가 안 오는 사람(rare 의 40%)
     if (T.clashAt == null) T.clashAt = (x.loverSince ?? s.t) + LVT.clash.gap[0] + Math.floor(hr(s, "cl", id, x.loverSince ?? 0, 0) * (LVT.clash.gap[1] - LVT.clash.gap[0] + 1));
     if (C.lv > 0 && C.t != null && s.t - C.t >= TEMPER.forgive[TP.forgive] && dg < PAT) { C.lv--; C.t = s.t; notes.push(`${CHAR[id].name}: 요즘 다시 웃는 일이 많아졌다 · 경고 ${C.lv}/2`); }
-    if (dg === Math.max(1, PAT - 1) + far && T.soreT !== s.t) { T.soreT = s.t; notes.push(`${CHAR[id].name}: ${lvtFill(s, id, hpick(s, LT().sore, "so", id, s.t) || "\"요즘 바쁘지? 그냥… 얼굴 본 지 좀 된 것 같아서.\"")}`); }
+    if (dg === Math.max(1, PAT - 1) + far && T.soreT !== s.t) { T.soreT = s.t; notes.push(`${CHAR[id].name}: ${lvtFill(s, id, hpickJ(s, id, "sore", "so", id, s.t) || (jonOf(id) ? "\"요즘 바쁘죠? 그냥… 얼굴 본 지 좀 된 것 같아서요.\"" : "\"요즘 바쁘지? 그냥… 얼굴 본 지 좀 된 것 같아서.\""))}`); }
     if (dg >= PAT + far) addAff(s, id, LVT.crisis.sore);
     if (main || busy()) continue;
     const gapOk = C.t == null || s.t - C.t >= (C.rest ?? LVT.crisis.gap); // 12-02 잘 넘긴 뒤엔 4~6달(C.rest)
@@ -534,7 +546,7 @@ function askScene(s, lovers) {
 }
 // 연인 위기·이별(core.peopleMonth 의 연인 줄을 켰을 때 대신한다): 25 밑이면 "너는 늘 바빴어" 이별
 export function loverDecayT(s, id, scenes) {
-  const x = s.rel[id]; if (x.aff < 25) { H.endLove?.(s, id, "\"너는 늘 바빴어.\" 이별 통보.", "busy"); scenes.push(breakupScene(s, id, "busy")); }
+  const x = s.rel[id]; if (x.aff < 25) { H.endLove?.(s, id, jonOf(id) ? "\"늘 바빴잖아요.\" 이별 통보." : "\"너는 늘 바빴어.\" 이별 통보.", "busy"); scenes.push(breakupScene(s, id, "busy")); }
 }
 // 연인이 됐을 때(core.becomeLover 가 부른다)
 export function onLover(s, id) { if (!lvtOn()) return; const x = s.rel[id], T = tnOf(x); delete T.late; delete T.s50; delete T.s65; delete T.rj; T.cr = { lv: 0 }; delete T.g; delete T.boreAt; delete T.boreDone; delete T.clashAt; delete T.pf; delete T.st; if (s.lvt?.rv?.id === id) s.lvt.rv = null; }

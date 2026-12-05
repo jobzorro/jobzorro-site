@@ -1699,13 +1699,13 @@ function chE(m) {
   return { k: "ch", empty: 1, id: 2, rid: "_e", ai, dk: A.dk, fl: 1, time: "dusk", occ: 0.3, season: m.season, step: sp, brand: m.brand, bn: B.n, title: `치킨집 · ${T[0]}`, cta: T[1], btn: T[2] };
 }
 // 성적표: 무인카페 · 치킨집(판을 누르면). 맨 위 띠 = 그 동네 실내 그림(무인카페 uc_<동네>, 치킨 홀형 ch_area<상권>, 배달형 ch_deliv)
-function goCard(key) { const d = document.querySelector(`details[data-fk="${key}"]`); if (!d) return; d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); d.classList.remove("tyc-flash"); void d.offsetWidth; d.classList.add("tyc-flash"); setTimeout(() => d.classList.remove("tyc-flash"), 1600); }
+function goCard(key) { const d = document.querySelector(`details[data-fk="${key}"]`); if (!d) return; d.open = true; document.dispatchEvent(new CustomEvent("a6fold", { detail: { key, open: true } })); /* 12-05 접힘 기억에도 적는다(ui.js 가 받는다) */ d.scrollIntoView({ behavior: "smooth", block: "start" }); d.classList.remove("tyc-flash"); void d.offsetWidth; d.classList.add("tyc-flash"); setTimeout(() => d.classList.remove("tyc-flash"), 1600); }
 const qWorst = (ss) => ss.worstM && !(ss.bestM && ss.bestM.t === ss.worstM.t && ss.bestM.v === ss.worstM.v && ss.t0 != null); // 옛 저장을 한 달 치로 어림한 기록은 최고·최저가 같다 → 최저는 모으는 중
 function ucStat(m, rid) {
   const S = m.S, st = S?.uc?.stores.find((x) => x.id === rid), ms = m.stores.find((x) => x.id === rid); if (!st || !ms) return;
   const r = ucR(m, ms), won = E.won, ss = UC.storeStats(st, S.t), sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = st.last;
   const chips = [[`지금 ${UCA[r.ak].pn}`], ...(r.closed ? [] : [L ? busyChip(r.occ, "손님") : ["오픈 준비", "g"]])];
-  if (r.closed) chips.push(["밤 0~7시 닫음", "r"]); if (r.broken) chips.push(["머신 고장", "r"]); if (r.chain) chips.push(["옆에 저가 체인", "r"]); if (r.dim) chips.push(["적자 3달", "r"]); if (!r.cctv && L) chips.push(["CCTV 없음", "g"]);
+  if (r.closed) chips.push(["밤 0~7시 닫음", "r"]); if (r.broken) chips.push(["머신 고장", "r"]); if (r.chain) chips.push(["옆에 저가 체인", "r"]); if (r.dim) chips.push([`적자 ${ms.red || 3}달`, "r"]); /* 12-05 판과 같은 달 수 */ if (!r.cctv && L) chips.push(["CCTV 없음", "g"]);
   statOpen(`${heroHtml(`img/bg/uc_${r.ak}.webp`, chips, r.closed)}<div class="tp-in">
     <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(st.name)}</b></div>
     <span class="tiny muted">${st.size || "-"}평 · ${st.machine === "buy" ? "머신 구매" : "머신 렌탈"} · ${st.night === false ? "밤엔 닫음" : "24시간"} · ${st.bean ? "스페셜티" : "가성비 원두"}</span>
@@ -1719,7 +1719,7 @@ function chStat(m, rid) {
   const S = m.S, st = S?.chicken?.stores.find((x) => x.id === rid), ms = m.stores.find((x) => x.id === rid); if (!st || !ms) return;
   const r = chR(m, ms), won = E.won, ss = CH.storeStats(st, S.t), sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = st.last, T = CH.TYPES[st.type] || CH.TYPES.hall, hall = st.type !== "deliv";
   const chips = [[`지금 ${CHA[r.ai]?.pn || ""}`], L ? busyChip(r.occ, "주문") : ["오픈 준비", "g"], [hall ? "홀+배달" : "배달형"]];
-  if (r.boy) chips.push(["본사 불매", "r"]); if (r.dim) chips.push(["적자 3달", "r"]); if (r.crewLow) chips.push(["알바 빈자리", "r"]); if (r.renew) chips.push(["리뉴얼 공사", "g"]);
+  if (r.boy) chips.push(["본사 불매", "r"]); if (r.dim) chips.push([`적자 ${ms.red || 3}달`, "r"]); /* 12-05 판과 같은 달 수 */ if (r.crewLow) chips.push(["알바 빈자리", "r"]); if (r.renew) chips.push(["리뉴얼 공사", "g"]);
   const pay = st.invested > 0 ? Math.round((Math.max(0, st.cum || 0) / st.invested) * 100) : 0;
   statOpen(`${heroHtml(hall ? `img/bg/ch_area${clamp(st.ai ?? 2, 0, 4)}.webp` : "img/bg/ch_deliv.webp", chips)}<div class="tp-in">
     <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(st.name)}</b></div>

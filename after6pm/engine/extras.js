@@ -113,12 +113,15 @@ const peFill = (n, t) => String(t || "").replace(/\{n(?::(이|은|을|과))?\}/g
 const fillCh = (s, ch) => ({ ...ch, t: fill(s, ch.t), text: fill(s, ch.text), ...(ch.ok ? { ok: { ...ch.ok, text: fill(s, ch.ok.text) } } : {}), ...(ch.ng ? { ng: { ...ch.ng, text: fill(s, ch.ng.text) } } : {}), eff: ch.eff || {} });
 const JOB_BG = { pr: "partyroom", cs: "consult", airbnb: "airbnb", ucafe: "ucafe", tarot: "tarot", chicken: "pub", webnovel: "home", insta: "home", vibe: "home", tutoring: "home", club: "cafe", petsit: "apt", carwash: "apt" };
 JOB_BG.buying = "home"; // 11-28 해외 구매대행
-export function crossScene(s, c) { return { kind: "event", tag: "뜻밖의 얼굴", title: c.title, text: fill(s, c.text), spk: c.x, bg: c.bg || JOB_BG[c.job] || "street", expr: c.expr, onChoose: "x_cross", xk: c.x + c.job, choices: c.choices.map((ch) => fillCh(s, ch)) }; }
+const CO_X = new Set(["x01", "x02", "x03"]); // 회사 사람이 나오는 겹치는 역할 사건(퇴사하면 안 뜬다)
+const CO_WORD = /회의|본부장|팀장|대리|과장|부장|탕비실|회사|사무실|구내식당|점심시간|식판/;
+const gagCo = (N) => CO_WORD.test(JSON.stringify(N?.gag || "")); // 12-05 B-11: 닉네임 소동 글이 회사 장면인가(퇴사한 판에는 내지 않는다)
+export function crossScene(s, c) { return { kind: "event", tag: "뜻밖의 얼굴", title: c.title, text: fill(s, c.text), spk: c.x, bg: c.bg || JOB_BG[c.job] || "street", expr: c.expr, onChoose: "x_cross", xk: c.x + c.job, pace: "keep", stem: "sj", ...(CO_X.has(c.x) ? { emp: 1 } : {}), choices: c.choices.map((ch) => fillCh(s, ch)) }; }
 export function nickScene(s, kind) {
   const N = CS.nickOf(s); if (!N) return null; const E = X.nickEv || {};
-  if (kind === "gag") return { kind: "event", tag: "닉네임", title: N.gag.title, text: fill(s, N.gag.text), onChoose: "x_nick", choices: N.gag.choices.map((ch) => fillCh(s, ch)) };
-  if (kind === "boss") return { kind: "event", tag: "닉네임", title: E.boss.title, text: fill(s, E.boss.text), spk: "x01", bg: "meeting", expr: E.boss.expr, onChoose: "x_nick", choices: E.boss.choices.map((ch) => fillCh(s, ch)) };
-  return { kind: "event", tag: "닉네임", title: E.why.title, text: fill(s, E.why.text), onChoose: "x_nick", choices: E.why.choices.map((ch, i) => fillCh(s, { ...ch, text: ch.text || N.why[i] })) };
+  if (kind === "gag") return { kind: "event", tag: "닉네임", title: N.gag.title, text: fill(s, N.gag.text), onChoose: "x_nick", pace: "keep", stem: "sj", ...(gagCo(N) ? { emp: 1 } : {}), choices: N.gag.choices.map((ch) => fillCh(s, ch)) };
+  if (kind === "boss") return { kind: "event", tag: "닉네임", title: E.boss.title, text: fill(s, E.boss.text), spk: "x01", bg: "meeting", expr: E.boss.expr, onChoose: "x_nick", pace: "keep", stem: "sj", emp: 1, choices: E.boss.choices.map((ch) => fillCh(s, ch)) };
+  return { kind: "event", tag: "닉네임", title: E.why.title, text: fill(s, E.why.text), onChoose: "x_nick", pace: "keep", stem: "sj", choices: E.why.choices.map((ch, i) => fillCh(s, { ...ch, text: ch.text || N.why[i] })) };
 }
 // ───────── 버닝 이벤트(11-24) ─────────
 // 1회차에만, 5년 차쯤(55개월 차부터) 하고 있는 투잡마다 한 번. 평소의 두 배를 버는 큰 건이 들어온다(전부 받으면 1,000만 안팎).
@@ -130,7 +133,7 @@ export function burnScene(s, job) {
   const b = (X.burn || []).find((q) => q.job === job); if (!b) return null;
   const A = { ok: amt(BURN.okX), ng: amt(BURN.ngX), half: amt(BURN.halfX) };
   const f = (t) => fill(s, t).replace(/\{ok\}/g, won(A.ok)).replace(/\{ng\}/g, won(A.ng)).replace(/\{half\}/g, won(A.half));
-  return { kind: "event", tag: "버닝", title: b.title, text: f(b.text), burn: { head: b.title, sub: b.sub }, bg: JOB_BG[job], onChoose: "x_burn", xk: job, once: "big", choices: [
+  return { kind: "event", tag: "버닝", title: b.title, text: f(b.text), burn: { head: b.title, sub: b.sub }, bg: JOB_BG[job], onChoose: "x_burn", xk: job, once: "big", pace: "keep", stem: "sj", choices: [
     { t: b.a, check: { stat: b.stat, dc: BURN.dc }, ok: { text: f(b.ok), eff: { cash: A.ok, cashAs: "버닝 이벤트", hp: BURN.hp, ap: BURN.ap } }, ng: { text: f(b.ng), eff: { cash: A.ng, cashAs: "버닝 이벤트", hp: BURN.hp - 2, mental: -3, ap: BURN.ap } } },
     { t: b.b, eff: { cash: A.half, cashAs: "버닝 이벤트", hp: -3 }, text: f(b.bText) },
     { t: b.c, eff: { mental: 4 }, text: f(b.cText) },
@@ -151,15 +154,16 @@ export const nthLife = (n) => (NTH[n] ? `${NTH[n]} 번째` : `${n}번째`);
 // 회차 시작 독백
 export const startMono = (n) => n <= 1 ? "" : n === 2 ? "스물일곱. 첫 출근. …두 번째다." : n >= 5 ? `세는 걸 그만둘까 했는데, ${nthLife(n)}다.` : `이게 몇 번째지… ${nthLife(n)}. 이번엔 안 가 본 길로 간다.`;
 const NOTE5 = ["이번엔 미루지 말 것.", "사람을 먼저 챙길 것.", "돈보다 시간을 볼 것.", "안 가 본 길로 갈 것.", "세는 걸 그만둘 것."];
+const outOf = (s) => !!(s?.co?.quit || s?.co?.fired); // 12-05 퇴사한 판에는 회식·회사 옥상이 없다
 const HINT5 = [
   { k: "sub", t: 1, tOb: 1, tag: "출근길", title: "처음 타는 칸", bg: "street", b: "그냥 익숙한 기분이겠지",
     x: (n) => n <= 1 ? `출근길 지하철. 처음 타는 칸인데, 어디에 서야 편한지 몸이 먼저 안다. 세 번째 문 옆, 손잡이가 낮은 자리.\n\n…처음인데?` : `출근길 지하철. 세 번째 문 옆, 손잡이가 낮은 자리에 이미 서 있다. 몸이 먼저 왔다.\n\n처음이 아니다. ${nthLife(n)}다.` },
   { k: "yr", t: 10, tOb: 12, tag: "새해", title: "한 번 살아 본 해", bg: "home", b: "기분 탓이다",
     x: (n) => n <= 1 ? `한 해가 갔다. 달력을 새것으로 바꿔 걸다가 손이 멈춘다.\n\n이상하게, 한 번 살아 본 해 같다.` : `한 해가 갔다. 달력을 새것으로 바꿔 건다.\n\n이 해는 지난번과 조금 달랐다. 달라지게 만든 건 나다.` },
   { k: "tarot", t: 28, tOb: 17, tag: "점집", title: "길을 아는 사람", bg: "alley", b: "웃고 넘긴다",
-    x: (n) => n <= 1 ? `회식 2차 가는 길, 누가 재미 삼아 들어가자고 한 타로 가게. 카드를 뒤집던 사람이 나를 한참 본다.\n\n"손님은 이 길을 처음 걷는 사람 같지가 않네요."` : n === 2 ? `그 타로 가게 앞을 또 지난다. 문을 열기도 전에 안에서 목소리가 난다.\n\n"또 오셨네요."` : `그 타로 가게. 주인은 카드를 뒤집지도 않는다.\n\n"이번엔 뭘 바꾸러 오셨어요?"` },
+    x: (n, s) => n <= 1 ? `${outOf(s) ? "저녁 약속 가는 길" : "회식 2차 가는 길"}, 누가 재미 삼아 들어가자고 한 타로 가게. 카드를 뒤집던 사람이 나를 한참 본다.\n\n"손님은 이 길을 처음 걷는 사람 같지가 않네요."` : n === 2 ? `그 타로 가게 앞을 또 지난다. 문을 열기도 전에 안에서 목소리가 난다.\n\n"또 오셨네요."` : `그 타로 가게. 주인은 카드를 뒤집지도 않는다.\n\n"이번엔 뭘 바꾸러 오셨어요?"` },
   { k: "senior", t: 38, tOb: 23, tag: "선배", title: "한 번 더 살 수 있으면", bg: "rooftop", b: "저는… 잘 모르겠어요",
-    x: (n) => n <= 1 ? `옥상에서 커피를 마시던 선배가 묻는다.\n\n"한 번 더 살 수 있으면 뭘 바꿀래요? 난 스물일곱으로 가면… 퇴근하고 뭐라도 하나 시작할 거예요."\n\n대답을 못 했다. 이미 하고 있다는 말이 이상하게 안 나왔다.` : `옥상에서 커피를 마시던 선배가 묻는다.\n\n"한 번 더 살 수 있으면 뭘 바꿀래요?"\n\n웃음이 먼저 나왔다. 그 질문, 전에도 들었다.` },
+    x: (n, s) => n <= 1 ? `${outOf(s) ? "오랜만에 만난 옛 회사 선배가 커피를 마시다 묻는다." : "옥상에서 커피를 마시던 선배가 묻는다."}\n\n"한 번 더 살 수 있으면 뭘 바꿀래요? 난 스물일곱으로 가면… 퇴근하고 뭐라도 하나 시작할 거예요."\n\n대답을 못 했다. 이미 하고 있다는 말이 이상하게 안 나왔다.` : `${outOf(s) ? "오랜만에 만난 옛 회사 선배가 커피를 마시다 묻는다." : "옥상에서 커피를 마시던 선배가 묻는다."}\n\n"한 번 더 살 수 있으면 뭘 바꿀래요?"\n\n웃음이 먼저 나왔다. 그 질문, 전에도 들었다.` },
   { k: "note", t: 48, tOb: 29, tag: "집", title: "쓴 기억이 없는 수첩", bg: "home", b: "서랍에 다시 넣는다",
     x: (n) => n <= 1 ? `서랍을 정리하다 수첩 하나가 나왔다. 쓴 기억이 없다. 첫 장에 내 글씨로 한 줄.\n\n"이번엔 미루지 말 것."` : `서랍 속 그 수첩. 줄이 늘어 있다.\n\n${NOTE5.slice(0, Math.min(NOTE5.length, n)).map((x) => `"${x}"`).join("\n")}\n\n맨 아래 줄은 잉크가 아직 새것이다.` },
   { k: "dream", t: 58, tOb: 33, tag: "꿈", title: "스물일곱의 문 앞", bg: "home", b: "…잠이 안 온다", r1: true,
@@ -168,24 +172,25 @@ const HINT5 = [
 function hintMonth(s, scenes) {
   if (s.rdCont || s.t > 60) return false; const V = st(s), nt = s.t + 1; V.h5 = V.h5 || {};
   const n = RD.roundOf(s), tt = (x) => (s.ob ? x.tOb ?? x.t : x.t), h = HINT5.find((x) => !V.h5[x.k] && nt >= tt(x) && nt <= tt(x) + 3 && (!x.r1 || RD.isR1(s))); if (!h) return false;
-  V.h5[h.k] = nt; scenes.push({ kind: "story", tag: h.tag, title: h.title, text: h.x(n, s), bg: h.bg, choices: [{ t: h.b, eff: {}, text: "" }] }); return true;
+  V.h5[h.k] = nt; scenes.push({ kind: "story", tag: h.tag, title: h.title, text: h.x(n, s), bg: h.bg, pace: "keep", stem: "etc", choices: [{ t: h.b, eff: {}, text: "" }] }); return true; // 12-05 pace keep: 12월·붐비는 달에는 다음 달로 미루되 버리지 않는다
 }
 // ───────── 12-03 포기를 배우는 장면 둘(온보딩 재설계 시안 7번, 새 규칙 판 s.ob) ─────────
-// ① 세 갈래 길: 투잡을 시작한 뒤 9~10개월 차(늦게 시작했으면 시작 뒤 한두 달), 행동력을 거의 다 쓴 달. 회사·투잡·본가 중 하나 → 고른 쪽 크게 +, 나머지 조금 −.
-// ② 저글링: 13~24개월 차. 두 번째 투잡 칸이 열리는 달(13개월 차) 또는 투잡 성수기(3·4·9·10월). 하나를 석 달 내려놓으면 그동안 다음 달 행동력 +2, 내려놓은 쪽은 달마다 조금씩 떨어진다.
+// ① 세 갈래 길: 10~11개월 차(12-05 흐름 정리 A-6: 8~9 → 10~11. 투잡 고르기 바로 다음 달에 붙지 않게. 늦게 시작했으면 시작 뒤 한두 달, 12월은 피한다), 행동력을 거의 다 쓴 달. 회사에 다닐 때만. 회사·투잡·본가 중 하나 → 고른 쪽 크게 +, 나머지 조금 −.
+// ② 저글링: 13~24개월 차. 13개월 차(1월) 마감 또는 투잡 성수기(3·4·9·10월). 12-05: 12월 마감(연말 결산과 같은 줄)에서 1월 마감으로 옮겼다. 퇴사한 판은 회사 공을 뺀 네 개. 하나를 석 달 내려놓으면 그동안 다음 달 행동력 +2, 내려놓은 쪽은 달마다 조금씩 떨어진다.
 // 저장 칸: xr.obX(세 갈래 길을 본 달) · xr.obJ(저글링을 본 달) · xr.jug({ k, n: 남은 달 })
-export const OBX = { crossFrom: 8, crossTo: 9, jugFrom: 12, jugTo: 23, jugAp: 2, jugN: 3, peak: [3, 4, 9, 10] };
+export const OBX = { crossFrom: 10, crossTo: 11, jugFrom: 13, jugTo: 23, jugAp: 2, jugN: 3, peak: [3, 4, 9, 10] };
 const obImg = (s, k) => `img/story/${k}${s.me?.gender === "F" ? "_f" : ""}.webp`;
 const JUG = { co: "회사", home: "집", sj: "투잡", ppl: "사람", body: "몸" }, JUG_T = { co: "회사: 시키는 일만 한다", home: "집: 집안일·본가 연락을 미룬다", sj: "투잡: 손님을 덜 받는다", ppl: "사람: 약속을 다 미룬다", body: "몸: 운동을 끊는다" };
 export function obCrossScene(s) {
-  return { kind: "event", tag: "포기를 배우다", title: "세 갈래 길", obImg: obImg(s, "tr_1_cross"), onChoose: "sj_obx", obk: "cross", once: "big",
+  return { kind: "event", tag: "포기를 배우다", title: "세 갈래 길", obImg: obImg(s, "tr_1_cross"), onChoose: "sj_obx", obk: "cross", once: "big", pace: "keep", stem: "etc", emp: 1, // 12-05 pace keep: 붐비는 달에는 다음 달로 미루되 버리지 않는다(core.js paceScenes) · emp: 회사에 다닐 때만
     text: "6시. 회사에 남으면 팀장이 본다. 가게로 가면 손님이 기다린다. 본가로 가면 아버지 생신이다.\n\n길은 셋인데, 오늘 밤 나는 하나다.",
     choices: [{ t: "회사에 남는다", eff: {}, text: "" }, { t: "투잡으로 간다", eff: {}, text: "" }, { t: "본가로 간다", eff: {}, text: "" }] };
 }
 export function obJugScene(s) {
-  return { kind: "event", tag: "포기를 배우다", title: "저글링", obImg: obImg(s, "tr_2_juggle"), onChoose: "sj_obx", obk: "jug", once: "big",
-    text: "공 다섯 개를 쥐고 있었다. 회사, 집, 투잡, 사람, 그리고 몸. 하나가 손에서 미끄러졌다.\n\n석 달만 하나를 내려놓으면 숨이 트인다. 무엇을 내려놓을까?",
-    choices: [...Object.keys(JUG).map((k) => ({ t: `${JUG_T[k]} (석 달)`, eff: {}, text: "" })), { t: "다 쥐고 버틴다", eff: {}, text: "" }] };
+  const out = !!(s.co?.quit || s.co?.fired), ks = Object.keys(JUG).filter((k) => !(out && k === "co")); // 12-05 퇴사한 판에는 회사 공이 없다(선택지 차례는 jk 로 싣는다)
+  return { kind: "event", tag: "포기를 배우다", title: "저글링", obImg: obImg(s, "tr_2_juggle"), onChoose: "sj_obx", obk: "jug", once: "big", pace: "keep", stem: "etc", jk: ks,
+    text: `공 ${out ? "네" : "다섯"} 개를 쥐고 있었다. ${out ? "" : "회사, "}집, 투잡, 사람, 그리고 몸. 하나가 손에서 미끄러졌다.\n\n석 달만 하나를 내려놓으면 숨이 트인다. 무엇을 내려놓을까?`,
+    choices: [...ks.map((k) => ({ t: `${JUG_T[k]} (석 달)`, eff: {}, text: "" })), { t: "다 쥐고 버틴다", eff: {}, text: "" }] };
 }
 const cl = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 12-03 QA: 투잡 수입 ±n% 는 시장 충격 목록(s.mk.list)을 빌리지 않고, 지난달 투잡 이익(lastSide) 기준 금액을 그달 가계부에 바로 넣는다(시장 사건을 막지 않고 겹치지 않는다).
@@ -204,8 +209,8 @@ export function obChoose(s, r, i, sc) {
     return out;
   }
   if (sc?.obk === "jug") {
-    const k = Object.keys(JUG)[i];
-    if (!k) { s.mental = cl(s.mental - 4, 0, 100); s._sceneText = "다 쥐고 버티기로 했다. 손목이 시큰하다. 공은 다음 달에도 다섯 개다."; return ["멘탈 −4"]; }
+    const ks = Array.isArray(sc.jk) ? sc.jk : Object.keys(JUG), k = ks[i]; // 12-05 jk: 장면에 실린 공 차례(퇴사한 판은 넷). 예전 저장의 장면에는 없다
+    if (!k) { s.mental = cl(s.mental - 4, 0, 100); s._sceneText = `다 쥐고 버티기로 했다. 손목이 시큰하다. 공은 다음 달에도 ${ks.length === 4 ? "네" : "다섯"} 개다.`; return ["멘탈 −4"]; }
     V.jug = { k, n: OBX.jugN };
     s._sceneText = `${jo(JUG[k], "을", "를")} 석 달 내려놓기로 했다. 손이 하나 비자 숨이 트인다. 대신 내려놓은 쪽은 조금씩 식어 간다. 포기가 숫자로 남는다.`;
     return [`석 달 동안 다음 달 행동력 +${OBX.jugAp}`, `${JUG[k]}: 석 달 동안 조금씩 떨어져요`];
@@ -225,8 +230,9 @@ function obMonth(s, notes, scenes) {
     if (!V.jug.n) delete V.jug; }
   if (!act.length) return false;
   const t0 = s.flags?.questDone ?? nt - 1; // 투잡을 시작한 달(sj.js start)
-  if (V.obX == null && nt >= Math.max(OBX.crossFrom, t0 + 1) && nt <= Math.max(OBX.crossTo, t0 + 2) && nt < OBX.jugFrom) {
-    const short = (s.ap || 0) <= 1 || nt >= Math.max(OBX.crossTo, t0 + 2); // 행동력을 거의 다 쓴 달, 아니면 창의 마지막 달
+  const emp = !(s.co?.quit || s.co?.fired), dec = (n) => calAt(s, n - 1) === 12; // n개월 차가 12월인가(calAt 은 0부터 세는 달) // 12-05: 12월(연말 결산 달)에는 만들지 않는다 · 퇴사한 판은 '회사에 남는다'가 없어 세 갈래 길을 내지 않는다
+  if (V.obX == null && emp && nt >= Math.max(OBX.crossFrom, t0 + 1) && nt < OBX.jugFrom && !dec(nt)) {
+    const short = (s.ap || 0) <= 1 || nt >= Math.max(OBX.crossTo, t0 + 2) || nt + 1 >= OBX.jugFrom || dec(nt + 1); // 행동력을 거의 다 쓴 달, 아니면 창의 마지막 달(다음 달이 12월·저글링 달이면 이번 달이 마지막)
     if (short) { V.obX = nt; scenes.push(obCrossScene(s)); return true; }
   }
   if (V.obJ == null && !V.jug && nt >= OBX.jugFrom && nt <= OBX.jugTo && (nt === OBX.jugFrom || OBX.peak.includes(calAt(s, nt)))) { V.obJ = nt; scenes.push(obJugScene(s)); return true; }
@@ -241,7 +247,7 @@ export function xMonth(s, r, notes, scenes) {
   // 닉네임 이야기: 유래 질문 → 작은 소동 → 본부장의 딸
   if (s.cs?.open && s.cs.nick === "nick" && CS.nickOf(s) && s.sj.active.includes("cs") && nt - V.nkT >= XB.nickGap) {
     const employed = !(s.co?.quit || s.co?.fired);
-    const k = !V.nk.why && (s.cs.clients || 0) >= 3 ? "why" : !V.nk.gag && V.nk.why && (s.cs.reviews || 0) >= 8 ? "gag" : !V.nk.boss && V.nk.gag && employed && (s.cs.lv || 1) >= 2 ? "boss" : null;
+    const k = !V.nk.why && (s.cs.clients || 0) >= 3 ? "why" : !V.nk.gag && V.nk.why && (employed || !gagCo(CS.nickOf(s))) && (s.cs.reviews || 0) >= 8 ? "gag" : !V.nk.boss && V.nk.gag && employed && (s.cs.lv || 1) >= 2 ? "boss" : null;
     if (k && r.chance(XB.nickP)) { const sc = nickScene(s, k); if (sc) { V.nk[k] = nt; V.nkT = nt; scenes.push(sc); return; } }
   }
   if (nt < XB.from || nt - V.lastT < XB.gap) return;
@@ -289,7 +295,7 @@ export function visitScene(s, r) {
 export const NAG = { ages: [40, 45], months: 3, mental: -4, ap: -1 };
 export function nagScene(s, a) {
   const N = X.nag?.[a]; if (!N) return null;
-  return { kind: "event", tag: "부모님", title: N.title, text: fill(s, N.text), spk: N.spk, bg: "parents", expr: "sad", onChoose: "x_nag", once: "big",
+  return { kind: "event", tag: "부모님", title: N.title, text: fill(s, N.text), spk: N.spk, bg: "parents", expr: "sad", onChoose: "x_nag", once: "big", stem: "ppl",
     warn: { head: a === NAG.ages[0] ? "마흔, 아직 혼자" : "마흔다섯, 아직 혼자", sub: `부모님의 걱정이 ${NAG.months}달 간다 · 달마다 멘탈 −${-NAG.mental} · 행동력 −${-NAG.ap}` }, choices: N.choices.map((ch) => fillCh(s, ch)) };
 }
 function nagMonth(s, notes, scenes) {

@@ -193,23 +193,23 @@ export function areaInfo(s) {
 export const CHB_CHOOSE = {
   chb_ev(s, r, i, okv, sc) {
     const C = s.chicken, c = sc?.choices?.[i] || {}; if (!C) return [];
-    if (sc.chb === "area") { const cd = (C.cands || []).find((x) => x.ai === c.chbA) || (C.cands || [])[0]; C.pickA = cd ? { ai: cd.ai, loc: cd.loc } : { ai: 0, loc: 1 }; log(s, `치킨집 자리를 ${AREAS[C.pickA.ai].n}(으)로 정했다.`, "work"); return [`자리: ${AREAS[C.pickA.ai].n}`, "'창업 준비'를 한 번 더 누르면 브랜드를 골라요"]; }
+    if (sc.chb === "area") { const cd = (C.cands || []).find((x) => x.ai === c.chbA) || (C.cands || [])[0]; C.pickA = cd ? { ai: cd.ai, loc: cd.loc } : { ai: 0, loc: 1 }; log(s, `치킨집 자리를 ${jo(AREAS[C.pickA.ai].n, "으로", "로")} 정했다.`, "work"); return [`자리: ${AREAS[C.pickA.ai].n}`, "'창업 준비'를 한 번 더 누르면 브랜드를 골라요"]; }
     if (sc.chb === "renew") {
       const B = CHB_BAL;
       if (c.chbA === "swap" && BRANDS[sc.choices[i].chbTo]) { const to = sc.choices[i].chbTo, old = name(s); C.brand = to; C.scandal = 0; C.bSwaps = (C.bSwaps || 0) + 1;
         for (const st of C.stores) { st.name = st.name.replace(old, BRANDS[to].n); st.lost = (st.lost || 0) + B.lost; st.rating = clamp(st.rating - B.star, 3.4, 5); st.freshM = Math.max(st.freshM || 0, B.fresh); st.old = false; }
-        log(s, `계약 갱신: 간판을 ${old}에서 ${BRANDS[to].n}(으)로 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`]; }
+        log(s, `계약 갱신: 간판을 ${old}에서 ${jo(BRANDS[to].n, "으로", "로")} 바꿨다.`, "work"); return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`]; }
       if (c.chbA === "und") { C.cost = (C.cost || 0) - CHB_UND.mat; log(s, `${jo(name(s), "과", "와")} 장부를 펴 놓고 재계약했다.`, "work"); return [`재료비 −${Math.round(CHB_UND.mat * 100)}%`, "재계약비 절반", "재계약 · 업의 이해도 덕분"]; }
       if (c.chbA === "nego" && okv) { C.cost = (C.cost || 0) - B.nego; return [`재료비 −${Math.round(B.nego * 100)}%`, "재계약"]; }
       log(s, `${jo(name(s), "과", "와")} 재계약했다.`, "work"); return ["재계약"];
     }
-    if (sc.chb === "pick") { const k = BRANDS[c.chbK] ? c.chbK : "gold"; C.brand = k; C.bf = C.bf || {}; log(s, `치킨 브랜드를 ${BRANDS[k].n}(으)로 정했다.`, "work"); return [`${BRANDS[k].n} 가맹 상담을 잡았어요`, "'창업 준비'를 한 번 더 누르면 상담실로 가요"]; }
+    if (sc.chb === "pick") { const k = BRANDS[c.chbK] ? c.chbK : "gold"; C.brand = k; C.bf = C.bf || {}; log(s, `치킨 브랜드를 ${jo(BRANDS[k].n, "으로", "로")} 정했다.`, "work"); return [`${BRANDS[k].n} 가맹 상담을 잡았어요`, "'창업 준비'를 한 번 더 누르면 상담실로 가요"]; }
     if (sc.chb === "offer") {
       const to = sc.chbTo, B = CHB_BAL;
       if (c.chbA === "swap" && BRANDS[to]) {
         const old = name(s); C.brand = to; C.scandal = 0; C.risk = 0; C.bSwaps = (C.bSwaps || 0) + 1;
         for (const st of C.stores) { st.name = st.name.replace(old, BRANDS[to].n); st.lost = (st.lost || 0) + B.lost; st.rating = clamp(st.rating - B.star, 3.4, 5); st.freshM = Math.max(st.freshM || 0, B.fresh); st.old = false; }
-        log(s, `간판을 ${old}에서 ${BRANDS[to].n}(으)로 바꿨다.`, "work");
+        log(s, `간판을 ${old}에서 ${jo(BRANDS[to].n, "으로", "로")} 바꿨다.`, "work");
         return [`간판 교체: ${old} → ${BRANDS[to].n}`, `다음 달 주문 −${Math.round(B.lost * 100)}% · 별점 −${B.star.toFixed(2)}`, `새 간판 효과 ${B.fresh}개월`];
       }
       if (c.chbA === "nego") { if (okv) { C.cost = (C.cost || 0) - B.nego; return [`재료비 −${Math.round(B.nego * 100)}%(본사가 물류 단가를 내렸어요)`]; } return ["얻은 게 없어요"]; }

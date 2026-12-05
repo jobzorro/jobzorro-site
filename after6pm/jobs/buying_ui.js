@@ -2,7 +2,14 @@
 import P, * as BY from "../engine/jobs/buying.js";
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 커진 보드: 공통 '업의 이해도' 카드를 맨 위 요약 줄 아래(접힌 칸들 뒤)에
 
+import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
 const A = BY.BY_BAL;
+// 12-05 2차: '정리·내보내기' 단추 밑 글이 '늘리기·채용' 설명 그대로 나왔다(행동 설명이 한 벌뿐이라). 엔진이 실제로 하는 일로 바꿔 적는다. 막힌 이유가 나올 때는 그대로 둔다
+const descAs = (c, html, id, text) => html.replace(`<div class="d">${c.esc(c.D.ACTIONS[id].desc)}</div>`, `<div class="d">${c.esc(text)}</div>`);
+// 매입 단추에 적는 금액 · 확인 창 금액(엔진 by_buy 와 같은 식: 한 번 들이는 양과 지금 현금 가운데 작은 쪽)
+const buyAmt = (S, it) => { const L = BY.lotOf(S, it), qty = Math.max(0, Math.min(L.qty, Math.floor(S.cash / L.each))); return { qty, cost: Math.round(qty * L.each) }; };
+// 자리가 찼을 때 [고르기]로 내려가는 아이템(엔진 by_pick 과 같은 차례)
+const pickOut = (B) => (B.items.length >= BY.slots(B) ? B.items.slice().sort(BY.copyOn() ? (a, b) => BY.trend(a) * BY.cpFee(a, B) - BY.trend(b) * BY.cpFee(b, B) || (a.stock || 0) - (b.stock || 0) : (a, b) => BY.trend(a) - BY.trend(b) || (a.stock || 0) - (b.stock || 0))[0] : null);
 function css() {
   if (document.getElementById("by-css")) return;
   const st = document.createElement("style"); st.id = "by-css";
@@ -13,10 +20,12 @@ function css() {
 .by-btns{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.by-btns .btn{padding:4px 8px;font-size:12px}
 .by-flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
 .by-col{min-width:0;border:1px solid var(--line);border-radius:10px;padding:4px 3px 5px;background:var(--panel2);min-height:92px}
-.by-col h4{margin:0 0 4px;font-size:12px;font-weight:700;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.by-col h4{margin:0 0 4px;font-size:12px;font-weight:700;text-align:center;color:var(--muted);line-height:1.25;word-break:keep-all}
+@media (max-width:370px){.by-col h4{min-height:30px;display:flex;align-items:center;justify-content:center}}
 .by-col.in h4{color:var(--green)}
 .by-c{border:1px solid var(--line);border-radius:7px;padding:3px 4px;margin-top:3px;font-size:12px;line-height:1.3;background:var(--panel,transparent);min-width:0}
-.by-c b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.by-c b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-all;font-weight:600}
+.by-go{display:flex;width:100%;gap:6px;align-items:center;text-align:left;background:none;border:0;color:inherit;font:inherit;font-size:12.5px;line-height:1.45;padding:0;margin-top:2px;min-height:40px;cursor:pointer}.by-go span{flex:1;min-width:0}.by-go i{font-style:normal;color:var(--muted);font-size:16px}
 .by-c.q{border-style:dashed}.by-c.h{border-color:var(--red);color:var(--red)}.by-c.p{border-color:var(--green)}.by-c.o{border-color:var(--gold)}
 .by-arrow{text-align:center;font-size:10.5px;color:var(--muted);margin-top:3px;letter-spacing:.5px}
 .by-it{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel2);margin-top:6px;min-width:0}
@@ -79,7 +88,32 @@ export default {
     P.act(S, R, "by_find"); P.act(S, R, "by_pick", "0"); P.act(S, R, "by_find"); P.act(S, R, "by_pick", "1"); P.monthStart(S, R); P.act(S, R, "by_quote"); P.act(S, R, "by_order");
     B.orders.forEach((o, i) => { if (i % 3 === 1) { o.t = S.t - 1; o.due = S.t + 1; } else if (i % 3 === 2) { o.t = S.t - 1; o.due = S.t; } }); P.monthStart(S, R); P.act(S, R, "by_find");
   },
+  // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 100만 이상이 한 번에 나가는 일(매입 · 창고 · 인증 · 관문 · 거래처)과 되돌릴 수 없는 일(직원 내보내기 · 거래처 정리 · 자리가 찼을 때 고르기). 금액은 엔진 act 와 같은 식
+  ask(c, id, arg) {
+    const { S, won } = c, B = S.buying, Pi = S.pi || 1, G = A.gate, M = Math.round;
+    if (id === "by_hire" && arg === "-") { const w = M(A.staff.wage[B.mode - 1] * Pi); return { title: "직원 한 명을 내보낼까요?", cost: w, costNote: "한 달 치 월급을 더 줘요", lose: `직원 1명(남는 사람 ${Math.max(0, B.staff - 1)}명) · 맡던 견적·문의 ${A.staff.cover}건`, irreversible: true, danger: true, yes: "내보낸다" }; }
+    if (id === "by_hire") return { title: "응대 직원을 채용할까요?", cost: M(A.staff.hire * Pi), costNote: "채용비", monthly: `월급 ${won(M(A.staff.wage[B.mode - 1] * Pi))}(1인)`, yes: "채용하기" };
+    if (id === "by_sales" && arg === "-") { const one = Math.min(B.flt, M(A.m4.flt * Pi)), back = M(one * A.m4.back); return { title: "거래처 한 곳을 정리할까요?", desc: "계약을 끝내고 남은 물건을 되가져와요.", back: `묶인 물량 ${won(back)}`, lose: `거래처 1곳(남는 곳 ${Math.max(0, B.dl - 1)}곳) · 물량 손실 ${won(one - back)}`, irreversible: true, danger: true, yes: "정리한다" }; }
+    if (id === "by_sales") return { title: "거래처를 한 곳 늘릴까요?", desc: "성사되면 그 매장에 넣을 첫 물량 값이 묶여요. 못 넣으면 돈은 안 나가요.", cost: M(A.m4.flt * Pi), costNote: "성사되면 묶이는 첫 물량", yes: "제안하러 간다" };
+    if (id === "by_up") { const k = BY.UPS[BY.upStep(B)]?.[0];
+      if (k === "wh") { const dep = M(A.m3.dep * Pi), fit = M(A.m3.fit * Pi); return { title: "창고를 계약할까요?", cost: dep + fit, costNote: `보증금 ${won(dep)} · 선반 ${won(fit)}`, monthly: `월세 ${won(M(A.m3.rent * Pi))}`, yes: "계약하기" }; }
+      if (k === "cert") return { title: "인증을 받을까요?", cost: M(A.m3.cert * Pi), costNote: "인증 비용", note: "인증이 끝나면 직접 매입형이 돼요. 재고를 들여와 팔아요.", yes: "인증 받기" };
+      return { cost: M(A.m3.imp * Pi), title: "수입 신고를 넣을까요?", costNote: "신고 비용", yes: "신고하기" }; }
+    if (id === "by_buy") { const it = B.items.filter((x) => (arg ? x.id === arg : true) && BY.trend(x) > 0.3).sort((a, b) => (a.stock || 0) / Math.max(1, BY.demandOf(S, a)) - (b.stock || 0) / Math.max(1, BY.demandOf(S, b)))[0]; if (!it) return null;
+      const q = buyAmt(S, it), left = M(it.life - it.age); return { title: `${it.n} 재고를 들일까요?`, cost: q.cost, costNote: `${q.qty}개`, note: `${left <= 6 ? `유행이 ${Math.max(0, left)}달쯤 남았어요. ` : ""}안 팔린 재고는 내 손실이에요.`, yes: "매입하기" }; }
+    if (id === "by_smug") return { title: "내 이름으로 들여올까요?", cost: M(A.smug.cost * Pi), costNote: "물건값", note: `정식 수입이 아니에요. 걸리면 벌금 약 ${won(M(A.smug.fine * Pi))}을 물고 등록까지 잃을 수 있어요.`, danger: true, yes: "들여온다" };
+    if (id === "by_gate") { const k = BY.GATES[BY.gateStep(B)]?.[0];
+      if (k === "corp") return { title: "법인 등록을 넣을까요?", cost: M(G.corpCost * Pi), costNote: "등록 비용", yes: "등록하기" };
+      if (k === "cert") return { title: "제품 인증을 받을까요?", cost: M(G.cert * Pi), costNote: "인증 비용", note: "서류 보완 요청이 나오면 35%만 나가고 다시 넣어야 해요.", yes: "인증 받기" };
+      if (k === "wh") { const dep = M((G.dep - A.m3.dep) * Pi), flt = M(G.flt * Pi), tot = dep + flt; return { title: "큰 창고를 계약하고 첫 물량을 들일까요?", cost: tot, costNote: `보증금 추가 ${won(dep)} · 첫 물량 ${won(flt)}`, monthly: `월세 ${won(M(G.rent * Pi))}`, loan: loanText(c, tot), yes: "계약하기" }; }
+      if (k === "deal") return { title: "공급 계약을 맺으러 갈까요?", cost: M(G.trip * Pi), costNote: "출장비", note: `계약이 안 되면 출장비만 나가고 ${G.retry}달 뒤에 다시 만나요.`, yes: "출장 간다" };
+      return null; }
+    if (id === "by_pick") { const out = pickOut(B), it = B.cands[+(arg ?? 0)]; if (!out || !it) return null; const v = M((out.stock || 0) * (out.cost || 0));
+      return { title: `${c.jo(out.n, "을", "를")} 내리고 바꿀까요?`, desc: `자리가 차 있어요. ${c.jo(`'${it.n}'`, "을", "를")} 올리면 가장 식은 아이템이 내려가요.`, lose: `${out.n}${out.stock ? ` · 남은 재고 ${out.stock}개(약 ${won(v)})는 버려요` : ""}`, irreversible: true, yes: "바꾼다" }; }
+    return null;
+  },
   bind(c) { if (typeof document !== "undefined") document.querySelectorAll("details[data-byf]").forEach((el) => el.addEventListener("toggle", () => { if (el.open) OPENF.add(el.dataset.byf); else OPENF.delete(el.dataset.byf); }));
+    if (typeof document !== "undefined") document.querySelectorAll("[data-bygo]").forEach((el) => el.addEventListener("click", () => { const d = document.querySelector(`details[data-byf="${el.dataset.bygo}"]`); if (!d) return; d.open = true; OPENF.add(el.dataset.bygo); d.scrollIntoView({ behavior: "smooth", block: "start" }); })); // 12-05 할 일 줄 → 그 칸 펴기
     if (STGSC && c.E.openScene) { const sc = STGSC; STGSC = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -byul: 해금 장면
     if (CPSC && c.E.openScene) { const sc = CPSC; CPSC = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } }, // 시험 주소 -bycpred: 레드오션 직전 장면
   page(c) {
@@ -109,13 +143,13 @@ export default {
     for (const q of B.q) cols[0].push(card(q.t < S.t ? "h" : "o", nmOf(q.it), `확정 ${q.n}건${q.t < S.t ? " · 기한 임박" : ""}`));
     for (const o of B.orders) cols[BY.colOf(S, o)].push(card(o.hold ? "h" : o.kind ? "q" : "", o.nm, o.kind ? `${won(o.out)} 대기` : `${o.n}건 · ${won(o.out)}`));
     if (L?.paidN) cols[4].push(card("p", "지난달 입금", `${L.paidN}건 · 수수료 ${won(L.paidFee)}`)); if (L?.retN) cols[4].push(card("h", "반품", `${L.retN}건`));
-    const CN = ["견적", "주문·통관", "배송", "확정·정산", "입금"];
+    const CN = ["견적", "주문·<wbr>통관", "배송", "확정·<wbr>정산", "입금"]; // 12-05 좁은 화면(360)에서는 두 줄로(전에는 "주문·…"로 잘렸다)
     const flow = mode >= 2 ? `<div class="sec">주문이 흘러가는 줄 <span class="muted small">· 진행 ${BY.inflight(B)}건</span></div>
       <div class="by-flow">${cols.map((x, i) => `<div class="by-col ${i === 4 ? "in" : ""}"><h4>${CN[i]}</h4>${x.slice(0, 5).join("") || `<div class="tiny muted" style="text-align:center;margin-top:14px">–</div>`}${x.length > 5 ? `<div class="tiny muted" style="text-align:center">+${x.length - 5}</div>` : ""}</div>`).join("")}</div>
       <div class="by-arrow">내 돈이 나감 → → → 2~6주 → → → 돌아옴</div>
       <div class="acts" style="padding:0;margin-top:8px">${actRow("by_quote")}${actRow("by_order")}${actRow("by_cs", undefined, `배송 안내·문의 답하기 (${B.csN}/${Math.max(BY.csNeed(B), 0)})`)}${actRow("by_book", undefined, B.bk ? "정산 대조·장부 (이번 달 끝)" : "정산 대조·장부")}</div>` : "";
     // 아이템
-    const item = (it) => { const tr = BY.trend(it), left = Math.round(it.life - it.age), dying = left <= 6; return `<div class="by-it ${dying ? "dy" : ""}"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpTag(it)}${dying ? `<span class="by-tg r">${left > 0 ? `유행 ${left}달 남음` : "유행 끝"}</span>` : ""}${it.stock > 0 ? `<span class="by-tg g">재고 ${it.stock}개</span>` : ""}</span>${mode >= 3 ? `<button class="btn sm gold" data-act="by_buy" data-arg="${it.id}">매입 ⚡1</button>` : ""}</div>
+    const item = (it) => { const tr = BY.trend(it), left = Math.round(it.life - it.age), dying = left <= 6; return `<div class="by-it ${dying ? "dy" : ""}"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpTag(it)}${dying ? `<span class="by-tg r">${left > 0 ? `유행 ${left}달 남음` : "유행 끝"}</span>` : ""}${it.stock > 0 ? `<span class="by-tg g">재고 ${it.stock}개</span>` : ""}</span>${mode >= 3 ? `<button class="btn sm gold" data-act="by_buy" data-arg="${it.id}">매입${tr > 0.3 && buyAmt(S, it).cost > 0 ? ` 약 ${won(buyAmt(S, it).cost)}` : ""} ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">유행</span><div class="grow">${meter(tr, 1, dying ? "var(--red)" : "var(--gold)")}</div></div>${cpLine(it, B)}${stats(S, it)}</div>`; };
     const U = BY.undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
     const cand = (it, i) => `<div class="by-it cd"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpCand(it)}</span><button class="btn sm gold" data-act="by_pick" data-arg="${i}">고르기</button></div>${stats(S, it)}${U.entry && BY.newCat(S, it) ? `<div class="tiny muted" style="margin-top:3px">${UTAG} 새 분야 · 규격 설명 ${BY.BY_UND.spec0}에서 시작</div>` : ""}</div>`;
@@ -135,13 +169,13 @@ export default {
       : mode === 3 ? `<div class="tiny" style="margin-top:6px"><b>본업화 관문 ${gs < 0 ? "모두 통과" : `${gs + 1}/4`}</b>${gs >= 0 ? ` · ${BY.GATES[gs][1]}: ${esc(BY.GATES[gs][2])}${BY.GATES[gs][0] === "corp" ? ` (${B.corpN}/${A.gate.corpN}${B.corpT != null ? " · 처리 중, 그동안 판매 −40%" : ""})` : ""}` : ""}</div>
         <div class="by-g">${BY.GATES.map(([k, n], i) => `<div class="${B.g[k] ? "on" : i === gs ? "cur" : ""}">${B.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("by_gate", undefined, gs >= 0 ? `관문 풀기: ${BY.GATES[gs][1]}` : undefined)}</div>`
       : `<div class="kv" style="margin-top:6px"><div><div class="k">거래처</div><div class="v">${B.dl}/${BY.dealerCap(S)}곳</div></div><div><div class="k">직원이 맡는 곳</div><div class="v ${B.dl > A.m4.self + B.staff * A.m4.team ? "bad" : "good"}">${Math.min(B.dl, A.m4.self + B.staff * A.m4.team)}곳</div></div><div><div class="k">묶인 물량</div><div class="v">${won(B.flt)}</div></div></div>
-        <div class="tiny muted" style="margin-top:4px">직원 한 명이 거래처 ${A.m4.team}곳을 맡아요. ${S.co.quit || S.co.fired ? "" : `회사를 다니는 동안에는 거래처 ${A.m4.cap[0]}곳이 한계예요(그만두면 ${A.m4.cap[1]}곳).`}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("by_sales")}${B.dl > 0 ? actRow("by_sales", "-", "거래처 한 곳 정리(계약 종료)") : ""}</div>`;
+        <div class="tiny muted" style="margin-top:4px">직원 한 명이 거래처 ${A.m4.team}곳을 맡아요. ${S.co.quit || S.co.fired ? "" : `회사를 다니는 동안에는 거래처 ${A.m4.cap[0]}곳이 한계예요(그만두면 ${A.m4.cap[1]}곳).`}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("by_sales")}${B.dl > 0 ? descAs(c, actRow("by_sales", "-", "거래처 한 곳 정리(계약 종료)"), "by_sales", `묶인 물량의 ${Math.round(A.m4.back * 100)}%만 돌려받고 거래처가 한 곳 줄어요`) : ""}</div>`;
     const stage = `<div class="card"><h3>방식 <small>${mode}/4단계</small></h3><div class="by-g">${[1, 2, 3, 4].map((m) => `<div class="${m < mode ? "on" : m === mode ? "cur" : ""}">${m < mode ? "✓ " : ""}${BY.LV_N[m]}</div>`).join("")}</div>${next}</div>`;
     // 사람·광고
     const people = mode >= 2 ? `<div class="card"><h3>사람과 광고 <small>직원 ${B.staff}/${BY.staffCap(B)}명</small></h3>
       <div class="kv"><div><div class="k">사람 챙기기</div><div class="v ${B.care >= BY.careNeed(B) ? "good" : "bad"}">${B.care}/${BY.careNeed(B)}</div></div><div><div class="k">월급(1인)</div><div class="v">${won(A.staff.wage[mode - 1] * Pi)}</div></div><div><div class="k">광고</div><div class="v">${B.ad || 0}단계</div></div></div>
       <div class="tiny muted" style="margin-top:4px">직원 한 명이 견적·문의 ${A.staff.cover}건을 맡아요. 한 명에 '사람 챙기기' 행동력 0.5가 들어요. 광고는 문의를 늘리지만 운전자금이 더 빨리 말라요.</div>
-      <div class="acts" style="padding:0;margin-top:6px">${B.staff ? actRow("by_care") : ""}${actRow("by_hire", undefined, "응대 직원 채용")}${B.staff ? actRow("by_hire", "-", "직원 한 명 내보내기") : ""}${actRow("by_ad", undefined, `광고 단계 바꾸기 (지금 ${B.ad || 0} · 월 ${won(A.ad[B.ad || 0] * Pi)})`)}</div></div>` : "";
+      <div class="acts" style="padding:0;margin-top:6px">${B.staff ? actRow("by_care") : ""}${actRow("by_hire", undefined, "응대 직원 채용")}${B.staff ? descAs(c, actRow("by_hire", "-", "직원 한 명 내보내기"), "by_hire", `한 달 치 월급 ${won(A.staff.wage[mode - 1] * Pi)}을 더 주고 보내요. 맡던 견적·문의 ${A.staff.cover}건은 내 몫이 돼요`) : ""}${actRow("by_ad", undefined, `광고 단계 바꾸기 (지금 ${B.ad || 0} · 월 ${won(A.ad[B.ad || 0] * Pi)})`)}</div></div>` : "";
     if (BY.STG_ON()) { // ── 11-30 보드 두 가지(스위치 BY_STAGE_ON): 시작 보드(소개형 · 주문 대행형) → 커진 보드(직접 매입형부터). 끈 상태는 아래 예전 보드 그대로 ──
       const g = BY.stageOf(S) >= 2 && mode >= 3 ? 2 : 1, todo = (P.todos(S) || []).slice(0, g === 2 ? 2 : 3);
       const fold = (k, sum, sub, body) => (body ? `<details class="card by-fold" data-byf="${k}"${OPENF.has(k) ? " open" : ""}><summary><b>${sum}</b><span>${sub}</span><i>▾</i></summary>${body}</details>` : "");
@@ -170,7 +204,7 @@ export default {
       // 커진 보드: 맨 위 요약 한 줄 · 오늘 할 일 두 줄, 나머지는 눌러야 펼쳐진다
       const stockN = B.items.reduce((a, it) => a + (it.stock || 0), 0), warnIt = BY.copyOn() ? B.items.find((it) => BY.sellers(it) >= BY.BY_COPY.warn) : null;
       const warn = B.haltT > S.t ? `판매 정지 ${B.haltT - S.t}달 남음` : warnIt ? `${BY.cpState(warnIt) === 2 ? "레드오션" : "레드오션 직전"}: ${warnIt.n}` : B.dry ? "운전자금 바닥" : B.items.find((it) => it.life - it.age <= 6 && it.stock > 0) ? `유행이 식는 재고: ${B.items.find((it) => it.life - it.age <= 6 && it.stock > 0).n}` : "";
-      const todo2 = warnIt ? todo.filter((x) => !x.text.includes(warnIt.n)) : todo, todoS2 = todo2.length ? todo2.map((x) => `<div class="by-one">${x.lv >= 2 ? "❗" : "·"} ${esc(x.text.replace(/^구매대행: /, ""))}</div>`).join("") : ""; // 요약 줄과 같은 말은 빼고
+      const todo2 = warnIt ? todo.filter((x) => !x.text.includes(warnIt.n)) : todo, goOf = (t) => (/챙기기/.test(t) ? "people" : /운전자금|준비금/.test(t) ? "bank" : /아이템|유행|레드오션|재고/.test(t) ? "items" : "flow"), todoS2 = todo2.length ? todo2.map((x) => `<button type="button" class="by-go" data-bygo="${goOf(x.text)}"><span>${x.lv >= 2 ? "❗" : "·"} ${esc(x.text.replace(/^구매대행: /, ""))}</span><i>›</i></button>`).join("") : ""; // 12-05 커진 보드: 할 일 줄을 누르면 그 행동이 든 칸이 펴진다(접힌 채로는 누를 것이 없었다) // 요약 줄과 같은 말은 빼고
       const top = `<div class="card"><h3>${BY.LV_N[mode]} <small>${mode}/4단계</small></h3>
         <div class="by-sum">지난달 순익 <b class="${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</b> · 재고 <b>${stockN.toLocaleString("ko-KR")}개</b>${warn ? ` · <b class="bad">⚠ ${esc(warn)}</b>` : ""}</div>${todoS2}</div>`;
       const gateSub = mode >= 4 ? `거래처 ${B.dl}/${BY.dealerCap(S)}곳 · 묶인 물량 ${won(B.flt)}` : `${gs < 0 ? "모두 통과" : `${Math.max(0, gs)}/4 통과 · 다음 ${BY.GATES[gs][1]}`}`;

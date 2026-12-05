@@ -1,10 +1,13 @@
 // 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
-import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest } from "../engine/jobs/petsit.js";
+import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest, placeCost } from "../engine/jobs/petsit.js";
+import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
 const UTAG0 = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
 const UTAG = UTAG0;
 const hardTag = (S) => { const u = undFx(S).skilled, d = bigDog(S); return d && u ? UTAG0 + " " + DTAG : d ? DTAG : UTAG0; };
 const hardN = (S) => homeCap(S, true) - homeCap(S);
+// 12-05 2차: 돈이 드는 관문(영업장 · 첫 직원)은 단추에 금액을 적는다(엔진 act 와 같은 식)
+const gateAmt = (S, C, won) => { const k = GATES[gateStep(C)]?.[0], pi = S.pi || 1; if (k === "place") { const pc = placeCost(S); return ` · ${won(pc.dep + pc.fit)}`; } return k === "staff" ? ` · ${won(Math.round(PS_BAL.gate.hireCost * pi))}` : ""; };
 
 function css() {
   if (document.getElementById("a6ps-css")) return;
@@ -44,13 +47,13 @@ export default {
     const home = (h) => { const due = h.wk - h.done; return `<div class="a6ps-h ${due > 0 ? "due" : h.wk ? "ok" : ""}"><div class="row"><span class="nm grow">${esc(h.n)}${h.trust >= B.trust.regular ? '<span class="tg r">단골</span>' : ""}${h.pre ? "" : '<span class="tg n">사전 만남 안 함</span>'}${h.hard ? '<span class="tg r">까다로운 집</span>' : ""}</span>${due > 0 ? `<button class="btn sm gold" data-act="ps_visit" data-arg="${h.id}">방문 ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">신뢰 ${Math.round(h.trust)}</span><div class="grow">${meter(h.trust, 100, h.trust >= B.trust.regular ? "var(--gold)" : "var(--pink)")}</div></div>
       <div class="a6ps-dots">${h.wk ? Array.from({ length: h.wk }, (_, i) => `<i class="${i < h.done ? "d" : "b"}"></i>`).join("") + `<span class="tiny muted" style="margin-left:4px">이번 달 약속 ${h.done}/${h.wk}주</span>` : `<span class="tiny muted">이번 달은 예약이 없어요</span>`}</div></div>`; };
-    const gates = gateOpen(C) ? `<div class="card"><h3>본업화 관문 <small>${gs < 0 ? "모두 통과" : `${gs + 1}/5`}</small></h3><div class="tiny muted">방문 돌봄만으로는 벌이가 작아요. 관문 다섯을 풀면 돌봄 회사가 돼요(유치원·호텔·직원).</div>
+    const gates = gateOpen(C) ? `<div class="card"><h3>본업화 관문 <small>${gs < 0 ? "모두 통과" : `${gs}/5` /* 12-05 통과한 수(아래 '다음 단계' 칸 · 알림과 같게) */}</small></h3><div class="tiny muted">방문 돌봄만으로는 벌이가 작아요. 관문 다섯을 풀면 돌봄 회사가 돼요(유치원·호텔·직원).</div>
       <div class="a6ps-g">${GATES.map(([k, n], i) => `<div class="${C.g[k] ? "on" : i === gs ? "cur" : ""}">${C.g[k] ? "✓ " : ""}${n}</div>`).join("")}</div>
-      ${gs >= 0 ? `<div class="tiny" style="margin-top:6px"><b>${GATES[gs][1]}</b> · ${esc(GATES[gs][2])}${GATES[gs][0] === "cert" ? ` (${C.certN}/${B.gate.certN})` : GATES[gs][0] === "reg" && C.regT != null ? ` · 심사 ${Math.max(1, C.regT - S.t)}개월 남음` : ""}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("ps_gate", undefined, `${GATES[gs][1]} 관문 풀기`)}</div>` : ""}</div>` : `<div class="card" style="padding:8px 12px"><div class="tiny muted">단골 ${B.lv[B.gate.lv - 1]}가구가 되면 <b>본업화 관문</b>이 열려요(지금 ${regulars(C)}가구). 그 전까지 벌이는 작아요.</div></div>`;
+      ${gs >= 0 ? `<div class="tiny" style="margin-top:6px"><b>${GATES[gs][1]}</b> · ${esc(GATES[gs][2])}${GATES[gs][0] === "cert" ? ` (${C.certN}/${B.gate.certN})` : GATES[gs][0] === "reg" && C.regT != null ? ` · 심사 ${Math.max(1, C.regT - S.t)}개월 남음` : ""}</div><div class="acts" style="padding:0;margin-top:6px">${actRow("ps_gate", undefined, `${GATES[gs][1]} 관문 풀기${gateAmt(S, C, won)}`)}</div>` : ""}</div>` : `<div class="card" style="padding:8px 12px"><div class="tiny muted">단골 ${B.lv[B.gate.lv - 1]}가구가 되면 <b>본업화 관문</b>이 열려요(지금 ${regulars(C)}가구). 그 전까지 벌이는 작아요.</div></div>`;
     const proCard = pro ? `<div class="card"><h3>돌봄 회사 <small>${C.br + 1}호점 · 직원 ${C.staff}/${staffCap(C)}명</small></h3>
       <div class="kv"><div><div class="k">유치원 회원</div><div class="v">${C.mem}/${C.staff * B.pro.per}</div></div><div><div class="k">지난달 호텔</div><div class="v">${L?.pro?.nights ?? 0}박</div></div><div><div class="k">사람 챙기기</div><div class="v ${C.care >= careNeed(C, S) ? "good" : "bad"}">${C.care}/${careNeed(C, S)}</div></div></div>
       <div class="tiny muted" style="margin-top:4px">직원 ${careEach(S)}명에 한 번씩 챙겨야 해요${U.pro ? ` ${UTAG}` : ""}. 못 챙기면 그만두거나 사고가 나요. 월급 1인 ${won(Math.round(B.pro.wage * (S.pi || 1)))}.</div>
-      <div class="acts" style="padding:0;margin-top:6px">${actRow("ps_care", undefined, U.pro ? `사람 챙기기 (지금은 ${careEach(S)}명에 한 번)` : undefined)}${actRow("ps_mpromo")}${actRow("ps_hire")}${actRow("ps_branch")}</div></div>` : "";
+      <div class="acts" style="padding:0;margin-top:6px">${actRow("ps_care", undefined, U.pro ? `사람 챙기기 (지금은 ${careEach(S)}명에 한 번)` : undefined)}${actRow("ps_mpromo")}${actRow("ps_hire", undefined, `시터 채용 · ${won(Math.round(B.gate.hireCost * (S.pi || 1)))}`)}${actRow("ps_branch", undefined, (C.br || 0) < 2 ? `지점 늘리기 · ${won(Math.round(B.pro.branch[(C.br || 0) + 1] * (S.pi || 1)))}` : undefined)}</div></div>` : "";
     if (STG_ON) { // ── 12-01 보드 단계화: 단계가 오르면 그제서야 칸이 나온다(끈 상태는 아래 예전 보드 그대로) ──
       const N = stageNext(S), g = N.g, NX = N.next, nw = (...ks) => (ks.some((k) => N.nw[k]) ? '<span class="a6ps-new">새로</span>' : ""), at = (...ks) => { const K = ks.filter((k) => N.nw[k]); return K.length ? ` data-psnew="${K.join(",")}"` : ""; };
       const visited = C.homes.some((h) => h.done > 0);
@@ -81,6 +84,17 @@ export default {
     <div class="card" style="margin-top:10px"><div class="row"><b>새 문의</b><span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
       <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
     ${gates}${proCard}`;
+  },
+  // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 큰돈이 나가는 관문·채용·지점은 나가는 돈 · 달마다 드는 돈 · (모자라면) 사업자대출을 먼저 보여 준다. 금액은 엔진 act 와 같은 식
+  ask(c, id) {
+    const { S, won } = c, C = S.petsit, B = PS_BAL, G = B.gate, pi = S.pi || 1, wage = `월급 ${won(Math.round(B.pro.wage * pi))}(1인)`, hire = Math.round(G.hireCost * pi);
+    if (id === "ps_gate") { const k = GATES[gateStep(C)]?.[0];
+      if (k === "place") { const pc = placeCost(S), tot = pc.dep + pc.fit; return { title: "영업장을 계약할까요?", cost: tot, costNote: `보증금 ${won(pc.dep)} · 시설 ${won(pc.fit)}`, monthly: `월세 ${won(Math.round(G.rent * pi))}`, loan: loanText(c, tot), yes: "계약하기" }; }
+      if (k === "staff") return { title: "첫 직원을 뽑을까요?", cost: hire, costNote: "채용비", monthly: wage, note: "뽑으면 돌봄 회사가 돼요.", yes: "채용하기" };
+      return null; }
+    if (id === "ps_hire") return { title: "시터를 채용할까요?", cost: hire, costNote: "채용비", monthly: wage, yes: "채용하기" };
+    if (id === "ps_branch") { const n = (C.br || 0) + 1, need = Math.round(B.pro.branch[n] * pi), r0 = Math.round(G.rent * B.pro.rentX[n - 1] * pi), r1 = Math.round(G.rent * B.pro.rentX[n] * pi); return { title: `${n + 1}호점을 낼까요?`, cost: need, costNote: "지점 여는 비용", monthly: `월세 ${won(r0)} → ${won(r1)}`, loan: loanText(c, need), yes: "지점 내기" }; }
+    return null;
   },
   bind(c) {
     if (!STG_ON || typeof document === "undefined") return;

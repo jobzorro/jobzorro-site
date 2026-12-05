@@ -58,7 +58,7 @@ export function onBirth(s) {
   const B = box(s); if (!B || B.quit) return ""; const kind = P[B.id]?.leave || "emp", L = SP.leave[kind], n = CHAR[B.id].name;
   B.leaveFrom = s.t; B.leaveTo = s.t + L.months; B.pause = (B.pause || 0) + L.pause;
   return kind === "emp" ? `${jo(n, "이", "가")} 육아휴직에 들어갔다(${L.months}달). 그동안 월급 대신 육아휴직 급여가 들어온다: 첫 석 달 최대 250만 · 다음 석 달 200만 · 그 뒤 160만. 승급은 멈춘다`
-    : `${jo(n, "이", "가")} 일을 줄였다(${L.months}달). 프리랜서·자영업이라 육아휴직 급여는 없다: 석 달은 출산 급여 150만, 그 뒤는 벌이의 60%`;
+    : `${jo(n, "이", "가")} 일을 줄였다(${L.months}달). 프리랜서·자영업이라 육아휴직 급여는 없다: 석 달은 ${CHAR[B.id].gender === "M" ? "나라 지원" : "출산 급여"} 150만, 그 뒤는 벌이의 60%`;
 }
 const sc = (s, k, title, text, choices) => ({ kind: "event", who: s.fam.spouse, tag: "가족", once: "big", expr: k === "never" ? "smile" : "neutral", bg: "home", title: `${CHAR[s.fam.spouse].name} · ${title}`, text, onChoose: "sp_ev", sp: k, best: [], choices });
 const N = (s) => CHAR[s.fam.spouse].name;

@@ -147,14 +147,15 @@ function pickCands(s, fillTo, all) { // 발견한 후보(궁합 높은 순) + �
   return a;
 }
 export function pickScene(s, kind) { // kind: first(6개월) · again(다시 묻기) · add(하나 더) · ob(새 규칙 "골라 볼까?")
+  const out = !!(s.co?.quit || s.co?.fired), way = out ? "저녁 산책길" : "퇴근길"; // 12-05 퇴사한 판에는 퇴근길·'회사에 집중'이 없다
   if (kind === "ob") { const ks = pickCands(s, 0, true); if (ks.length < 2) return null; const n = (s.sj.obAsk || 0) + 1;
-    const text = n === 1 ? "퇴근길. 메모장을 다시 열었다. 몇 달 동안 보고, 가 보고, 물어본 것들. 두 개 정도는 이제 좀 알 것 같은데… 골라 볼까?" : n === 2 ? `한 달을 더 알아봤다. 메모장의 이름들이 조금 더 또렷해졌다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이번엔 골라 볼까?` : "또 한 달. 퇴근길 지하철에서 메모장을 연다. 이제는 정말 골라 볼까?";
-    return { kind: "event", tag: `${s.t + 2}개월 차 · 퇴근길`, title: "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
+    const text = n === 1 ? `${way}. 메모장을 다시 열었다. 몇 달 동안 보고, 가 보고, 물어본 것들. 두 개 정도는 이제 좀 알 것 같은데… 골라 볼까?` : n === 2 ? `한 달을 더 알아봤다. 메모장의 이름들이 조금 더 또렷해졌다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이번엔 골라 볼까?` : `또 한 달. ${out ? "저녁 산책길에" : "퇴근길 지하철에서"} 메모장을 연다. 이제는 정말 골라 볼까?`;
+    return { kind: "event", tag: `${s.t + 2}개월 차 · ${way}`, title: "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
   const ks = pickCands(s, kind === "add" ? 1 : 2); if (!ks.length) return null;
   const label = (k) => `${D.SIDEJOBS[k].n}${isFound(s, k) ? ` · 궁합 ${fit(s, k).g}` : " · 아직 덜 알아본 후보"}`;
   const T = {
-    first: ["투잡을 고를 시간", `입사 ${PICK.t}개월. 회사 일은 손에 익었고, 메모장에는 후보가 적혀 있다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이제 하나를 고르자.`, "아직은 회사에 집중한다 (1년 차에 다시 고민)"],
-    again: ["올해는 투잡을 해 볼까", `또 한 해가 지났다. 퇴근 후 시간은 여전히 비어 있다. 메모장의 후보: ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}.`, "올해도 회사에 집중한다 (1년 뒤에 다시 고민)"],
+    first: ["투잡을 고를 시간", `${out ? `${PICK.t}개월이 지났다. 메모장에는 후보가 적혀 있다.` : `입사 ${PICK.t}개월. 회사 일은 손에 익었고, 메모장에는 후보가 적혀 있다.`} ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이제 하나를 고르자.`, out ? "아직은 더 알아본다 (1년 차에 다시 고민)" : "아직은 회사에 집중한다 (1년 차에 다시 고민)"],
+    again: ["올해는 투잡을 해 볼까", `또 한 해가 지났다. ${out ? "저녁 시간은" : "퇴근 후 시간은"} 여전히 비어 있다. 메모장의 후보: ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}.`, out ? "올해도 쉬어 간다 (1년 뒤에 다시 고민)" : "올해도 회사에 집중한다 (1년 뒤에 다시 고민)"],
     add: ["투잡을 하나 더?", `${jo(D.SIDEJOBS[s.sj.active[0]]?.n || "투잡", "은", "는")} 손에 익었다. 이번 달도 행동력이 남았다. 남는 시간에 투잡을 하나 더 얹어 볼까? 둘을 굴리면 버는 길은 넓어지지만 저녁은 더 바빠진다.`, "지금 하는 일에 집중한다"],
   }[kind];
   return { kind: "event", tag: "투잡 탐색", title: T[0], text: T[1], onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: label(k), eff: {}, text: "" })), { t: T[2], eff: {}, text: "" }] };
@@ -162,7 +163,7 @@ export function pickScene(s, kind) { // kind: first(6개월) · again(다시 묻
 export function pickChoose(s, r, i, sc) {
   const P = sc.pk || {}, k = (P.ks || [])[i], sj = s.sj;
   if (!k) {
-    if (P.kind === "add") { s._sceneText = "하나를 제대로 키우는 것도 방법이다. 남는 저녁은 쉬거나, 회사나 사람에게 쓰자."; return ["지금 투잡에 집중"]; }
+    if (P.kind === "add") { s._sceneText = s.co?.quit || s.co?.fired ? "하나를 제대로 키우는 것도 방법이다. 남는 저녁은 쉬거나, 사람에게 쓰자." : "하나를 제대로 키우는 것도 방법이다. 남는 저녁은 쉬거나, 회사나 사람에게 쓰자."; return ["지금 투잡에 집중"]; }
     if (P.kind === "ob") { const last = (sj.obAsk || 0) >= OB.ask; s._sceneText = last ? "음… 투잡은 언제든 시작할 수 있으니까~" : "조금만 더 알아보자. 다음 달에 다시 생각해 보기로 했다."; return [last ? "투잡 탐색에서 언제든 직접 시작할 수 있어요" : "다음 달에 다시 물어요"]; }
     sj.pickNext = s.t < PICK.again ? PICK.again : s.t + 12;
     s._sceneText = "서두르지 않기로 했다. 그동안 후보를 더 알아보고, 역량을 올려 두자. 마음이 바뀌면 투잡 탐색에서 언제든 시작할 수 있다.";
@@ -171,7 +172,7 @@ export function pickChoose(s, r, i, sc) {
   if (!isFound(s, k)) found(s, k, "급하게 알아봄");
   const res = start(s, k);
   if (!res.ok) { s._sceneText = res.msg; return []; }
-  s._sceneText = P.kind === "ob" ? `${jo(D.SIDEJOBS[k].n, "으로", "로")} 정했다. 저녁 6시, 두 번째 출근이 시작된다. 전체 메뉴에 ${D.SIDEJOBS[k].n} 칸이 열렸다.` : `${jo(D.SIDEJOBS[k].n, "으로", "로")} 정했다. 퇴근 후 시간에 이름이 생겼다. 전체 메뉴에 ${D.SIDEJOBS[k].n} 칸이 열렸다.`;
+  s._sceneText = P.kind === "ob" ? `${jo(D.SIDEJOBS[k].n, "으로", "로")} 정했다. ${s.co?.quit || s.co?.fired ? "오늘부터 이게 내 일이다." : "저녁 6시, 두 번째 출근이 시작된다."} 전체 메뉴에 ${D.SIDEJOBS[k].n} 칸이 열렸다.` : `${jo(D.SIDEJOBS[k].n, "으로", "로")} 정했다. ${s.co?.quit || s.co?.fired ? "비어 있던 하루에 이름이 생겼다." : "퇴근 후 시간에 이름이 생겼다."} 전체 메뉴에 ${D.SIDEJOBS[k].n} 칸이 열렸다.`;
   return [`${D.SIDEJOBS[k].n} 시작`, ...(res.hid || []).map((x) => `숨은 특성: ${x}`)];
 }
 export function pickMonth(s, r, notes, scenes) { // 달 마감(s.t 가 오르기 전)에 돈다. nt = 다음 달
@@ -220,10 +221,11 @@ export function stop(s, job) {
   const P = REG.get(job); if (P?.stopWhy) { const why = P.stopWhy(s); if (why) return { ok: false, msg: why }; }
   s.sj.active = s.sj.active.filter((x) => x !== job);
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
-  if (P?.onStop) P.onStop(s);
+  const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
   log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
-  return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음` };
+  return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음${typeof extra === "string" && extra ? ` · ${extra}` : ""}` };
 }
+export const stopNote = (s, job) => { const P = REG.get(job); return (P?.stopNote && P.stopNote(s)) || ""; }; // 12-05 화면용: 접기 확인 창에 덧붙일 한 줄(없으면 빈 글)
 function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => !isFound(s, k)); }
 
 export function can(s, id, arg) {
@@ -318,7 +320,11 @@ const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|�
 export function coworkers(s) { return s.cast.filter((id) => { const c = CHAR[id]; return c && (c.co || (c.hangouts || []).includes("office")) && !(c.hire && !(s.co.hired || []).includes(id)); }); } // 11-25 입사 전 신입·경력직·인턴은 회사 장소에 서지 않는다
 export function refresh(s, r) { // 이번 달 회사·모임에 나오는 사람들
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); } // 12-03 새 규칙: 본가 이벤트 달(4개월 차)에 투잡 탐색이 열린다(취미에서 먼저 발견해 sj.open 이 켜졌어도 한 번)
-  for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) { p.shock = s.t; (s.sceneQ = s.sceneQ || []).push(shockScene(s, job)); } } // 첫 영업 달 정산 뒤 '생각보다 안 되네'
+  for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {
+    // 12-05 A-2: 이달 줄에 연말 결산이 있거나 투잡 축하 화보(첫 손님·첫 매출·단계 오름)가 있으면 다음 달의 첫 장면으로 미룬다(화보 때문에 미루는 것은 두 달까지. 저장 칸 없이 영업 시작 달 t0 로 센다)
+    const Q = (s.sceneQ = s.sceneQ || []), late = s.t - p.t0 > 1;
+    if (Q.some((x) => x?.kind === "year") || (s.t - p.t0 < 3 && Q.some((x) => x?.kind === "story" && x.cine))) continue;
+    p.shock = s.t; if (late) Q.unshift(shockScene(s, job)); else Q.push(shockScene(s, job)); } } // 첫 영업 달 정산 뒤 '생각보다 안 되네'
   if (!(s.co.quit || s.co.fired)) {
     const [pLo, pHi] = D.CO_PPL[s.co.type] || [3, 5], pool = r.shuffle(coworkers(s).filter((id) => !s.rel[id]?.spouse)).slice(0, r.int(pLo, pHi)); // 11-25 회사 크기별 인원(난수 쓰는 횟수는 그대로)
     for (const sp of Object.values(s.spot)) for (const id of pool) { const i = sp.indexOf(id); if (i >= 0) sp.splice(i, 1); }
@@ -402,11 +408,11 @@ export const ENTRY = {
   cs: { st: "career", need: 40, f0: 0.55, rm: 18, pt: 72, disc: 5, who: "c030", whoN: "인사팀 출신 커리어 너튜버",
     prep: { cost: 5, list: ["합격 자소서 20개 구조 분석", "무료 첨삭 3명으로 포트폴리오 만들기", "컨설팅 입문 강의 듣기"] },
     acts: { cs_friend: "rev", cs_kmong: "mkt", cs_blog: "mkt", cs_insta: "mkt", cs_kakao: "mkt", cs_flyer: "mkt", cs_youtube: "mkt", cs_seminar: "mkt", cs_focus: "qual", cs_template: "qual", cs_soomgo: "mkt" },
-    shock: "첫 달 문의 0~1건. 블로그는 검색에 안 잡히고, 재능장터엔 후기 수백 개짜리 선배들이 줄 서 있다. 내 첨삭 실력과 상관없이, 아직 아무도 나를 모른다.",
-    tips: [{ a: "cs_friend", k: "rev", t: "첫 후기는 지인에게서 와요. '지인 무료 첨삭'으로 후기 3개부터 만들어요." }, { a: "cs_kmong", k: "mkt", t: "재능장터 상세페이지를 다듬어요. 후기 많은 사람과 같은 가격이면 안 골라요." }, { a: "cs_blog", k: "mkt", t: "블로그 글은 석 달 뒤에 효과가 나요. 지금 쓰는 글이 석 달 뒤 문의예요." }, { a: "cs_kakao", k: "mkt", t: "오픈채팅방을 하나 열어 봐요. 사람이 모이면 문의가 따라와요." }, { a: "cs_focus", k: "qual", t: "첨삭 품질이 후기를 만들어요. '집중 첨삭'으로 실력을 다져요." }],
+    shock: "첫 달 문의 0~1건. 블로그는 검색에 안 잡히고, 크멍엔 후기 수백 개짜리 선배들이 줄 서 있다. 내 첨삭 실력과 상관없이, 아직 아무도 나를 모른다.",
+    tips: [{ a: "cs_friend", k: "rev", t: "첫 후기는 지인에게서 와요. '지인 무료 첨삭'으로 후기 3개부터 만들어요." }, { a: "cs_kmong", k: "mkt", t: "크멍 상세페이지를 다듬어요. 후기 많은 사람과 같은 가격이면 안 골라요." }, { a: "cs_blog", k: "mkt", t: "블로그 글은 석 달 뒤에 효과가 나요. 지금 쓰는 글이 석 달 뒤 문의예요." }, { a: "cs_kakao", k: "mkt", t: "오픈채팅방을 하나 열어 봐요. 사람이 모이면 문의가 따라와요." }, { a: "cs_focus", k: "qual", t: "첨삭 품질이 후기를 만들어요. '집중 첨삭'으로 실력을 다져요." }],
     sen: [
       { t: "\"자소서 첨삭은 건당 5~10만 원이에요. 첫 1년은 한 달에 몇 명 안 와요. 자리 잡는 데 1~2년, 마케팅까지 안정되려면 3년 걸려요. 다니는 회사 이름이 곧 신뢰예요. 대신 얼굴 내놓는 일이라 겸업 규정부터 봐요.\"", m: "건당 5~10만 · 자리 잡는 데 1~2년 · 회사 경력이 신뢰 · 겸업 규정 확인" },
-      { t: "\"3월, 9월이 대란이에요. 그 전에 후기를 쌓아 둬야 해요. 재능장터는 수수료를 20%쯤 떼니까, 블로그·오픈채팅으로 직접 오는 손님을 만들어요.\"", m: "3·9월 성수기 전에 후기 · 재능장터 수수료 약 20% · 직접 유입 채널" },
+      { t: "\"3월, 9월이 대란이에요. 그 전에 후기를 쌓아 둬야 해요. 크멍은 수수료를 20%쯤 떼니까, 블로그·오픈채팅으로 직접 오는 손님을 만들어요.\"", m: "3·9월 성수기 전에 후기 · 크멍 수수료 약 20% · 직접 유입 채널" },
       { t: "\"1:1은 한 달 2~8명이 한계예요. 밀리면 템플릿을 만들고 그룹으로 가요. 불합격 환불 요구도 와요. 환불 기준은 꼭 계약서에 적고, 세금 신고도 미리 챙겨요.\"", m: "1:1 한 달 2~8명 한계 · 템플릿·그룹 확장 · 환불 기준 계약서에 · 세금 신고" }],
     ask: "\"첫 상담 30분은 무료로 해요. 거기서 약점 하나만 정확히 짚으면 계약해요.\"", help: ["write", "주말에 선배 영상 대본 정리를 도왔다. 자소서 한 문장 고치는 장면을 세 번 다시 찍었다."],
     next: "문의가 꾸준해졌어요. 이제 성수기(3·9월) 전에 무료 특강을 열고, 템플릿으로 한 명당 시간을 줄여 봐요." },
@@ -442,7 +448,7 @@ export const ENTRY = {
       { t: "\"개점 3개월이면 판가름 나요. 쿠폰 걸고 지도 앱 리뷰 30개부터 모아요. 결제 오류, 얼음컵 같은 사소한 게 별점 1점이 돼요.\"", m: "개점 3개월에 판가름 · 리뷰 30개 작전 · 결제 오류·얼음컵 관리" },
       { t: "\"투자금 회수까지 35개월쯤 봐요. 2호점은 1호점이 6개월 흑자로 버틴 뒤에. 머신 할부 70만 같은 고정비가 제일 무서워요.\"", m: "회수 약 35개월 · 2호점은 6개월 흑자 뒤 · 할부 고정비 주의" }],
     ask: "\"머신 청소는 매일 10분. 곰팡이 한 번 나면 그 동네에서 끝이에요.\"", help: ["hands", "주말에 선배 매장 마감을 도왔다. 원두 채우고, 얼음통 닦고, 쓰레기 세 봉지."],
-    next: "동네 단골이 생겼어요. 이제 별점을 지키면서 객단가 높은 메뉴를 하나 더 넣어 봐요." },
+    next: "동네 단골이 생겼어요. 이제 '점검·재고·청소'를 거르지 말고 별점을 지켜요." },
   chicken: { st: "num", need: 40, f0: 0.88, rm: 10, pt: 40, disc: 30, who: "c120", whoN: "치킨집 6년 차 점주",
     prep: { cost: 10, list: ["정보공개서 읽는 법 상담받기", "치킨집 주말 알바 체험", "원가표 만들기(재료비 47%·수수료와 배달비 17%)"] },
     acts: { ch_market: "mkt", ch_shift: "qual", ch_crew: "qual" },
@@ -457,7 +463,7 @@ export const ENTRY = {
   tarot: { st: "talk", need: 40, f0: 0.45, rm: 6, pt: 24, disc: 3, who: "c121", whoN: "타로 상담 4년 차 리더",
     prep: { cost: 3, list: ["78장 카드 뜻 정리 노트", "친구 3명 무료 리딩 연습", "타로 원데이 클래스 듣기"] },
     acts: { tr_card: "mkt", tr_booth: "mkt", tr_practice: "qual", tr_read: "rev", tr_kit: "qual" },
-    shock: "유료로 바꾸자 문의가 뚝 끊겼다. 재능장터에 타로 상담사만 1,200명. 후기 0개인 내 프로필은 스크롤 맨 아래다.",
+    shock: "유료로 바꾸자 문의가 뚝 끊겼다. 크멍에 타로 상담사만 1,200명. 후기 0개인 내 프로필은 스크롤 맨 아래다.",
     tips: [{ a: "tr_card", k: "mkt", t: "'오늘의 카드'를 꾸준히 올려요. 카드 이미지 한 장이 첫 손님을 데려와요." }, { a: "tr_read", k: "rev", t: "첫 손님에게 정성을 다해요. 후기 하나가 다음 문의 셋이에요." }, { a: "tr_practice", k: "qual", t: "연습 노트로 해석력을 다져요. 리딩이 좋아야 다시 찾아와요." }, { a: "tr_booth", k: "mkt", t: "주말 플리마켓 부스로 얼굴을 알려요. 대면 손님은 단골이 돼요." }],
     sen: [
       { t: "\"덱 하나 2~5만 원이면 시작해요. 텍스트 리딩은 건당 5천~1만 5천 원, 통화는 30분 3만 원. 준비 한 달, 그다음 두세 달은 월 10~50만이 보통이에요. 카드 뜻보다 상담이 본업이에요.\"", m: "덱 2~5만 · 텍스트 5천~1.5만, 통화 30분 3만 · 두세 달은 월 10~50만 · 상담이 본업" },
@@ -538,7 +544,7 @@ D.ACTIONS.sj_senior = D.ACTIONS.sj_senior || { n: "선배 찾아가기", track: 
 const ACT_JOB = {}; for (const [k, E] of Object.entries(ENTRY)) for (const id of Object.keys(E.acts)) ACT_JOB[id] = k;
 const STAT_HOW = { num: "보드게임·코딩 모임이나 숫자 공부", talk: "타로 클래스·멘토링 봉사나 말하기 연습", write: "글쓰기·독서 모임", career: "회사 일 열심히·멘토링 봉사", sense: "사진 동호회·플라워 클래스", lang: "외국어 공부·여행 모임", hands: "홈카페·쿠킹 클래스·캠핑", mkt: "여행 모임·마케팅 공부", charm: "와인 모임·운동", body: "운동" };
 export function rp(s, job) { const sj = s.sj; sj.rp = sj.rp || {}; return (sj.rp[job] = sj.rp[job] || { pts: 0, prep: 0, sen: 0, didA: {}, said: {} }); }
-export function need(s, job) { const E = ENTRY[job]; if (!E) return null; const cur = Math.round(s.st[E.st] || 0); return { st: E.st, n: D.STATS[E.st], need: E.need, cur, ok: cur >= E.need, how: STAT_HOW[E.st] || "공부" }; }
+export function need(s, job) { const E = ENTRY[job]; if (!E) return null; const cur = Math.round(s.st[E.st] || 0); return { st: E.st, n: D.STATS[E.st], need: E.need, cur, ok: cur >= E.need, how: E.st === "career" && (s.co?.quit || s.co?.fired) ? "멘토링 봉사·업계 모임" : STAT_HOW[E.st] || "공부" }; } // 12-05 퇴사한 판에 '회사 일 열심히'를 권하지 않는다
 // 초반 수요 배율(0.15~1). 엔진이 수요를 계산할 때 곱한다. 처음 부르는 달이 '첫 영업 달'
 export function ramp(s, job) {
   const E = ENTRY[job]; if (!E || !s.sj) return 1;
@@ -593,7 +599,7 @@ export function onAct(s, id) {
 // 이번 달 코치 한마디: 아직 안 한 행동 → 방향(dir) 우선, 같은 말 반복 안 함. 다 했으면 진행도로 다독이기
 function coachTip(s, job) {
   const E = ENTRY[job], p = rp(s, job), N = need(s, job);
-  if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${N.cur}이에요(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
+  if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${jo(N.cur, "이에요", "예요")}(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
   const pref = (x) => (p.dir === "mkt" ? (x.k === "mkt" ? 0 : 1) : p.dir === "qual" ? (x.k === "mkt" ? 1 : 0) : 0);
   const lockA = (a) => (job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1)) || (job === "vibe" && D.VB_STAGE_ON && a === "vb_fix" && (s.vibe?.lv || 1) < 2 && !(s.vibe?.rets?.length || s.vibe?.as > 0)); // 11-29 아직 안 열린 행동은 권하지 않는다
   const todo = E.tips.map((x, i) => ({ x, i })).filter(({ x, i }) => !lockA(x.a) && !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
@@ -601,8 +607,12 @@ function coachTip(s, job) {
   if (pick) { p.said[pick.i] = (p.said[pick.i] || 0) + 1; p.lastI = pick.i; return pick.x.t; }
   const pct = Math.round((p.f ?? E.f0) * 100), low = E.tips.filter((x) => x.a !== "cs_focus" && !lockA(x.a)).sort((a, b) => (p.didA[a.a] || 0) - (p.didA[b.a] || 0))[0]; // 11-24 집중 첨삭은 반기에 한 번이라 '매달 하라'는 말에서 뺀다
   const nm = D.ACTIONS[low.a]?.n || "홍보";
-  const L = [`잘하고 있어요. 손님이 기대치의 ${pct}%까지 왔어요. 이번 달은 '${nm}'를 한 번 더 챙겨요.`, `한 번 하고 끝내면 안 돼요. '${nm}'는 매달 해야 쌓여요. 지금 ${pct}%예요.`, `초반엔 다들 이래요. 꾸준히 하는 사람이 남아요. 지금 ${pct}%, '${nm}' 한 번 더요.`];
+  const L = [`잘하고 있어요. 손님이 기대치의 ${pct}%까지 왔어요. 이번 달은 ${jo(`'${nm}'`, "을", "를")} 한 번 더 챙겨요.`, `한 번 하고 끝내면 안 돼요. ${jo(`'${nm}'`, "은", "는")} 매달 해야 쌓여요. 지금 ${pct}%예요.`, `초반엔 다들 이래요. 꾸준히 하는 사람이 남아요. 지금 ${pct}%, '${nm}' 한 번 더요.`];
   p.gi = ((p.gi ?? -1) + 1) % L.length; return L[p.gi];
+}
+function nextTip(s, job, E) { // 12-05 아직 안 열린 행동은 권하지 않는다(컨설팅 책상 판: 템플릿 2단계 · 무료 특강 3단계)
+  if (job !== "cs" || !D.CSDESK_ON) return E.next; const g = s.cs?.dk?.sg || 1;
+  return g >= 3 ? E.next : g === 2 ? "문의가 꾸준해졌어요. 이제 성수기(3·9월) 전에 템플릿으로 한 명당 시간을 줄여 봐요." : "문의가 꾸준해졌어요. 이제 후기와 고객을 쌓아 다음 단계를 열어 봐요.";
 }
 function coachMonth(s, notes) { // SJ.month 에서: 영업 중인 투잡마다 코치 한마디·칭찬·할인 비용
   for (const job of s.sj.active) {
@@ -610,9 +620,9 @@ function coachMonth(s, notes) { // SJ.month 에서: 영업 중인 투잡마다 �
     ramp(s, job); // 엔진이 이번 달 안 불렀어도 진행도·졸업을 갱신
     const nm = D.SIDEJOBS[job].n;
     if (p.discT !== undefined && p.discT >= s.t && E.disc) { const c = Math.round(E.disc); s.cash -= c; addMoney(s, "exp", "첫 손님 할인", c); }
-    if (p.done !== undefined) { if (p.grad === undefined) { p.grad = s.t; p.tip = ""; log(s, `${nm}: 초반 고생 끝. 손님이 제자리를 찾았다`, "work"); if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 초반 고생 끝! 수고했어요. ${E.next}`); } continue; }
+    if (p.done !== undefined) { if (p.grad === undefined) { p.grad = s.t; p.tip = ""; log(s, `${nm}: 초반 고생 끝. 손님이 제자리를 찾았다`, "work"); if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 초반 고생 끝! 수고했어요. ${nextTip(s, job, E)}`); } continue; }
     if ((p.prog ?? 0) >= 0.5 && p.half === undefined) { p.half = s.t; if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 반은 왔어요! 손님이 기대치의 ${Math.round(p.f * 100)}%까지 붙었어요. 지금 하던 걸 멈추지만 마요.`); continue; }
-    if (s.t - p.t0 < 1) continue; // 첫 달은 '생각보다 안 되네' 장면이 대신한다
+    if (s.t - p.t0 < 1 || (p.shock === undefined && s.t - p.t0 < 4)) continue; // 첫 달은 '생각보다 안 되네' 장면이 대신한다(12-05 그 장면이 다음 달로 밀린 동안에도 쉰다)
     if (job === "cs" && D.CSDESK_ON && (s.cs?.dk?.sg || 1) < 2) { p.tip = ""; continue; } // 11-29 보드 재정비: 1단계에는 홍보 행동이 없다(지인 소개로 온다)
     p.tip = coachTip(s, job);
     if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: ${p.tip}`);
@@ -621,7 +631,7 @@ function coachMonth(s, notes) { // SJ.month 에서: 영업 중인 투잡마다 �
 // 첫 달 '생각보다 안 되네' 장면(다음 달 시작 때 큐에 넣는다)
 function shockScene(s, job) {
   const E = ENTRY[job], j = D.SIDEJOBS[job], N = need(s, job);
-  const why = N.ok ? "" : ` 솔직히 ${N.n}도 아직 ${N.cur}이라 기준(${E.need})에 못 미친다.`;
+  const why = N.ok ? "" : ` 솔직히 ${N.n}도 아직 ${jo(N.cur, "이라", "라")} 기준(${E.need})에 못 미친다.`;
   const mk = E.tips.find((x) => x.k === "mkt") || E.tips[0], ql = E.tips.find((x) => x.k !== "mkt") || E.tips[0];
   return { kind: "event", tag: "코치", title: `${j.n}, 생각보다 안 되네`, text: `${E.shock}${why}\n\n투잡연구소 코치: "처음엔 다 이래요. 손님은 아직 나를 몰라요. 노출, 후기, 가격 중 하나부터 잡아요. 셋 다 하려면 아무것도 안 돼요."`, onChoose: "sj_disc", coach: { job, type: "shock" }, choices: [
     { t: "노출부터: 마케팅·홍보를 늘린다", eff: { mental: 1 }, text: `코치: "좋아요. ${mk.t}"` },
@@ -635,9 +645,10 @@ function seniorScene(s, job) {
   const who = E.who && s.cast?.includes(E.who) ? E.who : null;
   if (who) ensureRel(s, who);
   const nm = who ? `${CHAR[who].name}(${E.whoN})` : E.whoN;
-  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. "막혔죠? 다들 그때 연락해요." 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. "이제 다음 단계 얘기할 때네요."`][st];
+  const tg = who ? `{${who}}` : "{지문}"; // 12-05 따옴표 앞 꼬리표로 말하는 사람을 못 박는다(소개 글의 '인사팀' 같은 낱말에 다른 조연 얼굴이 붙었다). 인물이 없으면 바탕 글로
+  const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}"막혔죠? 다들 그때 연락해요." 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}"이제 다음 단계 얘기할 때네요."`][st];
   const stH = E.help[0];
-  return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3`, ...(who ? { who } : {}), text: `${intro}\n\n${E.sen[st].t}`, onChoose: "sj_disc", coach: { job, type: "senior", st }, choices: [
+  return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3`, ...(who ? { who } : {}), text: `${intro}\n\n${tg}${E.sen[st].t}`, onChoose: "sj_disc", coach: { job, type: "senior", st }, choices: [
     { t: "꼼꼼히 받아 적는다", eff: { mental: 1, ...(who ? { aff: 3 } : {}) }, text: "수첩 한 페이지가 꽉 찼다. 투잡 탐색의 '선배 메모'에 남겼다." },
     { t: "날카롭게 되묻는다(말빨)", check: { stat: "talk", dc: 40 }, ok: { text: `선배가 웃었다. "그걸 묻는 사람은 잘돼요." ${E.ask}`, eff: { flag: "sj_ok", ...(who ? { aff: 5 } : {}) } }, ng: { text: "질문이 너무 뭉뚱그려졌다. 선배는 \"해 보면 알아요\"라고만 했다.", eff: who ? { aff: 1 } : {} } },
     { t: "주말에 일을 거들어 본다(스태미너 −10)", eff: { hp: -10, mental: -2, stat: { [stH]: 1.5 }, ...(who ? { aff: 6 } : {}) }, text: E.help[1] },
