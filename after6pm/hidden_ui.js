@@ -1,10 +1,11 @@
 // 히든 길·스승 화면 조각(v4.29). 엔진은 engine/hidden.js · engine/mentor.js
 // hidBox: 투잡 보드(boardHead)에 한 줄. 낌새 전엔 안 보임 → 흐린 '??? 히든 길 · 조건 n/m'(눌러 펼치기) → 열리면 금색 한 줄.
 // 시험 해시: -mstest-<job>(스승 장면) · -sntest-<job>(선배 장면) · -hdtest-<job>(히든 길 문 열림) · 끝에 -run 을 붙이면 버튼을 끝까지 눌러 #mstest 에 결과
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import { hidInfo, openList, HID, forceOpen, hidDemo } from "./engine/hidden.js";
 import { mentorDemo, seniorDemo, metOf } from "./engine/mentor.js";
 
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const CINE_BG = { hid_cs: "consult", hid_pr: "partyroom", hid_airbnb: "airbnb", hid_ucafe: "ucafe", hid_insta: "popup", hid_tarot: "center", hid_webnovel: "library", hid_tutoring: "studyst", hid_chicken: "pub", hid_vibe: "cowork" };
 export const CINE_TAG = Object.fromEntries(Object.keys(CINE_BG).map((k) => [k, "히든 길"]));
 export const hidNames = (S) => openList(S).map((k) => HID[k]?.n).filter(Boolean);

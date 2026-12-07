@@ -221,3 +221,15 @@ export const hidMiss = (s, job) => (HID[job] ? condRows(s, job).filter((c) => !c
 // 시험(#...-hdtest): 조건을 무시하고 바로 연다
 export function forceOpen(s, r, job, scenes) { const x = J(s, job); if (x.open !== undefined) return; if (x.seen === undefined) x.seen = s.t; x.rev = HID[job].c.length; openPath(s, r, job, scenes, []); }
 export function hidDemo(s, job) { const x = J(s, job); if (x.seen === undefined) x.seen = s.t; x.rev = Math.max(x.rev, 1); if (job === "pr") { x.f.know = 1; if (!x.f.trend) { x.f.trend = "home"; x.f.trendT = s.t + 12; } } }
+// 12-05 묶음 2 '있는 장치 달력'(yrcal.js): 그해 안에 못 본 낌새 하나 · 조건 하나 공개
+// hintCand: 지금 낌새 장면을 띄울 수 있는 투잡(하고 있다 · 못 봤다 · 시작 석 달 뒤 · 흘려듣고 쉬는 중이 아니다 · 낌새 조건 hintOk)
+export const hintCand = (s) => Object.keys(HID).filter((job) => { if (!SJ.isActive(s, job)) return false; const x = s.hid?.j?.[job] || {}; if (x.seen !== undefined || x.open !== undefined) return false;
+  const p = s.sj.rp?.[job], since = p?.t0 !== undefined ? s.t - p.t0 : 0; return since >= HID_P.after && s.t >= (x.hintNo ?? -1) && hintOk(s, job, J(s, job).f); });
+// 달력이 넣는 낌새 장면(원래 장면 그대로). 미뤄 두는 동안 같은 낌새가 매달 굴림에서 또 뜨지 않게 석 달 쉰다
+export function hintFor(s, job) { if (!HID[job]) return null; const x = J(s, job); x.hintNo = Math.max(x.hintNo ?? -1, s.t + 3); return hintScene(s, job, x.f); }
+// revCand: 낌새를 봤고 아직 '???' 가 남은 길 → 없으면 하고 있는 투잡의 못 본 길(공개하면 낌새도 같이 본다). { k, n: 길 이름, t: 이번에 보일 조건 글 }
+export function revCand(s) {
+  const L = Object.keys(HID).filter((job) => { const x = s.hid?.j?.[job]; return x && x.seen !== undefined && x.open === undefined && (x.rev || 0) < HID[job].c.length; });
+  const A = L.length ? L : Object.keys(HID).filter((job) => SJ.isActive(s, job) && s.hid?.j?.[job]?.seen === undefined && s.hid?.j?.[job]?.open === undefined);
+  return A.map((job) => ({ k: job, n: HID[job].n, t: HID[job].c[s.hid?.j?.[job]?.rev || 0][0] }));
+}

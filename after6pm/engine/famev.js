@@ -281,3 +281,13 @@ export const FAM_CHOOSE = {
     return out;
   },
 };
+// 12-05 묶음 2 '있는 장치 달력'(yrcal.js 13년 차): 부모님 사건 하나를 그해 안에 보장한다. 확률·간격 굴림 없이 조건이 맞는 부모님 사건(p_) 가운데 pick 이 고른다
+export function famForce(s, pick) {
+  if (!alive(s)) return null;
+  const L = EVS.filter((e) => e.id[0] === "p" && s.flags["fe_" + e.id] === undefined && e.ok(s)); if (!L.length) return null;
+  const e = pick(L); if (!e) return null;
+  let sc; try { sc = e.mk(s, { chance: () => false, pick: (a) => a[0], int: (a) => a, next: () => 0.5, weighted: (p) => p[0]?.[0] }); } catch (err) { console.warn("[가족 이벤트]", e.id, err); return null; }
+  if (!sc) return null;
+  s.flags["fe_" + e.id] = s.t; s.flags.famEvT = s.t; s.flags.famLastG = e.g ? 1 : 0; s.flags.famEvN = (s.flags.famEvN || 0) + 1;
+  return { kind: "event", tag: "가족", id: "fam_" + e.id, onChoose: "fam_x", ...sc };
+}

@@ -1,10 +1,11 @@
 // 취업컨설팅 첨삭 책상 화면(11-28, 스위치 CSDESK_ON). 엔진은 engine/cs.js 의 deskView · deskInfo · deskPrices · deskBurstInfo, 조작은 CS.setPolicy(S, "desk:…").
 // ui.js 가 부르는 것: deskWin(S, api) 책상 창 · deskBoard(S) 보드 칸(이어 보기 · 내 가격표 · 문의 막대 · 손에 익은 처방 · 합격 노트) · chanNote(S, 키) 채널 칸의 '터짐' 조건 한 줄
 // 클래스 이름은 a6desk- 로 시작한다(사이트 공통 CSS 와 겹치지 않게).
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
 
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = (v) => `${(Math.round((v || 0) * 10) / 10).toLocaleString("ko-KR")}만`;
 const CSS = `
 .a6desk-top{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:14px}

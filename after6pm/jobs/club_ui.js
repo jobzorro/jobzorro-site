@@ -1,5 +1,5 @@
 // 취미 모임 보드(달력형): 이번 달 모임 달력 → 회원 띠(8명·20명 눈금) → 회비·대관료·남는 돈. 규약: engine/jobs/README.md
-// 12-01 보드 단계화(스위치 CB_STAGE_ON, 기본 켬): 1 소모임 = 달력·진행·모집·뒤풀이만 → 2 정기 모임(8명) 회원 띠·모임 장부 → 3 유료 커뮤니티(20명) 회비 단계·부운영진 → 4 동네 브랜드(20명+ 12달) 모임 연혁. 꺼져 있으면 예전 보드 그대로
+// 12-01 보드 단계화(스위치 CB_STAGE_ON, 기본 켬): 1 소모임 = 달력·진행·모집·뒤풀이만 → 2 정기 모임(8명) 회원 띠·모임 장부 → 3 유료 커뮤니티(20명 + 연 지 6달) 회비 단계·부운영진 → 4 동네 브랜드(20명+ 24달. 12-05 전 12달) 모임 연혁. 꺼져 있으면 예전 보드 그대로
 import * as CL from "../engine/jobs/club.js";
 
 const DOW = ["월", "화", "수", "목", "금", "토", "일"];
@@ -23,7 +23,7 @@ function demoStage(S, g) {
   const C = S.club; if (!CL.STG_ON || !C.kind) return;
   if (g === 0) { Object.assign(C, { kind: null, members: 0, lv: 0, last: null }); return; } // 모임 만들기 전(종목 고르기)
   const m = [0, 5, 13, 22, 24][g] || C.members;
-  Object.assign(C, { members: m, lv: g - 1, fullRun: g >= 4 ? 14 : g === 3 ? 3 : 0, peak: Math.max(C.peak || 0, m), months: [0, 2, 9, 16, 30][g], cum: [0, 20, 310, 980, 2650][g], run: g === 1 ? 1 : 2, sub: false });
+  Object.assign(C, { members: m, lv: g - 1, fullRun: g >= 4 ? 26 : g === 3 ? 3 : 0, peak: Math.max(C.peak || 0, m), months: [0, 2, 9, 16, 30][g], cum: [0, 20, 310, 980, 2650][g], run: g === 1 ? 1 : 2, sub: false });
   if (g >= 3) { C.kind = "board"; C.members = m; C.wait = g >= 4 ? 4 : 0; } // 와인 모임은 정원 16명이라 20명을 넘길 수 없다 → 보드게임 모임(정원 24)으로
   if (g >= 4) C.hist = [60, 72, 81, 64, 90, 95, 88, 102, 97, 110, 104, 118];
   C.last = { members: C.members, joined: g === 1 ? 2 : 3, left: 1, rev: Math.round(C.members * CL.feeOf(S)), cost: 40, profit: Math.round(C.members * CL.feeOf(S)) - 40, hosted: 4, rent: 48, sat: Math.round(C.sat), cap: CL.capOf(S) };

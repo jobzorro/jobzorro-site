@@ -48,11 +48,11 @@ export function bind(c) {
 // 시험 주소: #auto18-abnb-airbnb-abst1 ~ -abst4 (그 단계 상태로 맞춘다), -abul 을 더 붙이면 해금 장면부터. 돌려준 장면을 ui.js 가 띄운다
 export function demo(S, g, unlock, mk) { // mk(rk): 숙소가 모자라면 시험용으로 하나 계약한다(ui.js 가 넘긴다)
   const A = S.ab; if (!ABS.on() || !A) return null;
-  for (const rk of ["hongdae", "jongno"].slice(A.units.length, g >= 3 ? 2 : 1)) mk?.(rk);
+  for (const rk of ["hongdae", "jongno", "seongsu"].slice(A.units.length, g >= 4 ? ABS.U4 : g >= 3 ? 2 : 1)) mk?.(rk); // 12-05 4단계는 숙소 3채
   if (!A.units.length) return null;
   for (const u of A.units) if (!u.last) u.last = { occ: 0.62, rev: 260, cost: 190, nights: 19, foreign: 70, stays: 7 }; // 시험 화면용 지난달 숫자
   if (g <= 2) { A.units = A.units.slice(0, 1); A.cohost = false; }
-  if (g >= 3 && A.units.length < 2) return null;
+  if (g >= 3 && A.units.length < (g >= 4 ? ABS.U4 : 2)) return null;
   if (g === 3) A.cohost = false;
   if (g === 4) A.cohost = true;
   if (g === 1) { const u = A.units[0]; u.regT = null; u.boomOff = false; u.reviews = Math.min(u.reviews || 0, 2); A.peakSet = false; A.revEv = "none"; delete A.ad; }

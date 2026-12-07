@@ -46,6 +46,9 @@ function css() {
 const pct = (v) => Math.round(v * 100);
 const rg = (a, f, unit = "") => { const x = f(a[0]), y = f(a[1]); return x === y ? `${x}${unit}` : `${x}~${y}${unit}`; }; // 흐리게 보이는 값은 범위로
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
+// 12-06 가게 신선도 줄(BY_CHURN): 마지막 새 상품이 몇 달 전인가 · warn 달부터 경고 · red 달부터 빨간 글
+const freshRow = (S, B) => { if (!BY.churnOn() || !B.items.length) return ""; const F = BY.BY_CHURN.fresh, W = BY.fWarn(), RD = BY.fRed(), a = BY.freshAge(S), cut = Math.round((1 - BY.freshMul(S)) * 100), left = Math.max(0, F.grace + 1 - a);
+  return `<div class="by-one ${a >= RD ? "by-warn" : ""}" style="margin-top:6px">마지막 새 상품 <b class="${a >= RD ? "bad" : a >= W ? "gold" : "good"}">${a ? `${a}달 전` : "이번 달"}</b>${a >= RD ? ` · 단골이 다른 가게로 옮겨 간다 (문의 −${cut}%)` : a >= W ? ` · 손님이 줄기 시작했어요 (문의 −${cut}%)` : ` · ${left}달 뒤부터 손님이 줄어요`}</div>`; };
 const stats = (S, it) => { const v = BY.seeOf(S, it); return `<div class="by-st"><span>마진 <b>×${rg(v.mg, (x) => x.toFixed(1))}</b></span><span>경쟁 <b>${rg(v.comp, pct, "%")}</b></span><span>반품률 <b>${rg(v.ret, pct, "%")}</b></span><span>인증 위험 <b>${rg(v.cert, pct, "%")}</b></span><span>유행 수명 <b>${rg(v.life, Math.round, "달")}</b></span></div>${v.und ? `<div class="tiny muted" style="margin-top:3px">${UTAG} 반품률 · 인증 위험이 정확히 보여요</div>` : ""}${v.eye ? `<div class="tiny muted" style="margin-top:3px"><span class="tag" style="font-size:12px">${esc(BY.helpName("by_eye", "조력자"))} 덕분</span> 유행 수명이 정확히 보여요</div>` : ""}`; };
 // 11-28 2단계: 지금 켜진 조력(하세온·민도하·채지후)과 스승의 도움을 한 줄씩
 const HELP_T = { by_ship: "두 달 걸리는 입금이 줄어요 · 통관이 멈추면 전화할 수 있어요", by_fee: "주문 수수료 +4% · 광고 효과 +25%", by_eye: "유행 수명이 정확히 보여요 · 규격 설명이 더 빨리 쌓여요" };
@@ -63,6 +66,9 @@ function stgDemo(c, g) {
   STGSC = BY.stageTest(S, 2, /-byul\b/.test(location.hash || ""));
 }
 const OPENF = new Set(); // 11-30 커진 보드에서 펼쳐 둔 카드(다시 그려도 그대로)
+// 12-06 아이템 회전 시험(#auto18-buying-bystg-byst3-byfresh5 · -byfresh8): 마지막 새 상품 n달 전 + 식은 재고 하나(유예 없음)
+let FRDEMO = false;
+function frDemo(c, n) { const S = c.S, B = S.buying; FRDEMO = true; if (!BY.churnOn() || !B.items.length) return; B.fresh = S.t - n; B.frW = n >= BY.fRed() ? 2 : 1; delete B.coldT; const it = B.items[0]; it.age = Math.max(it.age, it.life + 3); it.stock = Math.max(it.stock || 0, 24); it.cost = it.cost || BY.lotOf(S, it).each; it.dump = 1; }
 let CPSC = null, CPDEMO = false; // 시험 주소(-bycpred)로 만든 장면: 보드를 그린 뒤 한 번 띄운다
 // 11-30 따라잡힘 시험(#auto18-buying-bycopy): 처음 그릴 때 한 번, 아이템 둘을 새로 골라 첫째는 신선 · 둘째는 따라붙는 중, 후보는 신선 · 이미 파는 곳 섞어서. -bycpred 를 더 붙이면 레드오션 직전 장면부터
 function cpDemo(c) {
@@ -120,6 +126,7 @@ export default {
     css();
     if (!CPDEMO && BY.copyOn() && typeof location !== "undefined" && /^#auto\d+.*buying.*bycopy/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) cpDemo(c); // 자동 진행이 끝난 뒤 처음 그릴 때
     if (!STGDEMO && typeof location !== "undefined" && /^#auto\d+.*buying.*(bystg|-byst\d)/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) stgDemo(c, +((/-byst(\d)/.exec(location.hash) || [])[1] || 0));
+    if (STGDEMO && !FRDEMO && typeof location !== "undefined" && /-byfresh(\d+)/.test(location.hash || "")) frDemo(c, +/-byfresh(\d+)/.exec(location.hash)[1]); // 12-06 회전 시험(직접 매입형 시험 뒤에)
     const { S, won, esc, actRow, boardHead, meter } = c, B = S.buying, L = B.last, Pi = S.pi || 1, mode = B.mode;
     const tied = BY.tied(B), wcAll = B.wc + tied, wcNeed = BY.wcNeed(S), rNeed = BY.rsvNeed(S), each = BY.orderCost(S), fxd = B.fx0 ? (B.fx / B.fx0 - 1) * 100 : 0;
     const head = `${boardHead("buying")}<div class="card"><h3>해외 구매대행 <small>${BY.LV_N[mode]}</small></h3>
@@ -149,14 +156,14 @@ export default {
       <div class="by-arrow">내 돈이 나감 → → → 2~6주 → → → 돌아옴</div>
       <div class="acts" style="padding:0;margin-top:8px">${actRow("by_quote")}${actRow("by_order")}${actRow("by_cs", undefined, `배송 안내·문의 답하기 (${B.csN}/${Math.max(BY.csNeed(B), 0)})`)}${actRow("by_book", undefined, B.bk ? "정산 대조·장부 (이번 달 끝)" : "정산 대조·장부")}</div>` : "";
     // 아이템
-    const item = (it) => { const tr = BY.trend(it), left = Math.round(it.life - it.age), dying = left <= 6; return `<div class="by-it ${dying ? "dy" : ""}"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpTag(it)}${dying ? `<span class="by-tg r">${left > 0 ? `유행 ${left}달 남음` : "유행 끝"}</span>` : ""}${it.stock > 0 ? `<span class="by-tg g">재고 ${it.stock}개</span>` : ""}</span>${mode >= 3 ? `<button class="btn sm gold" data-act="by_buy" data-arg="${it.id}">매입${tr > 0.3 && buyAmt(S, it).cost > 0 ? ` 약 ${won(buyAmt(S, it).cost)}` : ""} ⚡1</button>` : ""}</div>
+    const item = (it) => { const tr = BY.trend(it), left = Math.round(it.life - it.age), dying = BY.churnOn() ? it.age >= 3 && (tr < 0.6 || left <= 2) : left <= 6; /* 12-06 QA: 막 고른(오르는 중) 아이템은 빼기 */ /* 12-06 수명이 짧아져 유행 60% 아래부터 빨갛게 */ return `<div class="by-it ${dying ? "dy" : ""}"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpTag(it)}${dying ? `<span class="by-tg r">${left > 0 ? `유행 ${left}달 남음` : "유행 끝"}</span>` : ""}${it.stock > 0 ? `<span class="by-tg ${BY.coldOf(B, it, S.t) ? "r" : "g"}">${BY.coldOf(B, it, S.t) ? "식은 재고" : "재고"} ${it.stock}개</span>` : ""}</span>${mode >= 3 ? `<button class="btn sm gold" data-act="by_buy" data-arg="${it.id}">매입${tr > 0.3 && buyAmt(S, it).cost > 0 ? ` 약 ${won(buyAmt(S, it).cost)}` : ""} ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">유행</span><div class="grow">${meter(tr, 1, dying ? "var(--red)" : "var(--gold)")}</div></div>${cpLine(it, B)}${stats(S, it)}</div>`; };
     const U = BY.undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
     const cand = (it, i) => `<div class="by-it cd"><div class="row"><span class="nm grow">${esc(it.n)}<span class="by-tg">${esc(it.cat)}</span>${cpCand(it)}</span><button class="btn sm gold" data-act="by_pick" data-arg="${i}">고르기</button></div>${stats(S, it)}${U.entry && BY.newCat(S, it) ? `<div class="tiny muted" style="margin-top:3px">${UTAG} 새 분야 · 규격 설명 ${BY.BY_UND.spec0}에서 시작</div>` : ""}</div>`;
     const specs = Object.entries(B.spec || {}).filter(([, v]) => v >= 1).map(([k, v]) => `<span class="by-tg">${esc(k)} 규격 설명 ${Math.round(v)}</span>`).join("");
     const items = `<div class="card"><h3>아이템 <small>${B.items.length}/${BY.slots(B)}개</small></h3>
-      <div class="tiny muted">${BY.copyOn() ? "잘 팔리면 따라 파는 곳이 붙어 마진이 깎여요. 갈아타거나 규격 설명·인증으로 버텨요." : "유행에는 수명이 있어요. 식기 전에 다음 아이템을 찾아 둬요. 한 분야로 좁히면 규격 설명이 쌓여 반품이 줄어요."}</div>
-      ${B.items.map(item).join("") || `<div class="tiny muted" style="margin-top:6px">아직 고른 아이템이 없어요.</div>`}${specs ? `<div style="margin-top:6px">${specs}</div>` : ""}${helpBox(S)}
+      <div class="tiny muted">${BY.copyOn() ? "잘 팔리면 따라 파는 곳이 붙어 마진이 깎여요. 갈아타거나 규격 설명·인증으로 버텨요." : (BY.churnOn() ? "유행은 몇 달이면 바뀌어요. 새 상품을 들이지 않으면 손님이 다른 가게로 가요. 한 분야로 좁히면 규격 설명이 쌓여 반품이 줄어요." : "유행에는 수명이 있어요. 식기 전에 다음 아이템을 찾아 둬요. 한 분야로 좁히면 규격 설명이 쌓여 반품이 줄어요.")}</div>
+      ${freshRow(S, B)}${B.items.map(item).join("") || `<div class="tiny muted" style="margin-top:6px">아직 고른 아이템이 없어요.</div>`}${specs ? `<div style="margin-top:6px">${specs}</div>` : ""}${helpBox(S)}
       ${B.cands.length ? `<div class="sec" style="margin-top:10px">후보 셋 <span class="muted small">· 숫자 ${Math.round(S.st.num || 0)}${(S.st.num || 0) < 90 ? " (높을수록 정확히 보여요)" : ""}</span></div>${B.cands.map(cand).join("")}${U.on && !U.see ? (BY.STG_ON() ? `<span class="by-lock">🔒 정확한 반품률·인증 위험 · 이해도 숙련</span>` : `<div class="tiny muted" style="margin-top:4px;opacity:.7">잠김 · 업의 이해도 숙련(300점)부터 반품률과 인증 위험이 정확히 보여요. 지금 ${Math.round(U.v).toLocaleString()}점</div>`) : ""}${B.items.length >= BY.slots(B) ? `<div class="tiny muted" style="margin-top:4px">자리가 찼어요. 고르면 가장 ${BY.copyOn() ? "식었거나 따라잡힌" : "식은"} 아이템과 바뀌어요.</div>` : ""}` : ""}
       <div class="acts" style="padding:0;margin-top:8px">${actRow("by_find")}${actRow("by_post", undefined, `비교 글 쓰기 (${B.postN}편)`)}</div></div>`;
     // 방식 네 단계
@@ -203,7 +210,7 @@ export default {
       }
       // 커진 보드: 맨 위 요약 한 줄 · 오늘 할 일 두 줄, 나머지는 눌러야 펼쳐진다
       const stockN = B.items.reduce((a, it) => a + (it.stock || 0), 0), warnIt = BY.copyOn() ? B.items.find((it) => BY.sellers(it) >= BY.BY_COPY.warn) : null;
-      const warn = B.haltT > S.t ? `판매 정지 ${B.haltT - S.t}달 남음` : warnIt ? `${BY.cpState(warnIt) === 2 ? "레드오션" : "레드오션 직전"}: ${warnIt.n}` : B.dry ? "운전자금 바닥" : B.items.find((it) => it.life - it.age <= 6 && it.stock > 0) ? `유행이 식는 재고: ${B.items.find((it) => it.life - it.age <= 6 && it.stock > 0).n}` : "";
+      const FA = BY.churnOn() && B.items.length ? BY.freshAge(S) : 0, warn = B.haltT > S.t ? `판매 정지 ${B.haltT - S.t}달 남음` : FA >= BY.fRed() ? `마지막 새 상품 ${FA}달 전` : warnIt ? `${BY.cpState(warnIt) === 2 ? "레드오션" : "레드오션 직전"}: ${warnIt.n}` : B.dry ? "운전자금 바닥" : B.items.find((it) => (BY.churnOn() ? BY.trend(it) < 0.5 : it.life - it.age <= 6) && it.stock > 0) ? `유행이 식는 재고: ${B.items.find((it) => (BY.churnOn() ? BY.trend(it) < 0.5 : it.life - it.age <= 6) && it.stock > 0).n}` : "";
       const todo2 = warnIt ? todo.filter((x) => !x.text.includes(warnIt.n)) : todo, goOf = (t) => (/챙기기/.test(t) ? "people" : /운전자금|준비금/.test(t) ? "bank" : /아이템|유행|레드오션|재고/.test(t) ? "items" : "flow"), todoS2 = todo2.length ? todo2.map((x) => `<button type="button" class="by-go" data-bygo="${goOf(x.text)}"><span>${x.lv >= 2 ? "❗" : "·"} ${esc(x.text.replace(/^구매대행: /, ""))}</span><i>›</i></button>`).join("") : ""; // 12-05 커진 보드: 할 일 줄을 누르면 그 행동이 든 칸이 펴진다(접힌 채로는 누를 것이 없었다) // 요약 줄과 같은 말은 빼고
       const top = `<div class="card"><h3>${BY.LV_N[mode]} <small>${mode}/4단계</small></h3>
         <div class="by-sum">지난달 순익 <b class="${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</b> · 재고 <b>${stockN.toLocaleString("ko-KR")}개</b>${warn ? ` · <b class="bad">⚠ ${esc(warn)}</b>` : ""}</div>${todoS2}</div>`;

@@ -14,6 +14,8 @@ import * as SYN from "./syn.js";
 import { addMoney, log, jo, CHAR } from "./core.js";
 import { profitOf } from "./rival.js";
 import * as SJ from "./sj.js"; // 시작 달 거꾸로 채우기(backT0)
+import * as FP from "./fullprep.js"; // 12-06 전업 준비도 · 평일 수요(정리 줄에서 "평일 손님 부족")
+import * as LS from "./lovesyn.js"; // 12-06 연애·결혼 인물 × 투잡 시너지(정리 줄에서 "♥ 배우자·연인 시너지", 부대비용 cut)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const M = (s, x) => Math.max(1, Math.round(x * SYN.pi(s) / 5) * 5); // 만원, 물가 반영
@@ -27,7 +29,7 @@ export function sideCut(s, job) {
   const V = st(s), t0 = ((V.t0 = V.t0 || {})[job] ??= SJ.backT0(s, job)), y = (s.t - t0) / 12, C = D.CRUISE;
   const base = job === "cs" && s.cs?.niches?.includes("career") && D.SIDE_ADJ?.cs_career !== undefined ? D.SIDE_ADJ.cs_career : (D.SIDE_ADJ?.[job] ?? D.SIDE_CUT ?? 0); // v4.28 컨설팅: 경력 이직 분야를 열면 따로
   const k = !C ? 0 : y >= C.full ? 1 : y > C.from ? (y - C.from) / (C.full - C.from) : 0;
-  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0)).toFixed(3); // v4.30 다른 방식 히든 길(hidden2.js s.h2.cut, 음수면 비용↑) // v4.29 히든 길을 열면 부대비용을 줄인다(hidden.js HID_REW.cut)
+  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0) - LS.cutOf(s, job)).toFixed(3); // v4.30 다른 방식 히든 길(hidden2.js s.h2.cut, 음수면 비용↑) // v4.29 히든 길을 열면 부대비용을 줄인다(hidden.js HID_REW.cut)
 }
 const isOn = (s, job) => !!s.sj?.active?.includes(job);
 const ERA_HIT = { pr: ["winter", "pandemic", "slump", "bigcomp"], insta: ["winter", "algo"], airbnb: ["winter", "pandemic", "intl"], ucafe: ["winter"] }; // 엔진이 이미 깎는 시대
@@ -270,15 +272,18 @@ function okEv(s, e, job) {
 export function marketMonth(s, r, notes, scenes) {
   const V = st(s);
   // 1) 지금 걸린 충격을 돈으로
+  try { FP.month(s, notes, scenes); LS.month(s); } catch (e) { console.warn(e); } // 12-06 본업이 된 달 준비도·평일 수요 · 끝난 시너지 효과 정리
   for (const job of s.sj?.active || []) {
-    const mk = netOf(s, job), cut = sideCut(s, job); if (!mk && !cut) continue;
-    const prof = profitOf(s, job); if (!(prof > 0)) continue;
+    const mk = netOf(s, job), cut = sideCut(s, job);
+    const prof = profitOf(s, job); if (!(prof > 0)) { if (s.fp?.loss) s.fp.loss[job] = 0; continue; }
     const h = s.rv?.hit?.[job], rv = h && h.t === s.t ? h.net || 0 : 0;
     const amt = Math.round(prof * (1 + rv) * Math.abs(mk));
     if (amt > 0) { if (mk < 0) { s.cash -= amt; addMoney(s, "exp", MK_LABEL, amt); } else { s.cash += amt; addMoney(s, "inc", MK_LABEL, amt); } }
     // 투잡 부대비용(defs SIDE_CUT): 라이벌·시장까지 반영한 남은 이익에 곱한다(곱셈으로 이어져 겹치지 않음)
     const c2 = Math.round(prof * (1 + rv) * (1 + mk) * cut);
     if (c2 > 0) { s.cash -= c2; addMoney(s, "exp", CUT_LABEL, c2); } else if (c2 < 0) { s.cash -= c2; addMoney(s, "inc", CRUISE_LABEL, -c2); }
+    const rem = prof * (1 + rv) * (1 + mk) * (1 - cut), fl = FP.settle(s, job, rem); // 12-06 평일 손님 부족(본업 초반) → 남은 이익에 연인·배우자 시너지
+    LS.settle(s, job, rem - fl);
   }
   // 2) 끝난 충격 정리 · 버틴 사람은 반등
   const done = V.list.filter((x) => x.until <= s.t && !x.over);

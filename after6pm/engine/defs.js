@@ -61,32 +61,32 @@ export const CO_SPOTS = {
     { id: "desk", n: "내 자리", loc: "office", acts: ["work_hard", "overtime"] },
     { id: "meeting", n: "회의실", loc: "office", acts: ["co_project"] },
     { id: "cafeteria", n: "구내식당", loc: "office", acts: ["co_lunch"], lb: { co_lunch: "구내식당 점심" } },
-    { id: "cocafe", n: "사내 카페", loc: "office", acts: ["office_chat", "co_resume"], lb: { office_chat: "사내 카페 수다" } },
+    { id: "cocafe", n: "사내 카페", loc: "office", acts: ["office_chat", "co_resume", "apply_job"], lb: { office_chat: "사내 카페 수다" } },
     { id: "exec", n: "임원층", loc: "office", acts: [], lockRank: 2 },
   ],
   fin: [
     { id: "desk", n: "내 자리", loc: "office", acts: ["work_hard"] },
     { id: "pantry", n: "탕비실", loc: "office", acts: ["office_chat", "co_lunch"] },
-    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume"] },
+    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume", "apply_job"] },
     { id: "dealing", n: "딜링룸", loc: "office", acts: ["overtime"], lb: { overtime: "장 마감 뒤 야근" } },
     { id: "viplounge", n: "VIP 라운지", loc: "office", acts: [] },
   ],
   mid: [
     { id: "desk", n: "내 자리", loc: "office", acts: ["work_hard", "overtime"] },
     { id: "pantry", n: "탕비실", loc: "office", acts: ["co_lunch"] },
-    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume"] },
+    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume", "apply_job"] },
     { id: "coroof", n: "옥상", loc: "office", acts: ["office_chat"], lb: { office_chat: "옥상 수다" } },
   ],
   public: [
     { id: "desk", n: "내 자리", loc: "office", acts: ["work_hard"] },
     { id: "civil", n: "민원실", loc: "office", acts: ["overtime"], lb: { overtime: "민원 창구 연장 근무" } },
-    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume"] },
+    { id: "meeting", n: "회의실", loc: "office", acts: ["co_project", "co_resume", "apply_job"] },
     { id: "cogym", n: "구내 체육관", loc: "office", acts: ["office_chat", "co_lunch"], lb: { office_chat: "체육관 수다", co_lunch: "점심 탁구 내기" } },
   ],
   startup: [
     { id: "opendesk", n: "오픈 데스크", loc: "office", acts: ["work_hard", "overtime", "co_project"] },
     { id: "lounge", n: "라운지", loc: "office", acts: ["office_chat", "co_lunch"], lb: { office_chat: "라운지 수다" } },
-    { id: "phonebooth", n: "폰부스", loc: "office", acts: ["co_resume"], lb: { co_resume: "폰부스에서 경력기술서" } },
+    { id: "phonebooth", n: "폰부스", loc: "office", acts: ["co_resume", "apply_job"], lb: { co_resume: "폰부스에서 경력기술서" } },
   ],
 };
 export const coSpots = (type) => CO_SPOTS[type] || CO_SPOTS.mid;
@@ -220,6 +220,7 @@ export const ACTIONS = {
   co_project: { n: "TF 프로젝트 지원", sn: "TF 지원", track: "일", ap: 2, hp: 8, mental: -3, stat: { talk: 0.8 }, desc: "성과·커리어 크게 +, 팀장 호감 +" },
   co_resume: { n: "경력기술서 업데이트", sn: "경력기술서", track: "일", ap: 1, hp: 2, stat: { career: 0.5, write: 0.3 }, desc: "원티즈·리멤바에 열어 둔다. 헤드헌터 제안 +" },
   rejob: { n: "재취업 면접", sn: "면접 보기", track: "일", ap: 2, hp: 6, mental: -3, desc: "다시 회사로" },
+  apply_job: { n: "채용 공고 지원", sn: "공고 지원", track: "일", ap: 1, hp: 2, pick: "co", desc: "아직 안 가 본 회사 가운데 골라 직접 지원. 서류는 통과, 면접 → 처우(한 판 이직 두 번까지)" }, // 12-06 이직 직접 지원(engine/move.js)
   // 파티룸 노하우·엑시트
   pr_meetup: { n: "파티룸 사장 모임", track: "일", ap: 1, hp: 3, cash: -3, stat: { career: 0.3, talk: 0.3 }, desc: "노하우를 나눠요. 운영 노하우 +, 좋은 매물·권리금 정보" },
   pr_course: { n: "파티룸 운영 교육 수강", track: "일", ap: 2, hp: 5, cash: -60, desc: "운영 노하우가 크게 올라요(6개월에 한 번)" },
@@ -251,6 +252,8 @@ export const ACTIONS = {
   bg_brand: { n: "공간 브랜드 가맹 사업", track: "일", ap: 3, hp: 8, desc: "내 파티룸을 브랜드로. 가맹비·로열티(전업·지점 5곳·명성 65)" },
   bg_vip: { n: "VIP 이직 패키지 출시", track: "일", ap: 2, hp: 5, desc: "임원·경력직 1:1 고액 상품(Lv4·명성 40)" },
   bg_ai: { n: "AI 자소서 플랫폼 개발", track: "일", ap: 2, hp: 8, mental: -2, desc: "개발비 2,000만. 대박 확률 10~20%, 아니면 소소하게 굴러가요(전업·Lv4·명성 45)" },
+  fp_act: { n: "평일 수요 대책", sn: "평일 대책", track: "일", ap: 2, hp: 3, pick: "fp", desc: "본업 초반 비는 평일을 채워요. 투잡마다 달 한 번(돈·마케팅·말빨 대책 중 하나, 마케팅 +0.5)" }, // 12-06 전업 준비도(fullprep.js)
+  ls_skill: { n: "배우자 필살기", sn: "필살기", track: "사람", ap: 1, hp: 2, pick: "ls", desc: "배우자와 잘 맞는 투잡에 한 방. 1년에 한 번(두 투잡을 다 하면 9달)" }, // 12-06 연애·결혼 시너지(lovesyn.js)
   // 대학원
   grad_apply: { n: "대학원 알아보기", track: "능력치", ap: 1, hp: 2, pick: "grad", desc: "야간 MBA·상담심리 대학원. 다니면 전체 메뉴에 대학원 칸이 생겨요" },
   grad_class: { n: "대학원 수업·과제", sn: "대학원", track: "능력치", ap: 1, hp: 4, mental: -1, desc: "능력치 +, 동기 인연" },
@@ -394,6 +397,7 @@ export const MOMENTS = [
   M("uc_open", "무인카페 개업", (s) => s.uc.stores.length >= 1, ["밤 11시, 혼자 가게 불을 켰다. 첫 잔은 내가 사 마셨다.", "키오스크에서 첫 주문 알림이 울렸다. 아무도 없는데 괜히 인사했다."]),
   M("in_deal", "첫 협찬", (s) => s.ins.dealsDone >= 1, ["택배 상자에 손편지가 들어 있었다. \"함께해 주셔서 감사합니다.\"", "언박싱 영상을 찍다가 세 번이나 다시 찍었다."]),
   M("house", "내 집 마련", (s) => s.house.type === "own", ["열쇠를 받았다. 빈 거실에 첫 짐 상자를 내려놓았다.", "등기부등본에 내 이름. 몇 번이고 다시 봤다."]),
+  M("rumor1", "옛 회사에 내 소문이 돌았다", () => false, ["옛 동료의 까톡: \"너 요즘 뭐 한다며?\""]), M("rumor2", "옛 회사가 내 이야기를 했다", () => false, ["옛 팀 회의에서 내 이름이 나왔단다."]), M("rumor3", "옛 회사의 전설이 됐다", () => false, ["신입 교육 자료에 내 이야기가 실렸단다."]), // 12-06 소문 세 단계(alum.js 가 s.moments.rumor1~3 을 직접 적는다. 연말 결산 순간 목록)
   M("quit", "회사를 나왔다", (s) => s.co.quit, ["마지막 출근. 사원증을 반납하고 엘리베이터 문이 닫혔다.", "빈 책상 위 상자 하나. 생각보다 짐이 적었다."]),
   M("fire", "파이어", (s) => !!s.fireAt, ["평일 낮 바닷가. 알람 없는 아침이 이런 거였구나.", "월요일 오전 10시, 카페 창가. 출근하는 사람들을 보며 커피를 마셨다."]),
 ];

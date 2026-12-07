@@ -101,7 +101,14 @@ export function pick(S, E) {
   return hint;
 }
 // 홈 한 줄. sub = 퀘스트 줄 아래에 붙는 작은 줄(퀘스트가 여섯 달 넘게 머물 때)
+// 12-05 묶음 2(있는 장치 달력 22년 차): 21년 차 결산에서 보여 준 '바꿀 수 있는 엔딩'의 조건 n/m 을 홈 목표 줄 자리에 띄운다(engine/yrcal.js endGoal). 누르는 줄이 아니라 알림 줄
+export function endLine(S, c) {
+  let g = null; try { g = c.E?.CAL?.endGoal?.(S) || null; } catch (e) { g = null; } if (!g) return "";
+  const left = g.conds.filter((x) => !x.ok).map((x) => x.t), body = left.length ? `조건 ${g.have}/${g.m} · 다음: ${left[0]}` : `조건 ${g.m}/${g.m} 다 채웠어요. 끝까지 지키면 돼요`; // 한 줄(말줄임)이라 남은 조건은 첫째만
+  return `<div class="ob-q ob-sg ob-end" role="note" aria-label="${c.esc(`엔딩 ${g.n} ${body}`)}"><span class="ob-q-n ob-sg-ic">${c.ic ? c.ic("spark") : "▸"}</span><b>엔딩 「${c.esc(g.n)}」</b><span class="ob-q-g">${c.esc(body)}</span></div>`;
+}
 export function homeLine(S, c, sub) {
+  if (!sub) { const el = endLine(S, c); if (el) return el; }
   const g = pick(S, c.E); if (!g) return "";
   const j = D.SIDEJOBS[g.k] || {}, head = g.hid ? g.hid.n : g.goal ? "다음 목표" : "다음 단계까지", body = g.hid ? g.hid.t : goalText(g);
   return `<button class="ob-q ob-sg${sub ? " ob-sg-sub" : ""}" data-obsg="${c.esc(g.k)}" aria-label="${c.esc(`${j.n || g.jn} ${head} ${g.hid ? body : goalText(g, true)}`)}"><span class="ob-q-n ob-sg-ic">${c.ic ? c.ic(j.ic || "spark") : "▸"}</span><b>${c.esc(g.jn)}</b><span class="ob-q-g">${c.esc(head)}: ${c.esc(body)}</span><i>›</i></button>`;

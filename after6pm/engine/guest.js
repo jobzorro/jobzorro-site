@@ -3,7 +3,7 @@
 // 규칙: 월 4%, 손님 이벤트끼리 최소 6달 간격, 같은 이벤트는 한 판에 한 번(s.flags["gs_<id>"]), 이번 달 다른 event 장면이 있으면 쉰다.
 // 효과: eff 는 기존 키만(cash·mental·hp·stat·aff·tr_*·tu_*·wn_*·vb_*·ps_*). 투잡별 별점·팔로워는 선택지 x 로 적고 gs_ev 에서 조금만 바꾼다.
 //   x.star: 이 장면의 대상(파티룸 방·숙소·치킨 매장·무인카페 매장) 별점 ±, x.fol: 인별그램 팔로워 ±%
-import { CHAR, jo, ensureRel } from "./core.js";
+import { CHAR, jo, ensureRel, clientOk } from "./core.js";
 import * as SYN from "./syn.js";
 import { undWarn as abUndWarn } from "./abnb.js"; // 11-28 업의 이해도(에어씨앤씨 숙련부터): 진상 손님 장면에 미리 손써 둔 선택지
 
@@ -275,7 +275,7 @@ export function guestMonth(s, r, scenes) {
   const T = J.list ? r.pick(J.list(s)) : null;
   // 파티룸 손님 인물(customer.board === "partyroom")이 있으면 가끔 그 사람으로
   let w = null;
-  if (e.who) { const pool = (s.cast || []).filter((id) => CHAR[id]?.customer?.board === "partyroom" && !s.rel[id]?.spouse && (e.id !== "pr_propose" || !s.rel[id]?.lover)); /* 12-05 내 연인이 남에게 프러포즈하는 손님으로 서지 않게 */ if (pool.length && r.chance(0.5)) { w = r.pick(pool); ensureRel(s, w); } }
+  if (e.who) { const pool = (s.cast || []).filter((id) => clientOk(s, id, { board: "partyroom" })); /* 12-05 내 연인이 남에게 프러포즈하는 손님으로 서지 않게 · 12-06 고객 거르개: 연인·배우자·전 연인·떠난 사람은 어떤 손님 사건에도 안 선다 */ if (pool.length && r.chance(0.5)) { w = r.pick(pool); ensureRel(s, w); } }
   const sc = { kind: "event", tag: "손님", onChoose: "gs_ev", gs: e.id, gj: e.j, ...(T ? { gsT: T.id } : {}), ...e.mk(s, T || {}, w) };
   if (w) { sc.who = w; sc.expr = e.g ? "smile" : "neutral"; }
   if (e.j === "airbnb" && !e.g) abUndWarn(s, sc, e.id);

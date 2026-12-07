@@ -1,5 +1,5 @@
 // 방문 펫시팅 화면(11-24): 이번 달 방문 약속(달력 줄) · 가구별 신뢰 · 본업화 관문 다섯 · 돌봄 회사 운영
-import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest, placeCost } from "../engine/jobs/petsit.js";
+import P, { PS_BAL, LV_N, GATES, regulars, isPro, gateStep, gateOpen, gateNeed, staffCap, careNeed, careEach, homeCap, hardOpen, bigDog, undFx, PS_UND, STG_ON, STG_N, stageOf, stageNext, stageSeen, stageTest, placeCost } from "../engine/jobs/petsit.js";
 import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
 const UTAG0 = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
 const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 덕분</span>'; // 12-02 태하진(조력 효과 ps_bigdog)
@@ -68,7 +68,8 @@ export default {
         <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="a6ps-one">아직 맡은 집이 없어요. 문의가 오면 사전 만남부터 가요.</div>`}</div>`;
       const inq = `<div class="card a6ps-stg" style="margin-top:10px"${at("acc", "edu")}><div class="row"><b>새 문의</b>${nw("acc", "edu")}<span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
         <div class="acts">${C.inq >= 1 ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
-      const gateS = g >= 2 || gateOpen(C) ? (gateOpen(C) ? gates.replace('<div class="card"><h3>본업화 관문', `<div class="card"${at("gate")}><h3>본업화 관문${nw("gate")}`) : gates) : "";
+      const gateS = g >= 2 || gateOpen(C) ? (gateOpen(C) ? gates.replace('<div class="card"><h3>본업화 관문', `<div class="card"${at("gate")}><h3>본업화 관문${nw("gate")}`)
+        : `<div class="card"${at("gate")}><h3>본업화 관문${nw("gate")} <small>잠김</small></h3><div class="tiny muted">단골 ${gateNeed()}가구가 되면 열려요. 지금 ${regulars(C)}가구예요.${C.certN ? ` 자격 공부 ${C.certN}/${B.gate.certN}은 그대로 남아 있어요.` : ""}</div></div>`) : ""; // 12-05 P4: 2단계에서 관문이 아직 닫혀 있으면 잠긴 칸으로 보여 준다
       const coS = proCard ? proCard.replace('<div class="card"><h3>돌봄 회사', `<div class="card"${at("co")}><h3>돌봄 회사${nw("co")}`) : "";
       const next = `<div class="card a6ps-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
         ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="a6ps-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="a6ps-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6ps-one">열 수 있는 것은 다 열었어요.</div>`}</div>`;
@@ -109,7 +110,7 @@ function demoStage(S, g) {
   Object.assign(C, { g: { cert: false, place: false, reg: false, ins: false, staff: false }, staff: 0, care: 0, mem: 0, regT: null, ins: 0, br: 0, certN: 0, clash: 0 });
   if (g === 0) Object.assign(C, { homes: [mk("공원 옆 아파트 · 겁 많은 고양이 집", 46, 1, 0)], inq: 0, lv: 0, reviews: 2, edu: 0 });
   if (g === 1) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 78, 2, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 52, 1, 0), mk("복층 원룸 · 아기 고양이 집", 30, 0, 0, false)], inq: 1.2, lv: 1, reviews: 9 });
-  if (g === 2) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 88, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 81, 1, 0), mk("신축 아파트 12층 · 시바견 한 마리 집", 74, 1, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 55, 1, 0), mk("복층 원룸 · 아기 고양이 집", 40, 0, 0)], inq: 1.4, lv: 2, reviews: 31, certN: 1 });
+  if (g === 2) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 88, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 81, 1, 0), mk("신축 아파트 12층 · 시바견 한 마리 집", 74, 1, 1), mk("역 앞 오피스텔 · 고양이 두 마리 집", 55, 1, 0), mk("복층 원룸 · 아기 고양이 집", 40, 0, 0)], inq: 1.4, lv: 2, reviews: 31, certN: 0 }); // 12-05 P4: 2단계 시험 화면은 단골 3가구 · 관문 잠김(관문은 단골 6가구부터)
   if (g === 3) Object.assign(C, { homes: [mk("언덕 위 빌라 · 노령묘 한 마리 집", 92, 2, 2), mk("공원 옆 아파트 · 푸들 두 마리 집", 85, 1, 1), mk("신축 아파트 12층 · 시바견 한 마리 집", 80, 1, 0), mk("단지 끝 동 3층 · 고양이 세 마리 집", 76, 1, 0), mk("역 앞 오피스텔 · 고양이 두 마리 집", 58, 1, 0)], inq: 1.1, lv: 4, reviews: 140, g: { cert: true, place: true, reg: true, ins: true, staff: true }, ins: 2, staff: 2, care: 0, mem: 14, proT: S.t - 3 });
   C.last = { ...(C.last || {}), profit: [12, 38, 64, 420][g] ?? 0, pro: g === 3 ? { nights: 18 } : null };
 }

@@ -1,7 +1,7 @@
 // 컨설팅 제자(v4.25). 합격시킨 손님 중 호감 높은 사람이 가끔 '특별한 제자'가 된다.
 // 제자는 도움이 되기도(정보·소개·후기·조력), 그냥 흘러가기도, 드물게 연애로 이어지기도 한다.
 // core.js peopleMonth 에서 매달 menteeMonth(s, r, scenes) 를 부른다. onChoose 는 "mt_" 로 시작. 많이 나오지 않게: 8달 간격, 월 4%.
-import { CHAR, jo, heartOpen } from "./core.js";
+import { CHAR, jo, heartOpen, clientOk } from "./core.js";
 import * as RD from "./round.js"; // 12-05 연애 잠금(1회차)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -34,7 +34,7 @@ export function menteeMonth(s, r, scenes) {
   if (scenes.some((x) => x.kind === "event") || s.t - (s.flags.mtT ?? -99) < GAP || !r.chance(P)) return;
   const rel = s.rel;
   // 1) 이미 특별한 제자가 있으면 그 이야기
-  const ms = Object.keys(rel).filter((id) => rel[id].mentee && CHAR[id]);
+  const ms = Object.keys(rel).filter((id) => rel[id].mentee && CHAR[id] && clientOk(s, id)); // 12-06 연인·배우자·전 연인이 된 제자는 제자 이야기(멀어짐·소문·퇴사 등)에 세우지 않는다
   const single = !s.fam.spouse && !Object.values(rel).some((x) => x.lover);
   const cands = [];
   for (const id of ms) {
@@ -43,7 +43,7 @@ export function menteeMonth(s, r, scenes) {
     if (single && !done.includes("love") && s.t - (rel[id].menteeT ?? s.t) >= 10 && heartOpen(s, id) && rel[id].aff >= 55 && RD.loveOpen(s)) cands.push([id, LOVE], [id, LOVE]); // 12-05 연애가 잠긴 회차에는 '사석에서'를 띄우지 않는다 // 11-24 ◆인 회사 사람은 빠진다
   }
   // 2) 아직 제자가 아닌 합격 손님(호감 40 이상)은 '특별한 제자'가 될 기회
-  const fresh = Object.keys(rel).filter((id) => rel[id].client && !rel[id].mentee && !rel[id].mtNo && rel[id].aff >= 40 && CHAR[id] && !rel[id].spouse);
+  const fresh = Object.keys(rel).filter((id) => rel[id].client && !rel[id].mentee && !rel[id].mtNo && rel[id].aff >= 40 && clientOk(s, id)); // 12-06 고객 거르개(연인·배우자·전 연인 빼기)
   if (fresh.length && (ms.length < 3) && (!cands.length || r.chance(0.4))) {
     const id = r.pick(fresh); s.flags.mtT = s.t;
     const c = CHAR[id];

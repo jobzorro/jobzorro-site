@@ -8,7 +8,7 @@
 //   법인 계약은 실내 작업이 섞여 날씨를 덜 탄다. 입찰은 낮 미팅이라 회사를 다니는 동안에는 불리하다(나오면 행동력·건수 상한·맑은 주에 도는 횟수도 는다).
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 CW_BAL 한곳에(봇 시험: 환경변수 CWB, 수입 전체 배율 CWK).
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl } from "../core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl, clientOk } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import { TAGS, RISK, SLOTS, ITEMS, PAINTS, CLASSES, MODELS, GEN_RULE, CUSTS, TIERS, TIER_BLD, ERAS, WX_NEED, TIER_N, UND, MARKET, SVC } from "./carwash_data.js";
@@ -629,7 +629,7 @@ export default {
       if (gb) { const n = Math.min(2, roomOf(C, gb)), sn = CHAR.c130?.name || "선배"; gb.cust += n; C.gift = s.t; notes.push(`출장 세차: ${sn}의 전화. "저 B2는 이제 못 돌아요. ${n >= 2 ? "그 층 두 대" : "그 층 차"}, 그쪽이 맡아 줘요. 차주한테는 말해 놨어요." ${gb.n} 정기 고객 +${n}명.`); log(s, `선배가 거점 한 층을 넘겨줬다(정기 +${n}).`, "work"); }
     }
     for (const id of Object.keys(KNOWN)) { // 아는 사람이 손님으로(한 사람에 한 번)
-      const x = s.rel?.[id], c = CHAR[id]; if (!c || !x || C.known[id] != null || (x.aff || 0) < KNOWN_AFF) continue;
+      const x = s.rel?.[id], c = CHAR[id]; if (!c || !x || C.known[id] != null || (x.aff || 0) < KNOWN_AFF || !clientOk(s, id)) continue; // 12-06 고객 거르개: 연인·배우자·전 연인은 "고객 돈만큼요" 정기 고객으로 안 온다
       const kb = C.bases.find((q) => !q.tier && !q.hold && q.cust > 0 && roomOf(C, q) > 0); if (!kb || !r.chance(KNOWN_P)) continue;
       kb.cust++; C.known[id] = s.t; x.aff = Math.min(100, (x.aff || 0) + 2); notes.push(`출장 세차: ${KNOWN_T[id](c.name)} ${kb.n} 정기 고객 +1명.`); log(s, `${jo(c.name, "이", "가")} 세차 정기 고객이 됐다.`, "work");
     }

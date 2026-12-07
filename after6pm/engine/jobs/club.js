@@ -22,10 +22,13 @@ export const KINDS = {
 };
 // need: 취미를 몇 번 다녀야 열리나 · weeks: 한 달 모임 횟수 · rentPer: 빌린 공간 1회 대관료 · thin/full: 썰렁한 선·대기 명단이 생기는 선 · seed: 첫 회원(다닌 횟수당)
 // wom: 입소문(회원 1명당 새 회원) · promo: 모집 한 번에 오는 사람 · leave: 기본 이탈 · thinLeave: 썰렁할 때 더 나감 · subPay: 부운영진 수고비 · feeStep: 회비 단계
+// 12-05 긴 판 묶음 1(C4, 대표 "추천대로"): 3단계 유료 커뮤니티 = 정원 참 + 모임 연 지 stgM3 달 · 4단계 동네 브랜드 = 정원 찬 달 stgRun 달 이어서(전 12).
+// 엔딩 「대기 명단이 있는 모임」은 그대로 12달(endRun. 대표 결정). 단계 값(C.stg.sg)은 오르기만 해서 이미 오른 저장은 내려가지 않는다
+export const CL_STG = { stgM3: 6, stgRun: 24, endRun: 12 };
 export const CL_BAL = { need: 6, weeks: 4, rentPer: 6, thin: 8, full: 20, seed: 0.5, wom: 0.05, promo: 1.2, leave: 0.045, thinLeave: 0.1, subPay: 25, subAt: 20, fees: [0.8, 1, 1.25, 1.5], after: 6, afterCost: 15, evP: 0.07, evGap: 10, partnerMax: 2, partnerDc: 55 };
 if (typeof process !== "undefined" && process.env?.CLB) Object.assign(CL_BAL, JSON.parse(process.env.CLB)); // 봇 시험용
 export const LV = [
-  { n: "첫 모임", need: "회원 8명" }, { n: "정기 모임", need: "회원 20명" }, { n: "대기 명단이 있는 모임", need: "회원 20명 이상을 12달" }, { n: "동네 커뮤니티", need: "끝까지 왔다" },
+  { n: "첫 모임", need: "회원 8명" }, { n: "정기 모임", need: "회원 20명 + 모임 연 지 6달" }, { n: "대기 명단이 있는 모임", need: "회원 20명 이상을 24달" }, { n: "동네 커뮤니티", need: "끝까지 왔다" },
 ];
 const pi = (s) => SYN.pi(s);
 // 12-05 '정기 모임' 기준 인원: 20명. 정원이 그보다 작은 종목(밴드 12·독서 14·와인 16)은 그 종목 정원. 3단계·대기 명단 엔딩·부운영진이 모두 이 값을 본다
@@ -64,7 +67,7 @@ export function prFill(s) { const p = s.pr?.partners || 0, m = SJ.isActive(s, "c
 // mine = 내가 접었다 → 최고 회원 수도 지워 '빈 방의 모임장'(멈춘 모임 엔딩)이 안 뜨게 한다. 회원이 다 나가 멈춘 것은 기록을 남긴다
 function clReset(C, mine) { Object.assign(C, { kind: null, members: 0, run: 0, promo: 0, after: 0, sub: false, wait: 0, share: false, prepay: false, leak: 0, fi: 1, fullRun: 0, lv: 0 }); if (mine) C.peak = 0; }
 // ───────── 12-01 보드 단계화(CB_STAGE_ON, 대표 "오케이") ─────────
-// 단계는 이미 있는 진행 지표(C.lv: 회원 8명 · 20명 · 20명 넘는 달 12달)로 판정한다: 0 모임 전 → 1 소모임(모임을 만듦) → 2 정기 모임(8명) → 3 유료 커뮤니티(20명) → 4 동네 브랜드(20명+ 12달)
+// 단계는 이미 있는 진행 지표(C.lv: 회원 8명 · 20명(+ 연 지 6달) · 20명 넘는 달 24달. 12-05 전에는 20명 · 12달)로 판정한다: 0 모임 전 → 1 소모임(모임을 만듦) → 2 정기 모임(8명) → 3 유료 커뮤니티(20명) → 4 동네 브랜드(20명+ 12달)
 // 한번 오른 단계는 내려가지 않는다(C.stg.sg. 회원이 빠지거나 모임을 접었다 다시 열어도). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸
 // 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다. 화면만 바꾼다: 돈·확률·난수에 닿지 않는다(스위치가 꺼져 있으면 C.stg 도 만들지 않는다)
 export const STG_ON = D.CB_STAGE_ON;
@@ -72,7 +75,7 @@ export const STG_N = ["모임 전", "소모임", "정기 모임", "유료 커뮤
 const STG_U = {
   2: { t: "회원이 여덟 명을 채웠다. 이제 한두 명이 빠져도 모임이 열린다.", L: [["회원 띠", "점 하나가 한 명. 8명·20명 눈금과 지난달 들고 난 사람", "band"], ["모임 장부", "회비·대관료·지난달 남은 돈", "book"]] },
   3: { t: (s) => (fullOf(s) < CL_BAL.full ? "정원이 다 찼다. 회비를 받는 만큼 모임도 내 손을 떠나 굴러가야 한다." : "단톡방이 스물을 넘었다. 회비를 받는 만큼 모임도 내 손을 떠나 굴러가야 한다."), L: [["회비 단계", "회비를 올리거나 내려요. 올리면 남는 돈이 늘고 나가는 사람도 늘어요", "fee"], ["부운영진", "모임 절반을 대신 진행해요(수고비)", "sub"]] },
-  4: { t: (s) => (fullOf(s) < CL_BAL.full ? "정원이 꽉 찬 달이 열두 달 이어졌다. 동네에서 이 모임 이름을 안다." : "스무 명 넘는 달이 열두 달 이어졌다. 동네에서 이 모임 이름을 안다."), L: [["모임 연혁", "운영한 달 · 최고 회원 · 지금까지 남긴 돈 · 최근 12달 막대", "hist"]] },
+  4: { t: (s) => (fullOf(s) < CL_BAL.full ? "정원이 꽉 찬 달이 두 해 이어졌다. 동네에서 이 모임 이름을 안다." : "스무 명 넘는 달이 두 해 이어졌다. 동네에서 이 모임 이름을 안다."), L: [["모임 연혁", "운영한 달 · 최고 회원 · 지금까지 남긴 돈 · 최근 12달 막대", "hist"]] },
 };
 const STG_CINE = { 2: "cl_first", 3: "cl_full", 4: "cl_end_wait" }; // 같은 조건의 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
 const stgNow = (s) => { const C = s.club; return C.kind ? Math.min(4, (C.lv || 0) + 1) : 0; };
@@ -92,7 +95,7 @@ export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 �
 export function stageSeen(s, k) { const T = s.club?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
 export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름(내용은 숨긴다)
   const C = s.club, B = CL_BAL, g = stageOf(s), it = (nm, now, need) => ({ n: nm, now: Math.floor(now), need, ok: now >= need });
-  const N = g <= 1 ? { name: STG_N[2], items: [it("회원", C.members || 0, B.thin)] } : g === 2 ? { name: STG_N[3], items: [it("회원", C.members || 0, fullOf(s))] } : g === 3 ? { name: STG_N[4], items: [it(fullOf(s) < B.full ? `정원 ${fullOf(s)}명을 채운 달(이어서)` : `${B.full}명 넘은 달(이어서)`, C.fullRun || 0, 12)] } : null;
+  const N = g <= 1 ? { name: STG_N[2], items: [it("회원", C.members || 0, B.thin)] } : g === 2 ? { name: STG_N[3], items: [it("회원", C.members || 0, fullOf(s)), it("모임 연 지", C.months || 0, CL_STG.stgM3)] } : g === 3 ? { name: STG_N[4], items: [it(fullOf(s) < B.full ? `정원 ${fullOf(s)}명을 채운 달(이어서)` : `${B.full}명 넘은 달(이어서)`, C.fullRun || 0, CL_STG.stgRun)] } : null;
   if (N) N.locks = STG_U[Math.max(2, g + 1)].L.map((x) => x[0]);
   const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
   return { g, name: STG_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
@@ -205,7 +208,7 @@ export default {
     s.cash += rev - cost; addMoney(s, "inc", "모임 회비", rev); addMoney(s, "exp", "모임 비용", cost);
     const profit = rev - cost; C.cum += profit; C.months++; C.fullRun = C.members >= fullOf(s) ? C.fullRun + 1 : 0;
     C.last = { members: C.members, joined: Math.round(Math.max(0, join)), left: Math.round(leave), rev, cost, profit, hosted, rent, sat: Math.round(C.sat), cap };
-    C.lv = C.fullRun >= 12 ? 3 : C.members >= fullOf(s) ? 2 : C.members >= B.thin ? 1 : 0; // 12-05 정원이 20명보다 작은 종목은 정원이 차면 3단계(전에는 영영 못 올랐다)
+    C.lv = C.fullRun >= CL_STG.stgRun ? 3 : C.members >= fullOf(s) && C.months >= CL_STG.stgM3 ? 2 : C.members >= B.thin ? 1 : 0; // 12-05 C4: 3단계는 연 지 6달부터 · 4단계는 24달 이어서 // 12-05 정원이 20명보다 작은 종목은 정원이 차면 3단계(전에는 영영 못 올랐다)
     stageTick(s, notes, scenes); // 12-01 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)
     if (C.run < B.weeks - (C.sub ? 2 : 0)) notes.push(`취미 모임: 이번 달 모임을 ${B.weeks - hosted}번 못 열었어요. 만족도가 내려가요.`);
     if (thin && C.months >= 3) notes.push(`취미 모임: 회원이 ${B.thin}명이 안 돼 썰렁해요. 나가는 사람이 많아요.`);
@@ -224,7 +227,7 @@ export default {
   milestones: [
     { key: "cl_first", title: "여덟 번째 회원", test: (s) => (s.club?.members || 0) >= 8, lines: (s) => [KINDS[s?.club?.kind]?.venue === false ? "출석을 부르다 처음으로 숫자를 다시 셌다." : "의자가 모자라 옆방에서 빌려 왔다.", "이제 한두 명이 빠져도 모임이 열린다."] },
     { key: "cl_full", title: "정기 모임", test: (s) => (s.club?.members || 0) >= fullOf(s), lines: (s) => [fullOf(s) < CL_BAL.full ? `단톡방 인원이 ${fullOf(s)}명, 정원이 찼다.` : "단톡방 인원이 스물을 넘었다.", "처음 보는 사람이 \"소개받고 왔어요\"라고 했다."] },
-    { key: "cl_end_wait", end: true, kind: "good", epi: "내가 만든 모임은 지금도 매주 열린다. 대기 명단이 있다.", title: "대기 명단이 있는 모임", test: (s) => (s.club?.fullRun || 0) >= 12, lines: (s) => [fullOf(s) < CL_BAL.full ? "정원이 꽉 찬 달이 열두 달 이어졌다." : "회원 스무 명 넘는 달이 열두 달 이어졌다.", "들어오려면 누가 나가길 기다려야 한다."] },
+    { key: "cl_end_wait", end: true, kind: "good", epi: "내가 만든 모임은 지금도 매주 열린다. 대기 명단이 있다.", title: "대기 명단이 있는 모임", test: (s) => (s.club?.fullRun || 0) >= CL_STG.endRun, lines: (s) => [fullOf(s) < CL_BAL.full ? "정원이 꽉 찬 달이 열두 달 이어졌다." : "회원 스무 명 넘는 달이 열두 달 이어졌다.", "들어오려면 누가 나가길 기다려야 한다."] },
     { key: "cl_end_empty", end: true, kind: "bad", epi: "모임 단톡방에는 이제 나 혼자 남았다.", title: "빈 방의 모임장", test: (s) => (s.club?.peak || 0) >= 8 && !s.club?.kind && (s.club?.months || 0) >= 6 && (s.club?.members || 0) === 0, lines: ["한때 여덟 명이 넘던 모임이 멈췄다.", "마지막 공지에 읽음 표시가 하나도 안 붙었다."] },
   ],
   synergy: [

@@ -6,7 +6,7 @@
 // 11-23: 엔진과 같은 사건을 따로 내던 4개를 파티룸 고유 사건으로 바꿨다. j06 파손비(=pr.js 보증금 분쟁) → n01 다친 손님 · m03/c02 교복 단체(=pr.js 미성년자) → n02/n03 몰래 한 상업 촬영 ·
 // m06 1점 테러(=review.js 별점 테러) → n04 퇴실 안 하는 팀 · l01 2년 된 소파(=pr.js 가구 교체) → n05 법인카드 손님. 옛 저장의 seen 에 남은 옛 id 는 그냥 둔다.
 import * as SYN from "../syn.js";
-import { addMoney, won, CHAR, jo } from "../core.js";
+import { addMoney, won, CHAR, jo, clientOk } from "../core.js";
 import * as PR from "../pr.js"; // 정리(양도·폐업)·매물·손절 진단은 원래 엔진 함수를 쓴다(함수 안에서만 부름)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -37,7 +37,7 @@ function evList(s) {
   const fresh = open.find((x) => x.months === 0);
   const old = open.filter((x) => x.months >= 18).sort((a, b) => b.months - a.months)[0];
   const base = open.find((x) => x.floor === -1);
-  const cust = Object.keys(s.rel || {}).find((id) => CHAR[id]?.customer?.board === "partyroom" && !s.rel[id].spouse);
+  const cust = Object.keys(s.rel || {}).find((id) => clientOk(s, id, { board: "partyroom" })); // 12-06 QA: 고객 거르개(연인·배우자·바람 상대·전 연인·떠난 사람은 "여기서 프러포즈하려고요" 단골로 안 선다)
   const lv = P.lv || 1, co = company(s);
   const hours = Math.round(open.reduce((a, x) => a + (x.ap || 0), 0) * 6 + open.length * 4 + 6);
   const prof = Math.round((P.profitHist || []).slice(-3).reduce((a, b) => a + b, 0) / 3);

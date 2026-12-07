@@ -5,6 +5,7 @@
 // - playStory(key, nums, opt): 이야기 하나 바로 보기(시험·다시 보기용)
 // 이 기기에만 저장(localStorage): a6_story_auto("1"=3초마다 자동 넘김, 설정 창이 켬) · a6_story_seen(본 이야기 키 배열) · a6_story_nums(이야기별 마지막 숫자)
 // 키보드: → · Enter 다음, ← 이전, Esc 건너뛰기. 공통 CSS 와 겹치지 않게 클래스는 모두 sto- 로 시작하고 CSS 는 여기서 한 번 넣는다.
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import { buildStory, STORY_LIST, DEFAULT_NUMS } from "./engine/story/onboard.js";
 import { storyNums } from "./engine/core.js";
 import { roundOf } from "./engine/round.js";
@@ -93,7 +94,7 @@ function ensureCss() {
 }
 
 // ───────── 컷 그리기 ─────────
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 function pvHTML(c) {
   const tag = c.tag ? `<span class="sto-tag">${c.tag}</span>` : "";
   if (c.chat) {

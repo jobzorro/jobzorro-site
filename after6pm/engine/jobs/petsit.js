@@ -5,7 +5,7 @@
 // - 이 투잡만의 규칙: 방문은 약속이다. 회사 야근과 부딪치고, 대신 보낼 수 없다. 사전 만남을 건너뛰면 사고가 잦다.
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 PS_BAL 한곳에(봇 시험: 환경변수 PSB).
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl } from "../core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -19,12 +19,12 @@ export const PS_BAL = {
   miss: { refund: 1, star: 0.12 }, clash: 0.1, // 야근과 부딪칠 확률(회사 다니는 동안, 달마다). 12-02 대표 결정: 0.2 → 0.1(간격을 넣고도 판당 27번 떠서)
   ev: { p: 0.1, noMeetX: 2.2, gap: 4 },
   lv: [1, 3, 6], // 단골 수: 첫 단골 · 믿고 맡기는 시터 · 동네에서 유명한 시터
-  gate: { lv: 2, certN: 4, certDc: 55, certCost: 30, dep: 2500, fit: 1800, rent: 260, regMo: 2, ins: [0, 12, 28], hireCost: 150 },
+  gate: { lv: 3, certN: 6, certDc: 55, certCost: 30, dep: 2500, fit: 1800, rent: 260, regMo: 3, ins: [0, 12, 28], hireCost: 150 }, // 12-05 긴 판 묶음 1(P4, 대표 "추천대로"): 관문 열림 단골 3 → 6가구(lv 2 → 3) · 자격 공부 4 → 6번 · 등록 심사 2 → 3달
   pro: { wage: 270, per: 12, dayFee: 40, night: 6, nightPer: 30, over: 0, dem: 19, rooms: 60, /* dem: 한 지점이 모을 수 있는 유치원 회원(동네 수요) · rooms: 한 지점의 한 달 호텔 박 수 · over: 관리비(안 씀) */ supplies: 5, careEach: 3, quitP: 0.12, staffCap: [3, 6, 10], branch: [0, 5000, 9000], rentX: [1, 2.1, 3.4], fill0: 0.25, wom: 0.035, promo: 2.5, visitPer: 22, visitNet: 0.55 },
 };
 if (typeof process !== "undefined" && process.env?.PSB) { const o = JSON.parse(process.env.PSB); for (const k of Object.keys(o)) PS_BAL[k] = typeof o[k] === "object" && !Array.isArray(o[k]) ? { ...PS_BAL[k], ...o[k] } : o[k]; }
 export const LV_N = ["첫 방문", "첫 단골", "믿고 맡기는 시터", "동네에서 유명한 시터", "돌봄 회사"];
-export const GATES = [["cert", "자격", "돌봄 교육을 이수하고 시험을 본다"], ["place", "영업장", "자리를 구하고 시설 기준을 맞춘다"], ["reg", "등록", "지자체 심사 두 달(그동안 월세만 나감)"], ["ins", "보험", "배상책임 보험. 보장 범위를 고른다"], ["staff", "첫 직원", "시터를 뽑고 가르친다"]];
+export const GATES = [["cert", "자격", "돌봄 교육을 이수하고 시험을 본다"], ["place", "영업장", "자리를 구하고 시설 기준을 맞춘다"], ["reg", "등록", `지자체 심사 ${PS_BAL.gate.regMo}달(그동안 월세만 나감)`], ["ins", "보험", "배상책임 보험. 보장 범위를 고른다"], ["staff", "첫 직원", "시터를 뽑고 가르친다"]];
 const pi = (s) => SYN.pi(s);
 const HOME_N = ["고양이 두 마리 집", "노령묘 한 마리 집", "겁 많은 고양이 집", "말티즈 한 마리 집", "고양이 세 마리 집", "토끼와 고양이 집", "시바견 한 마리 집", "아기 고양이 집", "푸들 두 마리 집", "코리안숏헤어 남매 집", "먼치킨 한 마리 집", "닥스훈트 한 마리 집"];
 const AREA = ["역 앞 오피스텔", "언덕 위 빌라", "신축 아파트 12층", "오래된 주택 2층", "공원 옆 아파트", "복층 원룸", "단지 끝 동 3층"];
@@ -32,6 +32,7 @@ export const regulars = (C) => C.homes.filter((h) => h.trust >= PS_BAL.trust.reg
 export const isPro = (s) => !!s.petsit?.g?.reg && !!s.petsit?.g?.place;
 export const gateStep = (C) => GATES.findIndex(([k]) => !C.g[k]); // 다음에 풀 관문(−1이면 다 품)
 export const gateOpen = (C) => C.lv >= PS_BAL.gate.lv || Object.values(C.g).some(Boolean);
+export const gateNeed = () => PS_BAL.lv[PS_BAL.gate.lv - 1]; // 관문이 열리는 단골 수(지금 6가구)
 export const staffCap = (C) => PS_BAL.pro.staffCap[C.br || 0];
 // 11-28 업의 이해도 효과(스위치 UND_ON). 숙련(300): 까다로운 집(노령·대형)을 한 곳 더 맡을 수 있다(extra. 보드의 따로 있는 단추로만 받는다) · 맡은 집 사고의 수습 판정 난이도 −dc. 전문(600): 직원 교육이 빨라져 사람 챙기기 한 번에 careEach 명까지
 // (봇으로 잰 것: 사고 "횟수"를 줄이면 잘 수습해 얻던 신뢰까지 줄어 오히려 손해라, 횟수는 그대로 두고 수습을 쉽게 했다)
@@ -103,14 +104,14 @@ function ev(s, r, home) {
 }
 
 // ───────── 12-01 보드 단계화(PS_STAGE_ON, 대표 "오케이") ─────────
-// 단계 넷: 0 첫 방문(문의 → 사전 만남 → 방문) → 1 첫 단골(단골 1가구) → 2 믿고 맡기는 시터(단골 3가구 · 본업화 관문이 열리는 때) → 3 돌봄 회사(첫 직원)
+// 단계 넷: 0 첫 방문(문의 → 사전 만남 → 방문) → 1 첫 단골(단골 1가구) → 2 믿고 맡기는 시터(단골 3가구. 12-05부터 본업화 관문은 단골 6가구에 열린다) → 3 돌봄 회사(첫 직원)
 // 이미 있는 진행 지표(C.lv · 관문)로 판정한다. 돈·확률·행동 조건(can)은 건드리지 않고 보드에 보이는 칸만 늘린다(봇 결과는 켜도 꺼도 같다)
 // 한번 오른 단계는 내려가지 않는다(C.stg.sg). sn: 해금 장면을 본 단계 · nw: '새로' 표시가 남은 칸. 처음 재는 판(새 판 · 예전 저장)은 지금 단계까지 본 것으로 친다. 스위치가 꺼져 있으면 C.stg 를 만들지 않는다
 export const STG_ON = D.PS_STAGE_ON;
 export const STG_N = ["첫 방문", "첫 단골", "믿고 맡기는 시터", "돌봄 회사"];
 const STG_U = {
   1: { t: "한 집이 나를 다시 불렀다. 이제 남의 집 열쇠를 맡는 사람이다.", L: [["방문 펫시팅", "지난달 순이익 · 가구 · 단골 · 별점을 한눈에", "book"], ["만남 없이 예약 받기", "바로 받지만 신뢰가 낮게 시작하고 사고가 잦아요", "acc"], ["돌봄 교육", "사고가 줄어요. 나중에 자격 관문에도 쌓여요", "edu"]] },
-  2: { t: "단골이 세 집. 명절 달력이 먼저 찬다. 혼자 도는 방문에는 끝이 보인다.", L: [["본업화 관문", "자격 → 영업장 → 등록 → 보험 → 첫 직원. 다 풀면 돌봄 회사", "gate"]] },
+  2: { t: "단골이 세 집. 명절 달력이 먼저 찬다. 혼자 도는 방문에는 끝이 보인다.", L: [["본업화 관문", `단골 ${gateNeed()}가구부터 자격 → 영업장 → 등록 → 보험 → 첫 직원. 다 풀면 돌봄 회사`, "gate"]] },
   3: { t: "첫 직원이 첫 방문을 다녀왔다. 이제 내가 가지 않아도 약속이 지켜진다.", L: [["돌봄 회사", "유치원 회원 · 호텔 · 직원 방문으로 벌어요", "co"], ["사람 챙기기 · 시터 채용", "직원이 늘면 챙길 일도 늘어요. 못 챙기면 그만둬요", "co"], ["지점 늘리기", "영업장을 다 채우면 한 곳 더 낼 수 있어요", "co"]] },
 };
 const STG_CINE = { 1: "ps_first", 2: "ps_trust", 3: "ps_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
@@ -133,7 +134,7 @@ export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)
   const C = s.petsit, g = stageOf(s), reg = regulars(C), gd = GATES.filter(([k]) => C.g?.[k]).length, it = (n, now, need) => ({ n, now, need, ok: now >= need });
   const N = g === 0 ? { name: STG_N[1], items: [it("단골(신뢰 70 넘은 집)", reg, PS_BAL.lv[0])] }
     : g === 1 ? { name: STG_N[2], items: [it("단골", reg, PS_BAL.lv[1])] }
-    : g === 2 ? { name: STG_N[3], items: [it("본업화 관문", gd, GATES.length)] } : null;
+    : g === 2 ? { name: STG_N[3], items: [it("단골", gateOpen(C) ? Math.max(reg, gateNeed()) : reg, gateNeed()), it("본업화 관문", gd, GATES.length)] } : null; // 12-05 P4: 관문이 열리는 단골 수 칸(한번 열리면 채운 것으로)
   if (N) N.locks = STG_U[g + 1].L.map((x) => x[0]);
   const pct = N ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
   return { g, name: STG_N[g], next: N, pct, nw: { ...(C.stg?.nw || {}) } };
@@ -156,7 +157,7 @@ export default {
     ps_report: { n: "돌봄 보고서 다듬기", ap: 1, hp: 2, desc: "사진과 시간, 먹은 양을 정리해 보내요. 신뢰와 후기가 올라요", stat: { write: 0.4 } },
     ps_promo: { n: "동네 소개 글", ap: 1, hp: 2, desc: "다음 달 문의가 늘어요", stat: { mkt: 0.4 } },
     ps_edu: { n: "돌봄 교육 듣기", ap: 1, hp: 2, cash: -8, desc: "사고가 줄어요. 본업화의 자격 관문에도 쌓여요", stat: { sense: 0.5 } },
-    ps_gate: { n: "본업화 관문 풀기", ap: 1, hp: 3, desc: "자격 → 영업장 → 등록 → 보험 → 첫 직원. 단골이 쌓이면 열려요" },
+    ps_gate: { n: "본업화 관문 풀기", ap: 1, hp: 3, desc: `자격 → 영업장 → 등록 → 보험 → 첫 직원. 단골 ${gateNeed()}가구가 되면 열려요` },
     ps_hire: { n: "시터 채용", ap: 1, hp: 2, desc: "직원이 방문과 유치원을 맡아요. 사람이 늘수록 챙길 일도 늘어요" },
     ps_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "면담·교육·사고 수습. 직원 3명에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
     ps_mpromo: { n: "유치원 회원 모집", ap: 1, hp: 2, desc: "다음 달 유치원 회원이 늘어요", stat: { mkt: 0.4 } },
@@ -183,9 +184,9 @@ export default {
   act(s, r, id, arg, boost = 1) {
     const C = s.petsit, B = PS_BAL, P = pi(s), G = B.gate;
     if (id === "ps_meet" || id === "ps_accept") { C.inq = Math.max(0, C.inq - 1); const h = newHome(s, r, id === "ps_meet");
-      if (!C.c128 && CHAR.c128 && C.homes.length <= 3 && r.chance(0.5)) { // 라윤서(c128, customer.board petsit): 첫 단골 가구 중 하나로 들어온다
-        C.c128 = s.t + 1; h.n = "국제선 승무원 집 · 고양이 '대리' 한 마리"; h.who = "c128"; if (!s.cast.includes("c128")) s.cast.push("c128"); ensureRel(s, "c128");
-        return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
+      if (!C.c128 && CHAR.c128 && clientOk(s, "c128", { board: "petsit" }) && C.homes.length <= 3 && r.chance(0.5)) { // 라윤서(c128, customer.board petsit): 첫 단골 가구 중 하나로 들어온다 · 12-06 연인·배우자·전 연인이면 손님 가구로 안 온다
+        const known = !!s.rel?.c128; C.c128 = s.t + 1; h.n = "국제선 승무원 집 · 고양이 '대리' 한 마리"; h.who = "c128"; if (!s.cast.includes("c128")) s.cast.push("c128"); ensureRel(s, "c128");
+        return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
     if (id === "ps_visit") {
       const h = C.homes.find((x) => (arg ? x.id === arg : true) && x.done < x.wk); h.done++;
       const rev = Math.round(B.wk * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;

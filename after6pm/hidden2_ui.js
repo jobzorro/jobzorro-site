@@ -1,11 +1,12 @@
 // 다른 방식의 히든 길 화면 조각(v4.30). 엔진은 engine/hidden2.js. 표시는 hidden_ui.js 와 같은 모양(흐린 '??? 히든 길' 줄 → 열리면 금색 🗝 줄).
 // box: 투잡 보드(boardHead)에 그 투잡 길 · sjBox: 투잡 탐색 화면 '다른 길'(시대·회사·가족·회차처럼 투잡 하나에 안 묶인 길)
 // 시험 해시: -h2test-<key>(문 열림, 끝에 -run 이면 버튼을 끝까지 눌러 #h2test 결과) · -h2line-<key>(낌새 본 상태의 줄, -opened 면 열린 금색 줄) · -h2hint-<key>(낌새 장면)
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import * as H2 from "./engine/hidden2.js";
 import { openList as hid1List } from "./engine/hidden.js";
 import * as SJ from "./engine/sj.js";
 
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 export const CINE_BG = Object.fromEntries(H2.KEYS.map((k) => ["h2_" + k, H2.P2[k].bg || "street"]));
 export const CINE_TAG = Object.fromEntries(H2.KEYS.map((k) => ["h2_" + k, "히든 길"]));
 export const names = (S) => H2.names(S);

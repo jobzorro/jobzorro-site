@@ -354,7 +354,7 @@ const D_GATE = {
 };
 const D_RIVAL = { id: "rv_def", title: "처음 보는 얼굴", text: "{n}의 인별에 처음 보는 사람과 찍은 사진이 올라왔다. 둘이 같은 컵을 들고 있다.", choices: [{ key: "push", t: "이번 주 안에 따로 보자고 한다", text: "답장은 바로 왔다. \"좋아요.\"" }, { key: "wait", t: "모른 척한다", text: "좋아요를 누르려다 말았다." }] };
 const D_CLASH = { title: "급한 일과 약속", text: "{n:과} 오래전에 잡아 둔 저녁 약속. 출발하려는데 {job} 쪽에서 급한 연락이 왔다. 지금 안 가면 손님 하나를 놓친다.", choices: [{ key: "job", t: "\"미안, 오늘만\" 하고 일하러 간다", t_p: "\"미안해요, 오늘만요\" 하고 일하러 간다", text: "일은 잘 끝났다. 까톡 창은 조용했다." }, { key: "date", t: "일은 내일로 미루고 약속 장소로 간다", text: "{n:이} 먼저 와서 손을 흔들었다. 손님 하나는 다른 데로 갔다." }] };
-const D_CLASH_CO = { title: "야근과 약속", text: "{n:과} 잡아 둔 저녁. 퇴근 10분 전에 팀장님이 불렀다. \"오늘 이거 끝내고 가지?\"", choices: [{ key: "job", t: "남아서 끝낸다", text: "보고서는 끝났다. 약속은 끝나 있었다." }, { key: "date", t: "\"내일 아침 일찍 하겠습니다\" 하고 나온다", text: "팀장님 표정이 조금 굳었다. 저녁은 따뜻했다." }] };
+const D_CLASH_CO = { title: "야근과 약속", text: "{n:과} 잡아 둔 저녁. 퇴근 10분 전에 팀장님이 불렀다. {지문}\"오늘 이거 끝내고 가지?\"" /* 12-06 {지문}: 팀장 말이 연인 말풍선으로 그려지지 않게 */, choices: [{ key: "job", t: "남아서 끝낸다", text: "보고서는 끝났다. 약속은 끝나 있었다." }, { key: "date", t: "\"내일 아침 일찍 하겠습니다\" 하고 나온다", text: "팀장님 표정이 조금 굳었다. 저녁은 따뜻했다." }] };
 const EFF_CR = { good: { aff: LVT.crisis.eff.good, mental: 2 }, mid: { aff: LVT.crisis.eff.mid }, bad: { aff: LVT.crisis.eff.bad, mental: -3 } };
 const EFF_GATE = { ok: { aff: LVT.gate.ok, mental: 3 }, delay: {}, shaky: { aff: LVT.gate.shaky, mental: -3 }, follow: { aff: LVT.gate.ok, mental: -2 }, long: { aff: -1 }, hold: {} };
 const EFF_RV = { push: { aff: LVT.rival.push }, wait: {} };

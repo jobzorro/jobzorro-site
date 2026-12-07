@@ -2,7 +2,9 @@
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
-import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl, jo } from "./core.js";
+import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, eyeMult, ensureRel, isRomanceable, addAff, gainStat, giveBrk, R, pushUnl, jo, clientOk, clientCareer, heartOpen } from "./core.js";
+import * as RD from "./round.js"; // 12-06 연애 잠금(1회차): '고객에서 인연으로'도 연애가 열린 회차에만
+import { isTaken } from "./love.js"; // 12-06 경쟁자에게 놓친 사람은 다시 인연으로 세우지 않는다
 import { jobEvent } from "./pr.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { EXTRAS } from "../gen/data.js";
@@ -413,7 +415,7 @@ function addClient(s, r, src) {
   const cs = s.cs; const niche = r.pick(cs.niches); const prod = prodPick(s, r, niche);
   if (D.CS2_ON && c2Client(s, r, niche, prod)) return; // 이직은 종합만 · 면접 프리미엄은 간이 전략 고객
   let who = null;
-  if (r.chance(0.25)) { const c = s.cast.filter((id) => CHAR[id]?.customer?.board === "consult" && !s.rel[id]?.client); if (c.length) who = r.pick(c); }
+  if (r.chance(0.25)) { const c = s.cast.filter((id) => !s.rel[id]?.client && clientOk(s, id, { board: "consult", niche })); if (c.length) who = r.pick(c); } // 12-06 고객 거르개: 연인·배우자·전 연인 빼고, 상품(신입·공기업·면접 = 취준생 · 경력 이직 = 경력자)과 처지·나이가 맞는 사람만
   if (who) { if (!s.rel[who]) s.rel[who] = { aff: 8, stage: 0, met: s.t, last: s.t, lover: false, spouse: false, helper: null, helperOk: false, talks: {}, loverSince: null, client: true }; else s.rel[who].client = true; }
   cs.queue.push({ id: ++cs.seq, prod, niche, left: D.CS_PRODUCTS[prod].unit, units: D.CS_PRODUCTS[prod].unit, price: priceOf(s, prod, niche), wait: 0, who, src, kmong: src === "크멍", nf: formNew(s, r, niche) ? 1 : 0 });
   if (D.CSDESK_ON) dkVia(s, r, cs.queue[cs.queue.length - 1], src);
@@ -498,7 +500,7 @@ export function month(s, r, notes, scenes) {
   if (auto) notes.push(`공동 코치가 고객 ${auto}명 처리`);
   // 대기 고객
   let cancel = 0;
-  for (const q of cs.queue) q.wait++;
+  for (const q of cs.queue) { q.wait++; if (q.who && !clientOk(s, q.who, { board: "consult" })) q.who = null; } // 12-06 QA: 줄 서 있는 동안 연인이 됐거나 지금 회사 사람이 되면 이름 없는 고객으로
   cs.queue = cs.queue.filter((q) => { if (q.wait >= 2) { cancel++; if (r.chance(0.3)) cs.reviews = Math.max(0, cs.reviews - 0.5); return false; } return true; });
   if (cancel) notes.push(`컨설팅: 기다리다 지친 고객 ${cancel}명 취소(나쁜 후기 위험)`);
   // 결과(합격 발표)
@@ -574,11 +576,19 @@ export function agChoose(s, sc, i) {
 }
 
 // ───────── 컨설팅 사건: 진상·환불·스토킹·연애·가격 대비 실력 ─────────
+// 12-06 '고객에서 인연으로'에 설 수 있는 사람(대표 "연인이 고객으로 나와 삐졌다"): 내가 미혼이고 지금 연인이 없을 때, 연애가 열린 회차에만.
+//   컨설팅 고객 인물(customer.board consult) 가운데 고객 거르개(clientOk)를 지나고 내가 하는 상품과 처지가 맞는 사람 · 회사 사람·놓친 사람 빼고. 실제로 내 고객이었던 사람(rel.client)이 있으면 그 사람들 가운데서
+function romPool(s) {
+  if (s.fam?.spouse || !RD.loveOpen(s) || Object.values(s.rel || {}).some((x) => x.lover || x.spouse)) return [];
+  const ns = s.cs.niches?.length ? s.cs.niches : [s.cs.niche].filter(Boolean);
+  const L = (s.cast || []).filter((id) => { const c = CHAR[id]; return c && !c.rank && isRomanceable(s, c) && heartOpen(s, id) && !isTaken(s, id) && ns.some((n) => clientOk(s, id, { board: "consult", niche: n })); });
+  const past = L.filter((id) => s.rel[id]?.client); return past.length ? past : L;
+}
 function csEvent(s, r, pass, fail) {
   const cs = s.cs, L = [];
   L.push([3, "jinsang"]); if (fail > 0) L.push([3 * coldRefund(s, cs.niche), "refund"]); if (gap(s) > 0) L.push([4, "overprice"]);
   if (cs.nick === "real" || cs.ch.youtube.subs > 2000 || cs.ch.insta.f > 3000) L.push([1.2, "stalker"]);
-  if (!s.fam.spouse && s.cast.some((id) => isRomanceable(s, CHAR[id]) && !CHAR[id].rank && !s.rel[id]?.lover)) L.push([1.5, "romance"]); // 11-24 회사 사람(사수 포함)은 면접 코칭 손님으로 나오지 않는다
+  if (romPool(s).length) L.push([1.5, "romance"]); // 11-24 회사 사람(사수 포함)은 면접 코칭 손님으로 나오지 않는다 · 12-06 romPool(연인이 있으면 안 뜬다)
   L.push([2, "ai"]); if (!(s.co.quit || s.co.fired)) L.push([1.5, "colleague"]); L.push([1.5, "blame"]); L.push([1.5, "parent"]); L.push([2, "ghost"]); L.push([1.5, "puff"]); // 11-23 컨설팅 고유 골치: 대필 요구 · 스펙 부풀리기
   if (pass > 0) L.push([2, "great"]); if (s.mental < 45) L.push([2, "heavy"]); L.push([1, "noshow"]);
   const tot = L.reduce((a, x) => a + x[0], 0); let x = r.next() * tot; let id = L[0][1];
@@ -594,7 +604,7 @@ function csEv(s, r, id) {
   if (id === "overprice") return E("가격값 못 한다는 후기", `크멍 후기: "${D.CS_PRICE[LP(s)].n} 가격 받고 맞춤법만 봐 줌. 비추." 지금 실력 ${skill(s)}, 이 가격이 요구하는 실력 ${priceNeed(s)}.`, [c("가격을 한 단계 내린다"), c("실력으로 메운다 (다음 달 행동력 −2, 핵심 능력 +5)"), c("그냥 둔다 (후기 −2)")]);
   if (id === "stalker") return E("선 넘는 고객", `합격시켜 준 고객이 ${employedCs(s) ? "퇴근길에 회사 앞에" : "저녁마다 집 앞 골목에"} 서 있었다. DM 하루 50개. "선생님은 제 인생의 은인이에요. 우리 운명 아닐까요?"`, [c("단호하게 차단한다 (멘탈 −6, 다시 올 수 있음)"), c(employedCs(s) ? "경찰에 신고한다 (멘탈 −3, 회사에 소문)" : "경찰에 신고한다 (멘탈 −3)"), c("좋게 타이른다", { stat: "talk", dc: 55 })]);
   if (id === "stalker2") return E("또 나타났다", `차단했던 그 사람이 새 계정으로 크멍 상담을 신청했다. ${employedCs(s) ? "회사 로비에서" : "집 앞 편의점에서"} 내 이름을 부르는 소리가 들린다.`, [c("경찰에 신고하고 접근금지 신청 (−50만, 멘탈 −5)"), c("이사 가고 활동명을 바꾼다 (−300만, 오픈채팅 −30%)")]);
-  if (id === "romance") { const who = r.pick(s.cast.filter((x) => isRomanceable(s, CHAR[x]) && !CHAR[x].rank && !s.rel[x]?.lover)); s._csWho = who; return E("고객에서 인연으로", `면접 코칭을 받던 ${CHAR[who].name}님이 합격 소식과 함께 물었다. "선생님, 축하 저녁 제가 사도 될까요?"`, [c("좋아요, 가요 (인연 시작, 호감 +25)"), c("고객과는 선을 긋는다 (신뢰 +)")], { who }); }
+  if (id === "romance") { const P = romPool(s); if (!P.length) return null; const who = r.pick(P); s._csWho = who; return E("고객에서 인연으로", `${clientCareer(CHAR[who]) ? "이직 상담을" : "면접 코칭을"} 받던 ${CHAR[who].name}님이 합격 소식과 함께 물었다. "선생님, 축하 저녁 제가 사도 될까요?"`, [c("좋아요, 가요 (인연 시작, 호감 +25)"), c("고객과는 선을 긋는다 (신뢰 +)")], { who }); }
   if (id === "ai") return E("AI 탐지에 걸렸다", "고객 자소서가 기업 AI 탐지기에 걸렸다는 연락이 왔다. 내가 첨삭한 문단이다.", [c("내가 직접 다시 쓴다 (다음 달 행동력 −1)"), c("고객이 AI를 썼다고 한다 (후기 −2)"), c("'AI 티 점검' 단계를 만든다", { stat: "write", dc: 50 })]);
   if (id === "ghost") return E("\"그냥 다 써 주세요\"", "마감 이틀 전, 고객 메시지. \"첨삭 말고 선생님이 처음부터 써 주시면 안 돼요? 두 배 드릴게요. 제 경험은 메모로 보낼게요.\" 메모는 세 줄이다.", [c("대필은 안 한다고 하고, 30분 통화로 경험을 끌어낸다", { stat: "talk", dc: 45 }), c(`두 배 받고 써 준다 (+${won(P * 2)})`), c("소제목과 첫 문장만 잡아 주고 본인이 채우게 한다 (다음 달 행동력 −1)")]);
   if (id === "puff") return E("\"6개월로 써 주세요\"", "고객 이력서를 보다 멈췄다. 인턴 3개월이 6개월로, 프로젝트 '참여'가 '총괄'로 바뀌어 있다. \"다들 이 정도는 한다던데요. 문장만 다듬어 주세요.\"", [c("사실대로 돌려놓게 하고, 3개월에 한 일을 숫자로 살린다", { stat: "write", dc: 45 }), c(`못 본 척 문장만 다듬는다 (+${won(P)})`), c("증명서와 다르면 합격이 취소된다고만 알려 준다")]);
@@ -1413,10 +1423,13 @@ const dkKind = (q) => (q.prod === "coach" || q.niche === "interview" ? "intervie
 function dkLine(s, q) {
   if (q.sy && DK_LINE[q.sy]) return DK_LINE[q.sy];
   const kind = dkKind(q), ai = dkAiOn(s), all = DKD.LINES.filter((l) => DKD.SYMPTOMS[l.sym].kind === kind && (ai || l.sym !== "ai"));
-  const same = kind === "essay" ? all.filter((l) => l.niche === q.niche) : all, pool = same.length >= 6 ? same : all;
+  // 12-06 대표 "취업 컨설팅인데 연차 높은 사람이 고객으로": 경력 이직 상품은 '○년 차 이직자' 줄만, 신입·공기업·면접 상품은 취준생·신입 줄만(면접 줄은 고객 칸이 없어 '이직' 글자로 가른다)
+  const car = (l) => (kind === "essay" ? l.niche === "career" : /이직/.test(l.who)), pub = (l) => /공기업|공단|공공/.test(l.who), side = all.filter((l) => car(l) === (q.niche === "career"));
+  const same = side.filter((l) => (kind === "essay" ? q.niche === "interview" || l.niche === q.niche : q.niche === "public" ? pub(l) : q.niche === "newgrad" ? !pub(l) : true)), pool = same.length >= 6 ? same : side.length ? side : all;
   const h = Math.abs(Math.imul((q.id || 1) * 31 + String(s.seed || "").length * 7 + 11, 2654435761)) >>> 0;
   const l = pool[h % pool.length]; q.sy = l.id; return l;
 }
+export const dkLineOf = (s, q) => dkLine(s, q); // 12-06 시험용(sim/qa/t_client.mjs): 줄 선 고객에게 붙는 증상 줄
 const dkWho = (s, q) => (q.who && CHAR[q.who] ? `${CHAR[q.who].name}님` : dkLine(s, q).who);
 function dkOpts(s, q) { const l = dkLine(s, q), a = [l.sym, ...l.wrong], k = (q.id || 0) % 3; return [a[k], a[(k + 1) % 3], a[(k + 2) % 3]].map((x) => ({ k: x, n: DKD.SYMPTOMS[x].n })); }
 // 합격 가능성: 지금 식(passProb)에서 down 만큼 내리고, 처방이 맞으면 +hit · 빗나가면 +miss. 처방 없이 끝난 고객(공동 코치 · 집중 첨삭)은 예전 그대로

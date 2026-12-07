@@ -1,10 +1,11 @@
 // 투잡 보드 위쪽 작은 칸(v4.25b): 역량형 '배우는 기간' 한 줄 + 지금 걸린 시장 충격. 엔진은 engine/sj.js skillInfo, engine/market.js
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import { skillInfo } from "./engine/sj.js";
 import { boardInfo, marketDemo } from "./engine/market.js";
 import { waveInfo } from "./engine/wave.js";
 import * as PW from "./engine/prwave.js"; // 파티룸 컨셉 위기(11-23) // 판이 바뀐다(11-23)
 
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pc = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.round(Math.abs(x) * 100)}%`;
 
 // inCard: '초반 고생 중' 카드 안에 한 줄로 합칠 때(v4.27 화면 정리)

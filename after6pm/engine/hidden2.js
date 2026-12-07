@@ -87,12 +87,12 @@ function qual(s, job) {
 const longest = (s) => (s.sj?.active || []).slice().sort((a, b) => yrs(s, b) - yrs(s, a))[0] || null;
 const longestSpace = (s) => (s.sj?.active || []).filter((j) => SPACE.includes(j)).sort((a, b) => yrs(s, b) - yrs(s, a))[0] || null; // 동네 장인은 가게가 있는 투잡만
 const sideLoss = (s) => (s.hist || []).slice(-6).reduce((a, h) => a + (h.side || 0), 0) < 0;
-const countA = (s) => (s.co?.grades || []).filter((g) => g === "S" || g === "A").length;
+const countA = (s) => ((s.co?.cid || "first") === "first" ? s.co?.grades || [] : s.co?.gradesHere || []).filter((g) => g === "S" || g === "A").length; // 12-06 TF 는 지금 회사 평가만(이직하면 새로 센다. 첫 회사는 예전처럼 grades)
 const inCo = (s) => s.co && !s.co.quit && !s.co.fired;
 const kidAge = (s) => Math.max(0, ...(s.fam?.kids || []).map((k) => (s.t - k.born) / 12));
 const crisisOn = (s) => CRISIS.find((k) => s.era?.[k]);
 const landlord = (s) => Object.keys(s.rel || {}).filter((id) => CHAR[id]?.helper?.effect === "pr_landlord").sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0] || null;
-const mentee = (s) => Object.keys(s.rel || {}).filter((id) => s.rel[id].mentee && CHAR[id]).sort((a, b) => (s.rel[a].menteeT ?? s.t) - (s.rel[b].menteeT ?? s.t))[0] || null;
+const mentee = (s) => Object.keys(s.rel || {}).filter((id) => s.rel[id].mentee && CHAR[id] && !s.rel[id].lover && !s.rel[id].spouse) /* 12-06 연인·배우자가 된 제자는 "선생님, 저 임원 됐어요"에 세우지 않는다 */.sort((a, b) => (s.rel[a].menteeT ?? s.t) - (s.rel[b].menteeT ?? s.t))[0] || null;
 function bestRival(s) { let b = null; for (const x of s.rv?.list || []) if (act(s, x.job) && (x.fr || x.st === "ally") && (x.rel || 0) >= H2_P.rvRel && (!b || x.rel > b.rel)) b = x; return b; }
 const past = (s) => s.ng?.past || [];
 const hasPath = (k) => !!HID[k] || !!P2[k];
@@ -156,13 +156,13 @@ export const P2 = {
     R: (s, f) => (f.bet === "buy" ? { lump: Math.round((f.cost || 0) * H2_REW.era.buy) } : { fix: H2_REW.era.onFix, dur: H2_REW.era.onDur }) },
   tf: { cat: "회사", n: "사내 신사업 TF", bg: "meeting",
     c: [[`회사 평가 A 이상 ${H2_P.tfA}번`, (s) => countA(s), H2_P.tfA], ["팀장 호감 75", (s) => Math.round(s.co?.boss || 0), H2_P.tfBoss], ["회사 신사업과 맞는 투잡 3년", (s) => r1(Math.max(0, ...(CO_MATCH[s.co?.type] || []).map((j) => yrs(s, j)))), H2_P.tfY]],
-    where: () => null, ask: true, live: (s) => inCo(s),
+    where: () => null, ask: true, live: (s, f) => inCo(s) && (f?.cid ?? "first") === (s.co?.cid || "first"), // 12-06 QA: TF 는 연 회사에 다닐 때만(이직하면 끝. 예전 저장은 첫 회사)
     hintOk: (s) => inCo(s) && countA(s) >= 1 && (CO_MATCH[s.co?.type] || []).some((j) => yrs(s, j) >= 1),
     hint: { title: "신사업 소문", text: (s) => `팀장이 지나가며 말했다. "요즘 회사가 ${CO_BIZ[s.co?.type] || "새 사업"} 쪽을 본대. 그쪽 해 본 사람 있나 찾더라." 내 퇴근 후 두 시간이 떠올랐다.` },
     open: () => "인사팀 공문이 왔다. '신사업 TF 파견 및 겸업 허가'. 몰래 하던 투잡이 회사 공식 경력이 됐다.",
     rew: () => `겸업 공식 허가(눈치 0)·성과·팀장 호감 + (승진 길) · 대신 행동력 ${H2_REW.tf.ap}`,
     R: () => ({ ap: H2_REW.tf.ap }),
-    each: (s) => { s.co.eye = 0; s.co.perf = clamp(s.co.perf + H2_REW.tf.perf, 0, 100); s.co.boss = clamp(s.co.boss + H2_REW.tf.boss, 0, 100); } },
+    each: (s) => { s.co.eye = 0; if ((s.co.waitPost ?? -1) > s.t) return; s.co.perf = clamp(s.co.perf + H2_REW.tf.perf, 0, 100); s.co.boss = clamp(s.co.boss + H2_REW.tf.boss, 0, 100); } }, // 12-06 QA2: 대기발령 중엔 보직이 없어 TF 성과·호감도 멈춤
   long: { cat: "버티기", n: "동네 장인", bg: "alley",
     c: [[`같은 가게 투잡 ${H2_P.longY}년`, (s, f) => r1(yrs(s, f.job)), H2_P.longY], ["첫 자리 12년 지키기", (s, f) => r1(SPACE.includes(f.job) ? Math.max(0, ...places(s, f.job).map((x) => x.months || 0)) / 12 : yrs(s, f.job)), H2_P.longPlace], ["평판 4.9 5년 지키기", (s, f) => r1((f.qM || 0) / 12), H2_P.longQY]],
     where: (s, f) => (f.job && act(s, f.job) ? [f.job] : null), live: (s, f) => act(s, f.job),
@@ -388,7 +388,7 @@ function reward(s, r, k, x, notes) {
 function openPath(s, r, k, scenes, notes) {
   const d = P2[k], x = X(s, k), f = x.f, h = H(s);
   if (x.seen === undefined) x.seen = s.t;
-  x.open = s.t; h.n = (h.n || 0) + 1;
+  x.open = s.t; h.n = (h.n || 0) + 1; if (k === "tf" && f) f.cid = s.co?.cid || "first"; // 12-06 QA: TF 를 연 회사
   const R = d.R(s, f); if (R.dur) x.until = s.t + R.dur;
   s.moments = s.moments || {}; s.moments["h2_" + k] = s.t;
   const lines = [];
@@ -447,3 +447,17 @@ export function hintDemo(s, r, k) {
   if (k === "tf") return tfAsk(s);
   return hintScene(s, k, x.f);
 }
+// 12-05 묶음 2 '있는 장치 달력'(yrcal.js): 그해 안에 못 본 낌새 하나 · 조건 하나 공개 · 후배 장면에서 제자 결 낌새
+// h2HintCand: 지금 낌새 장면을 띄울 수 있는 길 [{ k, cat }](시대·어디선가 본 장면은 자기 장면이 따로 있어 뺀다)
+export function h2HintCand(s) {
+  return KEYS.filter((k) => { const d = P2[k]; if (!d.hint || k === "hide" || k === "era" || k === "ng_deja") return false; const x = s.h2?.p?.[k];
+    if (x && (x.seen !== undefined || x.open !== undefined || x.gone !== undefined)) return false; if (s.t < (x?.hintNo ?? -1)) return false;
+    return safe(() => d.hintOk(s, X(s, k).f), false); }).map((k) => ({ k, cat: P2[k].cat }));
+}
+export function h2HintFor(s, k) { if (!P2[k]) return null; const x = X(s, k); x.hintNo = Math.max(x.hintNo ?? -1, s.t + 3); return hintScene(s, k, x.f); }
+export function h2RevCand(s) {
+  return KEYS.filter((k) => { const x = s.h2?.p?.[k]; return x && x.seen !== undefined && x.open === undefined && x.gone === undefined && (x.rev || 0) < P2[k].c.length; })
+    .map((k) => ({ k, n: nameOf(s, k), t: P2[k].c[s.h2.p[k].rev || 0][0] }));
+}
+export function h2Reveal(s, k, n) { if (!P2[k]) return ""; const x = X(s, k), m = P2[k].c.length; if ((x.rev || 0) >= m) return ""; const b = x.rev || 0; x.rev = Math.min(m, b + n); if (x.seen === undefined) x.seen = s.t; return `히든 길 조건 ${x.rev - b}개 공개 (${x.rev}/${m})`; }
+export const h2See = (s, k, src) => (P2[k] ? see(s, k, src) : "");

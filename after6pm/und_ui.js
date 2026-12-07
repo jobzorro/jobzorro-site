@@ -2,10 +2,11 @@
 // 쓰는 법(투잡 보드 어디서나 한 줄): import { undCard } from "../und_ui.js";  …  ${undCard(S, "tutoring")}
 //   undCard(S, 키, { how: "어떻게 오르나 글", foot: "점수 아래 한 줄(시기 설명 등)", extra: "카드 안에 더 넣을 HTML" })  → 스위치가 꺼졌거나 모르는 키면 빈 글
 // 점수와 등급은 engine/und.js 의 info(S, 키) 가 준다. 클래스 이름은 a6und- 로 시작한다(사이트 공통 CSS 와 겹치지 않게).
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import * as D from "./engine/defs.js";
 import * as UND from "./engine/und.js";
 
-const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const num = (v) => Math.round(v || 0).toLocaleString();
 const bar = (v, max, color = "var(--gold)") => `<div class="meter"><i style="width:${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%;background:${color}"></i></div>`;
 const CSS = `

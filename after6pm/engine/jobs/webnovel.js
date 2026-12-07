@@ -199,13 +199,16 @@ export function setDraft(s, p) { const W = s.webnovel; W.draft = { ...(W.draft |
 const T2 = { hyun: ["퇴근만 하면 레벨이 오름", "회귀한 팀장이 칼퇴함", "신입인데 사장님을 기억함"], rofan: ["대공님 이혼은 다음 화에", "악녀인데 정시 퇴근함", "계약 비서가 대공비가 됨"], murim: ["무림맹 막내가 회계를 함", "검마가 칼퇴를 사수함"], fan: ["100층 탑이 내 사무실임", "마왕성 기획팀이 일을 너무 잘함"] };
 // 연재 주기: 한 달에 올리는 화수
 export const SCHED = { 0: { n: "휴재", f: 0 }, 8: { n: "주 2회", f: 0.8 }, 12: { n: "주 3회", f: 1 }, 20: { n: "주 5회", f: 1.22 } };
+// 12-05 긴 판 묶음 1(W2, 대표 "추천대로"): Lv5 IP 작가 = 유료 완결 2질 + 최고 독자 WN_HIT 명, 또는 2차 판권 1건. 전에는 완결 2질만으로 Lv4와 같은 달에 올랐다.
+// WN_HIT 은 시리즈 2부의 히트작 기준(WN_S2.hitPeak)과 같은 숫자라 둘이 함께 움직인다
+export const WN_HIT = 1000;
 export const LEVELS = [
   null,
   { n: "자유연재 새내기", need: "시작, 1화 업로드", unlock: "노블리 자유연재, 하루 1,000~1,500자 루틴" },
   { n: "20화의 벽을 넘은 자", need: "한 작품 20화 + 충성 독자 50명", unlock: "공모전 참가·매니지먼트 투고" },
   { n: "유료화 작가", need: "연재 50화 + 매니지먼트 계약 → 유료 전환", unlock: "유료 연재(한 화 100원, 작가 몫 약 42%), 표지 지원" },
   { n: "완결 작가", need: "100화 완결 + 최고 독자 500명", unlock: "완결작 인세(전자책·단행본), 차기작 선인세" },
-  { n: "IP 작가", need: "유료 완결 2질 또는 2차 판권 계약 1건", unlock: "웹툰화·해외 번역, 작법 강의" },
+  { n: "IP 작가", need: `유료 완결 2질 + 최고 독자 ${WN_HIT.toLocaleString("ko-KR")}명, 또는 2차 판권 계약 1건`, unlock: "웹툰화·해외 번역, 작법 강의" },
 ];
 export const SEASON = [1.08, 1.05, 0.96, 0.97, 1, 1, 1.08, 1.1, 0.96, 1, 1, 1.05]; // 방학·연휴에 많이 읽는다
 export const CONTEST_M = [5, 6, 10, 11]; // 노블리 공모전 시즌
@@ -239,7 +242,7 @@ export function lvNeed(s) {
   const prog = n === 2 ? Math.min(1, (W.work?.ep || W.maxEp) / 20) * 0.5 + Math.min(1, (W.work?.fans || 0) / 50) * 0.5
     : n === 3 ? Math.min(1, (W.work?.ep || 0) / 50) * 0.6 + (W.work?.mgmt ? 0.4 : 0)
     : n === 4 ? Math.min(1, (W.work?.ep || 0) / 100) * 0.6 + Math.min(1, Math.max(W.bestPeak, W.work?.peak || 0) / 500) * 0.4
-    : Math.max(Math.min(1, W.paidDone / 2), W.ip ? 1 : 0);
+    : Math.max(Math.min(1, W.paidDone / 2) * 0.6 + Math.min(1, W.bestPeak / WN_HIT) * 0.4, W.ip ? 1 : 0);
   return { lv: n, n: L.n, need: L.need, prog };
 }
 function lvCheck(s, notes, scenes) {
@@ -247,7 +250,7 @@ function lvCheck(s, notes, scenes) {
   const ok = (n) => n === 2 ? (W.maxEp >= 20 && Math.max(W.bestFans, w?.fans || 0) >= 50)
     : n === 3 ? W.paidEver
     : n === 4 ? (W.done >= 1 && W.bestPeak >= 500)
-    : n === 5 ? (W.paidDone >= 2 || W.ip >= 1) : false;
+    : n === 5 ? ((W.paidDone >= 2 && W.bestPeak >= WN_HIT) || W.ip >= 1) : false; // 12-05 W2: 최고 독자 WN_HIT 명을 더했다. W.lv 는 오르기만 해서 이미 Lv5인 저장은 그대로
   while (W.lv < 5 && ok(W.lv + 1)) { W.lv++; notes.push(`웹소설 Lv${W.lv} ${LEVELS[W.lv].n} · 열림: ${LEVELS[W.lv].unlock}`); log(s, `웹소설 Lv${W.lv} ${LEVELS[W.lv].n}`, "work"); }
 }
 // ───────── 11-30 보드 두 가지(WN_STAGE_ON, 대표 "추천대로 2단계") ─────────
@@ -291,7 +294,7 @@ export function stageNext(s) {
 // 저장: 완결작 줄(works[])의 ser(몇 부) · serOk(판정 통과) · serUsed(다음 부를 시작함) · sNext(다음 부가 열림), 작품 · 기획의 ser, W.s2 = { n 시작 · ok 통과 · fail · gd 외전·굿즈 }(t_oldsave STRIP).
 // 예전 저장은 이 칸들이 없으면 '아직 시리즈 없음'으로 읽는다. 스위치가 꺼져 있으면 s2Cand 가 늘 null 이라 아무것도 생기지 않는다.
 export const S2_ON = !!D.WN_S2_ON;
-export const WN_S2 = { hitPeak: 1000, carry: 0.35, keep: 1.2, fail: 0.8, tired: 2, maxP: 3 };
+export const WN_S2 = { hitPeak: WN_HIT, carry: 0.35, keep: 1.2, fail: 0.8, tired: 2, maxP: 3 };
 export const baseTitle = (n) => String(n || "").replace(/ [23]부$/, "");
 const s2Row = (x) => !!(x && x.done && x.paid && !x.ser && !x.serUsed && x.sub); // 새 시리즈를 열 수 있는 완결작(예전 방식 작품은 조합이 없어 빠진다)
 export function s2Cand(s, anyWork) {
@@ -711,9 +714,9 @@ function awardCheck(s, scenes) {
 function people(s) {
   const rel = s.rel || {}, ids = Object.keys(rel).filter((id) => CHAR[id]), aff = (a, b) => (rel[b].aff || 0) - (rel[a].aff || 0);
   const lover = ids.find((id) => rel[id].lover), sp = s.fam?.spouse && CHAR[s.fam.spouse] ? s.fam.spouse : null;
-  const co = working(s) ? ids.filter((id) => CHAR[id].co && id !== lover && id !== sp).sort(aff) : [];
+  const co = working(s) ? ids.filter((id) => (CHAR[id].co ? (s.co?.cid || "first") === "first" : CHAR[id].team && (s.co?.cid || "first") === `${CHAR[id].team}:${CHAR[id].set}`) && id !== lover && id !== sp).sort(aff) : []; // 12-06 지금 회사 사람
   const boss = co.find((id) => CHAR[id].rank === "boss"), mate = co.find((id) => id !== boss);
-  const fr = ids.filter((id) => !CHAR[id].co && id !== lover && id !== sp && (CHAR[id].roles || []).includes("friend")).sort(aff)[0];
+  const fr = ids.filter((id) => !CHAR[id].co && !co.includes(id) && id !== lover && id !== sp && (CHAR[id].roles || []).includes("friend")).sort(aff)[0];
   return { lover, sp, boss, mate, fr };
 }
 const OUT_HEAVY = [

@@ -1,5 +1,6 @@
 // 투잡 탐색 + 취미. 투잡은 처음부터 정해져 있지 않다. 너튜브·리포트·세미나·회사 소문·취미에서 '발견'하고, 두 개까지 고른다.
 import * as D from "./defs.js";
+import * as CT from "./coteam.js"; // 12-06 지금 회사 사람
 import * as RD from "./round.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
 import { DISC, SCENES } from "../gen/data.js";
@@ -317,7 +318,7 @@ export function members(s, id) {
 function hashN(str) { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
 const CO_RE = /(대리|과장|사원|팀장|기획|마케터|개발자|인사|회계|영업|MD|PM|디자이너|연구원|재무|컨설턴트|애널리스트|회사원|직장인|행원)/;
 // 11-24 우리 회사 사람만: 예전에는 직업 글에 '사원·인사·팀장' 같은 낱말이 있거나 오피스 거리(officest)에 다니기만 해도 회사에 나와서, 호텔 매니저·대학 취업지원센터 팀장이 우리 사무실에 앉아 있었다. 다른 회사 사람은 자기 장소(오피스 거리 등)에만 나온다
-export function coworkers(s) { return s.cast.filter((id) => { const c = CHAR[id]; return c && (c.co || (c.hangouts || []).includes("office")) && !(c.hire && !(s.co.hired || []).includes(id)); }); } // 11-25 입사 전 신입·경력직·인턴은 회사 장소에 서지 않는다
+export function coworkers(s) { return s.cast.filter((id) => CT.isNowMate(s, id)); } // 12-06 지금 회사 사람(coteam.js: 첫 회사면 예전 규칙 c.co·office·입사 전 신입 뺌, 옮긴 뒤엔 그 회사 벌) // 11-25 입사 전 신입·경력직·인턴은 회사 장소에 서지 않는다
 export function refresh(s, r) { // 이번 달 회사·모임에 나오는 사람들
   if (s.ob && s.sj.obOpen == null && s.t >= OB.open) { s.sj.obOpen = s.t; obOpen(s); } // 12-03 새 규칙: 본가 이벤트 달(4개월 차)에 투잡 탐색이 열린다(취미에서 먼저 발견해 sj.open 이 켜졌어도 한 번)
   for (const job of s.sj?.active || []) { const p = s.sj.rp?.[job]; if (ENTRY[job] && p && p.t0 !== undefined && p.t0 < s.t && p.shock === undefined && p.done === undefined) {
@@ -523,7 +524,7 @@ export const ENTRY = {
     sen: [
       { t: "\"건당 수수료가 만 팔천 원이면 상품값은 그 두세 배가 먼저 나가요. 월 80건이면 수백만 원이 늘 밖에 나가 있어요.\"", m: "건당 수수료 약 1.8만 · 상품값 약 4.7만이 2~6주 묶임" },
       { t: "\"환불 준비금은 따로 둬요. 판매자 환불은 3주 걸리는데 고객은 사흘을 기다려요.\"", m: "환불 준비금은 운전자금과 따로" },
-      { t: "\"잘 팔리던 물건도 1~3년이면 식어요. 식기 전에 다음 걸 찾아 둬요. 재고를 들여와 파는 건 다른 일이에요. 신고와 창고, 인증이 먼저예요.\"", m: "유행 수명 1~3년 · 다음 아이템을 미리 · 재고 판매는 신고·창고·인증부터" }],
+      { t: "\"잘 팔리던 물건도 반년에서 1년 남짓이면 식어요. 몇 달 새 상품이 없으면 단골부터 떠나요. 재고를 들여와 파는 건 다른 일이에요. 신고와 창고, 인증이 먼저예요.\"", m: "유행 수명 반년~1년 남짓 · 새 상품을 계속 · 재고 판매는 신고·창고·인증부터" }],
     ask: "\"내 통관 번호로 넣어 달라는 부탁은 받지 마요. 한 번 걸리면 등록이 날아가요.\"", help: ["num", "선배의 정산 대조를 도왔다. 주문 표와 카드 내역이 세 건 달랐다."],
     next: "주문이 돌기 시작했어요. 이제 운전자금을 지키면서 다음 아이템을 찾아 둬요." },
   vibe: { st: "num", need: 40, f0: 0.45, rm: 12, pt: 48, disc: 5, who: "c064", whoN: "1인 외주 2년 차 바이브코더",

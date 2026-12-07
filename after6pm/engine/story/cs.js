@@ -15,7 +15,7 @@
 // 여기서 같은 16개를 단계·시즌에 맞는 때에, 후기·소개·대기 고객·검색 지수 같은 실제 상태에 반영되게 다시 만들었다.
 // 같은 장면이 두 번 뜨지 않게 init/migrate 에서 s.seen["job_jobconsult_eXX"] 를 미리 채워 jobEvent 쪽은 쉬게 한다(TAKEOVER).
 import * as D from "../defs.js";
-import { addMoney, log, won, jo, CHAR, quitReady, monthlySpend } from "../core.js";
+import { addMoney, log, won, jo, CHAR, quitReady, monthlySpend, clientOk, clientCareer } from "../core.js";
 import * as SYN from "../syn.js";
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -35,14 +35,14 @@ function base(s) {
   const a = h.length ? h.reduce((x, y) => x + y, 0) / h.length : 0;
   return Math.max(25 * SYN.pi(s), a);
 }
-const exClients = (s) => (s.cast || []).filter((id) => CHAR[id] && s.rel[id]?.client && !s.rel[id].lover && !s.rel[id].spouse); // 12-05 내 연인·배우자는 청첩장·사표 전화에 세우지 않는다
+const exClients = (s) => (s.cast || []).filter((id) => CHAR[id] && s.rel[id]?.client && clientOk(s, id) && CHAR[id].rank !== "boss"); // 12-05 내 연인·배우자는 청첩장·사표 전화에 세우지 않는다 · 12-06 고객 거르개(전 연인·떠난 사람도) · 팀장은 "팀장이 너무 힘들어요" 전화에 안 선다
 
 // ───────── 이벤트(기획 16개 중 15개(p13 뺌) + 새로 지은 n01~n15) ─────────
 // ph: early·mid·late·crisis, ok: 뜰 수 있는 때, on: 선택 뒤 css_ev 처리, rep: 다 본 뒤 가끔 다시, who: 예전 고객이 장면에 선다
 function evList(s, who) {
   const cs = s.cs, X = s.sx.cs, pi = SYN.pi(s), b = base(s), co = company(s);
   const big = Math.round(b * 0.3), mid = Math.round(b * 0.15), sm = Math.round(Math.max(8 * pi, b * 0.08));
-  const wn = who ? CHAR[who]?.name : "";
+  const wn = who ? CHAR[who]?.name : "", wfor = who && clientCareer(CHAR[who]) ? "이직 준비할 때" : "취준 때"; // 12-06 경력 이직 고객에게 "취준 때"라고 하지 않는다
   const rate = cs.passes + cs.fails ? Math.round((100 * cs.passes) / (cs.passes + cs.fails)) : 0;
   const half = Math.round(Math.max(30 * pi, b * 0.3)), tx = Math.round(Math.max(20 * pi, b * 0.15)), fine = Math.round(Math.max(40 * pi, b * 0.3));
   const peakName = s.cal === 2 ? "3월" : "9월";
@@ -157,8 +157,8 @@ function evList(s, who) {
             ok: { text: "역할·수익·고객 소유를 전부 적었다. 소개가 두 배로 돌기 시작했다.", eff: { css_refer: 1.5, css_rev: 2 } },
             ng: { text: "6개월 뒤, 파트너가 고객 명단을 들고 독립했다.", eff: { css_refer: -1, css_rev: -1, mental: -8 } } },
           { t: "혼자 간다", eff: { mental: 2 }, text: "느리지만 내 이름은 내 것이다." }] },
-    { id: "n08", ph: "mid", who: true, ok: () => cs.lv >= 2 && s.t >= 24 && !!who, t: "청첩장",
-      x: `${wn}님에게서 모바일 청첩장이 왔다. "선생님, 저 결혼해요. 취준 때 도와주신 거 아직도 기억해요. 꼭 와 주세요!" 처음 자소서를 봐 준 날이 떠올랐다.`,
+    { id: "n08", ph: "mid", who: true, ok: () => cs.lv >= 2 && s.t >= 24 && !!who && CHAR[who]?.single !== false /* 12-06 이미 결혼한 고객은 청첩장을 안 보낸다 */, t: "청첩장",
+      x: `${wn}님에게서 모바일 청첩장이 왔다. "선생님, 저 결혼해요. ${wfor} 도와주신 거 아직도 기억해요. 꼭 와 주세요!" 처음 ${wfor === "취준 때" ? "자소서" : "경력기술서"}를 봐 준 날이 떠올랐다.`,
       c: [{ t: `가서 축하한다 (축의금 −${won(Math.round(10 * pi))})`, eff: { cash: -Math.round(10 * pi), aff: 10, mental: 6, item: "m_letter", css_refer: 0.5 }, text: "하객석 맨 끝에 앉았다. 사회자가 \"인생의 은인\"이라며 내 이름을 불렀다." },
           { t: "축하 메시지와 선물만 보낸다", eff: { cash: -Math.round(5 * pi), aff: 4 }, text: "\"마음만으로도 고마워요.\" 답장이 왔다." }] },
     { id: "n09", ph: "mid", who: true, ok: () => cs.lv >= 3 && !!who, t: "\"저 그만두고 싶어요\"",
@@ -250,7 +250,7 @@ function fullScene(s, again) {
   return { kind: "event", tag: "본잡 전환", title: again ? "서랍 속 사직서" : "사직서를 꺼낼 때", cine: "full_cs", onChoose: "full_ev",
     text: `${again ? "몇 달 전 서랍에 넣어 둔 사직서를 다시 꺼냈다. " : ""}계산기를 두드려 봤다. 지난 연말 결산에서 투잡 이익이 연봉의 ${q.x.toFixed(1)}배였고, 비상금도 6개월치(${won(q.need)})를 넘겼다. 환승 조건은 다 찼다. 회사를 나와 취업컨설팅을 본잡으로 할까요?`,
     choices: [
-      { t: "컨설팅을 본잡으로! 사직서를 낸다", eff: {}, text: "사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 내일부터 출근지는 내 상담실이다. 행동력 +5, 월급은 끊긴다." },
+      { t: "컨설팅을 본잡으로! 사직서를 낸다", eff: {}, text: "사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 내일부터 출근지는 내 상담실이다. 평일을 쓸 수 있으니 행동력 +2, 월급은 끊긴다." },
       { t: "아직은 병행한다", eff: { mental: 2 }, text: "조건이 찼다는 것만으로 든든하다. 조금 더 다니며 모으기로 했다." },
     ] };
 }

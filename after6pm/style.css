@@ -1635,3 +1635,26 @@ body .a6und-rh>i{font-size:12px}
 .a6ask-l>div.out>b{color:var(--red,#ff7a7a)}.a6ask-l>div.loan{background:rgba(255,122,122,.08)}.a6ask-l>div.loan>b{color:var(--red,#ff7a7a)}
 .a6ask-n{font-size:12.5px;line-height:1.6;color:var(--muted);margin-top:8px;word-break:keep-all}
 .a6ask-r .btn{min-height:44px}
+/* 12-05 묶음 3 안 C-1: 영수증 아래 '지난번처럼 했다' 한 줄(누르면 그 사건을 다시 고른다) */
+.a6fold{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.a6fold-l{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:var(--panel2);border:1px dashed var(--line);border-radius:8px;padding:6px 10px;font-size:13px;line-height:1.45}
+.a6fold-l span{flex:1;min-width:0}
+.a6fold-l i{font-style:normal;font-size:11.5px;color:var(--gold);white-space:nowrap}
+.a6fold-l:disabled i{display:none}
+/* 12-06 단골 장부: 지도 핀 배지(◔◑◕●, 금테 = 이번 달 단골 부탁) · 장소 창 장부 줄 · 단골 부탁 카드(초록) · 우리 집 추억 벽 */
+.a6mp-pin .a6reg{position:absolute;left:-4px;bottom:-4px;font-style:normal;font-size:12px;line-height:18px;width:20px;height:20px;border-radius:50%;text-align:center;color:#fff;background:rgba(14,16,32,.92);border:1.5px solid rgba(95,224,160,.7);text-shadow:none}
+.a6mp-pin .a6reg.g3,.a6mp-pin .a6reg.g4{color:var(--green)}
+.a6mp-pin .a6reg.ask{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,192,78,.35)}
+.a6reg-n{color:var(--green)}
+.a6reg-l{display:flex;flex-direction:column;gap:1px;margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:rgba(95,224,160,.08);border:1px solid rgba(95,224,160,.28);font-size:12px;font-weight:700;color:var(--green)}
+.a6reg-l small{font-weight:500;color:var(--muted);font-size:11.5px}
+.a6bg-c.a6reg-ask{border-color:var(--green);background:rgba(95,224,160,.08)}
+.a6bg-c.a6reg-ask>i{background:var(--green);color:#10202a}
+.a6bg-c.a6reg-ask em{color:var(--green)}
+.a6reg-d{color:var(--muted);font-size:11.5px;line-height:1.35;margin-top:2px}
+.a6reg-wall{margin:6px 0;padding:9px 11px;border-radius:12px;background:#1d1a2e;border:1px solid rgba(245,192,78,.35)}
+.a6reg-wall>b{display:block;font-size:13px;color:var(--gold);margin-bottom:4px}
+.a6reg-wall .m{font-size:12.5px;line-height:1.45;padding:3px 0;border-bottom:1px dashed rgba(255,255,255,.12)}
+.a6reg-wall .m.e{color:var(--muted);font-size:11.5px;border:0}
+.a6reg-wall .lg{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.a6reg-wall .lg .g3,.a6reg-wall .lg .g4{color:var(--green)}

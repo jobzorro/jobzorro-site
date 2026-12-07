@@ -1,8 +1,9 @@
 // 라이벌 칸(v4.25): 투잡 보드 위쪽(boardHead)에 작게. 엔진은 engine/rival.js
+import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import { boardInfo, rivalDemo } from "./engine/rival.js";
 import { thumbStyle } from "./people_dex.js"; // v4.29 선배 출신 라이벌 얼굴
 
-const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const pc = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.round(Math.abs(x) * 100)}%`;
 export const RIVAL_CINE_TAG = { rival_appear: "라이벌", rival_war: "라이벌", rival_close: "라이벌", rival_team: "라이벌", rival_win: "라이벌", rival_lose: "라이벌", rival_friend: "라이벌", rival_copy: "라이벌" };
 

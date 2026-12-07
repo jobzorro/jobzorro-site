@@ -8,6 +8,8 @@ const XD = GEN.EXTRAS;
 import { CHAR, jo, won, syncSta, calAt, addMoney } from "./core.js";
 import * as CS from "./cs.js";
 import * as RD from "./round.js";
+import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력(시험용 demo)
+import * as PL from "./place.js"; // 12-06 단골 장부: 떠난 주인·카페에서 만난 동기의 사건은 안 낸다
 
 const X = XD || {};
 export const EXTRA = Object.fromEntries((X.chars || []).map((c) => [c.id, c]));
@@ -126,13 +128,15 @@ export function nickScene(s, kind) {
 // ───────── 버닝 이벤트(11-24) ─────────
 // 1회차에만, 5년 차쯤(55개월 차부터) 하고 있는 투잡마다 한 번. 평소의 두 배를 버는 큰 건이 들어온다(전부 받으면 1,000만 안팎).
 // 1회차는 투잡을 6개월 뒤에 고르게 되면서 석 달이 줄었다. 그만큼을 이 한 번으로 메운다(밸런스 보정). 2회차부터는 없다.
-export const BURN = { from: 55, to: 78, gap: 3, cash: 1000, okX: 1.2, ngX: 0.8, halfX: 0.5, dc: 50, hp: -8, ap: -2 };
+// 12-05 묶음 2(있는 장치 달력): 1회차가 3년이 되며 잠들었던 것을 되살린다. 이어 간 판·2회차의 5년 차(49~59달, 12월 마감은 거른다)에 하는 투잡마다 한 번(cFrom·cTo).
+//   1회차 범위(from·to)는 예전 저장(만 5년 1회차)용으로 그대로 둔다. 글의 {co:재직|퇴사}는 회사를 다니는지에 따라 고른다
+export const BURN = { from: 55, to: 78, cFrom: 49, cTo: 59, gap: 3, cash: 1000, okX: 1.2, ngX: 0.8, halfX: 0.5, dc: 50, hp: -8, ap: -2 };
 if (typeof process !== "undefined" && process.env?.BURNC) BURN.cash = +process.env.BURNC; // 봇 시험용
 const amt = (x) => Math.round(BURN.cash * x / 10) * 10;
 export function burnScene(s, job) {
   const b = (X.burn || []).find((q) => q.job === job); if (!b) return null;
   const A = { ok: amt(BURN.okX), ng: amt(BURN.ngX), half: amt(BURN.halfX) };
-  const f = (t) => fill(s, t).replace(/\{ok\}/g, won(A.ok)).replace(/\{ng\}/g, won(A.ng)).replace(/\{half\}/g, won(A.half));
+  const f = (t) => fill(s, t).replace(/\{co:([^|{}]*)\|([^{}]*)\}/g, (_, a, b) => (s.co?.quit || s.co?.fired ? b : a)).replace(/\{ok\}/g, won(A.ok)).replace(/\{ng\}/g, won(A.ng)).replace(/\{half\}/g, won(A.half));
   return { kind: "event", tag: "버닝", title: b.title, text: f(b.text), burn: { head: b.title, sub: b.sub }, bg: JOB_BG[job], onChoose: "x_burn", xk: job, once: "big", pace: "keep", stem: "sj", choices: [
     { t: b.a, check: { stat: b.stat, dc: BURN.dc }, ok: { text: f(b.ok), eff: { cash: A.ok, cashAs: "버닝 이벤트", hp: BURN.hp, ap: BURN.ap } }, ng: { text: f(b.ng), eff: { cash: A.ng, cashAs: "버닝 이벤트", hp: BURN.hp - 2, mental: -3, ap: BURN.ap } } },
     { t: b.b, eff: { cash: A.half, cashAs: "버닝 이벤트", hp: -3 }, text: f(b.bText) },
@@ -140,11 +144,12 @@ export function burnScene(s, job) {
   ] };
 }
 function burnMonth(s, scenes) {
-  if (!RD.isR1(s)) return false; const V = st(s), nt = s.t + 1; V.burn = V.burn || {};
-  if (nt < BURN.from || nt > BURN.to || nt - (V.burnT ?? -99) < BURN.gap) return false;
+  const r1 = RD.isR1(s), V = st(s), nt = s.t + 1, lo = r1 ? BURN.from : BURN.cFrom, hi = r1 ? BURN.to : BURN.cTo; V.burn = V.burn || {};
+  if (!r1 && s.cal === 12) return false;
+  if (nt < lo || nt > hi || nt - (V.burnT ?? -99) < BURN.gap) return false;
   const job = (s.sj.active || []).find((j) => !V.burn[j] && jobLive(s, j) && (X.burn || []).some((q) => q.job === j)); if (!job) return false;
   const sc = burnScene(s, job); if (!sc) return false;
-  V.burn[job] = nt; V.burnT = nt; scenes.push(sc); return true;
+  V.burn[job] = nt; V.burnT = nt; scenes.push(r1 ? sc : { ...sc, yrk: 5 }); return true;
 }
 // 11-26 N회차를 미리 암시하는 장면 여섯(대표 결정: 가볍게 스치는 톤). 첫 판 결산(새 규칙 3년 · 예전 저장 만 5년) 안에 한 번씩. 회차가 쌓이면 글이 달라진다.
 // 12-03 새 규칙 판(s.ob, 1월 시작·36달)은 tOb 달에 뜬다(예전 저장은 t: 60달 기준 그대로)
@@ -210,6 +215,7 @@ export function obChoose(s, r, i, sc) {
   }
   if (sc?.obk === "jug") {
     const ks = Array.isArray(sc.jk) ? sc.jk : Object.keys(JUG), k = ks[i]; // 12-05 jk: 장면에 실린 공 차례(퇴사한 판은 넷). 예전 저장의 장면에는 없다
+    V.jugK = k || "all"; // 12-05 묶음 2: 「포기를 배우다」 셋째 장이 읽는다
     if (!k) { s.mental = cl(s.mental - 4, 0, 100); s._sceneText = `다 쥐고 버티기로 했다. 손목이 시큰하다. 공은 다음 달에도 ${ks.length === 4 ? "네" : "다섯"} 개다.`; return ["멘탈 −4"]; }
     V.jug = { k, n: OBX.jugN };
     s._sceneText = `${jo(JUG[k], "을", "를")} 석 달 내려놓기로 했다. 손이 하나 비자 숨이 트인다. 대신 내려놓은 쪽은 조금씩 식어 간다. 포기가 숫자로 남는다.`;
@@ -238,8 +244,24 @@ function obMonth(s, notes, scenes) {
   if (V.obJ == null && !V.jug && nt >= OBX.jugFrom && nt <= OBX.jugTo && (nt === OBX.jugFrom || OBX.peak.includes(calAt(s, nt)))) { V.obJ = nt; scenes.push(obJugScene(s)); return true; }
   return false;
 }
+// 12-05 묶음 2: 「포기를 배우다」 셋째 장 · 내려놓은 것. 저글링을 본 판(xr.obJ)에 35개월 차 마감(3년째 11월)에 한 번. 저글링에서 고른 것(xr.jugK)에 따라 글이 셋으로 갈린다.
+//   1회차는 3년 결산 바로 앞, 2회차는 같은 달. 그림은 저글링 화보를 다시 쓴다. 저장 칸: xr.jugK(co·home·sj·ppl·body·all, 예전 저장은 없음) · xr.obG(셋째 장을 본 달)
+OBX.g3 = 35;
+const JUG3 = { co: "work", sj: "work", home: "ppl", ppl: "ppl", body: "body", all: "body" };
+export function obG3Scene(s, k) {
+  const T = X.cal?.jug3 || {}, g = JUG3[k] || "body", P = T[g] || {}, four = !!(s.co?.quit || s.co?.fired);
+  const lead = g === "body" ? (P.lead || {})[k === "body" || k === "all" ? k : "none"] || "" : "";
+  const text = String(P.text || "").replace("{lead}", lead).replace(/\{balls\}/g, four ? "네" : "다섯").replace(/\{jn(?::(을))?\}/g, (_, j) => (j ? jo(JUG[k] || "몸", "을", "를") : JUG[k] || "몸"));
+  return { kind: "story", tag: "포기를 배우다", title: T.title || "내려놓은 것", obImg: obImg(s, "tr_2_juggle"), pace: "keep", stem: "etc", choices: [{ t: P.b || "수첩을 덮는다", eff: {}, text: "" }], text };
+}
+function obG3(s, scenes) {
+  const V = st(s), nt = s.t + 1;
+  if (!s.ob || V.obJ == null || V.obG != null || nt < OBX.g3 || s.t > 35 || s.over) return;
+  V.obG = nt; scenes.push(obG3Scene(s, V.jugK));
+}
 export function xMonth(s, r, notes, scenes) {
   if (s.over) return; const V = st(s), nt = s.t + 1;
+  obG3(s, scenes); // 다른 조연 장면을 막지 않는다
   if (obMonth(s, notes, scenes)) return;
   if (hintMonth(s, scenes)) return;
   if (nagMonth(s, notes, scenes)) return;
@@ -251,7 +273,7 @@ export function xMonth(s, r, notes, scenes) {
     if (k && r.chance(XB.nickP)) { const sc = nickScene(s, k); if (sc) { V.nk[k] = nt; V.nkT = nt; scenes.push(sc); return; } }
   }
   if (nt < XB.from || nt - V.lastT < XB.gap) return;
-  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired : false));
+  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.niche && !(s.cs?.niches || [s.cs?.niche]).includes(c.niche)) /* 12-06 상품이 박힌 고객 장면(예: 은행원 6년 차 이직)은 그 상품을 할 때만 */ && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired || (s.co?.cid || "first") !== "first" : false) /* 12-06 첫 회사를 떠나면 옛 회사 글은 alum.js(x0) 로 */ && PL.crossOk(s, c.x));
   if (!C.length || !r.chance(Math.min(0.2, XB.p * C.length))) return;
   const c = r.pick(C); V.done[c.x] = nt; V.lastT = nt; scenes.push(crossScene(s, c));
 }
@@ -277,7 +299,7 @@ export function personEvent(s, r, actId, arg) {
 }
 // ───────── 본가와 부모님(11-24) ─────────
 // 본가에 다녀오면 부모님이 나오는 짧은 장면이 뜬다(data/extras.json visit). 같은 장면이 연달아 나오지 않게 한다.
-// 12-03 반복 줄이기: 본가 글 24줄 + 결혼하면 배우자 줄(visitSp) + 아이가 있으면 아이 줄(visitKid). 최근 8번 나온 줄은 다시 고르지 않는다(저장 칸 xr.visitR)
+// 12-03 반복 줄이기: 본가 글 24줄 + 결혼하면 배우자 줄(visitSp) + 아이가 있으면 아이 줄(visitKid). 최근 8번 나온 줄은 다시 고르지 않는다(저장 칸 xr.visitR) · 12-05 묶음 3: 줄마다 제목이 따로 있다
 export function visitScene(s, r) {
   const L = X.visit || []; if (!L.length) return null; const V = st(s);
   const sp = s.fam?.spouse && CHAR[s.fam.spouse] ? CHAR[s.fam.spouse].name : null, kids = (s.fam?.kids || []).filter((k) => (s.t - (k.born ?? s.t)) / 12 < 10); // 12-03 QA: 아이 줄은 열 살 밑 아이가 있을 때만(놀이터·낮잠)
@@ -288,7 +310,8 @@ export function visitScene(s, r) {
   V.visitR = [...R, k].slice(-8); delete V.visitI;
   const kid = kids.length ? r.pick(kids).name : "";
   const t = t0.replace(/\{sp\}/g, sp || "").replace(/\{kid\}/g, kid).replace(/\{부모\}/g, s.me?.gender === "F" ? "엄마" : "아빠");
-  return { kind: "story", tag: "본가", title: "본가에 다녀왔다", text: fill(s, t), bg: "parents", choices: [{ t: "잘 먹고 간다", eff: {}, text: "" }] };
+  const ti = (k[0] === "s" ? X.visitSpT : k[0] === "k" ? X.visitKidT : X.visitT)?.[+k.slice(1)]; // 12-05 묶음 3: 글마다 제목(extras.json visitT · visitSpT · visitKidT, 같은 차례). 없으면 예전 제목
+  return { kind: "story", tag: "본가", title: ti || "본가에 다녀왔다", text: fill(s, t), bg: "parents", choices: [{ t: "잘 먹고 간다", eff: {}, text: "" }] };
 }
 // 마흔·마흔다섯의 잔소리(대표 결정 11-24, 2회차부터): 마흔에 연인도 배우자도 없으면, 마흔다섯에 배우자가 없으면 본가 장면이 뜨고
 // 그 뒤 석 달 동안 달마다 멘탈 −4·다음 달 행동력 −1(부모님의 걱정 전화)
@@ -305,7 +328,7 @@ function nagMonth(s, notes, scenes) {
   for (const a of NAG.ages) {
     if (V.nag[a] !== undefined || age < a || age >= a + 1) continue; V.nag[a] = nt;
     const single = a === NAG.ages[0] ? !lover && !s.fam?.spouse : !s.fam?.spouse; if (!single) continue;
-    const sc = nagScene(s, a); if (!sc) continue; V.nagLeft = NAG.months; scenes.push(sc); return true;
+    const sc = nagScene(s, a); if (!sc) continue; V.nagLeft = NAG.months; (V.nagF = V.nagF || {})[a] = nt; scenes.push(sc); return true; // nagF: 잔소리를 실제로 본 달(12-05 묶음 2 달력이 마흔 생일·마흔다섯과 겹치지 않게 읽는다)
   }
   // 공허함(대표 결정 11-25, 2회차부터): 마흔다섯부터 연인도 배우자도 없으면 달마다 스태미너 회복 −5(core.js bodyMonth 가 emptyHp 를 읽는다)·멘탈 −2.
   // 연인이 생기면 그 달에 사라진다. 잔소리 벌점(석 달)이 도는 동안은 겹치지 않게 쉰다. 글은 차례대로 돌려 쓴다(엔진 난수를 안 쓴다)
@@ -321,5 +344,5 @@ function nagMonth(s, notes, scenes) {
 export const EMPTY = { from: 45, rec: 5, mental: -2, gap: 3 };
 export const emptyHp = (s) => (s?.xr?.emp > 0 ? EMPTY.rec : 0);
 // 시험용: 조연 id 또는 닉네임 이야기 종류로 장면을 바로 만든다
-export function demo(s, key) { if (/^nag/.test(key)) return nagScene(s, +key.slice(3)); if (key === "visit") return visitScene(s, { pick: (a) => a[0] }); if (/^burn/.test(key)) return burnScene(s, key.slice(4)); const c = (X.cross || []).find((x) => x.x === key); if (c) return crossScene(s, c); return nickScene(s, key); }
+export function demo(s, key) { if (/^jug3/.test(key)) return obG3Scene(s, key.slice(4) || "body"); if (/^yc/.test(key)) return CAL.demo(s, key.slice(2)); if (/^nag/.test(key)) return nagScene(s, +key.slice(3)); if (key === "visit") return visitScene(s, { pick: (a) => a[0] }); if (/^burn/.test(key)) return burnScene(s, key.slice(4)); const c = (X.cross || []).find((x) => x.x === key); if (c) return crossScene(s, c); return nickScene(s, key); }
 export const roster = () => (X.chars || []).map((c) => ({ id: c.id, name: c.name, role: c.role, job: c.job, also: c.also }));

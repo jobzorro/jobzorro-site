@@ -6,7 +6,10 @@
 import { D, won, jo, salary, netWorth, fireInfo, monthlySpend, jobYear } from "./core.js";
 import * as HL from "./heroine.js"; // 11-25 올해 그 사람 한 줄
 import * as TU from "./jobs/tutoring.js"; // 11-28 과외 본업 체크 목록(스위치 TU2_ON 이 켜졌을 때만 쓴다)
+import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력
 import { yearOffer } from "./cards.js"; // 연말 성장 카드(v4.25)
+import * as PL from "./place.js";
+import * as AL from "./alum.js"; // 12-06 QA: 올해 옛 동료 한 줄(yearLines) // 12-06 단골 장부: 올해 등급이 오른 장소 · 장소 기억
 
 export const FULL_STEPS = [1, 1.5, 2, 3];
 const YE_CAPK = (typeof process !== "undefined" && process.env?.YECAP !== undefined) ? +process.env.YECAP : 1; // 봇 손잡이: 개업 투자금을 얼마나 반영할지(0 = 예전 방식)
@@ -91,6 +94,8 @@ export function yearData(s) {
     married: yt(s.fam.marriedT), baby: s.fam.kids.some((k) => yt(k.born)), burnHit: (s.burnouts || 0) > (y0.burn || 0), minMental,
     quit: !!quitThisYear, fired: !!firedThisYear, age: Math.floor(s.age), first: s.t - y0.t < 12 && y0.t <= 0,
     hl: (() => { try { return HL.yearLine(s, y0.t); } catch (e) { return ""; } })(), // 11-25 올해 인생 사건이 있었던 가까운 사람 한 줄
+    place: (() => { try { return PL.yearLines(s, y0.t); } catch (e) { return []; } })(),
+    alum: (() => { try { return AL.yearLines(s, y0.t); } catch (e) { return []; } })(), // 12-06 QA: 올해 연락한 옛 동료 한 줄 // 12-06 단골 장부: 올해 등급이 오른 장소(오랜 단골이면 장소 기억)
   };
 }
 
@@ -117,8 +122,12 @@ function pickLine(s, r, key) {
 function fullSignal(s, d) {
   if (!d.work || !d.hasJob || d.annual <= 0) return null;
   const tu = !!D.TU2_ON && !FULL_STEPS.some((v) => d.x >= v) && [...s.sj.active].includes("tutoring") && TU.fullAskOk(s); // 11-28 과외: 연봉을 못 넘어도 본업 조건을 다 채우면 신호(거절하면 2년 뒤 다시)
+  if (s.co?.move && s.co.move.why !== "full") return null; // 12-06 QA: 합격해 인수인계 중이면 본잡 신호는 다음 해로. 지원 판정 중이면 묻고, 본잡을 고르면 지원을 접는다(alum.js startFull)
+  const fw = s.flags?.fullWait; if (fw != null && s.t < fw) return null; // 팀장 붙잡기로 '1년 더' 다니는 동안은 묻지 않는다
+  const asked = fw != null ? FULL_STEPS.filter((v) => v < (s.fullAsk || 0)).pop() || 0 : s.fullAsk || 0; // 1년이 지나면 같은 단계도 한 번 더 묻는다(12-06 QA: fullWait 를 읽는 곳이 없었다)
   const step = tu ? 1 : FULL_STEPS.filter((v) => d.x >= v).pop();
-  if (!step || (!tu && step <= (s.fullAsk || 0))) return null;
+  if (!step || (!tu && step <= asked)) return null;
+  if (fw != null && s.flags) delete s.flags.fullWait;
   const ty = tu ? TU.fullYear(s) : null;
   const job = tu ? "tutoring" : [...s.sj.active].sort((a, b) => jobYear(s, b) - jobYear(s, a))[0], jn = D.SIDEJOBS[job]?.n || "투잡";
   const need = Math.round(monthlySpend(s) * 6), have = Math.round(s.cash + s.invest);
@@ -147,10 +156,11 @@ export function yearScene(s, r) {
     sc.full = { ...f, lv: g.lv, head: f.tu ? "본업 조건을 다 채웠어요" : g.head, body: f.tu ? `화상과외의 '본업으로 가려면' 조건을 다 채웠어요. 최근 1년 과외 순이익은 ${won(f.ty.sum)}으로 연봉의 ${f.ty.pct}%예요. 본업이 되면 낮 타임 · 종합반 · 조교 반이 열리고 월급은 끊겨요. 자리는 모집 채널을 넓혀야 차요.` : g.body(f, d) };
     sc.onChoose = "full_ev";
     sc.choices = [
-      { t: g.yes(f), eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 내일부터 출근지는 ${jo(f.jn, "이다", "다")}. 행동력 +5, 월급은 끊긴다.` },
+      { t: g.yes(f), eff: {}, text: `사직서를 냈다. 마지막 달까지 인수인계는 깔끔하게. 내일부터 출근지는 ${jo(f.jn, "이다", "다")}. 회사 일이 빠져 평일을 쓸 수 있다. 행동력 +2, 월급은 끊긴다.` }, /* 12-06 대표: 전업 행동력 +2 고정(fullprep.js FULLPREP.apOut) */
       { t: g.no, eff: { mental: 2 }, text: `조금 더 다니며 모으기로 했다. ${f.tu ? "조건을 계속 채우고 있으면 2년 뒤 결산에서 다시 이야기해요." : f.next ? `내년 결산에서 연봉의 ${f.next}배를 넘으면 다시 이야기해요.` : "언제든 퇴사 버튼은 회사 화면에 있어요."}` },
     ];
   }
+  try { const c = CAL.yearCal(s); if (c) { sc.cal = c; if (c.yrk) sc.yrk = c.yrk; } } catch (e) { console.warn("[달력 결산]", e); } // 12-05 묶음 2: 내년에 올 것 · 10·20년 특별 쪽 · 21년 차 엔딩 예고(ui.js yearShow)
   try { sc.cards = yearOffer(s, r, d); } catch (e) { console.warn("[연말 카드]", e); } // 3장 중 1장(화면은 결산 뒤 cards_ui.js)
   yearMark(s); s.yr0.t = s.t + 1; s.yr0.year = s.year + 1; // 다음 해 기준점
   return sc;
