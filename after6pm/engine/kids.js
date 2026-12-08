@@ -326,7 +326,8 @@ function birth(s, r, scenes, notes) {
 export function grow(s, r, scenes, notes) {
   const f = s.fam; if (!f || !(f.kids || []).length) return;
   for (const k of f.kids) { const si = stageIdx(ageOf(s, k)); if (k.st === undefined) k.st = si; if (si > k.st) { k.st = si; (k.log = k.log || []).push({ t: s.t, k: "st" + si }); if (k.named !== false) notes.push(`${jo(callOf(k), "이", "가")} ${STAGES[si].n}가 됐어요 · 성장 앨범 ${si + 1}/4`); } }
-  if (!together(s) || s.over || s.ended) return;
+  if (s.over || s.ended) return;
+  if (!together(s)) { if (D.LGD_ON && f.spouse && spFar(s)) evMonth(s, r, scenes, true); return; } // 12-08 묶음 D: 주말부부(배우자가 멀리)여도 배우자 없이 되는 아이 사건은 뜬다(이정표가 판의 35% 아이-달에서 멈추던 것)
   famPhoto(s, scenes);
   evMonth(s, r, scenes);
 }
@@ -347,27 +348,40 @@ const evOk = (s, e, k) => {
   if (a < lo || a >= hi) return false; if (k.seen?.[e.id] !== undefined) return false; if (k.named === false) return false; if (scnRecent(s, e.id)) return false;
   if (e.older || e.sibYoung != null) { const y = youngerOf(s, k); if (!y) return false; if (e.sibYoung != null && ageOf(s, y) >= +e.sibYoung) return false; }
   if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal)) return false;
+  if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal)) return false; // 12-08 묶음 D: 수능은 11월
   for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if (nd === "work" && (s.co?.quit || s.co?.fired)) return false; }
   return true;
 };
-function evMonth(s, r, scenes) {
-  const D0 = kd(s), E0 = (K().events || []).filter((e) => e && e.id && e.stage !== "preg" && Array.isArray(e.choices) && e.choices.length);
-  if (scenes.some((x) => x && (/^kd_/.test(x.onChoose || "") || x.kidChat || x.onChoose === "kd_name" || x.onChoose === "fam_x" || x.title === "아이가 태어났다" || x.title === "이혼" || x.kind === "wedding"))) return;
+// 12-08 묶음 D(LGD_ON): 새 사건 ke_d_*(끄면 뺀다) · must [나이, 나이] = 그 나이 창에서 이정표처럼 꼭(사춘기 13세 · 수능 18세) · far = 주말부부 달(배우자 자리표 {sp…}·need married 사건은 뺀다)
+const isD = (e) => /^ke_d_/.test(e?.id || "");
+const mustIn = (s, e, k) => { if (!D.LGD_ON || !Array.isArray(e.must)) return false; const a = ageOf(s, k); return a >= e.must[0] && a < e.must[1]; };
+const SPX = new WeakMap(); const needSp = (e) => { if (!e || typeof e !== "object") return false; let v = SPX.get(e); if (v === undefined) { v = /\{spn?[^{}]{0,2}\}/.test(JSON.stringify(e)); SPX.set(e, v); } return v; }; // 배우자 자리표({sp}·{spn}·{sp이}…)가 든 사건·까톡
+// 12-08 QA: 달이 정해진 꼭 사건(수능 11월·고입 3월)은 창 안에 그 달이 이번이 마지막이면 간격(mileGap)을 건너뛴다
+function calLast(s, e, leftY) {
+  if (!D.LGD_ON) return false; const C = Array.isArray(e.mustCal) && e.mustCal.length ? e.mustCal : Array.isArray(e.cal) ? e.cal : []; if (!C.length) return false;
+  for (let m = 1; m <= Math.floor(leftY * 12); m++) if (C.includes(((s.cal - 1 + m) % 12) + 1)) return false;
+  return true;
+}
+function evMonth(s, r, scenes, far = false) {
+  const D0 = kd(s), E0 = (K().events || []).filter((e) => e && e.id && e.stage !== "preg" && Array.isArray(e.choices) && e.choices.length && (D.LGD_ON || !isD(e)) && !(far && needSp(e)));
+  const soft0 = scenes.some((x) => x && (/^kd_/.test(x.onChoose || "") || x.kidChat || x.onChoose === "fam_x")); // 가벼운 가족 장면이 이미 있는 달
+  if (scenes.some((x) => x && (x.onChoose === "kd_name" || x.title === "아이가 태어났다" || x.title === "이혼" || x.kind === "wedding"))) return;
+  if (soft0 && !D.LGD_ON) return; // 12-08 QA 묶음 D: 켜져 있으면 그달이 마지막인 꼭 사건(고입 3월·수능 11월)만은 가족 장면이 있어도 낸다(아래 last)
   const kids = (s.fam.kids || []).slice().sort((a, b) => a.born - b.born), since = s.t - (D0.last ?? -99);
   // 40대 달력 46세 자리(cal40.js 20년 차 kidslot): 그해 아이 큰일 하나
-  if (s.c40?.b?.[20] === "kidslot" && !D0.c40) { D0.c40 = 1; const L = []; for (const k of kids) for (const e of E0) if (e.good !== false && evOk(s, e, k)) L.push([e, k]); const p = L.sort((a, b) => (b[0].mile ? 1 : 0) - (a[0].mile ? 1 : 0))[0]; const sc = p ? evScene(s, p[0], p[1]) : slot46Scene(s); if (sc) { sc.pace = "keep"; scenes.push(sc); return; } }
+  if (!soft0 && s.c40?.b?.[20] === "kidslot" && !D0.c40) { D0.c40 = 1; const L = []; for (const k of kids) for (const e of E0) if (e.good !== false && evOk(s, e, k)) L.push([e, k]); const p = L.sort((a, b) => (b[0].mile ? 1 : 0) - (a[0].mile ? 1 : 0))[0]; const sc = p ? evScene(s, p[0], p[1]) : slot46Scene(s); if (sc) { sc.pace = "keep"; scenes.push(sc); return; } }
   // 이정표: 구간에 들어온 아이부터(구간이 끝나 가면 간격 무시)
-  const miles = []; for (const k of kids) for (const e of E0) if (e.mile && evOk(s, e, k)) { const hi = e.age?.[1] ?? 99; miles.push([e, k, hi - ageOf(s, k)]); }
-  if (miles.length) { miles.sort((a, b) => a[2] - b[2]); const [e, k, left] = miles[0]; if (since >= KID.ev.mileGap || left < 0.25) { const sc = evScene(s, e, k); if (sc) { scenes.push(sc); return; } } }
-  if (since < KID.ev.gap || scenes.length >= 3) return; if (chatMonth(s, r, scenes)) return; if (!r.chance(KID.ev.p)) return;
-  const pairs = []; for (const k of kids) for (const e of E0) if (!e.mile && evOk(s, e, k)) { let w = +e.w || 1; if (D0.lastG !== undefined && !!e.good !== !!D0.lastG) w *= 1.6; pairs.push([[e, k], w]); }
+  const miles = []; for (const k of kids) for (const e of E0) if ((e.mile || mustIn(s, e, k)) && evOk(s, e, k)) { const hi = e.mile ? e.age?.[1] ?? 99 : e.must[1]; miles.push([e, k, hi - ageOf(s, k), calLast(s, e, hi - ageOf(s, k))]); }
+  if (miles.length) { miles.sort((a, b) => (b[3] ? 1 : 0) - (a[3] ? 1 : 0) || a[2] - b[2]); const [e, k, left, last] = miles[0]; if (soft0 && !last) return; if (since >= KID.ev.mileGap || left < 0.25 || last) { const sc = evScene(s, e, k); if (sc) { scenes.push(sc); /* 12-08 QA: 그달이 마지막인 꼭 사건이 둘이면(큰아이 고입·작은아이 중학교 입학이 같은 3월) 하나 더 낸다 */ const m2 = last && miles.slice(1).find((m) => m[3] && m[1] !== k && evOk(s, m[0], m[1])); if (m2) { const sc2 = evScene(s, m2[0], m2[1]); if (sc2) scenes.push(sc2); } return; } } }
+  if (soft0 || since < KID.ev.gap || scenes.length >= 3) return; if (chatMonth(s, r, scenes, far)) return; if (!r.chance(KID.ev.p)) return;
+  const pairs = []; for (const k of kids) for (const e of E0) if (!e.mile && !mustIn(s, e, k) && evOk(s, e, k)) { let w = +e.w || 1; if (D0.lastG !== undefined && !!e.good !== !!D0.lastG) w *= 1.6; pairs.push([[e, k], w]); }
   if (!pairs.length) return; const [e, k] = r.weighted(pairs); const sc = evScene(s, e, k); if (sc) scenes.push(sc);
 }
 // 십대 아이 까톡(types.json teenChats, 키 kt_<성향>_<번호>): 12세부터, 아이마다 편마다 한 번, 달 8%·사이 6달
 const KCH = { p: 0.08, gap: 6, q: { 2: [4, 1], 1: [2, 0], 0: [-2, -1] }, ignore: [-3, -1] };
-function chatMonth(s, r, scenes) {
+function chatMonth(s, r, scenes, far = false) { // 12-08 QA: 주말부부 달(far)에는 배우자({sp…})가 나오는 까톡을 뺀다
   const D0 = kd(s); if (s.t - (D0.chT ?? -99) < KCH.gap || scenes.some((x) => x && (x.tag || "").startsWith("까톡")) || !r.chance(KCH.p)) return false;
-  const L = []; for (const k of s.fam.kids || []) { if (ageOf(s, k) < 12 || k.named === false) continue; for (const c of typesD()[k.type]?.teenChats || []) if (c?.k && Array.isArray(c.opts) && c.opts.length && k.seen?.[c.k] === undefined) L.push([k, c]); }
+  const L = []; for (const k of s.fam.kids || []) { if (ageOf(s, k) < 12 || k.named === false) continue; for (const c of typesD()[k.type]?.teenChats || []) if (c?.k && Array.isArray(c.opts) && c.opts.length && k.seen?.[c.k] === undefined && !(far && needSp(c))) L.push([k, c]); }
   if (!L.length) return false; const [k, c] = r.pick(L); D0.chT = s.t; (k.seen = k.seen || {})[c.k] = s.t;
   const F = (q) => fill(s, q, k), E = (a) => ({ family: a[0], mental: a[1] });
   scenes.push({ kind: "event", tag: "까톡 · 우리 아이", title: `${k.name} · ${c.time || "밤 10:30"}`, text: (c.msg || []).map(F).join("\n"), kidChat: k.id, noLead: true, kdSp: s.fam.spouse, onChoose: "kd_x", pace: "soft", stem: "ppl",
@@ -391,7 +405,7 @@ export function evScene(s, e, k) {
   D0.last = s.t; D0.lastG = e.good ? 1 : 0;
   if (pre) { (D0.preg.seen = D0.preg.seen || {})[e.id] = s.t; } else { k.seen = k.seen || {}; k.seen[e.id] = s.t; (k.log = k.log || []).push({ t: s.t, k: "ev", n: F(e.title) }); }
   let ob = null; const mm = MOMENT.find(([, re]) => re.test(e.id)); if (mm) { if (["dol", "daycare", "school", "bday"].includes(mm[0])) { const a = `m_${mm[0]}_${k.g === "M" ? 2 : 1}`; ob = hasCg(a) ? a : null; } /* 12-08 확정: 돌·어린이집·입학·생일은 아이 성별을 따른다(_1 딸 · _2 아들), 나머지는 아무거나 */ else { const ix = (hn(`${s.seed}|${k.id}|${mm[0]}`) % 2) + 1, a = `m_${mm[0]}_${ix}`, b = `m_${mm[0]}_${3 - ix}`; ob = hasCg(a) ? a : hasCg(b) ? b : null; } }
-  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, pace: e.mile ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
+  return { kind: "event", tag: e.mile ? "우리 아이 · 이정표" : "우리 아이", title: fill(s, e.title, k), text, onChoose: "kd_ev", noLead: true, kdSp: s.fam.spouse, kid: pre ? null : k.id, evId: e.id, pace: e.mile || (D.LGD_ON && e.must) ? "keep" : "soft", stem: "ppl", ...(ob ? { obImg: `img/kidcg/${ob}.webp` } : {}), choices: ch };
 }
 
 // ───────── 선택 처리(core.js SCENE_FN 에 등록) ─────────

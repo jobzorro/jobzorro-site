@@ -7,6 +7,7 @@
 // 저장: s.waveCos[이름] · s.h40{lay,acc,wait,mood,moodK,…: 처음 일어난 달} · co.waveNo · co.waveT · co.waveLayT · co.waitPost · co.waitFrom
 import * as D from "./defs.js";
 import { hashStr } from "./rng.js";
+import * as SEAT from "./coseat.js"; // 12-08 묶음 D: 재취업한 회사에서 받는 명예퇴직·권고사직은 다른 글 · 팀장 보직이면 '후배가 팀장' 없음
 
 // ───────── 손잡이(한곳) ─────────
 export const HARD40 = {
@@ -64,6 +65,7 @@ const LAY = [
 export function layScene(s, b, wonF) {
   mark(s, "lay");
   if (age(s) < HARD40.age) return null;
+  { let t2 = null; try { t2 = SEAT.layAlt(s, wonF(b)); } catch (e) { t2 = null; } if (t2) return { kind: "story", title: "권고사직", text: t2 + " 재취업 면접은 공유오피스에서 볼 수 있어요.", choices: [{ t: "계속", eff: {}, text: "" }] }; } // 12-08 묶음 D: 재취업한 회사에서 또 받는 권고사직
   const T = rot(s, "lay", LAY), rk = D.RANKS[s.co.rank]?.n || "과장";
   return { kind: "story", title: T.title, text: T.text.replace("{rk}", rk).replace("{b}", wonF(b)).replace("{yr}", Math.max(1, Math.floor(s.co.years || 1))) + " 재취업 면접은 공유오피스에서 볼 수 있어요.", choices: [{ t: "계속", eff: {}, text: "" }] };
 }
@@ -75,7 +77,7 @@ const EARLY = [
   "인사팀장이 커피를 사 줬다. \"이번에 희망퇴직 조건이 좋습니다. {m}개월 치 드려요.\" 커피는 맛있었다. 그게 더 서늘했다.",
   "본부장이 점심을 샀다. 메뉴는 비쌌고 대화는 짧았다. \"요즘 회사가 젊어지려고 해서요. 조건은 {m}개월 치예요.\" 디저트는 둘 다 안 먹었다.",
 ];
-export const earlyText = (s) => rot(s, "early", EARLY).replace("{m}", sevM(s));
+export const earlyText = (s) => { let t2 = null; try { t2 = SEAT.earlyAlt(s, sevM(s)); } catch (e) { t2 = null; } return t2 || rot(s, "early", EARLY).replace("{m}", sevM(s)); }; // 12-08 묶음 D: 재취업한 회사에서 받는 명예퇴직 권유는 다른 글
 const JUNIOR = [
   "인사 발령 메일이 떴다. 새 팀장은 내가 신입 때 엑셀 단축키를 가르쳐 준 후배다. 첫 팀 회의에서 그가 나를 보며 말했다. \"선배님, 아니 {rk}님… 편하게 해 주세요.\" 편하지 않았다.",
   "조직도가 바뀌었다. 내 이름 위 칸에 다섯 기수 아래 후배 이름이 있다. 엘리베이터에서 마주친 그가 먼저 고개를 숙였다. 나도 숙였다. 누가 더 깊이 숙였는지는 모르겠다.",
@@ -86,7 +88,7 @@ const YOUTH = [
   "새 협업 툴이 들어왔다. 회의는 줄었고 이모지는 늘었다. 내 보고서는 아무도 안 열었는데 막내의 스레드에는 불꽃이 열두 개 달렸다.",
 ];
 export const youthEv = (s) => ({ title: "젊은 조직으로 개편", text: rot(s, "youth", YOUTH), choices: ["새 툴을 배운다 (다음 달 행동력 −1, 커리어 +3)", "하던 대로 버틴다 (성과 35로, 멘탈 −4)"] });
-export const juniorOk = (s) => target(s) && s.co.rank <= 4 && s.h40?.juniorT == null;
+export const juniorOk = (s) => target(s) && s.co.rank <= 4 && s.h40?.juniorT == null && !(D.LGD_ON && s.seat?.lead != null); // 12-08 묶음 D: 팀장 보직을 맡았으면 없음
 export const youthOk = (s) => target(s) && s.co.rank >= 3;
 export const goodW = (s) => (target(s) ? HARD40.goodW : 1);
 
@@ -119,7 +121,8 @@ export function waveScene(s, slump) {
 }
 function waitStart(s, scenes) {
   const co = s.co; co.waitPost = s.t + HARD40.waitM; co.waitFrom = s.t; co.capC = true; s.mental = Math.max(0, (s.mental ?? 50) - HARD40.waitMental); mark(s, "wait");
-  scenes.push({ kind: "story", title: "대기발령", text: rot(s, "waitIn", WAIT_IN) + ` (${HARD40.waitM}달 · 회사 일 0 · 올해 평가 C 이하 · 멘탈 −${HARD40.waitMental})`, choices: [{ t: "계속", eff: {}, text: "" }] });
+  let dl = false; try { dl = SEAT.dropLead(s); } catch (e) { dl = false; } // 12-08 QA(자리 2차): 대기발령은 보직이 없는 상태 — 팀장 보직·보직 수당 끝
+  scenes.push({ kind: "story", title: "대기발령", text: rot(s, "waitIn", WAIT_IN) + ` (${HARD40.waitM}달 · 회사 일 0 · 올해 평가 C 이하 · 멘탈 −${HARD40.waitMental}${dl ? " · 팀장 보직 해제" : ""})`, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 export const waiting = (s) => (s.co?.waitPost ?? -1) > s.t && working(s);
 // 달마다(core.js companyMonth 끝, 재직 중일 때만)

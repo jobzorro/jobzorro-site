@@ -20,6 +20,7 @@ import { CHAR, jo, ensureRel, log } from "./core.js";
 import { MENTOR_OF } from "./mentor.js";
 import { SENIOR_RIVAL, RIVAL_WHO, callOf, profitOf, WORDS } from "./rival.js";
 import * as SJ from "./sj.js";
+import * as CLB from "./jobs/club.js"; // 12-08 3차: 취미 모임 종류 이름({myShop}). 함수 안에서만 읽는다(불러오는 차례가 돌아도 안전)
 import { CG } from "../gen/cg.js";
 import { hashStr } from "./rng.js";
 
@@ -76,7 +77,9 @@ function pickRival(s, job, late) {
   const L = (s.rv?.list || []).filter((x) => x.job === job);
   const okW = (w) => w && CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
   // ② 투잡 얼굴 라이벌(인물이 있는 라이벌, 선배 출신이 아닌) — 구매대행은 석재겸(c145)
-  const face = L.find((x) => x.st !== "gone" && okW(x.who) && !x.sen) || (job === "buying" && okW("c145") ? { id: "by_big", who: "c145", n: CHAR.c145.name } : null);
+  // 12-08 3차: rival.js 목록에 인물이 없으면 people.json 의 role rival(구매대행 석재겸 c145 → rx by_big · 취미 모임 옥지선 c159 → rx 없음)
+  const pp = peopleOf("rival", job).find((p) => okW(p.id)), ppRx = pp ? Object.keys(RIVAL_WHO).find((k) => RIVAL_WHO[k] === pp.id) || null : null;
+  const face = L.find((x) => x.st !== "gone" && okW(x.who) && !x.sen) || (pp ? { id: ppRx, who: pp.id, n: CHAR[pp.id].name } : null);
   if (face) return { id: face.who, n: CHAR[face.who].name, shop: PEOPLE()[face.who]?.shop || face.n || "", kind: "face", rx: face.id };
   // ③ 선배가 돌아온 라이벌(지금 있든 떠났든)
   const sw = RIVAL_WHO[SENIOR_RIVAL[job]], sx = L.find((x) => x.sen) || null;
@@ -88,9 +91,12 @@ function pickRival(s, job, late) {
   const k = rookieOf(s, job); return { ...k, kind: "rookie", rx: null };
 }
 function pickMentor(s, job) {
-  const id = MENTOR_OF[job]; const ok = !!(id && CHAR[id]);
-  const met = ok && !!s.ms?.met?.[job];
-  return { id: ok ? id : null, n: ok ? CHAR[id].name : "", age: OLD.has(id) ? "old" : YOUNG.has(id) ? "young" : "mid", met, need: met ? "mentor" : ok && hn(`${s.seed}|sg|late`) % 100 < SG.lateP ? "late" : "none" }; // need: M2 글 조건(mentor 제자 · late 늦은 만남 기회 · none 기회도 없음)
+  // 12-08 3차: mentor.js 에 스승이 없는 투잡(취미 모임)은 people.json 의 role mentor(c160 육만석). 이른 4턴 만남이 없어서 늘 '늦은 만남 기회'(late)로 시작한다 — 받으면 늦은 제자, 안 받으면 혼자. 나이 층은 band, 부르는 말은 call
+  const pm = !MENTOR_OF[job] ? peopleOf("mentor", job)[0] || null : null;
+  const id = MENTOR_OF[job] || pm?.id; const ok = !!(id && CHAR[id]);
+  const met = ok && !pm && !!s.ms?.met?.[job];
+  const age = pm ? (/^(old|mid|young)$/.test(pm.band || "") ? pm.band : "mid") : OLD.has(id) ? "old" : YOUNG.has(id) ? "young" : "mid";
+  return { id: ok ? id : null, n: ok ? CHAR[id].name : "", age, met, need: met ? "mentor" : ok && pm ? "late" : ok && hn(`${s.seed}|sg|late`) % 100 < SG.lateP ? "late" : "none", ...(ok && pm ? { pp: 1 } : {}) }; // need: M2 글 조건(mentor 제자 · late 늦은 만남 기회 · none 기회도 없음) · pp: people.json 스승
 }
 
 // ───────── 막 시간표 ─────────
@@ -137,9 +143,9 @@ function open(s, late) {
 function V(s) {
   const G = s.saga || {}, rv = G.rv || {}, ms = G.ms || {}, rk = G.rk || {}, sn = SJ.ENTRY?.[G.job]?.who;
   const sp = s.fam?.spouse && CHAR[s.fam.spouse] ? CHAR[s.fam.spouse].name : "배우자";
-  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : null;
+  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : G.job === "club" ? CLB.KINDS?.[s.club?.kind]?.n || "내 모임" : null; // 12-08 3차: 취미 모임은 모임 종류 이름(와인 모임·러닝 크루…, 받침이 갈려서 글에서는 조사를 바로 붙이지 않는다)
   return { rv: [rv.n || "그 사람", rv.id], rk: [rk.n || "신인", rk.id], ms: [ms.n || "스승", ms.id], sn: [sn && CHAR[sn] ? CHAR[sn].name : "선배", sn && CHAR[sn] ? sn : null], sp: [sp, s.fam?.spouse || null],
-    rvShop: rv.shop || `${rv.n || "그 사람"}네 가게`, msCall: ms.id === "s001" && s.me?.gender === "M" ? "누나" : MS_CALL[ms.id] || "선생님", job: JN(G.job), myShop: myShop || `내 ${JN(G.job)}`, age: String(Math.floor(s.age || 0)) };
+    rvShop: rv.shop || `${rv.n || "그 사람"}네 가게`, msCall: ms.id === "s001" && s.me?.gender === "M" ? "누나" : MS_CALL[ms.id] || PEOPLE()[ms.id]?.call || "선생님", job: JN(G.job), myShop: myShop || `내 ${JN(G.job)}`, age: String(Math.floor(s.age || 0)) };
 }
 export function fill(s, t) {
   let x = String(t ?? ""); if (!x) return x; const P = V(s);
@@ -184,6 +190,7 @@ function crossCands(s, key) {
   const kd = L.filter((x) => arr(x.kind).length || arr(x.age).length); if (kd.length) L = kd;
   return L;
 }
+const brShow = (b) => ({ 늦은제자: "늦은 제자", 늦은만남: "늦은 만남" })[b] || b; // 12-08 결과 줄 띄어쓰기(갈래 이름은 자료 키라 붙여 씀)
 function pickScene(s, key) {
   const G = s.saga, strand = key[0], act = +key.slice(1);
   if (key === "X47") { // 스승의 마지막 무대에서 라이벌과(12-08 QA): 스승이 있고 갈래가 계승·독립·결별이며 맞는 글이 있을 때만. 혼자·젊은 스승은 건너뜀
@@ -302,21 +309,22 @@ export const SAGA_CHOOSE = {
     const G = s.saga; if (!G || !sc?.sg) return [];
     const key = sc.sg, strand = key[0], act = +key.slice(1), P = pickOf(sc, i, okv), out = [];
     const toO = P.to && typeof P.to === "object" ? P.to : null; // 교차 장면의 to = { R: 갈래, M: 갈래 }
-    if (toO) for (const k of ["R", "M"]) if (toO[k]) { G[k].br = toO[k]; out.push(`${k === "R" ? G.rv.n : G.ms.n || "나"} · ${toO[k]}`); }
+    if (toO) for (const k of ["R", "M"]) if (toO[k]) { G[k].br = toO[k]; out.push(`${k === "R" ? G.rv.n : G.ms.n || "나"} · ${brShow(toO[k])}`); }
     if (strand === "R" || strand === "M") {
       const S2 = G[strand]; if (P.to && !toO) S2.br = P.to; S2.a = Math.max(S2.a || 1, act);
       if (act === 2 && !S2.br) S2.br = strand === "R" ? "거리" : G.ms.need === "mentor" ? "거리" : G.ms.need === "late" && i === 0 ? "늦은제자" : "혼자"; // to 가 없는 2막: 갈래를 채운다
+      if (strand === "M" && act === 2 && S2.br === "늦은제자" && G.ms.pp && G.ms.id && CHAR[G.ms.id]) { const q = ensureRel(s, G.ms.id); if (!q.master) { q.master = true; q.masterT = s.t; } } // 12-08 3차: people.json 스승은 늦은 제자가 되면 도감에 '스승'으로
       if (strand === "R" && act === 5) S2.win = P.win !== undefined && P.win !== null ? P.win : P.ok != null ? P.ok : i === 0; // true · false · "co"(함께)
       if (strand === "M" && act === 6) { if (P.pupil) S2.pupil = true; if (P.grade) S2.grade = P.grade; }
       S2.h.push({ a: act, t: sc.title, br: S2.br || null, at: s.t });
       applyX(s, strand, P.x, out);
-      if (P.to && !toO) out.push(`${strand === "R" ? G.rv.n : G.ms.n || "나"} · ${P.to}`);
+      if (P.to && !toO) out.push(`${strand === "R" ? G.rv.n : G.ms.n || "나"} · ${brShow(P.to)}`);
       if (strand === "M" && act === 6 && P.pupil) out.push("첫 제자가 생겼다");
     } else { (G.xh = G.xh || []).push({ k: key, t: sc.title, at: s.t }); applyX(s, "X", P.x, out); }
     return out;
   },
   saga_h: () => [],
-  saga_45: (s, r, i, okv, sc) => { const G = s.saga; if (!G) return []; const k = sc.choices?.[i]?.k || "none"; G.e45 = k; if (k === "M" && G.M.br === "결별" && G.ms.id) G.M.br = "독립"; else if (k === "M" && G.ms.id && G.M.br !== "혼자") G.M.br = "계승"; /* 결별이면 화해(독립)로 */ return [k === "R" ? `마지막 5년의 줄기: ${jo(G.rv.n, "과", "와")}의 마지막 승부` : k === "M" ? (G.ms.id && G.M.br === "독립" && sc.choices?.[i]?.mend ? `마지막 5년의 줄기: ${jo(G.ms.n, "과", "와")} 다시 이야기해 본다` : G.ms.id && G.M.br !== "혼자" ? `마지막 5년의 줄기: ${G.ms.n}의 가게를 이어받는다` : "마지막 5년의 줄기: 내 가게를 물려줄 사람을 찾는다") : "마지막 5년의 줄기: 흘러가는 대로"]; },
+  saga_45: (s, r, i, okv, sc) => { const G = s.saga; if (!G) return []; const k = sc.choices?.[i]?.k || "none"; G.e45 = k; if (k === "M" && G.M.br === "결별" && G.ms.id) G.M.br = "독립"; else if (k === "M" && G.ms.id && G.M.br !== "혼자") G.M.br = "계승"; /* 결별이면 화해(독립)로 */ return [k === "R" ? `마지막 5년: ${jo(G.rv.n, "과", "와")}의 마지막 승부` : k === "M" ? (G.ms.id && G.M.br === "독립" && sc.choices?.[i]?.mend ? `마지막 5년: ${jo(G.ms.n, "과", "와")} 다시 이야기해 본다` : G.ms.id && G.M.br !== "혼자" ? `마지막 5년: ${G.ms.n}의 자리를 이어받는다` : "마지막 5년: 내 일을 물려줄 사람을 찾는다") : "마지막 5년: 흘러가는 대로"]; },
 };
 
 // ───────── 45세 B 장면 바로 뒤: 줄기 결말 방향(core.js SCENE_FN.g45 가 부른다) ─────────
@@ -325,8 +333,8 @@ export function after45(s) {
   const P = V(s), ch = [];
   ch.push({ t: `${jo(P.rv[0], "과", "와")} 마지막 승부를 본다`, k: "R", eff: { mental: 2 }, text: fill(s, `{나}"{age}세에 이걸 또 하네." 웃음이 났다. {rv}"마지막으로 한 번만 붙어 봐요. 이번엔 끝까지."`) });
   if (G.ms.id && G.M.br === "결별") ch.push({ t: `늦기 전에 ${P.ms[0]}에게 먼저 연락해 본다`, k: "M", mend: true, eff: { mental: 2 }, text: fill(s, `몇 년 만에 {ms}의 번호를 눌렀다. 신호가 세 번 가고 목소리가 들렸다. 사과는 못 했다. 대신 {나}"요즘 어떻게 지내세요"라고 물었다. 그걸로 시작이었다.`) });
-  else if (G.ms.id && G.M.br !== "혼자") ch.push({ t: `${P.ms[0]}의 가게를 이어받는 5년으로`, k: "M", eff: { mental: 2 }, text: fill(s, `{ms}에게 전화를 걸었다. {나}"{msCall}, 장부 보는 법부터 다시 배울게요." 수화기 너머로 웃음소리가 들렸다.`) });
-  else ch.push({ t: "내 가게를 물려줄 사람을 찾는 5년으로", k: "M", eff: { mental: 2 }, text: fill(s, "혼자 배운 것들을 노트에 옮겨 적기 시작했다. 언젠가 누군가는 읽을 것이다.") });
+  else if (G.ms.id && G.M.br !== "혼자") ch.push({ t: `${P.ms[0]}의 자리를 이어받는 5년으로`, k: "M", eff: { mental: 2 }, text: fill(s, `{ms}에게 전화를 걸었다. {나}"{msCall}, 장부 보는 법부터 다시 배울게요." 수화기 너머로 웃음소리가 들렸다.`) });
+  else ch.push({ t: "내 일을 물려줄 사람을 찾는 5년으로", k: "M", eff: { mental: 2 }, text: fill(s, "혼자 배운 것들을 노트에 옮겨 적기 시작했다. 언젠가 누군가는 읽을 것이다.") });
   ch.push({ t: "누구와 끝낼지는 정하지 않는다", k: "none", eff: {}, text: "목표 하나면 충분하다. 나머지는 그때 가서." });
   s.sceneQ = s.sceneQ || []; s.sceneQ.unshift({ kind: "event", tag: "인연", title: "마지막 5년, 누구와 끝낼까", text: fill(s, `목표를 정하고 나니 두 사람이 떠올랐다. 십 년 가까이 {job} 판에서 부딪친 {rv}, 그리고 ${G.ms.id && G.M.br !== "혼자" ? "처음 길을 알려 준 {ms}" : "스승 없이 버틴 내 지난 시간"}.`), who: WHO(s, "R") || undefined, expr: "smile", onChoose: "saga_45", pace: "keep", stem: "ppl", yrk: YR(s.t), sg: "45", choices: ch });
 }
@@ -378,7 +386,7 @@ export function demo(s, code) {
   const yt = Math.max(s.t, tOfAge(s, A, 2)); s.year = (s.year || 0) + Math.floor(Math.max(0, yt - s.t) / 12); s.t = yt; s.age = ageAt(s, s.t); s.cal = (s.t % 12) + 1;
   G.S = key === "late" ? 40 : 36; G.t0 = tOfAge(s, G.S, 1); G.late = key === "late" || kind === "rookie" && key === "R2"; G.job = job;
   G.rv = pickRival(s, job, G.late); if (kind && kind !== G.rv.kind) { if (kind === "rookie") G.rv = { ...rookieOf(s, job), kind: "rookie", rx: null }; else G.rv.kind = kind; }
-  G.ms = pickMentor(s, job); if (age) G.ms.age = age; if (p.includes("unmet")) { G.ms.met = false; G.ms.need = p.includes("none") ? "none" : "late"; } else if (p.includes("none")) { G.ms.met = false; G.ms.need = "none"; } else if (G.ms.id) { G.ms.met = true; G.ms.need = "mentor"; }
+  G.ms = pickMentor(s, job); if (age) G.ms.age = age; if (p.includes("unmet")) { G.ms.met = false; G.ms.need = p.includes("none") ? "none" : "late"; } else if (p.includes("none")) { G.ms.met = false; G.ms.need = "none"; } else if (G.ms.id && !G.ms.pp) { G.ms.met = true; G.ms.need = "mentor"; } /* 12-08 3차: people.json 스승(취미 모임)은 늘 늦은 만남 */
   G.rk = rookieOf(s, job); G.R = { a: 1, br: G.rv.kind === "lover" ? "연인" : null, h: [] }; G.M = { a: 1, br: null, h: [] };
   for (const id of [G.rv.id, G.rk.id]) if (id && CHAR[id]) { if (!s.cast.includes(id)) s.cast.push(id); ensureRel(s, id).rival = true; }
   const S = s.saga; plan(s);

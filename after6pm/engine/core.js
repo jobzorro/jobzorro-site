@@ -6,7 +6,7 @@ import { CHARS, SCENES, JOBEV } from "../gen/data.js";
 import * as GEN from "../gen/data.js";
 import * as XR from "./extras.js"; // 11-24 주변 사람(조연)·겹치는 역할 사건·닉네임 이야기
 import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력(4년 차 뒤 해마다 새것 하나)
-import * as C40 from "./cal40.js"; import * as G45 from "./goal45.js"; import * as SAGA from "./saga.js"; import * as S2G from "./s2goal.js"; // 12-08 묶음 C: 끝 단계 2부 목표 // 12-08 중심 줄기(라이벌·스승 2~6막) · 12-08 긴 판 재미 v2: 40대 달력(해마다 큰일 + 반기마다 작은 일) · 45세 마지막 5년 목표
+import * as SEAT from "./coseat.js"; /* 12-08 묶음 D: 40대 회사 '자리'·사내 공모 · 두 번째 재취업부터 다른 글 */ import * as C40 from "./cal40.js"; import * as G45 from "./goal45.js"; import * as SAGA from "./saga.js"; import * as S2G from "./s2goal.js"; // 12-08 묶음 C: 끝 단계 2부 목표 // 12-08 중심 줄기(라이벌·스승 2~6막) · 12-08 긴 판 재미 v2: 40대 달력(해마다 큰일 + 반기마다 작은 일) · 45세 마지막 5년 목표
 import * as HL from "./heroine.js";
 import * as CT from "./coteam.js"; import * as MVJ from "./move.js"; import * as AL from "./alum.js"; import * as H40 from "./hard40.js"; import * as FP from "./fullprep.js"; import * as LS from "./lovesyn.js"; // 12-06 전업 준비도·평일 수요 · 연애·결혼 인물 × 투잡 시너지 // 12-06 40세 전후 하드 모드(손잡이 HARD40) // 12-06 이직·회사 인물 개편(회사 두 벌·이직 판정·송별·옛 동료)
 import * as PL from "./place.js"; // 12-06 장소 단골 장부(다녀간 달·등급 장면·단골 부탁·장소 연표·장소 기억) // 11-25 히로인·히어로 이야기(인생 시계·장면·갈림길·재회)
@@ -248,7 +248,7 @@ const coOpenSpots = (s) => companySpots(s).filter((sp) => !spotLocked(s, sp));
 // 회식(11-25): 회식이 뜬 달에만 s.co.party = { t, k, title, done }. partyOn = 이번 달 회식이 아직 남아 있다
 export const partyOn = (s) => !!(s.co.party && s.co.party.t === s.t && !s.co.party.done && !(s.co.quit || s.co.fired));
 const NOPARTY = typeof process !== "undefined" && !!process.env?.NOPARTY; // 봇 시험용: 회식 달 끔(회식 규칙을 넣기 전과 견줄 때)
-function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 팀장 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
+function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
 const BOSS_ID = CHARS.find((c) => c.co && c.rank === "boss")?.id;
 function partyGather(s) { // 회식 달: 팀장·사수와 이번 달 회사에 나온 사람들이 회사 앞에 모인다(난수 안 씀)
   if (!partyOn(s)) return;
@@ -455,7 +455,7 @@ export function applyEff(s, eff, who) {
   if (eff.hp) { s.hp = clamp(s.hp + eff.hp, 0, s.hpMax); out.push(`스태미너 ${sgn(eff.hp)}`); }
   if (eff.mental) { s.mental = clamp(s.mental + eff.mental, 0, 100); out.push(`멘탈 ${sgn(eff.mental)}`); }
   if (eff.eye && !(s.co.quit || s.co.fired)) { const e = eff.eye > 0 ? eff.eye * eyeMult(s) : eff.eye; s.co.eye = clamp(s.co.eye + e, 0, 100); out.push(`회사 눈치 ${sgn(Math.round(e))}`); }
-  if (eff.boss && !(s.co.quit || s.co.fired)) { const b = eff.boss > 0 ? bossUp(s, eff.boss) : eff.boss; s.co.boss = clamp(s.co.boss + b, 0, 100); out.push(`팀장 호감 ${sgn(b)}`); } // 11-25 회사 느낌표용
+  if (eff.boss && !(s.co.quit || s.co.fired)) { const b = eff.boss > 0 ? bossUp(s, eff.boss) : eff.boss; s.co.boss = clamp(s.co.boss + b, 0, 100); out.push(`${SEAT.bossN(s)} 호감 ${sgn(b)}`); } // 11-25 회사 느낌표용
   if (eff.family) { s.fam.happy = clamp(s.fam.happy + eff.family, 0, 100); out.push(`가족 ${sgn(eff.family)}`); }
   if (eff.stat) for (const [k, v] of Object.entries(eff.stat)) { if (!s.st[k] && s.st[k] !== 0) continue; const g = v > 0 ? gainStat(s, k, v, curSrc || "ev") : (s.st[k] = clamp(s.st[k] + v, 0, statCap(s)), v); if (k === "body") syncSta(s); out.push(`${D.STATS[k]} ${sgn(+g.toFixed(1))}`); } // v4.28: 장면 능력치도 곡선을 거친다
   if (eff.statRaw) for (const [k, v] of Object.entries(eff.statRaw)) { if (s.st[k] === undefined) continue; s.st[k] = clamp(s.st[k] + v, 0, statCap(s)); if (k === "body") syncSta(s); out.push(`${D.STATS[k]} ${sgn(v)}`); } // 바로 +N(곡선 없음)
@@ -645,9 +645,9 @@ const ACT_FN = {
     if (known.length) { const id = r.pick(known); const g = addAff(s, id, 4); return { lines: [`${CHAR[id].name} 호감 +${g}`], msg: `${jo(CHAR[id].name, "과", "와")} 김치찌개. 회사 욕 반, 인생 이야기 반.` }; }
     return { lines: ["멘탈 +1"], msg: "구내식당 돈가스. 오늘은 성공이다." };
   },
-  co_project(s) { const g = 14 * mod(s, "perfMult", 1); s.co.perf = clamp(s.co.perf + g, 0, 100); const bu = bossUp(s, 5); s.co.boss = clamp(s.co.boss + bu, 0, 100); s.co.eye = clamp(s.co.eye - 4, 0, 100); const c = gainStat(s, "career", 1.4); return { lines: [`회사 성과 +${Math.round(g)}`, `커리어 +${c.toFixed(1)}`, `팀장 호감 +${bu}`], msg: "신사업 TF. 회의만 세 번, 그래도 보고서에 내 이름이 들어갔다." }; },
+  co_project(s) { const g = 14 * mod(s, "perfMult", 1); s.co.perf = clamp(s.co.perf + g, 0, 100); const bu = bossUp(s, 5); s.co.boss = clamp(s.co.boss + bu, 0, 100); s.co.eye = clamp(s.co.eye - 4, 0, 100); const c = gainStat(s, "career", 1.4); return { lines: [`회사 성과 +${Math.round(g)}`, `커리어 +${c.toFixed(1)}`, `${SEAT.bossN(s)} 호감 +${bu}`], msg: "신사업 TF. 회의만 세 번, 그래도 보고서에 내 이름이 들어갔다." }; },
   co_resume(s) { s.co.resume = clamp((s.co.resume || 0) + 25, 0, 100); return { lines: ["헤드헌터 제안 확률 +"], msg: "경력기술서에 숫자를 채웠다. 원티즈·리멤바에 '이직 제안 받기'를 켰다." }; },
-  company_dinner(s) { const bu = bossUp(s, D.CO_PARTY.boss); s.co.boss = clamp(s.co.boss + bu, 0, 100); s.co.eye = clamp(s.co.eye - 5, 0, 100); const lines = [`팀장 호감 +${bu}`, "회사 눈치 −5"], P = s.co.party;
+  company_dinner(s) { const bu = bossUp(s, D.CO_PARTY.boss); s.co.boss = clamp(s.co.boss + bu, 0, 100); s.co.eye = clamp(s.co.eye - 5, 0, 100); const lines = [`${SEAT.bossN(s)} 호감 +${bu}`, "회사 눈치 −5"], P = s.co.party;
     if (P) { // 11-25 회식 달: 같이 간 아는 사람들과 조금 가까워지고, 회식이 끝나면 회사 앞 자리가 사라진다(사람들은 사무실로)
       P.done = s.t; const here = (s.spot?.dinner || []).filter((id) => CHAR[id] && s.rel[id] && !s.rel[id].spouse); for (const id of here) { s.rel[id].last = s.t; addAff(s, id, 2); } if (here.length) lines.push(`같이 간 ${here.length}명 호감 +2`);
       fixCoSpots(s); }
@@ -1372,7 +1372,7 @@ function paceScenes(s, list, yearSc) {
     if (shownSince(x)) return false;
     if ((life(x) || office(x)) && !sceneOk(s, x)) return false;
     if (out && (office(x) || x.onChoose === "co_ev" || x.onChoose === "h40" || x.emp)) return false;
-    if ((x.onChoose === "co_ev" || x.onChoose === "h40") && x.cid && x.cid !== (s.co.cid || "first")) return false; // 12-06 QA2: 옮긴 뒤엔 옛 회사 사건·면담을 버린다
+    if ((x.onChoose === "co_ev" || x.onChoose === "h40" || x.onChoose === "co_seat") && x.cid && x.cid !== (s.co.cid || "first")) return false; // 12-06 QA2: 옮긴 뒤엔 옛 회사 사건·면담을 버린다
     if (s.co.move && (x.onChoose === "h40" || (x.onChoose === "co_ev" && x.ev === "early"))) return false; // 인수인계 중엔 희망·명예퇴직 면담 없음
     if (x.who && CHAR[x.who] && office(x) && !s.rel[x.who]) return false;
     if (x.onChoose === "ms_side" && x.side?.job && !SJ.isActive(s, x.side.job)) return false;
@@ -1514,7 +1514,7 @@ SCENE_FN.sj_obx = (s, r, i, okv, sc) => XR.obChoose(s, r, i, sc);
     al_bye: (...a) => AL.chooseBye(...a), al_boss: (...a) => AL.chooseBoss(...a), al_party: (...a) => AL.chooseParty(...a), al_ev: (...a) => AL.chooseEv(...a), al_chat: () => [], al_rum: (...a) => AL.chooseRum(...a), al_early: (...a) => AL.chooseEarly(...a), al_lec: (s) => AL.chooseLecture(s), al_x: () => [] };
   for (const [k, fn] of Object.entries(CO_FN)) { if (SCENE_FN[k]) console.warn(`[이직·회사] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; } } // 12-06 이직·회사 인물 개편(coteam·move·alum)
 SCENE_FN.pl_g = (s, r, i, okv, sc) => PL.chooseGrade(s, r, i, okv, sc); SCENE_FN.pl_ask = (s, r, i, okv, sc) => PL.chooseAsk(s, r, i, okv, sc); SCENE_FN.pl_tl = () => []; // 12-06 단골 장부: 등급 장면 · 단골 부탁 · 장소 연표
-SCENE_FN.s2g = (s, r, i, okv, sc) => S2G.choose(s, r, i, okv, sc); /* 12-08 묶음 C: 끝 단계 2부 목표 장면 */ SCENE_FN.c40 = (s, r, i, okv, sc) => C40.choose(s, r, i, okv, sc); SCENE_FN.g45 = (s, r, i, okv, sc) => { const L = G45.choose(s, r, i, okv, sc); try { SAGA.after45(s); } catch (e) { console.warn("[중심 줄기 45]", e); } return L; }; for (const [k, fn] of Object.entries(SAGA.SAGA_CHOOSE)) SCENE_FN[k] = fn; // 12-08 45세 목표 바로 뒤 줄기 결말 방향 · 줄기 장면 // 12-08 40대 달력 · 45세 마지막 5년 목표
+SCENE_FN.co_seat = (s, r, i, okv, sc) => SEAT.choose(s, r, i, okv, sc); /* 12-08 묶음 D: 회사 자리 사건·사내 공모 */ SCENE_FN.s2g = (s, r, i, okv, sc) => S2G.choose(s, r, i, okv, sc); /* 12-08 묶음 C: 끝 단계 2부 목표 장면 */ SCENE_FN.c40 = (s, r, i, okv, sc) => C40.choose(s, r, i, okv, sc); SCENE_FN.g45 = (s, r, i, okv, sc) => { const L = G45.choose(s, r, i, okv, sc); try { SAGA.after45(s); } catch (e) { console.warn("[중심 줄기 45]", e); } return L; }; for (const [k, fn] of Object.entries(SAGA.SAGA_CHOOSE)) SCENE_FN[k] = fn; // 12-08 45세 목표 바로 뒤 줄기 결말 방향 · 줄기 장면 // 12-08 40대 달력 · 45세 마지막 5년 목표
 SCENE_FN.yc_ev = (s, r, i, okv, sc) => CAL.choose(s, r, i, okv, sc); // 12-05 묶음 2 달력 장면(조건 공개 · 소식 · 마흔 생일 · 후배) // 12-03 포기 장면 둘(세 갈래 길 · 저글링, extras.js)
 SCENE_FN.sp_ev = (s, r, i, okv, sc) => SPO.choose(s, r, i, okv, sc); // 11-25 배우자 "그만둘까"·"다시 일해 볼까"
 SCENE_FN.x_nag = () => [`부모님의 걱정이 ${XR.NAG.months}달 간다: 달마다 멘탈 −${-XR.NAG.mental} · 행동력 −${-XR.NAG.ap}`]; // 마흔·마흔다섯 잔소리(11-24). 벌점은 extras.js nagMonth 가 달마다 준다
@@ -1588,6 +1588,7 @@ export function salary(s) {
   if (s.co.quit || s.co.fired) return 0;
   const t = D.COMPANY_TYPES[s.co.type];
   let p = t.pay * D.RANKS[s.co.rank].pay * (s.co.payIdx || 1) * (s.co.payBoost || 1);
+  if (s.co.seatPay) p *= 1 + (+s.co.seatPay.lead || 0) + (+s.co.seatPay.dispatch || 0); // 12-08 묶음 D: 보직·파견 수당(engine/coseat.js · 회사를 옮기면 없어짐)
   if (s.co.discipline > 0) p *= 0.9;
   if (s.burnLeft > 0) p *= 0.7;
   return Math.round(p);
@@ -1729,7 +1730,7 @@ export function endMonth(s) {
   try { CAL.calMonth(s, r, notes, scenes); } catch (e) { console.warn("[달력]", e); } // 12-05 묶음 2: 그해 '올해 약속' 하나(이어 간 판·2회차, 4년 차 뒤)
   try { SAGA.month(s, notes, scenes); } catch (e) { console.warn("[중심 줄기]", e); } // 12-08 중심 줄기: 두각 → 2~6막 · 교차 장면(막이 든 해는 40대 달력 큰일 칸을 먼저 차지)
   try { C40.month(s, notes, scenes); } catch (e) { console.warn("[40대 달력]", e); }
-  try { SAGA.quiet(s, scenes); } catch (e) { console.warn("[중심 줄기 낌새]", e); } try { S2G.month(s, notes, scenes); } catch (e) { console.warn("[2부 목표]", e); } // 12-08 묶음 C: 끝 단계 2부 목표(그달 큰 장면이 있으면 비킨다 · 2호점·후배 팀 몫은 달마다 돈) // 12-08 조용한 달(장면 0)에 줄기 낌새 한 줄 // 12-08 A-1: 40~49세 해마다 큰일 하나 + 반기마다 작은 일 하나(그달 달력 장면이 있으면 다음 달로)
+  try { SAGA.quiet(s, scenes); } catch (e) { console.warn("[중심 줄기 낌새]", e); } try { S2G.month(s, notes, scenes); } catch (e) { console.warn("[2부 목표]", e); } try { SEAT.month(s, notes, scenes); } catch (e) { console.warn("[회사 자리]", e); } // 12-08 묶음 C: 끝 단계 2부 목표(그달 큰 장면이 있으면 비킨다 · 2호점·후배 팀 몫은 달마다 돈) // 12-08 조용한 달(장면 0)에 줄기 낌새 한 줄 // 12-08 A-1: 40~49세 해마다 큰일 하나 + 반기마다 작은 일 하나(그달 달력 장면이 있으면 다음 달로)
   // 6) 몸과 마음
   bodyMonth(s, r, notes, scenes);
   // 7) 빚
@@ -1937,10 +1938,10 @@ const ev = (id, title, text, choices) => ({ kind: "event", title, text, onChoose
 function companyMonth(s, r, notes, scenes) {
   const co = s.co;
   if (co.quit || co.fired) return;
-  if (co.party && co.party.t === s.t && !co.party.done) { co.boss = clamp(co.boss + D.CO_PARTY.miss, 0, 100); notes.push(`${co.party.title}에 빠졌다: 팀장 호감 −${-D.CO_PARTY.miss}`); } // 11-25 회식이 뜬 달에 안 가고 넘어갔다
+  if (co.party && co.party.t === s.t && !co.party.done) { co.boss = clamp(co.boss + D.CO_PARTY.miss, 0, 100); notes.push(`${co.party.title}에 빠졌다: ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss}`); } // 11-25 회식이 뜬 달에 안 가고 넘어갔다
   co.perf = clamp(co.perf - 3 * mod(s, "perfDecay", 1), 0, 100);
   { const need = workNeed(s), gap = Math.max(0, need - (co.workDone || 0));
-    if (gap > 0) { co.perf = clamp(co.perf - 7 * gap, 0, 100); co.boss = clamp(co.boss - 4 * gap, 0, 100); co.eye = clamp(co.eye + 2 * gap * eyeMult(s), 0, 100); s.mental = clamp(s.mental - 2 * gap, 0, 100); notes.push(`회사 일이 밀렸다(${co.workDone || 0}/${need}): 성과 −${7 * gap}, 팀장 호감 −${4 * gap}`); } }
+    if (gap > 0) { co.perf = clamp(co.perf - 7 * gap, 0, 100); co.boss = clamp(co.boss - 4 * gap, 0, 100); co.eye = clamp(co.eye + 2 * gap * eyeMult(s), 0, 100); s.mental = clamp(s.mental - 2 * gap, 0, 100); notes.push(`회사 일이 밀렸다(${co.workDone || 0}/${need}): 성과 −${7 * gap}, ${SEAT.bossN(s)} 호감 −${4 * gap}`); } }
   co.eye = clamp(co.eye - (SYN.on(s, "two") ? 1 : 2), 0, 100);
   s.mental = clamp(s.mental - 2 + mod(s, "workMental", 0), 0, 100);
   // 회사에 다니면 커리어는 직급만큼 저절로 는다
@@ -1976,7 +1977,7 @@ function companyMonth(s, r, notes, scenes) {
       else if (s.st.career < nx.career * 0.85) notes.push(`승진 누락 · 역량 부족(커리어 ${Math.round(s.st.career)}/${Math.round(nx.career * 0.85)})`);
       else {
         const p = clamp((nx.exec ? 0.3 : 0.6) + mod(s, "promoBonus", 0) + (g === "S" ? 0.25 : g === "A" ? 0.12 : 0) + (co.boss - 50) / 200, 0.05, 0.92);
-        if (r.chance(p)) { co.rank++; co.yrsRank = 0; co.pts = 0; co.lastEval.promo = D.RANKS[co.rank].n; notes.push(`${D.RANKS[co.rank].n} 승진!`); log(s, `${jo(D.RANKS[co.rank].n, "으로", "로")} 승진했다.`, "work"); scenes.push(story(nx.exec ? "임원이 됐다" : "승진", nx.exec ? `인사 발령: ${nx.n}. 차 키와 기사님, 그리고 1년짜리 계약서. 이제 해마다 성적표가 계약서가 된다.` : `인사 발령 메일. ${nx.n}. 명함이 바뀐다. 일도 늘 것 같은 예감.`)); }
+        if (r.chance(p)) { co.rank++; co.yrsRank = 0; co.pts = 0; co.lastEval.promo = D.RANKS[co.rank].n; notes.push(`${D.RANKS[co.rank].n} 승진!`); if (nx.exec && SEAT.dropLead(s)) notes.push("임원이 되어 팀장 보직·보직 수당은 끝"); log(s, `${jo(D.RANKS[co.rank].n, "으로", "로")} 승진했다.`, "work"); scenes.push(story(nx.exec ? "임원이 됐다" : "승진", nx.exec ? `인사 발령: ${nx.n}. 차 키와 기사님, 그리고 1년짜리 계약서. 이제 해마다 성적표가 계약서가 된다.` : `인사 발령 메일. ${nx.n}. 명함이 바뀐다. 일도 늘 것 같은 예감.`)); }
         else notes.push("승진 심사 탈락. 내년을 기약한다");
       }
     }
@@ -2002,11 +2003,11 @@ function companyMonth(s, r, notes, scenes) {
     const L = [];
     if (s.st.career < need * 0.8 && co.rank >= 1) L.push([4, ev("weak", "역량이 모자라다는 말", `새로 온 본부장이 내 보고서를 세 번 반려했다. "${D.RANKS[co.rank].n}이면 이 정도는 해야죠." 직급에 맞는 커리어(${need})보다 지금 커리어(${Math.round(s.st.career)})가 낮습니다.`, ["주말을 반납하고 공부한다 (다음 달 행동력 −2, 커리어 +5)", "버틴다 (올해 평가는 C 이하)"])]);
     if (co.rank >= 1 && co.type !== "startup") L.push([2, ev("reloc", "지방 발령", `인사팀 메일: "${r.pick(["울산", "구미", "여수", "창원", "광양", "천안"])} 사업장 순환 근무 대상자로 선정되셨습니다." 기간은 1년 반. 주말에만 집에 올 수 있다.`, ["간다 (1년 반 동안 행동력 −1, 대신 평가 유리)", "못 간다고 버틴다 (팀장 호감·성과 크게 −)", "이참에 이직을 알아본다"])]);
-    L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]);
+    if (!(D.LGD_ON && s.seat?.lead != null)) L.push([2, ev("boss", "팀장이 바뀌었다", "나를 아끼던 팀장이 다른 본부로 갔다. 새 팀장은 첫 회의에서 \"저는 숫자만 봅니다\"라고 했다.", ["새 팀장 스타일에 맞춘다", "하던 대로 한다"])]); // 12-08 QA(자리 2차): 내가 팀장 보직이면 '팀장이 바뀌었다' 없음
     L.push([2, ev("freeze", "올해 연봉 동결", "회사 실적이 나빠 전 직원 연봉이 동결됐다. 성과급도 장담할 수 없다고 한다.", ["어쩔 수 없지", "경력기술서를 열어 둔다 (헤드헌터 제안 +)"])]);
     L.push([2, ev("reorg", "조직 개편", "팀이 쪼개지고 합쳐졌다. 하던 일의 절반이 다른 팀으로 갔다. 성과를 처음부터 다시 쌓아야 한다.", ["새 업무를 빨리 익힌다 (행동력 −1)", "흐름에 맡긴다"])]);
     L.push([2, ev("crunch", "야근 시즌", "분기 마감, 신규 프로젝트, 감사까지 한꺼번에 왔다. 한 달 내내 막차를 탔다.", ["끝까지 버틴다 (스태미너 −15, 성과 +10)", "적당히 선을 긋는다 (성과 −5)"])]);
-    if (!D.RANKS[co.rank]?.exec && co.rank < D.RANKS.length - 1) L.push([1, ev("peer", "동기가 먼저 승진했다", /* 12-08: 임원·최고 직급이면 '동기가 먼저 승진'은 말이 안 된다 */ "동기 단톡방에 축하 메시지가 쏟아졌다. 나는 이모티콘 하나를 보냈다.", ["축하한다고 진심으로 말한다", "조용히 경력기술서를 연다"])]);
+    if (!D.RANKS[co.rank]?.exec && co.rank < D.RANKS.length - 1 && co.rank < (D.COMPANY_TYPES[co.type]?.top ?? 99) /* 12-08 묶음 D: 그 회사 최고 직급(공기업 부장 등)이면 뺀다 */) L.push([1, ev("peer", "동기가 먼저 승진했다", /* 12-08: 임원·최고 직급이면 '동기가 먼저 승진'은 말이 안 된다 */ "동기 단톡방에 축하 메시지가 쏟아졌다. 나는 이모티콘 하나를 보냈다.", ["축하한다고 진심으로 말한다", "조용히 경력기술서를 연다"])]);
     if (s.era.ai) L.push([3, ev("ai", "AI가 우리 팀 일을 한다", "회사가 AI 도구를 들였다. 우리 팀 보고서 절반을 AI가 쓴다. 팀 인원을 줄인다는 소문이 돈다.", ["AI 쓰는 법을 먼저 배운다 (다음 달 행동력 −1, 커리어 +3)", "설마, 하고 넘긴다 (올해 평가 C 이하)"])]);
     if (H40.earlyOk(s)) L.push([H40.earlyW(s), () => ({ ...ev("early", "명예퇴직 권유", H40.earlyText(s) + (FP.quitLine(s) ? `\n(${FP.quitLine(s)})` : ""), [`받는다 (위로금 ${H40.sevM(s)}개월 치, 퇴사)`, `버틴다 (팀장 호감 −, 올해 평가 C 이하${H40.target(s) && H40.stage(s) >= 1 ? ", 대기발령" : ""})`]), sevM: H40.sevM(s) })]); // 12-06 QA2: 뽑힌 것만 글을 만든다(글 돌리기 헛돎 막기) · 위로금 개월은 장면에 적는다 // 12-06 하드 모드: 40세+과장 이상이면 나이 단계별 무게 · 위로금 표(HARD40.sev)
     if (H40.juniorOk(s)) L.push([H40.HARD40.junior, () => { const e = H40.juniorEv(s); return ev("junior", e.title, e.text, e.choices); }]); // 12-06 하드 모드 새 사건(뽑힐 때만 글)
@@ -2455,7 +2456,7 @@ export { KD }; // 12-08 가족 개편: 화면(가족 띠·아이 창·이름 짓
 export const charAge = (s, c) => (c?.age || 0) + (ageNow(s) - Math.floor((s.startAge ?? 27) + 1e-9));
 export { yearScene }; // 시험 해시(#autoN-yr2)용
 export { CAL }; // 12-05 묶음 2: 홈 엔딩 목표 줄(goal_ui.js)·시험이 읽는다
-export { C40, G45, SAGA, S2G }; // 12-08 긴 판 재미 v2: 40대 달력 · 45세 마지막 5년 목표(화면 머리줄·돈 창·엔딩, 봇 선택, 시험 주소)
+export { C40, G45, SAGA, S2G, SEAT }; // 12-08 긴 판 재미 v2: 40대 달력 · 45세 마지막 5년 목표(화면 머리줄·돈 창·엔딩, 봇 선택, 시험 주소)
 // 12-06 단골 장부(place.js): 화면·봇이 부른다. 부탁은 지도 그 장소 칸에서만(ui.js)
 export const regAvail = (s) => PL.avail(s);
 export const regAsk = (s, k) => PL.ask(s, k);

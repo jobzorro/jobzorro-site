@@ -13,6 +13,7 @@ import { isR1 } from "./round.js";
 import * as PL from "./place.js";
 import * as SJ from "./sj.js";
 import { hashStr } from "./rng.js";
+import * as SEAT from "./coseat.js"; // 12-08 묶음 D: 두 번째 재취업부터 첫 출근 머리줄
 
 // ───────── 손잡이(한곳) ─────────
 // 대표 답을 기다리는 결정 넷은 Q 에 모았다(추천값으로 둠). 바꾸면 그대로 따라간다.
@@ -261,6 +262,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   co.type = to.type; co.name = to.name; co.cid = cid; co.newT = s.t; co.friendIn = false;
   co.quit = false; co.fired = false; co.retired = false; co.pip = 0;
   co.pay = 0; co.eye = CO_MOVE.eye0; co.warns = 0; co.perf = 50; co.remote = 0; co.discipline = 0;
+  delete co.seatPay; if (s.seat) delete s.seat.lead; // 12-08 QA 묶음 D: 보직·파견 수당과 팀장 보직은 그 회사에서만
   delete co.waitPost; delete co.waitFrom; co.waveNo = 0; delete co.waveLayT; delete co.waveT; co.capB = false; co.capC = false; if (co.mv) delete co.mv.counter; // 12-06 QA2: 대기발령·버틴 횟수·평가 상한·카운터오퍼 표시는 그 회사 것(이직·재취업·부메랑 모두 여기를 거친다)
   co.boss = Math.max(0, Math.min(100, CO_MOVE.boss0 + (co.ref?.boss || 0)));
   co.pts = Math.floor((co.pts || 0) * CO_MOVE.ptsKeep); co.yrsRank = Math.floor((co.yrsRank || 0) * CO_MOVE.ptsKeep); co.gradesHere = []; co.workDone = 0; // 승진 점수·직급 연차: ptsKeep 배만 들고 간다(12-06 ③ 확정 1 = 다 들고 감, 계획 첫 값은 0). 12-06 ② 봇: 1(다 들고 감)이면 순자산 −18.9% → −10.8%, 0.5면 −16.4%
@@ -276,7 +278,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   const ids = cid === "first" ? teamNow(s) : teamIds(to.type, to.set); // 첫 회사로 돌아가면 그때 사람들(이미 등장 인물)
   for (const id of ids) if (!(s.cast || []).includes(id)) s.cast.push(id);
   const sc = [];
-  const F = MOVE().first?.[to.type]?.[to.set]; if (F) sc.push(moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first"));
+  const F = MOVE().first?.[to.type]?.[to.set]; if (F) { const x = moveScene(s, F, { co: to.name, kind: D.COMPANY_TYPES[to.type]?.n }, "ct_first"); let lead = ""; try { lead = SEAT.firstLead(s, why); } catch (e) { lead = ""; } if (lead) x.text = lead + " " + x.text; sc.push(x); } // 12-08 묶음 D: 세 번째 첫 출근부터(두 번째 재취업부터) 머리줄 한 줄
   // 맞이: 아는 사람 가운데 가장 가까운 한 명(여럿이면 나머지는 첫 주 한 줄)
   const known = ids.map((id) => ({ id, k: relKind(s, id) })).filter((x) => x.k).sort((a, b) => (knownW[b.k] || 0) - (knownW[a.k] || 0) || (s.rel[b.id].aff || 0) - (s.rel[a.id].aff || 0));
   if (known[0]) { const g = greetScene(s, known[0].id, known[0].k); if (g) sc.push(g); }

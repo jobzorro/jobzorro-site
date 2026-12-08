@@ -9,6 +9,7 @@ import { CHAR, log, jobMainStat, ageNow, addMoney } from "./core.js";
 import * as CT from "./coteam.js";
 import * as H40 from "./hard40.js"; // 12-06 상시 희망퇴직 회사 꼬리표(헤드헌터 제안 · 직접 지원)
 import * as SJ from "./sj.js";
+import * as SEAT from "./coseat.js"; // 12-08 묶음 D: 두 번째 재취업부터 합격 글을 바꾼다
 import { hashStr } from "./rng.js";
 
 // ───────── 손잡이(V-5 표 그대로. 사람 판 QA 뒤 여기만 고친다) ─────────
@@ -202,7 +203,7 @@ function resolveInt(s, pass, payOk) {
   // 합격 → 인수인계 한 달(alum.js 가 s.co.move 를 보고 송별을 띄운다)
   v.st = null; v.fails = v.fails || 0; v.last = null;
   const P = M().pass?.[v.path === "refer" && to.who && CHAR[to.who] ? "refer" : v.path === "apply" || v.path === "rejob" || v.path === "refer" ? "apply" : "hh"]; // 12-06 QA: 추천인이 없으면 추천 합격 글({n}) 대신 지원 합격 글
-  queue(s, sc(s, P, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" }));
+  { let P2 = null; if (v.path === "rejob") { try { P2 = SEAT.passAlt(s); } catch (e) { P2 = null; } } queue(s, sc(s, P2 || P, { onChoose: "mv_x" }, { n: to.who && CHAR[to.who] ? CHAR[to.who].name : "" })); } // 12-08 묶음 D: 두 번째 재취업부터 다른 합격 글
   if (working(s)) { s.co.move = { to, at: s.t + 1, why: v.path === "rejob" ? "rejob" : "move", leak: v.leak || 0 }; L.push(`${to.name} 최종 합격 · 다음 달 말까지 인수인계`); }
   else { s.co.move = { to, at: s.t, why: "rejob" }; L.push(`${to.name} 최종 합격 · 다음 달부터 출근`); }
   delete s.flags?.offer_in_hand;
