@@ -1,5 +1,6 @@
 // 타로 보드 화면: 상담 큐(문의)·멘탈·단계 조건이 한눈에. 규약: engine/jobs/README.md
 import * as TR from "../engine/jobs/tarot.js";
+import { s2Card } from "../goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(책 내기)
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 
 const MON = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
@@ -200,5 +201,5 @@ function stagePage(c) {
   const more = [g >= 2 ? actRow("tr_practice") : "", g >= 3 ? actRow("tr_card") : "", g >= 3 ? actRow("tr_booth", undefined, T.brand ? "'타로의 밤' 워크숍" : "플리마켓·카페 부스") : "", g >= 4 ? actRow("tr_kit") : "", g >= 4 || T.agent ? actRow("tr_agent", undefined, T.agent ? "위탁 해지" : "후배 리더에게 위탁(투잡 칸 +1)") : ""].join("");
   const moreNw = g >= 3 && (N.nw.booth || N.nw.kit) ? '<span class="trx-new">새로</span>' : "";
   const moreS = more ? `<div class="sec"${at("booth", "kit")}>다른 할 일${moreNw}</div><div class="acts" style="padding:0">${more}</div>` : "";
-  return `${boardHead("tarot")}${hero}${main}${nextS}${f30}${priceS}${kitS}${moreS}`;
+  return `${boardHead("tarot")}${hero}${main}${nextS}${NX ? "" : s2Card(S, "tarot", esc)}${f30}${priceS}${kitS}${moreS}`;
 }

@@ -4,6 +4,7 @@
 import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글에서 뗀다(ui.js esc 와 같은 함수)
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
+import { s2Card } from "./goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(후배 양성)
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = (v) => `${(Math.round((v || 0) * 10) / 10).toLocaleString("ko-KR")}만`;
@@ -215,7 +216,7 @@ export function board2(S, h) {
   const X = N.next, next = `<div class="card a6desk a6cs"><h3><span>${X ? `다음 ${g < 4 ? "단계" : "목표"}: ${esc(X.name)}` : "끝 단계예요"}</span><small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
     ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · ${X.wait}달 뒤 열려요</div>` : ""}<div>${X.locks.map((n) => `<span class="a6cs-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
-  return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}`;
+  return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
 }
 // 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
 const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };

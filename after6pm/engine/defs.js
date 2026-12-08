@@ -679,6 +679,7 @@ export const BY_STAGE_ON = _sw("BYSTG", "bystg"); // 11-30 기본 켬(v4.53.0). 
 export const CH_STAGE_ON = _sw("CHSTG", "chstg"); // 11-30 기본 켬(v4.53.0). 끄기: CHSTG=0 · 주소 -chstgoff
 export const WN_STAGE_ON = _sw("WNSTG", "wnstg"); // 11-30 기본 켬(v4.53.0). 끄기: WNSTG=0 · 주소 -wnstgoff
 export const WN_S2_ON = _sw("WNS2", "wns2"); // 12-01 웹소설 Lv5 뒤 "시리즈 2부" 목표(대표 답 6번). 기본 켬. 끄기: WNS2=0 · 주소 -wns2off
+export const S2G_ON = _sw("S2G", "s2g"); // 12-08 긴 판 재미 v2 묶음 C: 끝 단계 2부 목표(취미 모임 연합 행사 · 타로 책 · 파티룸 다른 동네 2호점 · 컨설팅 후배 양성, engine/s2goal.js · data/s2goal.json). 기본 켬. 끄기: 봇 S2G=0 · 주소 -s2goff
 export const VB_STAGE_ON = _sw("VBSTG", "vbstg"); // 11-30 기본 켬(v4.52.0). 끄기: VBSTG=0 · 주소 -vbstgoff
 export const PR_STAGE_ON = _sw("PRSTG", "prstg"); // 12-01 파티룸 보드 단계화(1 첫 파티룸 → 2 단골 생긴 방 → 3 2호점 사장 → 4 공간 사업가) · 꾸미기 단추 하나 · 모두 관리. 기본 켬. 끄기: PRSTG=0 · 주소 -prstgoff
 // 12-01 파티룸 파산 줄이기(2차 뒤 대표가 C안을 골라 기본 c). 바꾸기: 봇 PR_EASE=a|b|c|off(여럿이면 a,b) · 주소 -prease-a · -prease-off 처럼. 내용은 engine/pr.js PR_EASE

@@ -22,6 +22,7 @@ import * as CW from "./engine/jobs/carwash.js";
 import * as BY from "./engine/jobs/buying.js";
 import { hidInfo } from "./engine/hidden.js";
 import * as H2 from "./engine/hidden2.js";
+import * as S2G from "./engine/s2goal.js"; // 12-08 묶음 C: 끝 단계 2부 목표(취미 모임·타로·파티룸·컨설팅)
 
 // 홈 한 줄에 쓰는 짧은 이름(전체 이름은 D.SIDEJOBS[k].n)
 export const SHORT = { pr: "파티룸", cs: "컨설팅", insta: "인별", airbnb: "숙소", ucafe: "무인카페", tarot: "타로", webnovel: "웹소설", tutoring: "과외", chicken: "치킨", vibe: "바이브코딩", club: "취미 모임", petsit: "펫시팅", carwash: "세차", buying: "구매대행" };
@@ -74,7 +75,8 @@ export function stageGoal(S, k, E) {
   const f = READ[k]; if (!f || !S || !S[k === "insta" ? "ins" : k === "airbnb" ? "ab" : k === "ucafe" ? "uc" : k]) return null;
   let g = null; try { g = f(S, E); } catch (e) { try { console.warn("[다음 목표 줄] 값을 못 읽음", k, e); } catch (e2) {} return null; }
   if (!g) return null;
-  return { k, jn: SHORT[k] || D.SIDEJOBS[k]?.n || k, ...g, end: !!g.end };
+  let s2 = null; if (g.end) { try { s2 = S2G.goal(S, k); } catch (e) { s2 = null; } } // 12-08 묶음 C: 끝 단계 뒤 목표(끝 단계 표시 end 는 그대로 둔다 — 흐름 계측이 읽는다)
+  return { k, jn: SHORT[k] || D.SIDEJOBS[k]?.n || k, ...g, end: !!g.end, ...(s2 ? { s2 } : {}) };
 }
 // 끝 단계 뒤의 볼거리: 히든 길 낌새(아직 안 열린 것)
 export function hidHint(S, k) {
@@ -97,7 +99,7 @@ export function goalText(g, all) {
 // 홈에 보여 줄 투잡 하나: 먼저 시작한 순서(S.sj.active 차례)로 훑어 끝 단계가 아닌 첫 투잡. 다 끝 단계면 히든 길 낌새가 있는 첫 투잡
 export function pick(S, E) {
   const act = (S?.sj?.active || []).filter((k) => READ[k]); let hint = null;
-  for (const k of act) { const g = stageGoal(S, k, E); if (g && !g.end) return g; if (g && g.end && !hint) { const h = hidHint(S, k); if (h) hint = { k, jn: g.jn, end: true, hid: h, items: [] }; } }
+  for (const k of act) { const g = stageGoal(S, k, E); if (g && !g.end) return g; if (g?.s2 && !g.s2.done) return { k, jn: g.jn, name: g.s2.name, items: g.s2.items, goal: true, end: false, s2: true }; /* 12-08 묶음 C: 끝 단계 뒤 목표 */ if (g && g.end && !hint) { const h = hidHint(S, k); if (h) hint = { k, jn: g.jn, end: true, hid: h, items: [] }; } }
   return hint;
 }
 // 홈 한 줄. sub = 퀘스트 줄 아래에 붙는 작은 줄(퀘스트가 여섯 달 넘게 머물 때)
@@ -112,4 +114,12 @@ export function homeLine(S, c, sub) {
   const g = pick(S, c.E); if (!g) return "";
   const j = D.SIDEJOBS[g.k] || {}, head = g.hid ? g.hid.n : g.goal ? "다음 목표" : "다음 단계까지", body = g.hid ? g.hid.t : goalText(g);
   return `<button class="ob-q ob-sg${sub ? " ob-sg-sub" : ""}" data-obsg="${c.esc(g.k)}" aria-label="${c.esc(`${j.n || g.jn} ${head} ${g.hid ? body : goalText(g, true)}`)}"><span class="ob-q-n ob-sg-ic">${c.ic ? c.ic(j.ic || "spark") : "▸"}</span><b>${c.esc(g.jn)}</b><span class="ob-q-g">${c.esc(head)}: ${c.esc(body)}</span><i>›</i></button>`;
+}
+// 12-08 묶음 C: 보드의 '다음 목표' 칸(끝 단계에 닿은 4투잡). 시작 장면 전이면 "" · 이룬 뒤엔 한 줄 요약. 앞으로 올 일은 적지 않는다(지금 목표와 진행만)
+export function s2Card(S, k, esc) {
+  let g = null; try { g = S2G.goal(S, k); } catch (e) { g = null; } if (!g) return "";
+  const e = esc || ((x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]));
+  if (g.done) return `<div class="card s2g-card"><h3>${g.quit ? "내려놓은 목표" : "이룬 목표"}: ${e(g.name)} <small>${e(g.line)}</small></h3><div class="tiny muted">${e(g.desc)}</div></div>`;
+  const it = g.items.map((x) => `<span class="small">${e(x.n)} <b class="${x.ok ? "good" : ""}">${x.t ? e(x.t) : `${fmt(x.now)}/${fmt(x.need)}${e(x.u)}`}</b></span>`).join("");
+  return `<div class="card s2g-card"><h3>다음 목표: ${e(g.name)} <small>${g.pct}%</small></h3><div class="meter"><i style="width:${Math.max(0, Math.min(100, g.pct))}%;background:var(--gold)"></i></div><div class="row wrap" style="gap:4px 12px;margin-top:6px">${it}</div><div class="tiny muted" style="margin-top:6px">${e(g.desc)}</div></div>`;
 }

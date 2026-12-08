@@ -161,8 +161,10 @@ function cands(s, strand, act, list) {
   const G = s.saga, L0 = (list || []).filter((x) => x && x.strand === strand && +x.act === act && (x.job == null || x.job === G.job));
   let L = L0.filter((x) => { if (!brOk(s, strand, x)) return false;
     if (strand === "R" && !kindOk(s, x)) return false;
+    if (strand === "R" && x.rx && !arr(x.rx).includes(G.rv.rx)) return false; // 12-08 rx: 그 라이벌(rival.js 목록 id)일 때만(세차 반짝콜 글이 결 광택 판에 붙던 것)
     if (strand === "M") { if (!ageOk(s, x)) return false; if (act === 2 && x.need && x.need !== G.ms.need) return false; if (act === 5 && !(G.ms.age === "old" && G.M.br === "결별") && /funeral|장례|부고|빈소/.test(`${x.id || ""} ${x.title || ""}`)) return false; } // 장례는 70대 스승의 결별 갈래만(대표 결정 ②)
     return true; });
+  if (strand === "M" && G.M.br === "혼자") { const so = L.filter((x) => arr(x.br).includes("혼자")); if (so.length) L = so; } // 12-08 혼자 크는 길은 투잡 전용보다 '혼자' 글이 먼저(전용 M6가 M6_alone을 가리던 것)
   const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec; // 투잡 전용이 먼저
   const kd = L.filter((x) => arr(strand === "R" ? x.kind : x.age).length); if (kd.length) L = kd; // 라이벌 종류·스승 나이 글이 먼저
   const brs = L.filter((x) => arr(x.br).length); if (brs.length) L = brs; // 갈래 글이 먼저
@@ -269,7 +271,7 @@ export function quiet(s, scenes) {
   for (const strand of ["R", "M"]) {
     const nx = nextKey(s, strand); if (!nx) continue; const tN = G.pl[nx], last = lastT(s, strand); if (last == null) continue;
     const due = G.ht[strand] ?? last + SG.hintGap; if (s.t < due || tN - s.t < 3) continue;
-    const before = +nx.slice(1), hu = (G.hu = G.hu || []), L = hintsFor(s, strand, before).filter((x) => !hu.includes(hn(x) % 1e6));
+    const before = +nx.slice(1), hu = (G.hu = G.hu || []), L = hintsFor(s, strand, before, hu);
     G.ht[strand] = s.t + SG.hintGap; if (!L.length) continue;
     const t = L[hn(`${s.seed}|sgh|${strand}${before}|${hu.length}`) % L.length]; hu.push(hn(t) % 1e6); G.hn[strand + before] = (G.hn[strand + before] || 0) + 1;
     scenes.push({ kind: "story", tag: strand === "R" ? "라이벌" : "스승", title: strand === "R" ? `${s.saga.rv.n}의 소식` : `${s.saga.ms.id ? s.saga.ms.n + "의 소식" : "혼자 크는 길"}`, text: fill(s, t), onChoose: "saga_h", pace: "soft", stem: "ppl", sg: "h" + strand + before, choices: [{ t: "계속", eff: {}, text: "" }] });
@@ -278,11 +280,12 @@ export function quiet(s, scenes) {
 }
 const nextKey = (s, strand) => { const G = s.saga; return Object.keys(G.pl || {}).filter((k) => k[0] === strand && G.dn[k] == null).sort((a, b) => G.pl[a] - G.pl[b])[0] || null; };
 const lastT = (s, strand) => { const G = s.saga; const L = Object.keys(G.dn).filter((k) => k[0] === strand && G.dn[k] >= 0).map((k) => G.dn[k]); return L.length ? Math.max(...L) : null; };
-function hintsFor(s, strand, before) {
-  const G = s.saga, cur = G[strand].br, ok = (x) => x && x.strand === strand && (x.before == null || +x.before === before) && (!arr(x.br).length || arr(x.br).includes(cur)) && (x.job == null || x.job === G.job) && (strand !== "R" || kindOk(s, x)) && (strand !== "M" || ageOk(s, x));
-  let L = (DATA().hints || []).filter(ok); const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec;
-  if (!L.length) L = FBH.filter(ok);
-  return L.map((x) => x.t).filter(Boolean);
+function hintsFor(s, strand, before, hu = []) { // 12-08 전용 낌새를 먼저 쓰고, 다 쓰면 공통 낌새로(전용이 공통을 다 가리던 것)
+  const G = s.saga, cur = G[strand].br, ok = (x) => x && x.strand === strand && (x.before == null || +x.before === before) && (!arr(x.br).length || arr(x.br).includes(cur)) && (x.job == null || x.job === G.job) && (strand !== "R" || kindOk(s, x)) && (strand !== "R" || !x.rx || arr(x.rx).includes(G.rv.rx)) && (strand !== "M" || ageOk(s, x));
+  const nu = (x) => x && x.t && !hu.includes(hn(x.t) % 1e6);
+  let L = (DATA().hints || []).filter(ok).filter(nu); const spec = L.filter((x) => x.job === G.job); if (spec.length) L = spec;
+  if (!L.length) L = FBH.filter(ok).filter(nu);
+  return L.map((x) => x.t);
 }
 
 // ───────── 고르기 ─────────
@@ -370,7 +373,7 @@ export function botPick(s, sc) { const n = sc?.choices?.length || 1; if (sc?.onC
 // 갈래(BR_CODE): suk ally far buy co back lover side late solo heir indep brk · 종류: face senior rookie lover / old mid young / unmet(스승 못 만남, 늦은 만남 기회) · none(기회도 없음) · fun(장례) · pupil(첫 제자, end) · lose·co(5막 결과, end)
 export function demo(s, code) {
   const p = String(code || "").split("_"), key = p[0], br = p.slice(1).map((x) => BR_CODE[x]).find(Boolean) || null, kind = p.find((x) => KIND_N[x]), age = p.find((x) => /^(old|mid|young)$/.test(x));
-  const job = mainJob(s) || "cs"; delete s.saga; const G = st(s);
+  const job = (s.sj?.active || []).filter((j) => D.SIDEJOBS[j]).slice(-1)[0] || mainJob(s) || "cs"; delete s.saga; const G = st(s); // 12-08 시험 주소의 투잡(#auto18-<키>)은 맨 뒤에 켜진다 — 이익 큰 투잡이 아니라 그걸 쓴다
   const A = /^[RM]\d$/.test(key) ? ({ 2: 36, 3: 40, 4: 43, 5: 47, 6: 48 })[+key[1]] : key === "X40" ? 40 : key === "X47" ? 47 : key === "45" ? 45 : key === "late" ? 40 : 46;
   const yt = Math.max(s.t, tOfAge(s, A, 2)); s.year = (s.year || 0) + Math.floor(Math.max(0, yt - s.t) / 12); s.t = yt; s.age = ageAt(s, s.t); s.cal = (s.t % 12) + 1;
   G.S = key === "late" ? 40 : 36; G.t0 = tOfAge(s, G.S, 1); G.late = key === "late" || kind === "rookie" && key === "R2"; G.job = job;

@@ -1,6 +1,7 @@
 // 취미 모임 보드(달력형): 이번 달 모임 달력 → 회원 띠(8명·20명 눈금) → 회비·대관료·남는 돈. 규약: engine/jobs/README.md
 // 12-01 보드 단계화(스위치 CB_STAGE_ON, 기본 켬): 1 소모임 = 달력·진행·모집·뒤풀이만 → 2 정기 모임(8명) 회원 띠·모임 장부 → 3 유료 커뮤니티(20명 + 연 지 6달) 회비 단계·부운영진 → 4 동네 브랜드(20명+ 24달. 12-05 전 12달) 모임 연혁. 꺼져 있으면 예전 보드 그대로
 import * as CL from "../engine/jobs/club.js";
+import { s2Card } from "../goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(연합 행사 열기)
 
 const DOW = ["월", "화", "수", "목", "금", "토", "일"];
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
@@ -105,7 +106,7 @@ function staged(c, P) {
   const hist = g >= 4 ? `<div class="card"${at("hist")}><h3>모임 연혁${nw("hist")}</h3><div class="kv"><div><div class="k">운영</div><div class="v">${C.months}달</div></div><div><div class="k">최고 회원</div><div class="v">${C.peak}명</div></div><div><div class="k">지금까지 남긴 돈</div><div class="v ${C.cum < 0 ? "bad" : "good"}">${won(Math.round(C.cum))}</div></div></div>
       <div class="a6cl-bars">${h.map((x) => `<i class="${x < 0 ? "neg" : ""}" style="height:${Math.max(4, Math.round(Math.abs(x) / hm * 100))}%"></i>`).join("")}</div><div class="tiny muted" style="margin-top:4px">최근 ${h.length}달 남은 돈</div></div>` : "";
   const nextS = NX ? `<div class="card"><h3>다음 단계: ${esc(NX.name)} <small>지금 ${Math.max(1, g)}단계</small></h3>${meter(N.pct, 100, "var(--gold)")}<div class="a6cl-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="a6cl-lock">🔒 ${esc(n)}</span>`).join("")}</div></div>` : "";
-  return `${boardHead("club")}${main}${band}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS}
+  return `${boardHead("club")}${main}${band}${book}${actRow("cl_host")}${actRow("cl_promo")}${actRow("cl_after")}${sub}${hist}${SJ_PARTNER(c)}${nextS || s2Card(S, "club", esc)}
     <div class="row" style="margin-top:8px"><span class="grow"></span><button class="btn sm danger" data-act="cl_close">모임 접기</button></div>`;
 }
 // 파티룸이 있으면: 모임방장 만나기(다른 모임 유치)
