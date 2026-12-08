@@ -4,6 +4,7 @@
 // 선택지 추가 효과 x(판정 선택지는 ok.x / ng.x): par 부모님 건강 ±, visit 부모님 뵘, famTime 가족과 보낸 달(아이 보며 힘내기 +1)
 import { CHAR, jo } from "./core.js";
 import * as SYN from "./syn.js";
+import { movedFam } from "./kids.js"; // 12-08 가족 개편: data/kids/events.json 으로 옮긴 k_ 사건(from "fv:k_*")은 여기서 빼고 아이마다 뜬다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const GAP = 5; // 가족 이벤트 최소 간격(달)
@@ -256,9 +257,9 @@ export function famMonth(s, r, scenes, notes) {
   if (s.over || s.ended) return;
   if (s.t - (s.flags.famEvT ?? -99) < GAP) return;
   if (scenes.length >= 3) return; // 이번 달 장면이 이미 많다
-  if (scenes.some((x) => x && (x.onChoose === "baby" || x.onChoose === "fam_oppose" || x.kind === "wedding" || x.title === "아이가 태어났다" || x.title === "이혼"))) return;
+  if (scenes.some((x) => x && (x.onChoose === "baby" || /^kd_/.test(x.onChoose || "") || x.onChoose === "fam_oppose" || x.kind === "wedding" || x.title === "아이가 태어났다" || x.title === "이혼"))) return;
   if (!r.chance(married(s) ? P_MARRIED : P_SINGLE)) return;
-  const L = EVS.filter((e) => s.flags["fe_" + e.id] === undefined && !(e.id[0] === "k" && !married(s)) && e.ok(s)); // 11-23 이혼 뒤(아이는 따로 산다)에는 같이 사는 아이 장면을 띄우지 않는다
+  const MV = movedFam(); const L = EVS.filter((e) => !MV.has(e.id) && s.flags["fe_" + e.id] === undefined && !(e.id[0] === "k" && !married(s)) && e.ok(s)); // 11-23 이혼 뒤(아이는 따로 산다)에는 같이 사는 아이 장면을 띄우지 않는다
   if (!L.length) return;
   const lastG = s.flags.famLastG; // 좋은 일·나쁜 일이 번갈아 나오기 쉽게
   const pairs = L.map((e) => { let w = typeof e.w === "function" ? e.w(s) : e.w ?? 1; if (lastG !== undefined && e.g !== !!lastG) w *= 1.6; if (married(s) && e.id[0] === "p") w *= 0.7; return [e, w]; });

@@ -1658,3 +1658,53 @@ body .a6und-rh>i{font-size:12px}
 .a6reg-wall .m.e{color:var(--muted);font-size:11.5px;border:0}
 .a6reg-wall .lg{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:6px;font-size:11.5px;color:var(--muted)}
 .a6reg-wall .lg .g3,.a6reg-wall .lg .g4{color:var(--green)}
+
+/* 12-08 가족 개편(a6k-, kids_ui.js): 배우자 창 '우리 가족' 띠 · 아이 창 · 가족 화면 아이 계획 · 이름 짓기 · 도감 '우리 아이'. 대표 시안 docs/family_v1 모양 */
+.a6k-av{display:block;width:58px;height:58px;border-radius:50%;margin:0 auto 4px;overflow:hidden;border:2px solid #4a4f78;background:#262a47 no-repeat;background-size:210% 210%;flex:0 0 auto}
+.a6k-av.sil{display:flex;align-items:center;justify-content:center;font-size:26px;filter:grayscale(1) blur(1.2px) brightness(.7)}
+.a6k-av.sp{border-color:var(--pink)} .a6k-av.sp img{width:100%;height:100%;object-fit:cover;object-position:50% 15%}
+.a6k-av.chip{width:28px;height:28px;margin:0;border:0;font-size:16px}
+.a6k-av.big{width:88px;height:88px;margin:0}
+.a6k-av.sq{width:100%;height:100%;border-radius:0;border:0;margin:0}
+.a6k-fam{margin:10px max(14px,env(safe-area-inset-left,0px)) 0;background:#1d2038;border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.a6k-lbl{font-size:12px;color:var(--muted);letter-spacing:.06em;margin-bottom:6px}
+.a6k-row{display:flex;gap:10px;align-items:flex-start;overflow-x:auto;padding-bottom:4px}
+.a6k-row.wrap{flex-wrap:wrap}
+.a6k-fc{flex:0 0 auto;width:68px;text-align:center;background:none;border:0;color:inherit;padding:0}
+button.a6k-fc:active .a6k-av{transform:scale(.96)}
+.a6k-fc small{display:block;font-size:12px;line-height:1.3;color:var(--fg)}
+.a6k-fc small i{display:block;font-style:normal;color:var(--muted)}
+.a6k-say{margin-top:8px;background:#fff8ec;color:#3a2f25;border-radius:12px;padding:8px 11px;font-size:13px;line-height:1.5;position:relative}
+.a6k-say:before{content:"";position:absolute;top:-6px;left:26px;border:6px solid transparent;border-top:0;border-bottom-color:#fff8ec}
+.a6k-win{position:relative}
+.a6k-x{position:absolute;top:-4px;right:-4px}
+.a6k-top{display:flex;gap:12px;align-items:center;padding-right:28px}
+.a6k-top h3{margin:0 0 2px;font-size:18px} .a6k-top h3 small{font-size:12px;color:var(--muted);font-weight:400}
+.a6k-chips{display:flex;gap:5px;flex-wrap:wrap;margin:4px 0}
+.a6k-chips span{font-size:12px;background:var(--panel3);border-radius:20px;padding:2px 9px}
+.a6k-h{margin:12px 0 6px;font-weight:700;font-size:13px} .a6k-h small{color:var(--muted);font-weight:400}
+.a6k-album{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.a6k-album div{border-radius:10px;overflow:hidden;aspect-ratio:1;background:#262a47;position:relative}
+.a6k-album div.lock .a6k-av{filter:blur(6px) grayscale(1) brightness(.5)}
+.a6k-album em{position:absolute;bottom:0;left:0;right:0;padding:8px 0 2px;font-style:normal;font-size:11px;color:#fff;text-shadow:0 1px 2px #000;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.6))}
+.a6k-log{font-size:12px;color:#cfd2ea;max-height:150px;overflow:auto;background:var(--panel2);border-radius:10px;padding:6px 10px}
+.a6k-log div{padding:3px 0;border-bottom:1px dashed var(--line)} .a6k-log div:last-child{border-bottom:0}
+.a6k-log b{color:var(--gold);font-weight:700;margin-right:4px}
+.a6k-play{width:100%;margin-top:12px;padding:11px}
+.a6k-plan{margin-top:10px;background:var(--panel2);border-radius:12px;padding:9px 11px;display:grid;gap:6px}
+.a6k-pb{display:flex;gap:6px;flex-wrap:wrap}
+.a6k-name{margin:4px 0 8px}
+.a6k-name input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);font:inherit;font-size:16px}
+.a6k-dex{margin:8px 0 12px;background:var(--panel2);border-radius:12px;padding:8px 10px}
+.a6k-dex h4{margin:0 0 6px;font-size:14px} .a6k-dex h4 small{color:var(--muted);font-weight:400}
+.a6k-sh{display:flex;gap:10px;align-items:center;margin:4px 0 8px}
+.a6k-sh .a6k-av{width:52px;height:52px;margin:0}
+
+/* 12-08 중심 줄기 카드(saga_ui.js): 주 투잡 보드 머리, 라이벌 칸 위 */
+.sgbox { padding: 8px 10px; margin-bottom: 8px; border-left: 3px solid var(--gold, #f5c04e); }
+.sgbox .sg-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 4px 0; border-top: 1px solid var(--line); font-size: 12px; }
+.sgbox .sg-f { width: 22px; height: 22px; border-radius: 50%; flex: none; background: #2a2f4e no-repeat; }
+.sgbox .sg-f0 { background: #2a2f4e; opacity: .5; }
+.sgbox .sg-br { font-size: 11px; }
+.sgbox .sg-nx { padding-top: 4px; border-top: 1px dashed var(--line); }
+.sgbox .sg-past { padding-top: 2px; line-height: 1.6; }

@@ -2,6 +2,7 @@
 // 도감: 인생을 넘어 쌓이는 수집(meta.dex, people_dex.js). 관계도: 지금 인생의 사람들(나를 가운데).
 // 묶음은 people_dex.js groupOf 가 등장인물 데이터를 보고 정한다 → 인물이 추가되면(예: 묶음 '인별') 저절로 칸이 생긴다.
 import { BIT, GROUPS, groupOf, thumbStyle, dexSync, dexCount } from "./people_dex.js";
+import * as KU from "./kids_ui.js"; // 12-08 가족 개편: 관계도 아이 얼굴 · 도감 '우리 아이'
 
 let X = null; // ui.js 가 넘기는 것: { S, E, D, esc, openWin, closeWin, charWin, meta, setMeta, toast, stage, face, pix, meFace }
 const V = { tab: "all", sel: null, more: false, info: null };
@@ -86,7 +87,7 @@ function dexHtml() {
     <details class="more"><summary>인생을 넘어 쌓이는 수집이에요 · 자세히 ▾</summary><div class="small muted more-b">한 번 만난 사람은 다음 인생에도 여기 남아요. 실루엣은 아직 못 만난 사람, 📍가 만날 수 있는 곳이에요.</div></details>
     <div class="pp-bar"><i style="width:${Math.round((n / Math.max(1, N)) * 100)}%"></i></div>
     <div class="filters pp-tabs"><button class="${V.tab === "all" ? "on" : ""}" data-dxtab="all">전체 ${n}/${N}</button>${gl.map((G) => `<button class="${V.tab === G.k ? "on" : ""}" data-dxtab="${G.k}" style="--gc:${G.c}">${G.ic} ${esc(G.s)} ${got(G.k)}/${G.total}</button>`).join("")}</div>
-    ${gl.map(sec).join("")}`;
+    ${V.tab === "all" ? KU.dexHtml(m) : ""}${gl.map(sec).join("")}`;
 }
 function dexDetail(id, dex) {
   const c = X.E.CHAR[id], o = dex[id], G = GROUPS[groupOf(c)];
@@ -145,7 +146,8 @@ function mapNodes() {
     nodes.push({ id, g, name: c.name, aff: a, ic: ics.join(""), line: x.affair ? { c: "#b48cff", d: "3 3" } : x.spouse || x.lover ? { c: "#ff7eb6" } : { c: affC(a) }, sub: x.spouse ? "배우자" : x.lover ? "연인" : x.affair ? "비밀" : x.mentee ? "제자" : x.helper ? "조력" : x.client ? "손님" : "" });
   }
   // 가족
-  (S.fam.kids || []).forEach((k, i) => nodes.push({ id: "kid" + i, g: "love", name: k.name, aff: 90, emo: (S.t - k.born) / 12 >= 7 ? "🧒" : "👶", ic: "", line: { c: "#ff7eb6" }, sub: `${Math.floor((S.t - k.born) / 12)}살`, info: `${k.name} · ${Math.floor((S.t - k.born) / 12)}살 · 가족 행복 ${Math.round(S.fam.happy)}` }));
+  const KV = (() => { try { return E.KD.view(S).kids; } catch (e) { return []; } })(); // 12-08 아이 얼굴(단계 칸)
+  (S.fam.kids || []).forEach((k, i) => nodes.push({ id: "kid" + i, g: "love", name: k.name, aff: 90, kf: ((v) => v && v.face ? { key: v.face, si: v.si } : null)(KV.find((v) => v.k === k)), emo: (S.t - k.born) / 12 >= 7 ? "🧒" : "👶", ic: "", line: { c: "#ff7eb6" }, sub: `${Math.floor((S.t - k.born) / 12)}살`, info: `${k.name} · ${Math.floor((S.t - k.born) / 12)}살 · 가족 행복 ${Math.round(S.fam.happy)}` }));
   if (S.fam.spouse || (S.fam.kids || []).length) nodes.push({ id: "parents", g: "love", name: "부모님", aff: Math.round(S.fam.parents || 0), emo: "👵", ic: "", line: { c: "#f5c04e" }, sub: `건강 ${Math.round(S.fam.parents || 0)}`, info: `부모님 · 건강 ${Math.round(S.fam.parents || 0)} · 본가에 자주 가면 좋아해요` });
   // 라이벌
   const KN = { price: "가격형", skill: "실력형" }, SN = { on: "경쟁 중", ally: "협업", gone: "떠남" };
@@ -210,7 +212,7 @@ function mapHtml() {
   const labels = Lr.dense ? "" : Lr.wedges.map((w) => { const t = (w.a0 + w.a1) / 2, G = GROUPS[w.k]; let x = cx + Math.cos(t) * RX * 1.17, y = cy + Math.sin(t) * RY * 1.13; x = Math.max(40, Math.min(W - 40, x)); y = Math.max(11, Math.min(H - 11, y)); return `<span class="pp-sl" style="left:${pct(x, W)};top:${pct(y, H)};--gc:${G.c}">${G.ic} ${esc(G.s)}</span>`; }).join("");
   // 화면 정리(v4.31): 사람이 20명을 넘으면 이름표는 가까운 20명만. 나머지는 얼굴을 누르면 아래 칸에 이름이 나온다.
   const nameOn = Lr.nodes.length > 20 ? new Set([...Lr.nodes].sort((p, q) => ((S.rel[q.id]?.spouse || S.rel[q.id]?.lover ? 1 : 0) - (S.rel[p.id]?.spouse || S.rel[p.id]?.lover ? 1 : 0)) || q.aff - p.aff).slice(0, 20).map((n) => n.id)) : null;
-  const nd = Lr.nodes.map((n) => `<button class="pp-n${n.rival ? " rv" : ""}${V.info === n.id ? " on" : ""}" data-pn="${esc(n.id)}" style="left:${pct(n.x, W)};top:${pct(n.y, H)};--gc:${GROUPS[n.g].c}">${n.emo ? `<i class="pp-f emo" style="width:${FS}px;height:${FS}px">${n.emo}</i>` : faceHtml(n.id, FS)}${n.ic ? `<em>${n.ic}</em>` : ""}${!nameOn || nameOn.has(n.id) || V.info === n.id ? `<b>${esc(n.name)}</b>` : ""}</button>`).join("");
+  const nd = Lr.nodes.map((n) => `<button class="pp-n${n.rival ? " rv" : ""}${V.info === n.id ? " on" : ""}" data-pn="${esc(n.id)}" style="left:${pct(n.x, W)};top:${pct(n.y, H)};--gc:${GROUPS[n.g].c}">${n.kf ? `<i class="pp-f" style="width:${FS}px;height:${FS}px;background:url(img/kid/${n.kf.key}.webp) no-repeat;background-size:210% 210%;background-position:${["2% 2%", "98% 2%", "2% 98%", "98% 98%"][n.kf.si] || "2% 2%"}"></i>` : n.emo ? `<i class="pp-f emo" style="width:${FS}px;height:${FS}px">${n.emo}</i>` : faceHtml(n.id, FS)}${n.ic ? `<em>${n.ic}</em>` : ""}${!nameOn || nameOn.has(n.id) || V.info === n.id ? `<b>${esc(n.name)}</b>` : ""}</button>`).join("");
   let me = ""; const mst = S.me.avatar && thumbStyle(S.me.avatar, 52);
   if (mst) me = `<i class="pp-f" style="width:52px;height:52px;${mst}"></i>`; else { let f = ""; try { f = X.meFace() || ""; } catch (e) {} me = `<i class="pp-f" style="width:52px;height:52px;background-image:url('${f}');background-size:cover"></i>`; }
   const sel = V.info && Lr.nodes.find((n) => n.id === V.info);

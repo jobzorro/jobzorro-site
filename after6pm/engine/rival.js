@@ -19,7 +19,8 @@ export const SENIOR_RIVAL = { pr: "pr_new", cs: "cs_hr", insta: "in_rise", airbn
 export const RIVAL_WHO = { pr_new: "c094", cs_hr: "c030", in_rise: "c071", in_cheap: "c076", ab_next: "c049", uc_cheap: "c081", uc_roast: "c014", ch_other: "c120", ch_craft: "c066", ta_saju: "c121", wn_rook: "c122", tu_elite: "c123", vb_cheap: "c064", cw_somi: "c135" };
 RIVAL_WHO.pr_seah = "c141"; RIVAL_WHO.uc_seah = "c141"; // 12-02 원형 인물 윤세아(금발 아가씨 라이벌): 파티룸·무인카페의 옆 가게. 한 판에 한 투잡에만 나온다(seahMonth)
 RIVAL_WHO.ps_darae = "c144"; // 12-05 펫시팅 라이벌 권다래에게 얼굴(c144, 연애 대상 아님 · 견소미 c135 와 같은 꼴). 선배(온다정 c125)가 아니라서 sr 글은 없다
-SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON). 라이벌은 인물 자료 없이 여기에만 둔다
+SENIOR_RIVAL.buying = "by_big"; // 11-28 해외 구매대행(스위치 BUYING_ON)
+RIVAL_WHO.by_big = "c145"; // 12-08 중심 줄기: 구매대행 라이벌 석재겸에게 얼굴(data/saga/people.json c145 → CHAR). 인물이 없으면(whoOk) 예전처럼 얼굴 없이
 const BANMAL = new Set(["c094", "c049"]); // 반말하는 선배(석주원·예소라)
 const whoOk = (s, w) => !!w && !!CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
 import { CG } from "../gen/cg.js";

@@ -157,8 +157,19 @@ export function ask(s, k) {
     choices = E.map((e) => ({ t: e.t, check: { stat: e.st, dc }, ok: { text: e.ok, eff: {} }, ng: { text: e.ng, eff: {} }, ex: e.st }));
   }
   const sc = { ...base, choices };
+  // 12-08 A-2 R2: 선택지가 하나뿐인 부탁(포차 손님 부르기 · 도서관 시험 빼고)은 같은 장소·같은 등급 세 번째부터 장면 없이 영수증 한 줄로. 저장 R.an{등급: 부탁 횟수}
+  if (k !== "pub" && k !== "library" && choices.length === 1) {
+    const an = (R.an = R.an || {}); an[g] = (an[g] || 0) + 1;
+    if (an[g] >= ASK_FOLD) {
+      const L = chooseAsk(s, null, 0, null, sc) || []; s._sceneText = null;
+      const line = `단골 부탁 · ${X.n} ${A.n}${L.length ? " · " + L.slice(0, 2).join(" · ") : ""}`;
+      (s.month?.notes || []).push(line);
+      return { ok: true, lines: L, msg: `늘 하던 대로 ${A.n}` };
+    }
+  }
   return { ok: true, scene: openScene(s, sc), lines: [] };
 }
+export const ASK_FOLD = 3; // 같은 장소·등급 몇 번째 부탁부터 한 줄로
 // 옛 동료를 부를 자리(회사 인물 개편 '옛 동료'가 생기면 여기서 떠난 회사 사람 id 를 돌려준다. 지금은 빈 목록)
 export function oldMates(s) { try { return AL.oldMates(s); } catch (e) { return []; } } // 12-06 떠난 회사의 가까운 동료(alum.js, 깊은·가까운 인연, 오래 못 본 순)
 // 구석 자리에 부를 사람: 옛 동료(최대 1) + 아는 사람 가운데 호감 10 이상, 오래 못 본 순으로 셋. 배우자·멀리 떠난 사람은 빼고

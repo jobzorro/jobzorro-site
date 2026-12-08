@@ -34,11 +34,13 @@ function lastHit(res, text) { let best = -1; for (const re of res) { re.lastInde
 function findPerson(text, s, sc, bitsOk) {
   let best = null;
   for (const R of RULES) { if (R.kind === "bit" && !bitsOk) continue; const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, id: R.id, kind: R.kind }; }
-  for (const id of castIds(s, sc)) { const c = CHAR[id]; if (!c?.name || c.name.length < 2) continue; const p = lastHit([nameRe(c.name)], text); if (p >= 0 && (!best || p > best.p)) best = { p, id, kind: "char" }; }
+  const KN = new Set((s?.fam?.kids || []).map((k) => k?.name).filter(Boolean)); // 12-08 가족 개편: 아이 이름(하윤)이 인물 이름 끝(성하윤)과 같으면 성까지 붙은 이름만 그 사람으로 본다
+  for (const id of castIds(s, sc)) { const c = CHAR[id]; if (!c?.name || c.name.length < 2) continue; const p = lastHit([KN.has(c.name.slice(1)) ? fullRe(c.name) : nameRe(c.name)], text); if (p >= 0 && (!best || p > best.p)) best = { p, id, kind: "char" }; }
   if (best && CHAR[best.id] && best.kind === "char" && !castIds(s, sc).includes(best.id) && best.id !== "c101") return null;
   return best;
 }
 const NAME_RE = {};
+const FULL_RE = {}; const fullRe = (n) => (FULL_RE[n] = FULL_RE[n] || new RegExp(`(?<![가-힣])${n}(?=[ 은는이가의도와과에께,.]|씨|님|$)`, "g"));
 const nameRe = (n) => (NAME_RE[n] = NAME_RE[n] || new RegExp(`(?<![가-힣])(?:${n}|${n.slice(1)})(?=[ 은는이가의도와과에께,.]|씨|님|$)`, "g"));
 function castIds(s, sc) { const a = new Set(); if (sc?.who) a.add(sc.who); for (const id of Object.keys(s?.rel || {})) a.add(id); return [...a].filter((id) => CHAR[id]); }
 function findScreen(text) { let best = null; for (const R of SCREENS) { const p = lastHit(R.re, text); if (p >= 0 && (!best || p > best.p)) best = { p, name: R.name, ic: R.ic }; } return best; }
@@ -83,6 +85,7 @@ export function dialog(s, sc, text, prev = null) {
 }
 // 무대에 세울 사람: 장면의 인물 → 말한 조연 → (말이 없어도) 글에 나온 조연
 export function leadOf(s, sc, segs) {
+  if (sc?.noLead) return null; // 12-08 가족 개편: 아이 사건·아이 까톡은 무대에 사람을 세우지 않는다(아이가 부르는 "엄마"가 내 어머니 조연으로 잡히지 않게)
   if (sc?.who && CHAR[sc.who]) return sc.who;
   if (sc?.spk && EXTRA[sc.spk]) return sc.spk;
   const sp = (segs || []).find((x) => x.k === "s" && (x.kind === "extra" || x.kind === "char")); if (sp) return sp.id;

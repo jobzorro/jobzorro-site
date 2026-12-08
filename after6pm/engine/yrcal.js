@@ -17,6 +17,8 @@ import * as HD from "./hidden.js";
 import * as H2 from "./hidden2.js";
 import { famForce } from "./famev.js";
 import * as PL from "./place.js"; // 12-06 장소 연표(빈 해 · 4년 차 · 23년 차) · 주인이 떠나는 소식은 단골 장부와 안 겹치게
+import * as G45 from "./goal45.js"; // 12-08 45세 마지막 5년 목표: 고른 판은 홈 목표 줄 · 엔딩 예고가 그 목표를 읽는다
+// 12-08 40대 달력(cal40.js)이 14~23년 차에 큰일·작은 일을 더 넣는다. 20년 차(46세) 아이 칸은 비워 둔다 /* 46세 아이 사춘기: 가족 개편에서 채움 */
 
 const C = () => GEN.EXTRAS?.cal || {};
 export const CAL = { from: 36, at: 4, last: 10, g22: 252 }; // 4년 차(t 36)부터 · 그해 5번째 달 마감부터 · 11번째 달 마감까지 · 22년 차 첫 달(t 252)
@@ -211,6 +213,7 @@ export function endPeek(s) {
     why = `지금 순자산 ${won(Math.round(fi.nw))} · 최근 한 해 ${g >= 0 ? "+" : "−"}${won(Math.abs(Math.round(g)))} 속도면 ${end}세에 ${won(Math.round(proj))} (목표 ${won(Math.round(fi.target))})`;
   }
   const alt = !s.fireAt ? (cur === "fire" ? (sp ? (full ? null : "full") : "family") : "fire") : sp ? (full ? null : "full") : "family";
+  const gi = G45.info(s); if (gi && gi.k !== "fire") return { cur, curN: ENDN[cur], why, alt: gi.end, altN: G45.ENDN[gi.end] || gi.n, conds: gi.conds }; // 12-08: 45세에 고른 목표(반파이어 · 전업 투잡 · 가족 · 더 큰 파이어)가 '바꿀 수 있는 엔딩'
   return { cur, curN: ENDN[cur], why, alt, altN: alt ? ENDN[alt] : "", conds: alt ? endConds(s, alt) : [] };
 }
 function endConds(s, k) {
@@ -222,6 +225,7 @@ function endConds(s, k) {
 }
 // 22년 차부터 홈 목표 줄(goal_ui.js): 고른(보여 준) 엔딩 조건 n/m
 export function endGoal(s) {
+  if (s && !RD.isR1(s)) { const g = G45.goalLine(s); if (g) return g; } // 12-08: 45세에 목표를 골랐으면 그때부터 그 목표 n/m
   const e = s?.yrNew?.e; if (!e || e === "-" || RD.isR1(s) || s.t < CAL.g22 || !ENDN[e]) return null;
   const c = endConds(s, e); return { k: e, n: ENDN[e], conds: c, have: c.filter((x) => x.ok).length, m: c.length };
 }
