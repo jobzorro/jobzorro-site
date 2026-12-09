@@ -5,7 +5,7 @@
 // 난수: s.rs 를 안 쓴다(seed·달·시도 번호 해시). 저장: s.co.mv = { st, to, t, path, tryN, fails, exp, leak, rest, buff, last } · s.co.mvN
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
-import { CHAR, log, jobMainStat, ageNow, addMoney } from "./core.js";
+import { CHAR, log, jobMainStat, ageNow, addMoney, mod } from "./core.js"; // mod: 12-09 환승 이직러 서류 +10%p(mvDoc)
 import * as CT from "./coteam.js";
 import * as H40 from "./hard40.js"; // 12-06 상시 희망퇴직 회사 꼬리표(헤드헌터 제안 · 직접 지원)
 import * as SJ from "./sj.js";
@@ -67,7 +67,7 @@ export function docP(s, to, path) {
   if (path === "apply" && MV.applyDocPass && to?.set) return 1; // 12-06 직접 지원은 두 벌 회사만 고를 수 있다 → 서류 통과
   const C = docScore(s), T = docLine(s, to), st = stepOf(s, to), age = ageNow(s);
   if (C < T - MV.doc.gate) return MV.doc.gateP;
-  let p = MV.doc.base + (C - T) / MV.doc.k - MV.doc.step * st - MV.doc.age * Math.max(0, age - MV.doc.ageFrom) - MV.doc.cnt * Math.max(0, s.co?.mvN || 0) + (MV.path[path] || 0) - gapPen(s);
+  let p = MV.doc.base + (C - T) / MV.doc.k - MV.doc.step * st - MV.doc.age * Math.max(0, age - MV.doc.ageFrom) - MV.doc.cnt * Math.max(0, s.co?.mvN || 0) + (MV.path[path] || 0) + mod(s, "mvDoc", 0) - gapPen(s);
   if (path === "apply" && !MV.season.m.includes(s.cal)) p += MV.doc.offSeason;
   return clamp(p, MV.doc.lo, MV.doc.hi);
 }

@@ -8,6 +8,7 @@ import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { hashStr, makeRng } from "./rng.js";
+import * as IGP from "./igpost.js"; // 12-09 게시물 그림·글(번호만 저장, 엔진 난수 안 씀)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -279,7 +280,7 @@ export function reach(s) {
   const faceF = cc.face === "face" ? clamp(1 + ((s.st.charm || 0) - 30) / 400, 1, 1.15) : FACES[cc.face].g;
   const algoF = (s.era?.algo ? 0.55 : 1) * (I.algoHit && I.algoHit.fmt === cc.fmt && I.algoHit.until > s.t ? 0.5 : 1);
   const langF = clamp(1 + ((s.st.lang || 0) - 40) / 500, 0.95, 1.2);
-  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s);
+  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s);
 }
 // 예전 이름 호환(다른 파일이 부를 수 있다)
 export function grow(s) { ens(s); return reach(s); }
@@ -523,10 +524,11 @@ export function can(s, id) {
   if (id === "in_gong" && s.t - I.gongT < 3) return "공동구매는 3달에 한 번";
   return null;
 }
-function feedPush(s, k, g, hit, fmtK) {
+function feedPush(s, k, g, hit, fmtK, hid) {
   const I = s.ins, cc = I.cc, pal = TONES[cc.tone].col;
   const col = k === "on" ? pal[I.posts % pal.length] : k === "drift" ? pal[(I.posts + 1) % pal.length] + "aa" : k === "ad" ? "#ffd166" : "#4a90e2";
-  I.feed.unshift({ k, col, ic: k === "ad" ? "AD" : TOPICS[cc.topic].ic, fmt: fmtK || cc.fmt, g, hit: !!hit, t: s.t }); I.feed = I.feed.slice(0, 12);
+  const ig = IGP.pick(s, I, k, fmtK || cc.fmt, hid); // 12-09 p 사진 · c 글 씨앗 · tn 톤 · x 양념
+  I.feed.unshift({ k, col, ic: k === "ad" ? "AD" : TOPICS[cc.topic].ic, fmt: fmtK || cc.fmt, g, hit: !!hit, t: s.t, ...(ig || {}) }); I.feed = I.feed.slice(0, 12);
 }
 export function act(s, r, id, arg, boost = 1) {
   const I = ens(s), lines = [];
@@ -563,7 +565,8 @@ export function act(s, r, id, arg, boost = 1) {
     if (SYN.on(s, "insta_pr")) { for (const rm of s.pr.rooms) if (rm.status === "open") rm.buzz = Math.min(100, (rm.buzz || 0) + 2 + I.f / 4000); lines.push("파티룸 입소문 +"); }
     gainStat(s, fk === "reels" || fk === "vlog" ? "mkt" : "sense", 0.3);
     const msg = kind === "off" ? r.pick(["오늘은 그냥 먹은 라면을 올렸다. 마음은 편하다.", "컨셉이고 뭐고, 오늘은 내 얘기."]) : kind === "drift" ? r.pick(["평소랑 살짝 다른 걸 올려 봤다.", "늘 하던 것에서 반 발짝 옆으로."]) : r.pick(["필터 고르는 데 20분, 캡션 쓰는 데 40분.", "자연광 오후 4시. 오늘 사진은 건졌다.", "피드 9칸이 한 장처럼 이어졌다.", "\"저장각\" 한 장을 만들었다."]);
-    return { lines, msg };
+    let igm = null; try { igm = IGP.ON() && I.feed[0]?.p ? IGP.view(s, I, I.feed[0], 0)?.res : null; } catch (e) { igm = null; } // 12-09 알림 글은 게시물 글에서(위 r.pick 은 난수 차례를 지키려고 그대로 둔다)
+    return { lines, msg: igm || msg };
   }
   if (id === "in_engage") {
     if (!I.inbox || I.inbox.t !== s.t || I.inbox.done) return { lines: ["정리할 댓글이 없어요"], msg: "" };
@@ -585,7 +588,7 @@ export function act(s, r, id, arg, boost = 1) {
     if (o.fit) { I.cons = clamp(I.cons - 1, 0, 100); I.eng = clamp(I.eng - 0.002, 0.02, 0.16); lines.push("컨셉과 맞는 협찬: 일관성 거의 그대로"); }
     else { const k = hid ? F30.ad.hideCtrv : 1; I.cons = clamp(I.cons - 12, 0, 100); I.fan = clamp(I.fan - Math.round(3 * k), 0, 100); I.ctrv = clamp(I.ctrv + Math.round((o.cat === "any_bad" ? 8 : 3) * k), 0, 100); I.eng = clamp(I.eng - 0.005, 0.02, 0.16); lines.push(`컨셉과 안 맞는 협찬: 일관성 −12, 팬심 −${Math.round(3 * k)}`, hid ? "광고 표시가 없어 '광고충' 소리는 덜 들었다" : "\"광고충 됐네\" 댓글"); }
     if (hid) { I.hidAds.push({ t: s.t, p: F30.ad.catchP * (hid === 2 ? F30.ad.softRisk : 1), pay, nm: o.nm }); lines.push(`숨긴 광고 ${I.hidAds.length}건 · ${F30.ad.life}달 동안 들킬 수 있어요`); }
-    countUp(s); I.postT = s.t; feedPush(s, hid ? "on" : "ad", 0, false); if (hid) I.feed[0].hid = 1; // 광고도 업로드 1회. 숨긴 광고는 피드에서 일반 글처럼 보인다
+    countUp(s); I.postT = s.t; feedPush(s, hid ? "on" : "ad", 0, false, undefined, hid); if (hid) I.feed[0].hid = 1; // 광고도 업로드 1회. 숨긴 광고는 피드에서 일반 글처럼 보인다
     if (hid) return { lines, msg: r.pick(["'#광고'가 없는 광고. 댓글에 \"어디 거예요?\"가 달릴 때마다 뜨끔하다.", "피드엔 평소 글처럼 섞였다. 통장엔 평소보다 두둑한 단가가 찍혔다."]) };
     return { lines, msg: o.fit ? r.pick(["내 피드 톤 그대로 담았다. 광고인데 저장이 많다.", "\"#광고\" 표시는 꼭 붙였다."]) : r.pick(["피드에 어울리지 않는 제품. 돈은 좋다.", "브랜드 담당자와 수정만 세 번."]) };
   }
@@ -951,7 +954,7 @@ export function month(s, r, notes, scenes = []) {
   I.inbox = I.f >= 30 ? makeInbox(s, r, s.t + 1) : null;
   // 5) 참여율: 팬심이 높을수록, 쌓인 댓글이 많을수록
   const engBase = 0.035 + I.fan * 0.0006 - (I.pile || 0) * 0.004 + Math.min(0.006, (I.loyal || 0) * F30.meet.loyalEng); // 충성 팬(팬 모임)은 참여율을 받친다
-  I.eng = clamp(I.eng + (engBase - I.eng) * 0.12, 0.02, 0.16);
+  I.eng = clamp(I.eng + (engBase * mod(s, "instaSave", 1) - I.eng) * 0.12, 0.02, 0.16); // 12-09 instaSave(감각파 카드 · 특전 저장되는 계정)는 전엔 안 읽혔다
   // 6) 협찬 제안·DM
   syncOffers(s, r);
   if (I.f >= 1000) { const lam = Math.min(2.5, I.f / 7000 * (I.eng / 0.06) * clamp(0.3 + I.cons / 80, 0.4, 1.3) * (s.era.winter ? 0.6 : 1) * pfReach(s)); /* 컨셉이 흐린 계정엔 브랜드가 덜 온다. 대세를 떠난 곳엔 브랜드도 덜 온다 */ const k = r.poisson(lam); let a = 0; for (let i = 0; i < k; i++) if (addOffer(s, r)) a++; if (a) notes.push(`인별 협찬 제안 ${a}건(협찬함 ${I.offers.length})`); }

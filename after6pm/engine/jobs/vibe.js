@@ -1146,5 +1146,10 @@ export default {
     { id: "vb_num", kind: "good", n: "숫자 감각 × 내 앱", need: "숫자 60 이상 + 바이브코딩 앱 운영", desc: "해지율·LTV를 본다: 앱 해지율 −1.5%p", test: (s) => isOn(s) && liveApps(s).some(onAir) && (s.st?.num || 0) >= 60 },
     { id: "vb_night", kind: "bad", n: "새벽 장애 알림 × 회사", need: "바이브코딩 앱·유지보수 3건 이상 + 회사 다니는 중", desc: "자다가도 서버 알림: 매달 스태미너 −2", test: (s) => isOn(s) && employed(s) && ((s.vibe?.rets?.length || 0) + (liveApps(s).some(onAir) ? 2 : 0)) >= 3 },
   ],
+  traits: [ // 12-09 성향 카드 숨은 특성(defs 의 카피라이터 vbPrice · 데이터 덕후 vbSpeed 에 더한다)
+    { trait: "companyman", t: "사내 업무 자동화부터 해 봤다: 바이브코딩 완성 속도 +10%", m: { vbSpeed: 1.1 } },
+    { trait: "infowar", t: "장애 공지부터 띄운다: 바이브코딩 장애 때 잃는 사용자 −25%", m: { vbOps: 0.75 } },
+    { trait: "thumbnail", t: "완벽주의: 앱 화면을 끝없이 고친다(바이브코딩 완성 속도 −10%)", m: { vbSpeed: 0.9 } },
+  ],
   spots: { cowork: ["vb_build"], market: ["vb_sell"] },
 };

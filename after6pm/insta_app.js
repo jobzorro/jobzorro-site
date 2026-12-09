@@ -1,6 +1,7 @@
 // 인별 앱(v4.27): 게임 화면 위에 따로 뜨는 폰 모양 SNS 창. 흰 바탕·자체 글꼴·탭 5개(피드·댓글함·DM·인사이트·협찬함).
 // ui.js 가 ctx(jctx + faceSrc·meSrc·bodySrc)를 넘겨 openInsta(ctx, 탭) 으로 연다. 행동은 ctx.doAct 로(행동력·미니게임·장면 흐름 그대로).
 import * as INS from "./engine/insta.js";
+import * as IGP from "./engine/igpost.js"; // 12-09 게시물 그림·글(피드 칸 번호에서 다시 만든다)
 const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 7px;font-size:12px;font-weight:700;background:#fff1cc;color:#8a5a00;white-space:nowrap">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표(흰 바탕용)
 
 // 화보(ui.js CINE_BG·CINE_TAG 에 합친다). 그림 파일이 없으면 이 배경 + 사람 그림 겹치기
@@ -9,6 +10,7 @@ export const CINE_TAG = Object.fromEntries(Object.keys(CINE_BG).map((k) => [k, "
 export const DUO = new Set(["in_collab", "in_shoot", "in_era", "in_hot_roof", "in_hot_river", "in_hot_popup", "in_hot_gallery"]); // 상대와 나를 같이 세운다
 
 let X = null, el = null, tab = "feed", game = null, tick = null, poll = null, sig = "", sheet = null, edit = null;
+let postI = null, fresh = null, freshT = null; // 12-09 크게 연 게시물(피드 칸 번호) · 방금 올린 글 알림
 const TABS = [["feed", "▦", "피드"], ["inbox", "💬", "댓글함"], ["dm", "✉", "DM"], ["ins", "📈", "인사이트"], ["deal", "🤝", "협찬함"]];
 const HANDLE_T = { pastel: "soft", film: "film", black: "mono", bmov: "lol", lux: "luxe" }, HANDLE_P = { daily: "daily", fit: "fit", food: "eats", space: "room", career: "work", travel: "trip", pet: "paws", fashion: "look" };
 const k1 = (n) => (n >= 10000 ? (n / 10000).toFixed(n >= 100000 ? 0 : 1) + "만" : n >= 1000 ? (n / 1000).toFixed(1) + "천" : String(Math.round(n)));
@@ -66,7 +68,7 @@ export function openInsta(ctx, t = "feed", opt = {}) {
   if (t === "inboxplay") startGame();
   clearInterval(poll); poll = setInterval(() => { if (!el || !el.isConnected) return clearInterval(poll); if (game) return; const s2 = sigOf(); if (s2 !== sig) draw(); }, 600);
 }
-export function closeInsta() { stopGame(); clearInterval(poll); el?.remove(); el = null; try { X?.render(); } catch (e) {} }
+export function closeInsta() { postI = null; fresh = null; clearTimeout(freshT); stopGame(); clearInterval(poll); el?.remove(); el = null; try { X?.render(); } catch (e) {} }
 function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT].join("|"); }
 
 function draw() {
@@ -76,6 +78,7 @@ function draw() {
     <div class="igbar"><span class="ighd">${esc(handle())}</span><span class="igap">⚡${S().ap}</span><button class="igx" data-igx aria-label="닫기">✕</button></div>
     <div class="igbody">${body()}</div>
     <nav class="igtabs">${TABS.map(([k, ic, n]) => `<button class="${tab === k ? "on" : ""}" data-igtab="${k}"><span class="ii">${ic}</span><span class="il">${n}</span>${b[k] ? `<i>${b[k]}</i>` : ""}</button>`).join("")}</nav>
+    ${postOv()}${freshHtml()}
   </div></div>`;
   bind();
 }
@@ -99,8 +102,8 @@ function pgFeed() {
     ${sheet === "sub" ? `<div class="igsheet"><div class="igsh">부계정 키우기 · 지금 ${(i.sub?.f || 0).toLocaleString()}명</div><button class="${i.sub?.on ? "on" : ""}" data-igsetsub="1"><b>키운다</b><span>매달 멘탈 ${INS.F30.sub.mental}·피로 조금. 본계정의 ${Math.round(INS.F30.sub.share * 100)}%까지 천천히 따라 커요. 본계정이 막히면 이사 갈 곳</span></button><button class="${i.sub?.on ? "" : "on"}" data-igsetsub="0"><b>안 키운다</b><span>품이 안 들어요. 대신 계정이 막히면 0부터</span></button></div>` : ""}
     ${sheet === "post" ? `<div class="igsheet"><div class="igsh">이번 게시물은?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>` : ""}
     ${sheet === "plan" ? `<div class="igsheet"><div class="igsh">업로드 약속(올리기 1번 = 한 주치 몰아 올리기)</div>${Object.entries(INS.PLANS).map(([k, p]) => `<button class="${+k === i.plan ? "on" : ""}" data-igsetplan="${k}"><b>${esc(p.n)} · 한 달 ${p.need}번</b><span>노출 ×${p.mult}${p.mental ? ` · 매달 멘탈 ${p.mental}` : ""}</span></button>`).join("")}</div>` : ""}
-    <div class="iggrid">${cells.map((c) => c ? `<div style="background:${c.col}" class="${c.k}"><span>${c.ic}</span>${c.hit ? "<em>🔥</em>" : c.hid ? "<em>🤫</em>" : ""}${c.fmt === "reels" || c.fmt === "vlog" ? "<u>▶</u>" : ""}</div>` : `<div class="empty"></div>`).join("")}</div>
-    <div class="igtip">${cells.some((c) => c && (c.k === "off" || (c.k === "ad")) ) ? "튀는 칸이 컨셉을 벗어난 글이에요. 9칸 색이 흩어질수록 일관성이 떨어져요." : "컨셉대로 올리면 9칸 색이 한 장처럼 이어져요."}</div>`;
+    <div class="iggrid igp-grid">${cells.map((c, j) => c ? cellHtml(c, j) : `<div class="empty"></div>`).join("")}</div>
+    <div class="igtip">${cells.some((c) => c && (c.k === "off" || c.k === "ad")) ? "테두리 친 칸이 컨셉을 벗어난 글이에요. 피드가 흩어질수록 일관성이 떨어져요." : cells.some(Boolean) ? "칸을 누르면 게시물이 크게 열려요." : "컨셉대로 올리면 피드가 한 장처럼 이어져요."}</div>`;
 }
 // 특이 요소(f30): 정지 배너 · 팬 모임 열기(팬심 70+일 때만) · 숨긴 광고 경고
 function f30Feed() {
@@ -222,11 +225,15 @@ function openMeet() {
 }
 
 // ───────── 버튼 ─────────
-function act(id, arg) { X.doAct(id, arg); setTimeout(draw, 30); }
+function act(id, arg) { const f0 = I().feed?.[0]; X.doAct(id, arg); const f1 = I().feed?.[0]; if (f1 && f1 !== f0 && /^in_(post|reel|deal)$/.test(id) && IGP.ON()) { fresh = 1; postI = null; clearTimeout(freshT); freshT = setTimeout(() => { fresh = null; draw(); }, 7000); } setTimeout(draw, 30); } // 12-09 방금 올린 글 알림(7초)
 function bind() {
   const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); if (b.dataset.why) return X.toast([], b.dataset.why); fn(b); }));
   on("[data-igx]", () => closeInsta());
-  on("[data-igtab]", (b) => { if (game) return X.toast([], "댓글함 판을 먼저 끝내요"); tab = b.dataset.igtab; sheet = null; edit = !I().cc ? {} : null; draw(); });
+  on("[data-igcell]", (b) => { postI = +b.dataset.igcell; fresh = null; draw(); }); // 12-09 게시물 크게 보기
+  on("[data-igpx]", () => { postI = null; draw(); });
+  on("[data-igfresh]", () => { postI = 0; fresh = null; clearTimeout(freshT); draw(); });
+  el.querySelector(".igp-ov")?.addEventListener("click", (e) => { if (e.target.classList.contains("igp-ov")) { postI = null; draw(); } });
+  on("[data-igtab]", (b) => { if (game) return X.toast([], "댓글함 판을 먼저 끝내요"); tab = b.dataset.igtab; sheet = null; postI = null; edit = !I().cc ? {} : null; draw(); });
   on("[data-igedit]", () => { edit = {}; draw(); });
   on("[data-igcancel]", () => { edit = null; draw(); });
   on("[data-igax]", (b) => { const [ax, k] = b.dataset.igax.split(":"); edit = { ...(edit || {}), [ax]: k }; draw(); });
@@ -376,4 +383,93 @@ async function f30Test(ctx, k) {
     const s2 = E.load(E.save(s)); need(s2?.ins?.sub && Array.isArray(s2.ins.hidAds), "저장/불러오기 실패"); log.push("저장/불러오기 OK");
     say(true, log);
   } catch (e) { say(false, [String(e.stack || e), ...log]); }
+}
+
+// ───────── 12-09 게시물: 사진 칸 · 크게 보기 · 방금 올린 글 알림 ─────────
+// 톤은 그림을 따로 그리지 않고 필터·덧칠·테두리로(파스텔 밝고 흐리게 · 필름 세피아와 낟알 · 블랙 흑백 대비 · B급 채도와 스티커 · 고급 어둡게 금테)
+const STK = ["😎", "🤣", "👍", "💯", "🙃", "✌️", "🫠", "🤪"], BUB = ["ㅋㅋㅋ", "실화?", "레전드", "ㄹㅇ", "헐", "킹받네"];
+function igCss() {
+  if (document.getElementById("igp-css")) return;
+  const g = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 0.55 0"/></filter><rect width="120" height="120" filter="url(#n)"/></svg>');
+  const st = document.createElement("style"); st.id = "igp-css";
+  st.textContent = `.igapp .igscr{position:relative}
+.igp-grid>div.igp-c{background:#ddd;overflow:hidden;cursor:pointer;font-size:12px}
+.igp-c img,.igp-ph img,.igp-fr img{width:100%;height:100%;object-fit:cover;display:block}
+.igp-c .igp-fx,.igp-ph .igp-fx,.igp-fr .igp-fx{position:absolute;inset:0;pointer-events:none}
+.igp-grid>div.igp-c.off,.igp-grid>div.igp-c.ad{outline:0}.igp-c.off:after,.igp-c.ad:after{content:"";position:absolute;inset:0;border:3px solid #4a90e2;pointer-events:none;z-index:2}.igp-c.ad:after{border-color:#ffd166}
+.igp-c b.igp-ad{position:absolute;left:4px;top:4px;background:#ffd166;color:#7a5800;border-radius:4px;padding:0 4px;font-size:10px;font-weight:900}
+.igp-c u{position:absolute;bottom:3px;right:5px;font-size:11px;color:#fff;text-decoration:none;text-shadow:0 1px 2px #000a;font-weight:700}
+.igp-c em{position:absolute;top:3px;right:4px;font-size:13px;font-style:normal}
+.igp-c i.igp-sk{position:absolute;left:3px;bottom:2px;font-style:normal;font-size:15px}
+.t-pastel img{filter:brightness(1.1) saturate(.72) contrast(.86)}.t-pastel .igp-fx{background:linear-gradient(160deg,#ffe3ef66,#e8e0ff44 60%,#fff6dc55)}
+.t-film img{filter:sepia(.45) saturate(.8) contrast(1.06) brightness(.96)}.t-film .igp-fx{background:url("${g}"),radial-gradient(circle,transparent 55%,#2a1a0866);mix-blend-mode:multiply;opacity:.75}
+.t-black img{filter:grayscale(1) contrast(1.32) brightness(.95)}
+.t-bmov img{filter:saturate(1.75) contrast(1.12)}
+.t-lux img{filter:brightness(.8) contrast(1.14) saturate(.85)}.t-lux .igp-fx{box-shadow:inset 0 0 0 2px #c8a96a}.igp-ph.t-lux .igp-fx{box-shadow:inset 0 0 0 4px #1f2a44,inset 0 0 0 6px #c8a96a}
+.igp-ov{position:absolute;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end}
+.igp-post{background:#fff;width:100%;max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;padding-bottom:12px}
+.igp-hd{display:flex;align-items:center;gap:8px;padding:10px 12px}.igp-hd b{font-size:13px}.igp-hd span{color:#8e8e8e;font-size:12px;flex:1}
+.igp-hd button{border:0;background:none;font-size:18px;color:#333;padding:2px 6px}
+.igp-av{width:30px;height:30px;border-radius:50%;padding:2px;background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}.igp-av>div{width:100%;height:100%;border-radius:50%;background:#fff;overflow:hidden;border:2px solid #fff}.igp-av img{width:100%;height:100%;object-fit:cover}
+.igp-ph{position:relative;aspect-ratio:1;background:#ddd;overflow:hidden}
+.igp-ph .igp-sk{position:absolute;font-size:44px;font-style:normal;right:14px;bottom:12px;transform:rotate(-12deg);filter:drop-shadow(0 2px 2px #0005)}
+.igp-ph .igp-bb{position:absolute;left:12px;top:12px;background:#fff;color:#111;font-weight:900;font-size:16px;border-radius:14px;padding:4px 10px;box-shadow:0 2px 0 #111;border:2px solid #111;transform:rotate(-6deg)}
+.igp-ph .igp-bb:after{content:"";position:absolute;left:14px;bottom:-9px;border:6px solid transparent;border-top-color:#111}
+.igp-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:#0006;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.igp-dur{position:absolute;right:10px;bottom:10px;background:#000a;color:#fff;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700}
+.igp-adl{position:absolute;left:10px;top:10px;background:#000a;color:#fff;border-radius:6px;padding:1px 6px;font-size:11px}
+.igp-act{display:flex;gap:14px;padding:8px 12px 2px;font-size:20px}.igp-act span:last-child{margin-left:auto}
+.igp-lk{padding:0 12px;font-size:13px}.igp-cap{padding:4px 12px 0;font-size:13px;white-space:pre-line}.igp-tags{padding:2px 12px;color:#00376b;font-size:13px;word-break:keep-all}.igp-tags span{white-space:nowrap}
+.igp-cm{padding:4px 12px 2px;color:#8e8e8e;font-size:12px}.igp-best{padding:0 12px}.igp-best div{font-size:13px;padding:2px 0;display:flex;gap:6px}.igp-best div span{flex:1}.igp-best small{color:#8e8e8e;font-size:11px;white-space:nowrap}
+.igp-hot{display:inline-block;background:#ffefef;color:#e0245e;border-radius:999px;padding:0 7px;font-size:11px;font-weight:700;margin-left:6px}
+.igp-fresh{position:absolute;left:10px;right:10px;bottom:64px;z-index:25;background:#fff;border-radius:14px;box-shadow:0 6px 24px #0004;display:flex;gap:10px;align-items:center;padding:8px;cursor:pointer;animation:igpUp .25s ease-out}
+.igp-fr{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;flex:none}.igp-fresh div.tx{flex:1;min-width:0}.igp-fresh b{font-size:13px}.igp-fresh span{display:block;font-size:12px;color:#555;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igp-fresh button{border:0;background:#0095f6;color:#fff;border-radius:8px;padding:6px 10px;font-weight:700;font-size:12px}
+@keyframes igpUp{from{transform:translateY(20px);opacity:0}}`;
+  document.head.appendChild(st);
+}
+const pv = (f, j) => { try { return IGP.view(S(), I(), f, j, { tones: INS.TONES }); } catch (e) { console.warn("[인별 게시물]", e); return null; } };
+const sk = (v) => (v && v.filt === "bmov" ? STK[v.likes % STK.length] : "");
+function cellHtml(c, j) {
+  const v = IGP.ON() ? pv(c, j) : null; igCss();
+  if (!v) return `<div style="background:${c.col}" class="${c.k}"><span>${c.ic}</span>${c.hit ? "<em>🔥</em>" : c.hid ? "<em>🤫</em>" : ""}${c.fmt === "reels" || c.fmt === "vlog" ? "<u>▶</u>" : ""}</div>`;
+  return `<div class="igp-c ${c.k} t-${v.filt}" data-igcell="${j}"><img src="${v.src}" alt="" loading="lazy"><i class="igp-fx"></i>${v.ad ? '<b class="igp-ad">광고</b>' : ""}${sk(v) ? `<i class="igp-sk">${sk(v)}</i>` : ""}${c.hit ? "<em>🔥</em>" : c.hid ? "<em>🤫</em>" : ""}${v.vid ? `<u>▶ ${v.dur}</u>` : ""}</div>`;
+}
+const ago = (t) => { const d = S().t - t; return d <= 0 ? "이번 달" : d < 12 ? `${d}달 전` : `${Math.floor(d / 12)}년 전`; };
+const n1 = (n) => IGP.fmtN(n);
+function postOv() {
+  if (postI === null || tab !== "feed" || edit) return "";
+  const f = (I().feed || [])[postI]; if (!f) return "";
+  const v = pv(f, postI); if (!v) return ""; igCss();
+  const esc = X.esc, me = handle(), pf = X.meSrc ? X.meSrc("smile") : "";
+  return `<div class="igp-ov"><div class="igp-post">
+    <div class="igp-hd"><div class="igp-av"><div>${pf ? `<img src="${pf}" alt="">` : ""}</div></div><b>${esc(me)}</b><span>· ${ago(f.t)}${v.ad ? " · 광고" : ""}</span><button data-igpx aria-label="닫기">✕</button></div>
+    <div class="igp-ph t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i>${v.filt === "bmov" ? `<i class="igp-sk">${sk(v)}</i><span class="igp-bb">${BUB[(v.likes >> 2) % BUB.length]}</span>` : ""}${v.vid ? `<b class="igp-play">▶</b><span class="igp-dur">${v.dur}</span>` : ""}${v.ad ? '<span class="igp-adl">유료 광고 포함</span>' : ""}</div>
+    <div class="igp-act"><span>${v.hit ? "❤️" : "♡"}</span><span>💬</span><span>➤</span><span>🔖</span></div>
+    <div class="igp-lk">좋아요 <b>${n1(v.likes)}</b>개${v.vid ? ` · 조회 ${n1(v.views)}회` : ""}${v.saves ? ` · 저장 ${n1(v.saves)}` : ""}${v.hit ? '<span class="igp-hot">🔥 탐색 탭</span>' : ""}</div>
+    <div class="igp-cap"><b>${esc(me)}</b> ${v.cap.map(esc).join("\n")}</div>
+    ${v.tags.length ? `<div class="igp-tags">${v.tags.map((x) => `<span>#${esc(x)}</span>`).join(" ")}</div>` : ""}
+    <div class="igp-cm">댓글 ${n1(v.cmts)}개 모두 보기</div>
+    <div class="igp-best">${v.best.map((b) => `<div><b>${esc(b.me ? me : b.u)}</b><span>${esc(b.t)}</span>${b.h ? `<small>♡ ${n1(b.h)}</small>` : ""}</div>`).join("")}</div>
+  </div></div>`;
+}
+function freshHtml() {
+  if (!fresh || tab !== "feed" || edit || postI !== null) return "";
+  const f = (I().feed || [])[0]; if (!f || f.t !== S().t) return "";
+  const v = pv(f, 0); if (!v) return ""; igCss();
+  return `<div class="igp-fresh" data-igfresh><div class="igp-fr t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i></div><div class="tx"><b>게시 완료${v.hit ? " 🔥" : ""}</b><span>${X.esc(v.first)}</span></div><button>보기</button></div>`;
+}
+// 시험 주소 #auto18-ig_post(_<주제>)(_<톤>)(_feed|_res|_old): 그 컨셉으로 피드 9칸을 채우고 첫 칸을 크게 연다.
+// _feed 는 피드만 · _res 는 실제로 한 번 올려 '게시 완료' 알림 · _old 는 번호 없는 예전 칸(그 자리에서 채운다)
+export function postDemo(ctx, topic, tone, mode) {
+  X = ctx; const s = ctx.S, i = INS.ens(s), T = INS.TOPICS[topic] ? topic : "food", N = INS.TONES[tone] ? tone : "film";
+  if (!i.cc) INS.setConcept(s, { topic: T, tone: N, fmt: "photo", face: "hand" }); i.cc.topic = T; i.cc.tone = N; i.f = Math.max(i.f, 3200);
+  const kinds = [["on", "photo", 40], ["on", "reels", 90], ["drift", "photo", 30], ["ad", "photo", 0], ["on", "photo", 55], ["off", "photo", 12], ["on", "vlog", 70], ["on", "photo", 1500, 1], ["on", "photo", 60]];
+  i.feed = [];
+  kinds.forEach(([k, fm, g, hit], j) => { i.posts = (i.posts || 0) + 1; const pal = INS.TONES[N].col; const it = { k, col: k === "ad" ? "#ffd166" : k === "off" ? "#4a90e2" : pal[j % pal.length], ic: k === "ad" ? "AD" : INS.TOPICS[T].ic, fmt: fm, g, hit: !!hit, t: s.t - (kinds.length - j) }; Object.assign(it, IGP.pick(s, i, k, fm) || {}); i.feed.unshift(it); });
+  if (mode === "old") for (const f of i.feed) { delete f.p; delete f.c; delete f.tn; delete f.x; }
+  s.ap = Math.max(s.ap, 6); s.mgT = { ...(s.mgT || {}), insta: s.t };
+  openInsta(ctx, "feed");
+  if (mode === "res") { act("in_post", "on"); return; }
+  if (mode !== "feed") { postI = 0; draw(); }
 }

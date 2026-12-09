@@ -9,6 +9,7 @@ import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력(4년 �
 import * as SEAT from "./coseat.js"; /* 12-08 묶음 D: 40대 회사 '자리'·사내 공모 · 두 번째 재취업부터 다른 글 */ import * as C40 from "./cal40.js"; import * as G45 from "./goal45.js"; import * as SAGA from "./saga.js"; import * as S2G from "./s2goal.js"; // 12-08 묶음 C: 끝 단계 2부 목표 // 12-08 중심 줄기(라이벌·스승 2~6막) · 12-08 긴 판 재미 v2: 40대 달력(해마다 큰일 + 반기마다 작은 일) · 45세 마지막 5년 목표
 import * as HL from "./heroine.js";
 import * as CT from "./coteam.js"; import * as MVJ from "./move.js"; import * as AL from "./alum.js"; import * as H40 from "./hard40.js"; import * as FP from "./fullprep.js"; import * as LS from "./lovesyn.js"; // 12-06 전업 준비도·평일 수요 · 연애·결혼 인물 × 투잡 시너지 // 12-06 40세 전후 하드 모드(손잡이 HARD40) // 12-06 이직·회사 인물 개편(회사 두 벌·이직 판정·송별·옛 동료)
+import * as BARX from "./bar.js"; // 12-09 한잔하기 → 어디로 갈까(스위치 D.BAR_ON)
 import * as PL from "./place.js"; // 12-06 장소 단골 장부(다녀간 달·등급 장면·단골 부탁·장소 연표·장소 기억) // 11-25 히로인·히어로 이야기(인생 시계·장면·갈림길·재회)
 import * as LOVE from "./love.js"; // 11-24 두근두근·연애 행동·까톡·기념일·조력자 사건 // CONFESS(인물별 고백 장면 글, 11-24)는 없을 수도 있다
 import * as SPO from "./spouse.js"; // 11-25 배우자의 일과 수입(연봉표·승진·육아휴직·그만둘까)
@@ -424,6 +425,7 @@ export function canAct(s, id, arg) {
   if (/^bg_/.test(id)) { const why = BIG.can(s, id, arg); if (why) return why; }
   if (["work_hard", "overtime", "office_chat", "company_dinner"].includes(id) && (s.co.quit || s.co.fired)) return "회사를 그만뒀어요";
   if (id === "company_dinner" && !partyOn(s)) return s.co.party?.t === s.t ? "이번 달 회식은 다녀왔어요" : "이번 달은 회식이 없어요"; // 11-25 회식은 회식이 뜬 달에만
+  if (id === "drink" && arg !== undefined) { const bd = BARX.actDef(arg); if (bd && s.cash + bd.cash < -creditRoom(s)) return "돈이 모자라요"; } // 12-09 한잔 장소(루프탑 9만)
   if (id === "rejob" && !(s.co.quit || s.co.fired)) return "이미 회사에 다녀요";
   if (id === "rejob") { const why = MVJ.rejobWhy(s); if (why) return why; } // 12-06 진행 중 · 쉬는 중 · 이직 두 번 다 쓰고 스스로 나옴(MV.rejobFree)
   if (id === "fp_act") { const why = FP.can(s, arg); if (why) return why; } // 12-06 평일 수요 대책
@@ -499,7 +501,7 @@ export const GAIN_MIN = { side: 0.1, etc: 0.3 }; if (typeof process !== "undefin
 const GAIN_FALLBACK = [[/^pr_/, "num"], [/^cs_/, "write"], [/^in_/, "mkt"], [/^ab_/, "lang"], [/^uc_/, "num"], [/^tr_/, "talk"], [/^wn_/, "write"], [/^tu_/, "talk"], [/^ch_/, "hands"], [/^vb_/, "num"], [/^cl_/, "talk"], [/^(sj_|bg_|grad_)/, "career"], [/^hb_/, "charm"]];
 export function act(s, id, arg) {
   const why = canAct(s, id, arg); if (why) return { ok: false, msg: why };
-  const a = D.ACTIONS[id], r = R(s); curSrc = id;
+  const a = (id === "drink" && BARX.actDef(arg)) || D.ACTIONS[id], r = R(s); curSrc = id; // 12-09 한잔 장소마다 값(동네 포차·인자 없음은 그대로)
   const st0 = { ...s.st }; // 11-24 역량이 얼마나 올랐는지 숫자로 보여 준다
   if (["work_hard", "overtime", "office_chat", "company_dinner", "co_lunch", "co_project"].includes(id)) s.flags.coActs = (s.flags.coActs || 0) + 1; // 탐색 가이드용
   s.ap -= apCost(s, id);
@@ -524,13 +526,14 @@ export function act(s, id, arg) {
   else if (ACT_FN[id]) res = ACT_FN[id](s, r, arg) || res;
   res.ok = true;
   // 장소 행동이면 가끔 장소 장면
-  const spot = Object.values(D.SPOTS).find((sp) => sp.acts.includes(id));
+  const spot = id === "drink" && BARX.ON() ? D.SPOTS[BARX.spotOf(arg)] : Object.values(D.SPOTS).find((sp) => sp.acts.includes(id)); // 12-09 한잔은 고른 장소(인자 없으면 동네 포차 = 예전과 같음)
   if (!res.scene && id === "visit_parents") { let vs = null; try { vs = XR.visitScene(s, r); } catch (e) { console.warn(e); } if (vs) res.scene = openScene(s, vs); } // 11-24 본가에 가면 부모님이 나온다
-  if (!res.scene) { let pe = null; try { pe = XR.personEvent(s, r, id, arg); } catch (e) { console.warn(e); } if (pe) res.scene = openScene(s, pe); }
+  if (!res.scene) { let pe = null; const peId = id === "drink" && BARX.ON() ? BARX.peId(arg) : id; /* 12-09 함께 사건 글은 포차(drink)·루프탑(drink_fancy)용뿐 → 호프·대학가·집은 쉰다 */ try { if (peId) pe = XR.personEvent(s, r, peId, arg); } catch (e) { console.warn(e); } if (pe) res.scene = openScene(s, pe); }
   if (!res.scene) { let hb = null; try { hb = HL.actBeat(s, id); } catch (e) { console.warn(e); } if (hb) res.scene = openScene(s, hb); }
   try { const gl = HL.goneLine(s, id); if (gl) (res.lines = res.lines || []).push(gl); } catch (e) { console.warn(e); } // 11-25 떠난 사람의 빈자리 한 줄 // 11-25 행동 뒤에 뜨는 히로인 장면(from: "act:<행동>")
   // 11-24 인물별 개인 사건: 그 사람의 취향과 이어진 행동을 하면 같이 하게 된다(뜨면 이번 행동의 장소 장면은 쉰다)
   // 12-06 단골 장부: 장소 행동은 그 장소에 다녀간 달 1. 등급이 오르면 등급 장면(이미 장면이 떴으면 그 장면 뒤에). 등급 장면이 뜨는 달은 장소 단막을 쉰다(난수는 그대로 한 번 뽑는다)
+  if (res.barSc) { if (!res.scene) { BARX.mark(s, res.barSc.id); res.scene = openScene(s, res.barSc); res.msg = ""; } delete res.barSc; } // 12-09 술자리 장면(앞선 인물 사건·히로인 장면이 있으면 쉰다)
   let plSc = null; if (spot) { try { plSc = PL.afterVisit(s, spot.id, !!res.scene); } catch (e) { console.warn(e); } }
   if (prL0) { try { const tl = PL.tipListings(s, prL0); if (tl) res.lines.push(tl); } catch (e) { console.warn(e); } }
   if (!res.scene && spot && r.chance(0.22) && !plSc) { const sc = pickLocScene(s, r, spot.loc); if (sc) res.scene = openScene(s, sc); }
@@ -617,7 +620,7 @@ const ACT_FN = {
   family_time(s) { s.fam.happy = clamp(s.fam.happy + 10, 0, 100); s.flags.familyThisMonth = s.t; if (s.fam.spouse) addAff(s, s.fam.spouse, 3); return { lines: ["가족 행복 +10"], msg: s.fam.kids.length ? "아이가 그린 그림을 냉장고에 붙였다." : "둘이 소파에서 드라마를 봤다." }; },
   kids_play(s) { s.fam.happy = clamp(s.fam.happy + 8, 0, 100); s.flags.familyThisMonth = s.t; return { lines: ["가족 행복 +8"], msg: "트램펄린에서 아이보다 내가 더 신났다." }; },
   visit_parents(s) { s.fam.parents = clamp(s.fam.parents + 2, 0, 100); s.fam.lastVisit = s.t; s.mental = clamp(s.mental + 2, 0, 100); return { lines: ["부모님 건강 +2", "반찬 3통 획득"], msg: "본가에 다녀왔다." }; },
-  drink(s) { socialMental(s); return { lines: ["멘탈 +5"], msg: "소주 한 병, 이야기 두 시간." }; },
+  drink(s, r, arg) { socialMental(s); if (BARX.ON()) return barGo(s, arg); return { lines: ["멘탈 +5"], msg: "소주 한 병, 이야기 두 시간." }; }, // 12-09 BAR_ON: 장소별 한잔(bar.js)
   drink_fancy(s) { socialMental(s); return { lines: ["멘탈 +6"], msg: "야경이 예쁘다. 가격도 예쁘다." }; },
   exhibit() { return { lines: ["감각 +"], msg: "색 조합 하나를 머릿속에 저장했다." }; },
   trend_walk() { return { lines: ["마케팅·감각 +"], msg: "팝업 줄이 두 블록. 요즘은 이게 뜬다." }; },
@@ -680,6 +683,16 @@ export function buyItem(s, id) {
   syncSta(s); log(s, `${jo(it.n, "을", "를")} 샀다.`, "life");
   return { ok: true, lines, msg: `${it.n} 구매 · ${won(it.cash)}` };
 }
+// 12-09 한잔하기 → 어디로 갈까: 그 장소에 서 있던 사람과 인사(doBang 의 here 와 같은 꼴) · 장면 고르기(해시 난수, 엔진 난수 안 씀) · 결과 한 줄
+const barAway = (s, id) => HL.isAway(s, id);
+function barGo(s, arg) {
+  const k = BARX.keyOf(arg), spId = BARX.spotOf(k), lines = [`멘탈 +${(BARX.actDef(k) || D.ACTIONS.drink).mental}`];
+  if (k === "home" && BARX.spouseHome(s, barAway)) { s.fam.happy = clamp(s.fam.happy + 2, 0, 100); lines.push("가족 +2"); }
+  const here = k === "home" ? [] : (s.spot?.[spId] || []).filter((id) => CHAR[id] && !s.rel[id]?.spouse); let who = null; // 12-10 QA: 집 혼술엔 낯선 사람 인사 없음
+  if (here.length) { const id = here.find((x) => !s.rel[x]) || here.slice().sort((p, q) => (s.rel[p]?.aff || 0) - (s.rel[q]?.aff || 0))[0], isNew = !s.rel[id]; const x = ensureRel(s, id); x.last = s.t; const g = addAff(s, id, isNew ? 4 : 2); lines.push(isNew ? `거기 있던 ${jo(CHAR[id].name, "과", "와")} 인사를 나눴다 · 새 인연` : `${CHAR[id].name}도 거기 있었다 · 호감 +${g}`); who = id; }
+  const x = BARX.roll(s, k, queuedIds(s), barAway);
+  return { lines, msg: BARX.msgOf(s, k, barAway, jo, CHAR), barSc: x ? BARX.build(s, x, k, who, jo, CHAR) : null };
+}
 function socialMental(s) { s.mental = clamp(s.mental + mod(s, "socialMental", 0), 0, 100); }
 
 // ───────── 사람 ─────────
@@ -727,7 +740,8 @@ export function addAff(s, id, v) {
   const rel = s.rel[id]; if (!rel) return 0;
   let g = v;
   if (v > 0) { g *= mod(s, "affMult", 1); if (isRomanceable(s, CHAR[id])) g *= mod(s, "romanceMult", 1) * (D.MAJORS[s.me.major]?.rom || 1); if (D.LOVE_TENSION_ON) g *= LOVE.preMult(s, id); g *= CT.affMul(s, id); } // 12-06 새 회사 텃세 // 12-02 연인 전 50 넘은 뒤에는 천천히(긴장 묶음)
-  rel.aff = clamp(rel.aff + g, 0, 100);
+  const a0 = rel.aff; rel.aff = clamp(rel.aff + g, 0, 100); const dA = rel.aff - a0; // 12-10 QA: 실제로 오른 양으로
+  if (dA >= 1 && !(s.co.quit || s.co.fired) && !s.seat?.lead && !H40.waiting(s) && id === CT.bossOf(s)) { const b = bossUp(s, dA * 0.5); s.co.boss = clamp(s.co.boss + b, 0, 100); toast(s, `회사 ${SEAT.bossN(s)} 호감 +${b} · ${jo(CHAR[id].name, "과", "와")} 가까워졌다`); } // 12-09 대표 보고: 팀장 인물과 친해져도 회사 팀장 호감(co.boss)이 안 오르던 것. 오른 만큼의 절반을 회사 호감에도
   return Math.round(g * 10) / 10;
 }
 export function ensureRel(s, id) { if (!s.rel[id]) { s.rel[id] = { aff: 0, stage: 0, met: s.t, last: s.t, lover: false, spouse: false, helper: null, helperOk: false, talks: {}, loverSince: null, client: false }; s.stat.met++; } return s.rel[id]; }
@@ -1514,7 +1528,7 @@ SCENE_FN.sj_obx = (s, r, i, okv, sc) => XR.obChoose(s, r, i, sc);
     al_bye: (...a) => AL.chooseBye(...a), al_boss: (...a) => AL.chooseBoss(...a), al_party: (...a) => AL.chooseParty(...a), al_ev: (...a) => AL.chooseEv(...a), al_chat: () => [], al_rum: (...a) => AL.chooseRum(...a), al_early: (...a) => AL.chooseEarly(...a), al_lec: (s) => AL.chooseLecture(s), al_x: () => [] };
   for (const [k, fn] of Object.entries(CO_FN)) { if (SCENE_FN[k]) console.warn(`[이직·회사] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; } } // 12-06 이직·회사 인물 개편(coteam·move·alum)
 SCENE_FN.pl_g = (s, r, i, okv, sc) => PL.chooseGrade(s, r, i, okv, sc); SCENE_FN.pl_ask = (s, r, i, okv, sc) => PL.chooseAsk(s, r, i, okv, sc); SCENE_FN.pl_tl = () => []; // 12-06 단골 장부: 등급 장면 · 단골 부탁 · 장소 연표
-SCENE_FN.co_seat = (s, r, i, okv, sc) => SEAT.choose(s, r, i, okv, sc); /* 12-08 묶음 D: 회사 자리 사건·사내 공모 */ SCENE_FN.s2g = (s, r, i, okv, sc) => S2G.choose(s, r, i, okv, sc); /* 12-08 묶음 C: 끝 단계 2부 목표 장면 */ SCENE_FN.c40 = (s, r, i, okv, sc) => C40.choose(s, r, i, okv, sc); SCENE_FN.g45 = (s, r, i, okv, sc) => { const L = G45.choose(s, r, i, okv, sc); try { SAGA.after45(s); } catch (e) { console.warn("[중심 줄기 45]", e); } return L; }; for (const [k, fn] of Object.entries(SAGA.SAGA_CHOOSE)) SCENE_FN[k] = fn; // 12-08 45세 목표 바로 뒤 줄기 결말 방향 · 줄기 장면 // 12-08 40대 달력 · 45세 마지막 5년 목표
+SCENE_FN.bar = (s, r, i, okv, sc) => BARX.choose(s, i, sc, addAff, CHAR); /* 12-09 술자리 장면: 거기 있던 사람·배우자 호감 */ SCENE_FN.co_seat = (s, r, i, okv, sc) => SEAT.choose(s, r, i, okv, sc); /* 12-08 묶음 D: 회사 자리 사건·사내 공모 */ SCENE_FN.s2g = (s, r, i, okv, sc) => S2G.choose(s, r, i, okv, sc); /* 12-08 묶음 C: 끝 단계 2부 목표 장면 */ SCENE_FN.c40 = (s, r, i, okv, sc) => C40.choose(s, r, i, okv, sc); SCENE_FN.g45 = (s, r, i, okv, sc) => { const L = G45.choose(s, r, i, okv, sc); try { SAGA.after45(s); } catch (e) { console.warn("[중심 줄기 45]", e); } return L; }; for (const [k, fn] of Object.entries(SAGA.SAGA_CHOOSE)) SCENE_FN[k] = fn; // 12-08 45세 목표 바로 뒤 줄기 결말 방향 · 줄기 장면 // 12-08 40대 달력 · 45세 마지막 5년 목표
 SCENE_FN.yc_ev = (s, r, i, okv, sc) => CAL.choose(s, r, i, okv, sc); // 12-05 묶음 2 달력 장면(조건 공개 · 소식 · 마흔 생일 · 후배) // 12-03 포기 장면 둘(세 갈래 길 · 저글링, extras.js)
 SCENE_FN.sp_ev = (s, r, i, okv, sc) => SPO.choose(s, r, i, okv, sc); // 11-25 배우자 "그만둘까"·"다시 일해 볼까"
 SCENE_FN.x_nag = () => [`부모님의 걱정이 ${XR.NAG.months}달 간다: 달마다 멘탈 −${-XR.NAG.mental} · 행동력 −${-XR.NAG.ap}`]; // 마흔·마흔다섯 잔소리(11-24). 벌점은 extras.js nagMonth 가 달마다 준다
@@ -2461,3 +2475,5 @@ export { C40, G45, SAGA, S2G, SEAT }; // 12-08 긴 판 재미 v2: 40대 달력 �
 export const regAvail = (s) => PL.avail(s);
 export const regAsk = (s, k) => PL.ask(s, k);
 export { PL };
+export { BARX as BAR }; // 12-09 한잔 장소(화면 고르는 창·시험 주소)
+export const bossNow = (s) => CT.bossOf(s); // 12-09 인물 창: 지금 팀장(회사 팀장 호감 줄)

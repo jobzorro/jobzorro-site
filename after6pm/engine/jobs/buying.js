@@ -6,7 +6,7 @@
 // - 돈의 흐름: 현금 ↔ 운전자금·준비금은 옮기기(장부에 안 적음). 주문을 넣으면 운전자금에서 상품값이 나가고, 입금되면 상품값은 운전자금으로, 수수료는 현금으로 돌아온다.
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 BY_BAL 한곳에(봇 시험: 환경변수 BYK = 수입 전체 배율, BYB = JSON 덮어쓰기).
 import * as D from "../defs.js";
-import { addMoney, log, won, jo, creditRoom, addLoan, helperPower, CHAR, ensureRel, addAff, pushUnl } from "../core.js";
+import { addMoney, log, won, jo, creditRoom, addLoan, helperPower, CHAR, ensureRel, addAff, pushUnl, mod } from "../core.js"; // mod: 12-09 성향 카드 숨은 특성(byReach·byConv·byRet·byShip·byCert)
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -86,9 +86,9 @@ export const dealerCap = (s) => BY_BAL.m4.cap[emp(s) ? 0 : 1];
 export function trend(it) { const a = it.age, L = it.life; return a < 3 ? 0.5 + a / 6 : a <= L - 6 ? 1 : a <= L ? 1 - 0.8 * (a - (L - 6)) / 6 : 0.2 * 0.85 ** (a - L); }
 export const cats = (B) => [...new Set((B.items || []).map((it) => it.cat))];
 export const specOf = (B, cat) => B.spec?.[cat] || 0;
-export function reach(s) { const B = s.buying, A = BY_BAL; return clamp(0.3 + B.posts / 30 + (B.rating - 4.2) * 0.4 + A.adX[B.ad || 0] * (byHelp(s, "by_fee") ? BY_HFX.ad : 1) + (SYN.on(s, "by_insta") ? 0.05 : 0), 0.15, 1.4); }
-export function conv(s, it) { const B = s.buying; return clamp(0.5 + specOf(B, it.cat) / 250 + (B.deep || 0) * 0.04 - it.comp * 0.25 + (B.cutT > s.t ? 0.2 : 0) + (B.rating - 4.3) * 0.2, 0.2, 0.9); }
-export function retRate(s, it) { const B = s.buying; return it.ret * (1 - 0.6 * specOf(B, it.cat) / 100) * (cats(B).length <= 1 ? 0.85 : 1) * (1 - 0.05 * (B.deep || 0)); }
+export function reach(s) { const B = s.buying, A = BY_BAL; return clamp(0.3 + B.posts / 30 + (B.rating - 4.2) * 0.4 + A.adX[B.ad || 0] * (byHelp(s, "by_fee") ? BY_HFX.ad : 1) + (SYN.on(s, "by_insta") ? 0.05 : 0), 0.15, 1.4) * mod(s, "byReach", 1); }
+export function conv(s, it) { const B = s.buying; return clamp(0.5 + specOf(B, it.cat) / 250 + (B.deep || 0) * 0.04 - it.comp * 0.25 + (B.cutT > s.t ? 0.2 : 0) + (B.rating - 4.3) * 0.2 + mod(s, "byConv", 0), 0.2, 0.9); }
+export function retRate(s, it) { const B = s.buying; return it.ret * (1 - 0.6 * specOf(B, it.cat) / 100) * (cats(B).length <= 1 ? 0.85 : 1) * (1 - 0.05 * (B.deep || 0)) * mod(s, "byRet", 1); }
 export const squeeze = (s) => { const Q = BY_BAL.squeeze; return clamp(1 - Math.max(0, s.t - Q.from) / 12 * Q.perYear, Q.floor, 1); };
 export const orderCost = (s) => BY_BAL.unit * pi(s) * s.buying.fx; // 지금 한 건을 넣는 데 나가는 돈
 export function wcNeed(s) { const B = s.buying; return Math.round(Math.max(BY_BAL.wc0 * pi(s), (B.best3 || 0) * orderCost(s) * 1.9)); } // 권장 운전자금: 최근 석 달 최대 건수의 1.9배치
@@ -467,7 +467,7 @@ export default {
     const csLack = B.mode >= 2 ? Math.max(0, csNeed(B) - B.csN) : 0, noBook = B.mode >= 2 && !B.bk && !taxHelp(s); let paidN = 0, paidFee = 0, retN = 0, lateN = 0;
     for (const o of B.orders.slice()) { if (o.due > s.t) continue; B.orders = B.orders.filter((x) => x !== o); B.wc += o.out; if (o.kind) continue;
       const nr = Math.min(o.n, Math.max(0, Math.round(o.n * o.ret * (csLack ? 1.5 : 1) * (1 + 0.4 * r.normal())))), fee = o.fee * (1 - nr / o.n) * corpDip * (noBook ? 1 - A.leak : 1), lossR = nr * A.retLoss * P;
-      paidN += o.n; paidFee += fee; rev += fee; cost += o.n * A.ovh * P; retN += nr;
+      paidN += o.n; paidFee += fee; rev += fee; cost += o.n * A.ovh * P * mod(s, "byShip", 1); retN += nr;
       if (lossR > 0) { const a = Math.min(B.rsv, lossR), b = Math.min(B.wc, lossR - a); B.rsv -= a; B.wc -= b; pool += a + b; if (lossR - a - b > 0.5) lateN += nr; cost += lossR; } // 준비금 → 운전자금 차례. 모자란 몫은 아래 정산에서 현금으로 나가고 '늦은 환불'이 된다
       if (o.cat) B.spec[o.cat] = clamp((B.spec[o.cat] || 0) + o.n / 20, 0, 100);
     }
@@ -496,7 +496,7 @@ export default {
     // 7) 아이템: 유행·인증 위험·글이 낡는다
     B.posts *= A.postDecay; B.rating += (4.4 - B.rating) * 0.05;
     for (const it of B.items.slice()) { it.age++; if (it.age === it.life - 6 && !churnOn()) notes.push(`구매대행: ${it.n}의 유행이 식기 시작했어요. 다음 아이템을 찾아 둬요.`); if (it.age === it.life + 1 && !(churnOn() && churnTurn(s, it, notes, scenes))) notes.push(`구매대행: ${jo(it.n, "은", "는")} 이제 거의 안 팔려요.`);
-      if (B.mode >= 2 && B.mode < 3 && it.cert > 0.05 && r.chance(it.cert * 0.08)) { const f = Math.round(80 * P); cost += f; B.items = B.items.filter((x) => x !== it); star(B, -0.1); notes.push(`구매대행: ${jo(it.n, "이", "가")} 인증 문제로 판매가 막혔어요. ${won(f)}을 물어냈어요.`); } }
+      if (B.mode >= 2 && B.mode < 3 && it.cert > 0.05 && r.chance(it.cert * 0.08 * mod(s, "byCert", 1))) { const f = Math.round(80 * P); cost += f; B.items = B.items.filter((x) => x !== it); star(B, -0.1); notes.push(`구매대행: ${jo(it.n, "이", "가")} 인증 문제로 판매가 막혔어요. ${won(f)}을 물어냈어요.`); } }
     if (churnOn()) churnMonth(s, r, notes, scenes); // 12-06 아이템이 빨리 바뀐다(식은 재고 · 신선도 · 발굴 보조)
     if (copyOn()) copyMonth(s, r, notes, scenes); // 11-30 따라잡힘
     if (D.BY_STAGE_ON) stageTick(s, notes, scenes); // 11-30 보드 두 가지(직접 매입형에 들어간 달에 해금 장면 한 번)
@@ -553,5 +553,13 @@ export default {
   synergy: [
     { id: "by_insta", kind: "good", n: "구매대행 × 인별", need: "구매대행 + 인별", desc: "개봉 사진이 비교 글을 읽게 해요(문의 +)", test: (s) => !!s.sj?.active?.includes("buying") && !!s.sj?.active?.includes("insta") },
     { id: "by_night", kind: "bad", n: "밤 11시 주문 × 회사", need: "구매대행 + 회사 다니는 중", desc: "해외 시간에 맞춰 밤에 주문을 넣어요. 주문을 넣은 달은 스태미너가 더 들어요", test: (s) => !!s.sj?.active?.includes("buying") && emp(s) && (s.buying?.mode || 0) >= 2 },
+  ],
+  traits: [ // 12-09 성향 카드 숨은 특성(구매대행을 시작하면 공개). 키는 위 reach·conv·retRate·정산(byShip)·인증 막힘(byCert)에서 읽는다
+    { trait: "frugal", t: "포장재까지 아낀다: 구매대행 포장·결제 비용 −10%", m: { byShip: 0.9 } },
+    { trait: "sheepherd", t: "상품 설명을 수십 번 고쳐 쓴다: 구매대행 구매 전환 +3%p", m: { byConv: 0.03 } },
+    { trait: "cfo", t: "인증 서류부터 본다: 구매대행 인증 문제로 막힐 확률 −30%", m: { byCert: 0.7 } },
+    { trait: "performance", t: "검색 광고를 돌린다: 구매대행 문의 +8%", m: { byReach: 1.08 } },
+    { trait: "overseas", t: "현지 설명서를 그대로 읽는다: 구매대행 반품 −10%", m: { byRet: 0.9 } },
+    { trait: "romantic", t: "후기만 보고 물건에 반한다: 구매대행 반품 +10%", m: { byRet: 1.1 } },
   ],
 };

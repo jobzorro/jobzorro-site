@@ -249,7 +249,7 @@ function makeLeads(s, r) {
   const base = [0, 0, 7, 11, 16][T.lv - 1] + T.follow / 300 + Math.min(14, T.reviews * 0.12);
   const rep = T.regulars * 0.7 * (UND.at(s, "tarot", UND.TH.전문) ? TR_UND.rep : 1); // 11-28 이해도 전문: 단골이 조금 더 자주 다시 찾는다
   const mult = seas * priceDemand(s, T) * (0.7 + T.rep / 100 * 0.6) * (T.niche ? NICHES[T.niche].lead : 1) * (SYN.on(s, "tr_insta") ? 1.12 : 1)
-    * mod(s, "trLead", 1) * (T.seen.includes("e12") ? (T.empathy ? 1.03 : T.bot ? 0.95 : 0.92) : 1) * (T.room === "lease" ? 1.15 : 1) * (T.boundary ? 0.92 : 1) * (s.era?.winter ? 0.95 : 1) * SJ.ramp(s, "tarot") * SJ.skillRamp(s, "tarot") * (1 + (T.buzzH || 0) / 100) * (TR_F30.style[T.style ?? 1]?.lead || 1) * (pkOn(s) ? TR_F30.peak.lead * (s.cal === 11 && T.pk.k === 2 ? TR_F30.peak.suneung : 1) : 1); // 유료 첫 달부터 초반 고생 · v4.25b 배우는 기간
+    * mod(s, "trLead", 1) * mod(s, "trMult", 1) /* 12-09 trMult(퍼포먼스 마케터·타로 덱·점집 분위기)는 전엔 아무 데서도 안 읽혔다 */ * (T.seen.includes("e12") ? (T.empathy ? 1.03 : T.bot ? 0.95 : 0.92) : 1) * (T.room === "lease" ? 1.15 : 1) * (T.boundary ? 0.92 : 1) * (s.era?.winter ? 0.95 : 1) * SJ.ramp(s, "tarot") * SJ.skillRamp(s, "tarot") * (1 + (T.buzzH || 0) / 100) * (TR_F30.style[T.style ?? 1]?.lead || 1) * (pkOn(s) ? TR_F30.peak.lead * (s.cal === 11 && T.pk.k === 2 ? TR_F30.peak.suneung : 1) : 1); // 유료 첫 달부터 초반 고생 · v4.25b 배우는 기간
   const cap = LEAD_CAP[T.lv - 1] * (T.brand ? 1.4 : 1) * (s.fullJob === "tarot" ? 1.25 : 1);
   const raw = (base + rep) * mult;
   const lead = cap * (1 - Math.exp(-raw / cap)) * (1 + 0.1 * r.normal());
@@ -595,6 +595,8 @@ export default {
   traits: [
     { trait: "insider", t: "타로 손님이 친구를 데려온다(문의 +8%)", m: { trLead: 1.08 } },
     { trait: "homebody", t: "혼자 하는 텍스트 리딩이 편하다(멘탈 소모 −15%)", m: { trDrain: 0.85 } },
+    { trait: "spotlight", t: "라이브 리딩 체질: 타로 문의 +8%", m: { trLead: 1.08 } }, // 12-09 컨설팅 '특강 +20%'를 여기로 옮김
+    { trait: "earlybird", t: "밤 상담이 버겁다: 타로 멘탈 소모 +15%", m: { trDrain: 1.15 } },
   ],
   spots: { cafe: ["tr_practice"], market: ["tr_read"] },
 };

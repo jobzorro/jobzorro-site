@@ -1317,6 +1317,7 @@ export default {
   ],
   traits: [
     { trait: "familyfirst", t: "학부모 마음을 안다: 화상과외 학부모 만족 +4", m: { tuPar: 4 } },
+    { trait: "overseas", t: "영어 회화 수업도 맡는다: 화상과외 소개 +8%", m: { tuRefer: 1.08 } }, // 12-09 새 카드 해외파
   ],
 };
 

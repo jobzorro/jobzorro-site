@@ -363,8 +363,8 @@ export const ITEMS = {
   car: { n: "중고차", cash: 1500, stat: { charm: 6, body: 2 } },
 };
 
-// ───────── 성향 카드 (30장 중 4장이 나오고 2장을 고른다) ─────────
-// 보이는 것: pro·con(역량). 숨은 특성 hid 4개: d(회사 co·파티룸 pr·컨설팅 cs·다른 투잡 id)에서 그 일을 시작하면 공개된다.
+// ───────── 성향 카드 (32장 중 4장이 나오고 2장을 고른다. 12-09 해외파·뚝딱이 더함) ─────────
+// 보이는 것: pro·con(역량). 숨은 특성 hid 4개 안팎(투잡 플러그인 traits 가 더 붙여 4~6개): d(회사 co·파티룸 pr·컨설팅 cs·다른 투잡 id)에서 그 일을 시작하면 공개된다.
 // hint: 숨은 특성을 짐작할 수 있는 단어. 숨은 특성 효과는 공개 전에도 적용된다.
 const H = (d, t, m = {}) => ({ d, t, m });
 // 특전 카드: 나이(2·3년 차)로 받거나, 인생 중 큰 일을 해내면 받는다. 숨은 특성 없음. 다음 인생에 한 장 가져갈 수 있다(나이 특전 제외).
@@ -465,20 +465,20 @@ export const TRAITS = [
     hid: [H("co", "회식·점심에서 팀장 호감 +40%", { bossMult: 1.4 }), H("pr", "단골이 별점을 지켜 준다(하락 −40%)", { ratingGuard: 0.6 }), H("cs", "오픈채팅방 효과 +30%", { kakaoMult: 1.3 }), H("insta", "인별 팔로워 증가 +20%", { instaMult: 1.2 })] },
   { id: "homebody", g: "생활", n: "집이 최고", line: "약속이 취소될 때 제일 기쁘다", pro: "쉬기 효과 1.5배, 집에서 공부 +50%", con: "사람 만나는 행동마다 멘탈 −2", m: { restMult: 1.5, homeStudy: 1.5, socialMental: -2 }, hint: ["재택", "블로그", "현장", "연재"],
     hid: [H("co", "회사 스트레스를 덜 받는다(매달 멘탈 +1)", { workMental: 1 }), H("cs", "블로그 효과 +20%", { blogMult: 1.2 }), H("pr", "현장에 잘 안 가서 사고 피해 +20%", { damageMult: 1.2 }), H("webnovel", "웹소설 연재 스태미너 소모 −1", { wnHp: -1 })] },
-  { id: "meticulous", g: "일", n: "꼼꼼이", line: "가계부를 엑셀로 쓴다", pro: "숫자 +8", con: "감각 성장 −20%", m: { stat: { num: 8 }, growMult: { sense: 0.8 } }, hint: ["평가", "파손", "첨삭", "정산"],
+  { id: "meticulous", g: "일", n: "더블 체크", line: "메일은 보내기 전에 세 번 읽는다", pro: "숫자 +8", con: "감각 성장 −20%", m: { stat: { num: 8 }, growMult: { sense: 0.8 } }, hint: ["평가", "파손", "첨삭", "정산"],
     hid: [H("co", "연말 평가가 한 칸 위로 나올 확률 +", { gradeBonus: 0.25 }), H("pr", "파티룸 파손·사고 피해 −30%", { damageMult: 0.7 }), H("cs", "첨삭 실수가 없다: 합격률 +3%p", { passBonus: 0.03 }), H("ucafe", "무인카페 먹튀·정산 손실 −50%", { ucTheft: 0.5 })] },
   { id: "goldhand", g: "손", n: "금손", line: "다있소 재료로 백화점 느낌", pro: "손재주 +10", con: "말빨 성장 −20%", m: { stat: { hands: 10 }, growMult: { talk: 0.8 } }, hint: ["행사", "셀프 공사", "카드뉴스", "기계 수리"],
     hid: [H("co", "회사 행사 준비에 차출된다: 성과 +10%", { perfMult: 1.1 }), H("pr", "셀프 인테리어 별점 +0.1", { selfStar: 0.1 }), H("cs", "카드뉴스를 직접 만든다: 인별 +15%", { snsMult: 1.15 }), H("ucafe", "기계를 손수 고친다: 무인카페 일 스태미너 소모 −1", { ucHp: -1 })] },
   { id: "writer", g: "글", n: "글쟁이", line: "까톡도 퇴고한다", pro: "글쓰기 +10", con: "마케팅 −3으로 시작", m: { stat: { write: 10, mkt: -3 } }, hint: ["보고서", "블로그", "리포트", "연재"],
     hid: [H("co", "보고서로 성과 +10%", { perfMult: 1.1 }), H("cs", "블로그 효과 +30%", { blogMult: 1.3 }), H("tutoring", "수업 리포트가 읽힌다: 화상과외 소개 +10%", { tuRefer: 1.1 }), H("webnovel", "웹소설 작품 크기 +10%", { wnCap: 1.1 })] },
   { id: "spotlight", g: "사람", n: "관종", line: "인생은 콘텐츠다", pro: "매력 +8", con: "혼자 있는 시간엔 멘탈 −1", m: { stat: { charm: 8 }, soloMental: -1 }, hint: ["눈치", "영상", "무대", "피드"],
-    hid: [H("co", "회사 눈치 1.5배", { eyeMult: 1.5 }), H("cs", "인별·너튜브 +30%", { snsMult: 1.3 }), H("cs", "특강 효과 +20%", { lectureMult: 1.2 }), H("insta", "인별 릴스 대박 확률 2배", { instaViral: 2 })] },
+    hid: [H("co", "회사 눈치 1.5배", { eyeMult: 1.5 }), H("cs", "인별·너튜브 +30%", { snsMult: 1.3 }), H("insta", "인별 릴스 대박 확률 2배", { instaViral: 2 })] },
   { id: "earlybird", g: "생활", n: "새벽형 인간", line: "5시 기상, 미라클 모닝", pro: "매달 행동력 +1", con: "스태미너 자연 회복 −3", m: { apBonus: 1, hpRec: -3 }, hint: ["출근", "새벽 청소", "집필", "오픈"],
     hid: [H("co", "일찍 출근: 팀장 호감 +20%", { bossMult: 1.2 }), H("pr", "새벽 점검: 사고 피해 −15%", { damageMult: 0.85 }), H("cs", "새벽 집필: VOD·전자책 +30%", { vodMult: 1.3 }), H("ucafe", "무인카페 일 스태미너 소모 −1", { ucHp: -1 })] },
   { id: "frugal", g: "돈", n: "짠돌이", line: "커피는 탕비실에서", pro: "생활비 −12%", con: "데이트·선물 효과 −20%", m: { livingMult: 0.88, giftMult: 0.8 }, hint: ["협상", "고정비", "광고비", "창업비"],
-    hid: [H("co", "연봉 협상에 약하다: 재취업 확률 −10%", { rejobMult: 0.9 }), H("pr", "파티룸 고정비 −7%", { prCost: 0.93 }), H("cs", "광고를 아끼다 광고 효율 −20%", { adsMult: 0.8 }), H("chicken", "알바비를 아끼다 알바 이탈 +15%", { chQuit: 1.15 })] },
+    hid: [H("co", "더치페이 계산이 너무 정확하다: 팀장 호감 −10%", { bossMult: 0.9 }), H("pr", "파티룸 고정비 −7%", { prCost: 0.93 }), H("cs", "광고를 아끼다 광고 효율 −20%", { adsMult: 0.8 }), H("chicken", "알바비를 아끼다 알바 이탈 +15%", { chQuit: 1.15 })] },
   { id: "iron", g: "몸", n: "체력왕", line: "주 6일 헬스", pro: "체력 +12, 행동할 때 스태미너 소모 −25%", con: "글쓰기 성장 −15%", m: { stat: { body: 12 }, hpCostMult: 0.75, growMult: { write: 0.85 } }, hint: ["야근", "셀프 공사", "강의", "운동 인증"],
-    hid: [H("co", "야근 시즌에도 성과가 덜 떨어진다", { perfDecay: 0.7 }), H("pr", "셀프 인테리어 별점 +0.05", { selfStar: 0.05 }), H("cs", "강의·특강 스태미너 −2", { lectureHp: -2 }), H("insta", "운동 계정이면 팔로워 +30%", { instaFit: 1.3 })] },
+    hid: [H("co", "야근 시즌에도 성과가 덜 떨어진다", { perfDecay: 0.7 }), H("pr", "셀프 인테리어 별점 +0.05", { selfStar: 0.05 }), H("cs", "강의·특강 스태미너 −2", { lectureHp: -2 }), H("insta", "운동 계정이면 인별 팔로워 증가 +20%", { instaFit: 1.2 })] },
   { id: "companyman", g: "일", n: "회사형 인간", line: "팀장님이 먼저 찾는 사람", pro: "커리어 +6", con: "투잡 행동 스태미너 소모 +1", m: { stat: { career: 6 }, sideHp: 1 }, hint: ["승진", "평가", "부업", "과외"],
     hid: [H("co", "회사 성과 +50%", { perfMult: 1.5 }), H("co", "승진 심사에 유리", { promoBonus: 0.15 }), H("cs", "부업에 시큰둥: 신규 문의 −10%", { leadMult: 0.9 }), H("tutoring", "화상과외 학부모 신뢰 +: 시범수업 전환 +5%p", { tuTrust: 0.05 })] },
   { id: "familyfirst", g: "생활", n: "가정적", line: "저녁 7시엔 집에 있다", pro: "가족 행복이 덜 깎인다(−40%)", con: "가족과 시간을 안 보내면 멘탈 −3", m: { familyDecay: 0.6, needFamily: 3 }, hint: ["회식", "동네", "학부모", "가족 손님"],
@@ -488,39 +488,44 @@ export const TRAITS = [
   { id: "nightconsult", g: "조로의 길", n: "낮엔 기획, 밤엔 컨설턴트", line: "13년 동안 회사를 다니며 투잡을 했다", pro: "숫자 +5, 글쓰기 +5, 커리어 +6", con: "투잡 행동 스태미너 소모 +1", m: { stat: { num: 5, write: 5, career: 6 }, sideHp: 1 }, hint: ["눈치", "자소서", "성장", "과외"],
     hid: [H("co", "회사 눈치 −30%", { eyeMult: 0.7 }), H("cs", "합격률 +5%p", { passBonus: 0.05 }), H("cs", "첨삭할 때마다 능력치가 더 오른다", { workGrow: 0.4 }), H("tutoring", "합격 노하우: 화상과외 소개 +15%", { tuRefer: 1.15 })] },
   { id: "transfer", g: "조로의 길", n: "환승 이직러", line: "떨어질 데 없이 갈아탄다", pro: "커리어 +5, 말빨 +3", con: "숫자 성장 −10%", m: { stat: { career: 5, talk: 3 }, growMult: { num: 0.9 } }, hint: ["헤드헌터", "면접", "승진", "경력 고객"],
-    hid: [H("co", "헤드헌터 연락이 자주 온다", { headhunt: 1 }), H("co", "재취업 성공률 2배", { rejobMult: 2 }), H("co", "승진이 조금 느리다", { promoBonus: -0.08 }), H("cs", "Lv4부터 컨설팅 단가 +10%", { csLv4Price: 1.1 })] },
+    hid: [H("co", "헤드헌터 연락이 자주 온다", { headhunt: 1 }), H("co", "이직·재취업 서류 합격 +10%p", { mvDoc: 0.1 }), H("co", "승진이 조금 느리다", { promoBonus: -0.08 }), H("cs", "Lv4부터 컨설팅 단가 +10%", { csLv4Price: 1.1 })] },
   { id: "noprequit", g: "조로의 길", n: "선퇴사 금지론자", line: "마음이 뜬 순간의 행동은 다 보인다", pro: "커리어 +4, 글쓰기 +2", con: "쉬기 효과 −10%", m: { stat: { career: 4, write: 2 }, restMult: 0.9 }, hint: ["버티기", "성과", "사직서", "소개"],
     hid: [H("co", "회사에 다니는 동안 매달 멘탈 +2", { workMental: 2 }), H("co", "성과가 절반만 떨어진다", { perfDecay: 0.5 }), H("co", "환승 조건 전에는 퇴사 버튼이 잠긴다", { quitLock: true }), H("cs", "합격 고객 소개 +20%", { referMult: 1.2 })] },
   { id: "kakaoowner", g: "조로의 길", n: "오픈채팅방 방장", line: "방 다섯 개, 인원 5천 명", pro: "말빨 +5", con: "알림 지옥: 매달 멘탈 −1", m: { stat: { talk: 5 }, monthMental: -1 }, hint: ["채팅방", "운영", "소문", "첫 팔로워"],
     hid: [H("cs", "오픈채팅 300명으로 시작", { kakaoStart: 300 }), H("cs", "오픈채팅방 효과 +50%", { kakaoMult: 1.5 }), H("co", "회사에 소문이 난다: 눈치 +15%", { eyeMult: 1.15 }), H("insta", "방 사람들이 먼저 팔로우한다: 인별 팔로워 증가 +10%", { instaMult: 1.1 })] },
   { id: "sheepherd", g: "조로의 길", n: "양치기", line: "많이 써 본 사람이 결국 붙는다", pro: "글쓰기 +6, 글쓰기 성장 +20%", con: "감각 성장 −15%", m: { stat: { write: 6 }, growMult: { write: 1.2, sense: 0.85 } }, hint: ["반복", "합격", "지침", "매일 5천 자"],
-    hid: [H("cs", "첨삭할 때마다 능력치가 더 오른다", { workGrow: 0.6 }), H("cs", "합격률 +5%p", { passBonus: 0.05 }), H("cs", "같은 일을 반복하면 멘탈 −1", { csWorkMental: -1 }), H("webnovel", "매일 쓰는 근육: 웹소설 연재 피로 −10%", { wnTired: 0.9 })] },
+    hid: [H("cs", "첨삭할 때마다 능력치가 더 오른다", { workGrow: 0.6 }), H("cs", "같은 일을 반복하면 멘탈 −1", { csWorkMental: -1 }), H("webnovel", "매일 쓰는 근육: 웹소설 연재 피로 −10%", { wnTired: 0.9 })] },
   { id: "infowar", g: "조로의 길", n: "정보 싸움꾼", line: "취업은 정보 싸움, 메타인지 싸움", pro: "숫자 +4, 시대 사건 충격 −30%", con: "쉬기 효과 −20%", m: { stat: { num: 4 }, eraMult: 0.7, restMult: 0.8 }, hint: ["앱 조사", "평가", "상담", "후기 통계"],
     hid: [H("pr", "앱 조사가 숨은 정보 2개를 공개", { appReveal: 2 }), H("co", "평가 등급이 위로 나올 확률 +", { gradeBonus: 0.15 }), H("cs", "상담 전환율 +2%p", { convBonus: 0.02 }), H("airbnb", "후기 데이터를 읽는다: 숙소 별점 +0.03", { abStar: 0.03 })] },
   { id: "lecturer", g: "조로의 길", n: "명강사", line: "강의 50회, 마이크만 잡으면 사람이 바뀐다", pro: "말빨 +10", con: "손재주 성장 −20%", m: { stat: { talk: 10 }, growMult: { hands: 0.8 } }, hint: ["발표", "특강", "목소리", "재등록"],
     hid: [H("cs", "특강·강의 효과 +40%", { lectureMult: 1.4 }), H("cs", "강의·특강 스태미너 소모 +3", { lectureHp: 3 }), H("co", "발표를 잘한다: 팀장 호감 +20%", { bossMult: 1.2 }), H("tutoring", "수업이 재밌다: 화상과외 학생 만족 +15%", { tuSat: 1.15 })] },
   { id: "author", g: "글", n: "책 쓰는 직장인", line: "저서 3권, 마감은 늘 새벽 3시", pro: "글쓰기 +8", con: "스태미너 자연 회복 −2", m: { stat: { write: 8 }, hpRec: -2 }, hint: ["마감", "전자책", "보고서", "완결"],
-    hid: [H("cs", "VOD·전자책 제작 2배 빠름", { vodMult: 2 }), H("cs", "마감 스트레스: 제작할 때 멘탈 −2", { vodMental: -2 }), H("co", "보고서로 성과 +5%", { perfMult: 1.05 }), H("webnovel", "완결 작가: 웹소설 결제 +10%", { wnPay: 1.1 })] },
+    hid: [H("cs", "VOD·전자책 제작 2배 빠름", { vodMult: 2 }), H("cs", "마감 스트레스: 제작할 때 멘탈 −2", { vodMental: -2 }), H("co", "보고서로 성과 +5%", { perfMult: 1.05 }), H("webnovel", "완결 작가: 웹소설 결제 +10%", { wnPay: 1.1 }), H("airbnb", "마감 주간엔 답장이 늦다: 숙소 별점 −0.03", { abStar: -0.03 })] },
   { id: "cfo", g: "조로의 길", n: "재무통", line: "기획재무 출신, 손익계산서가 먼저 보인다", pro: "숫자 +10, 종합소득세 −20%", con: "감각 −3으로 시작", m: { stat: { num: 10, sense: -3 }, taxMult: 0.8 }, hint: ["고정비", "평가", "단가", "손익분기"],
     hid: [H("pr", "파티룸 고정비 −5%", { prCost: 0.95 }), H("co", "평가 등급이 위로 나올 확률 +", { gradeBonus: 0.2 }), H("cs", "숫자만 보다 신규 문의 −5%", { leadMult: 0.95 }), H("chicken", "원가표를 본다: 튀김 품질 +0.02", { chFry: 0.02 })] },
   { id: "aesthete", g: "감각", n: "감각파", line: "카페 인테리어를 보면 견적이 나온다", pro: "감각 +10", con: "숫자 성장 −20%", m: { stat: { sense: 10 }, growMult: { num: 0.8 } }, hint: ["견적", "별점", "엑셀", "피드"],
-    hid: [H("pr", "인테리어 비용 −10%", { interiorCost: 0.9 }), H("pr", "별점 +0.1", { star: 0.1 }), H("co", "엑셀이 약하다: 회사 성과 −5%", { perfMult: 0.95 }), H("insta", "피드 감성: 참여율 +30%", { instaSave: 1.3 })] },
-  { id: "thumbnail", g: "감각", n: "썸네일 장인", line: "제목보다 썸네일이 먼저다", pro: "감각 +5, 마케팅 +4", con: "글쓰기 성장 −10%", m: { stat: { sense: 5, mkt: 4 }, growMult: { write: 0.9 } }, hint: ["썸네일", "상세페이지", "완벽주의", "표지"],
-    hid: [H("cs", "인별·너튜브 효과 +25%", { snsMult: 1.25 }), H("cs", "크멍 상세페이지 +25%", { kmongMult: 1.25 }), H("cs", "완벽주의: 콘텐츠 만들 때 스태미너 +1", { contentHp: 1 }), H("webnovel", "표지와 제목이 클릭을 부른다: 웹소설 독자 소통 효과 +15%", { wnBuzz: 1.15 })] },
+    hid: [H("pr", "인테리어 비용 −10%", { interiorCost: 0.9 }), H("pr", "별점 +0.1", { star: 0.1 }), H("co", "엑셀이 약하다: 회사 성과 −5%", { perfMult: 0.95 }), H("insta", "피드 감성: 인별 참여율 +15%", { instaSave: 1.15 })] },
+  { id: "thumbnail", g: "감각", n: "썸네일 장인", line: "제목보다 썸네일이 먼저다", pro: "감각 +5, 마케팅 +3, 손재주 +3", con: "글쓰기 성장 −10%", m: { stat: { sense: 5, mkt: 3, hands: 3 }, growMult: { write: 0.9 } }, hint: ["썸네일", "상세페이지", "완벽주의", "표지"],
+    hid: [H("cs", "인별·너튜브 효과 +25%", { snsMult: 1.25 }), H("cs", "크멍 상세페이지 +25%", { kmongMult: 1.25 }), H("webnovel", "표지와 제목이 클릭을 부른다: 웹소설 독자 소통 효과 +15%", { wnBuzz: 1.15 })] },
   { id: "brandfreak", g: "감각", n: "브랜딩 집착", line: "로고부터 만들고 시작한다", pro: "감각 +4, 마케팅 +5", con: "씀씀이 +5%", m: { stat: { sense: 4, mkt: 5 }, livingMult: 1.05 }, hint: ["2호점", "단가", "초기 비용", "컵 홀더"],
     hid: [H("pr", "지점 2개부터 브랜드 후광 2배", { haloMult: 2 }), H("cs", "Lv4부터 컨설팅 단가 +15%", { csLv4Price: 1.15 }), H("pr", "초기 비용 +15%", { openCost: 1.15 }), H("ucafe", "컵 홀더까지 로고를 맞춘다: 무인카페 단골 판매 +5%", { ucRepeat: 1.05 })] },
   { id: "performance", g: "마케팅", n: "퍼포먼스 마케터", line: "ROAS 300% 아니면 끈다", pro: "마케팅 +10", con: "매력 성장 −15%", m: { stat: { mkt: 10 }, growMult: { charm: 0.85 } }, hint: ["광고", "수수료", "성과", "검색 광고"],
     hid: [H("cs", "광고 효율 1.6배", { adsMult: 1.6 }), H("pr", "플랫폼 수수료 인상 피해 2배", { feeShock: 2 }), H("co", "숫자로 보고한다: 성과 +10%", { perfMult: 1.1 }), H("tarot", "검색 광고를 돌린다: 타로 손님 +5%", { trMult: 1.05 })] },
   { id: "viral", g: "마케팅", n: "바이럴 메이커", line: "밈은 내가 만든다", pro: "마케팅 +6, 매력 +3", con: "숫자 성장 −15%", m: { stat: { mkt: 6, charm: 3 }, growMult: { num: 0.85 } }, hint: ["대박", "구설수", "후광", "릴스"],
     hid: [H("cs", "대박 확률 2배(인별·너튜브·블로그)", { viralMult: 2 }), H("co", "구설수: 회사 눈치 1.3배", { eyeMult: 1.3 }), H("pr", "입소문 후광 1.3배", { haloMult: 1.3 }), H("insta", "릴스 대박 확률 2배", { instaViral: 2 })] },
-  { id: "copywriter", g: "글", n: "카피라이터", line: "한 줄로 지갑을 연다", pro: "글쓰기 +5, 마케팅 +5", con: "손재주 성장 −15%", m: { stat: { write: 5, mkt: 5 }, growMult: { hands: 0.85 } }, hint: ["전환율", "보고서", "블로그", "제안서"],
-    hid: [H("cs", "상담 전환율 +4%p", { convBonus: 0.04 }), H("co", "제목 잘 뽑는 보고서: 성과 +5%", { perfMult: 1.05 }), H("cs", "블로그 효과 +10%", { blogMult: 1.1 }), H("vibe", "제안서 첫 줄이 다르다: 바이브코딩 단가 +5%", { vbPrice: 1.05 })] },
+  { id: "copywriter", g: "글", n: "카피라이터", line: "한 줄로 지갑을 연다", pro: "글쓰기 +5, 마케팅 +5", con: "손재주 성장 −15%", m: { stat: { write: 5, mkt: 5 }, growMult: { hands: 0.85 } }, hint: ["전환율", "보고서", "모집 글", "제안서"],
+    hid: [H("cs", "상담 전환율 +4%p", { convBonus: 0.04 }), H("co", "제목 잘 뽑는 보고서: 성과 +5%", { perfMult: 1.05 }), H("vibe", "제안서 첫 줄이 다르다: 바이브코딩 단가 +5%", { vbPrice: 1.05 })] },
   { id: "crm", g: "사람", n: "단골 관리왕", line: "손님 이름과 생일을 다 외운다", pro: "말빨 +4, 매력 +4", con: "마케팅 성장 −15%", m: { stat: { talk: 4, charm: 4 }, growMult: { mkt: 0.85 } }, hint: ["별점", "소개", "신규", "쿠폰"],
     hid: [H("pr", "별점이 잘 안 떨어진다(−50%)", { ratingGuard: 0.5 }), H("cs", "합격 고객이 소개를 2배로 데려온다", { referMult: 2 }), H("cs", "신규 문의 −10%", { leadMult: 0.9 }), H("ucafe", "단골 쿠폰: 무인카페 판매 +8%", { ucRepeat: 1.08 })] },
-  { id: "analyst", g: "일", n: "데이터 덕후", line: "엑셀 피벗이 취미", pro: "숫자 +8, 커리어 +2", con: "매력 성장 −15%", m: { stat: { num: 8, career: 2 }, growMult: { charm: 0.85 } }, hint: ["평가", "상권", "상세페이지", "코딩"],
+  { id: "analyst", g: "일", n: "데이터 덕후", line: "엑셀 피벗이 취미", pro: "숫자 +6, 마케팅 +4, 커리어 +2", con: "매력 성장 −15%", m: { stat: { num: 6, mkt: 4, career: 2 }, growMult: { charm: 0.85 } }, hint: ["평가", "상권", "상세페이지", "코딩"],
     hid: [H("co", "평가 등급이 위로 나올 확률 +", { gradeBonus: 0.2 }), H("pr", "앱 조사가 숨은 정보 2개를 공개", { appReveal: 2 }), H("cs", "크멍 상세페이지 +10%", { kmongMult: 1.1 }), H("vibe", "바이브코딩 완성 속도 +30%", { vbSpeed: 1.3 })] },
   { id: "traveler", g: "몸", n: "역마살", line: "주말마다 KTS를 탄다", pro: "감각 +5, 체력 +5", con: "한곳에 오래 있으면 지친다(매달 멘탈 −1)", m: { stat: { sense: 5, body: 5 }, monthMental: -1 }, hint: ["지방 발령", "현장", "숙소", "여행 피드"],
     hid: [H("co", "지방 발령도 괜찮다(피해 절반)", { relocResist: 1 }), H("pr", "자리를 자주 비워 사고 피해 +10%", { damageMult: 1.1 }), H("airbnb", "여행자 마음을 안다: 숙소 별점 +0.03", { abStar: 0.03 }), H("insta", "여행지 사진이 쌓인다: 인별 팔로워 증가 +10%", { instaMult: 1.1 })] },
+  // 12-09 새 카드 2장: 외국어·손재주를 올려 주는 카드가 없거나 하나뿐이었다(docs/traits_check). 투잡 쪽 숨은 특성은 각 투잡 플러그인 traits 에 있다
+  { id: "overseas", g: "말", n: "해외파", line: "교환학생 1년, 지금도 꿈은 영어로 꾼다", pro: "외국어 +10, 감각 +3", con: "해외 직구가 습관: 씀씀이 +5%", m: { stat: { lang: 10, sense: 3 }, livingMult: 1.05 }, hint: ["회식", "외국 손님", "해외 팔로워", "현지 설명서"],
+    hid: [H("co", "회식 문화가 아직 낯설다: 팀장 호감 −10%", { bossMult: 0.9 }), H("airbnb", "외국 손님과 말이 통한다: 숙소 외국어 응대 +15%", { abLang: 1.15 }), H("insta", "해외 팔로워가 붙는다: 인별 팔로워 증가 +8%", { instaMult: 1.08 })] },
+  { id: "fixer", g: "손", n: "뚝딱이", line: "고장 난 건 일단 뜯어 본다", pro: "손재주 +8, 체력 +4", con: "마케팅 성장 −15%", m: { stat: { hands: 8, body: 4 }, growMult: { mkt: 0.85 } }, hint: ["사무실 고장", "장비", "보일러", "셀프 수리"],
+    hid: [H("co", "사무실 고장은 내 담당: 팀장 호감 +10%", { bossMult: 1.1 }), H("airbnb", "보일러를 직접 고친다: 숙소 별점 +0.03", { abStar: 0.03 }), H("pr", "직접 고치다 일을 키운다: 파티룸 사고 피해 +10%", { damageMult: 1.1 })] },
 ];
 export const DOMAIN_N = { co: "회사" }; // 투잡은 SIDEJOBS 이름을 쓴다
 
@@ -681,6 +686,7 @@ export const WN_STAGE_ON = _sw("WNSTG", "wnstg"); // 11-30 기본 켬(v4.53.0). 
 export const WN_S2_ON = _sw("WNS2", "wns2"); // 12-01 웹소설 Lv5 뒤 "시리즈 2부" 목표(대표 답 6번). 기본 켬. 끄기: WNS2=0 · 주소 -wns2off
 export const S2G_ON = _sw("S2G", "s2g"); // 12-08 긴 판 재미 v2 묶음 C: 끝 단계 2부 목표(취미 모임 연합 행사 · 타로 책 · 파티룸 다른 동네 2호점 · 컨설팅 후배 양성, engine/s2goal.js · data/s2goal.json). 기본 켬. 끄기: 봇 S2G=0 · 주소 -s2goff
 export const LGD_ON = _sw("LGD", "lgd"); // 12-08 긴 판 재미 v2 묶음 D: 40대 회사 '자리'(팀장 보직·TF·계열사 파견·후배가 상사로·사내 공모, engine/coseat.js · data/coseat.json) · 두 번째 재취업부터 다른 글 · 아이 나이 사건 보강(새 사건 ke_d_* · 사춘기·수능 그해 보장 must · 주말부부여도 배우자 없이 되는 아이 사건). 기본 켬. 끄기: 봇 LGD=0 · 주소 -lgdoff
+export const BAR_ON = _sw("BAR", "bar"); if (BAR_ON && ACTIONS.drink) ACTIONS.drink.pick = "bar"; /* 화면에서 '한잔하기'를 누르면 장소 고르는 창(인자 없이 부르는 엔진·봇은 동네 포차) */ // 12-09 한잔하기 → 어디로 갈까(동네 포차·오피스 상권 호프·대학가 술집·성숲길 루프탑 바·우리 집 혼술, engine/bar.js · data/bar.json). 기본 켬. 끄기: 봇 BAR=0 · 주소 -baroff
 export const VB_STAGE_ON = _sw("VBSTG", "vbstg"); // 11-30 기본 켬(v4.52.0). 끄기: VBSTG=0 · 주소 -vbstgoff
 export const PR_STAGE_ON = _sw("PRSTG", "prstg"); // 12-01 파티룸 보드 단계화(1 첫 파티룸 → 2 단골 생긴 방 → 3 2호점 사장 → 4 공간 사업가) · 꾸미기 단추 하나 · 모두 관리. 기본 켬. 끄기: PRSTG=0 · 주소 -prstgoff
 // 12-01 파티룸 파산 줄이기(2차 뒤 대표가 C안을 골라 기본 c). 바꾸기: 봇 PR_EASE=a|b|c|off(여럿이면 a,b) · 주소 -prease-a · -prease-off 처럼. 내용은 engine/pr.js PR_EASE

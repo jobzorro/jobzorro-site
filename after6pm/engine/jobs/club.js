@@ -3,7 +3,7 @@
 // 종목은 다녀 본 취미 중에서 고른다. 내 파티룸에서 열면 대관료가 0이고 투잡 칸을 안 쓴다(slot). 파티룸 2차 길 B("내가 채운다")의 감소를 푼다(wave.js prFill).
 // 돈 단위 만원. 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, pushUnl, jo } from "../core.js";
+import { addMoney, log, won, gainStat, pushUnl, jo, mod } from "../core.js"; // mod: 12-09 성향 카드 숨은 특성(clJoin·clLeave·clSat)
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
@@ -46,8 +46,8 @@ export function capOf(s) { const C = s.club, K = KINDS[C.kind]; if (!K) return 0
 export function outlook(s) {
   const C = s.club, B = CL_BAL, K = KINDS[C.kind]; if (!K) return null;
   const hosted = Math.min(B.weeks, C.run + (C.sub ? 2 : 0)), q = hosted / B.weeks, cap = capOf(s), nextCal = s.cal, off = !!(K.sea && !K.sea.includes(nextCal));
-  const sat = clamp(C.sat - (C.sat - 60) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100), thin = C.members < B.thin;
-  const rate = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (off ? 1.5 : 1);
+  const sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100), thin = C.members < B.thin;
+  const rate = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (off ? 1.5 : 1) * mod(s, "clLeave", 1);
   const why = [];
   if (hosted < B.weeks) why.push(`진행 ${hosted}/${B.weeks}번`);
   if (sat < 55) why.push(`만족도 ${Math.round(sat)}(55 아래)`);
@@ -55,7 +55,7 @@ export function outlook(s) {
   if (C.fi >= 2) why.push("회비가 높음");
   if (off) why.push("비시즌");
   if (C.members > cap * 0.95) why.push("자리가 비좁음");
-  const base = B.leave * K.keep;
+  const base = B.leave * K.keep * mod(s, "clLeave", 1);
   return { n: Math.round(C.members * rate), rate, sat: Math.round(sat), why, lv: rate >= base * 2 ? 2 : rate > base * 1.2 ? 1 : 0 };
 }
 export const feeOf = (s) => { const C = s.club, K = KINDS[C.kind]; return K ? Math.round(K.fee * CL_BAL.fees[C.fi ?? 1] * pi(s) * 10) / 10 : 0; };
@@ -190,11 +190,11 @@ export default {
     if (!K) { C.hist.push(0); if (C.hist.length > 24) C.hist.shift(); return 0; }
     const hosted = Math.min(B.weeks, C.run + (C.sub ? 2 : 0)), q = hosted / B.weeks, cap = capOf(s), fee = feeOf(s), season = K.sea && !K.sea.includes(s.cal) ? 0.4 : 1;
     // 만족도: 진행을 채우면 오르고 빠지면 내려간다. 비싼 회비는 깎는다
-    C.sat = clamp(C.sat - (C.sat - 60) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100);
+    C.sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100);
     // 새 회원: 모집 + 입소문(썰렁하면 입소문이 안 난다)
     const thin = C.members < B.thin, wom = thin ? 0 : C.members * B.wom * (C.sat / 70);
-    let join = (0.5 + C.promo * B.promo * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * (1 + 0.15 * r.normal());
-    const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1);
+    let join = (0.5 + C.promo * B.promo * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * (1 + 0.15 * r.normal());
+    const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1) * mod(s, "clLeave", 1);
     const leave = C.members * leaveR;
     const next = Math.round(C.members + Math.max(0, join) - leave);
     C.wait = next > cap ? Math.min(30, (C.wait || 0) + (next - cap)) : Math.max(0, (C.wait || 0) - 1);
@@ -233,6 +233,13 @@ export default {
   synergy: [
     { id: "cl_pr", kind: "good", n: "취미 모임 × 파티룸", need: "취미 모임 + 파티룸 지점", desc: "내 지점에서 열면 대관료 0, 투잡 칸을 안 써요", test: (s) => !!s.sj?.active?.includes("club") && !!s.sj?.active?.includes("pr") && (s.pr?.rooms || []).some((x) => x.status === "open") },
     { id: "cl_late", kind: "bad", n: "주 1회 모임 × 회사", need: "취미 모임 + 회사 다니는 중", desc: "매주 저녁을 비워야 해요: 한 달 행동력 4", test: (s) => !!s.sj?.active?.includes("club") && !(s.co.quit || s.co.fired) },
+  ],
+  traits: [ // 12-09 성향 카드 숨은 특성(취미 모임을 시작하면 공개). clSat 은 만족도가 돌아가는 기준(60)에 더한다
+    { trait: "insider", t: "아는 사람이 아는 사람을 데려온다: 취미 모임 새 회원 +10%", m: { clJoin: 1.1 } },
+    { trait: "kakaoowner", t: "단톡방 굴리는 법을 안다: 취미 모임 이탈 −15%", m: { clLeave: 0.85 } },
+    { trait: "lecturer", t: "모임 진행이 매끄럽다: 취미 모임 만족도 +5", m: { clSat: 5 } },
+    { trait: "copywriter", t: "모집 글 한 줄이 다르다: 취미 모임 새 회원 +8%", m: { clJoin: 1.08 } },
+    { trait: "homebody", t: "모임 날 저녁이 버겁다: 취미 모임 이탈 +10%", m: { clLeave: 1.1 } },
   ],
   info: { inc: "회원 20명이면 월 60~120만", hours: "주 1회 저녁" },
 };

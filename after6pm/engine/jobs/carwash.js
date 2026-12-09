@@ -717,6 +717,10 @@ export default {
   perkCine: { p_cw_spot: "cw_first" },
   traits: [
     { trait: "earlybird", t: "새벽 주차장이 한산하다: 세차 사고 −15%", m: { cwRisk: 0.85 } },
+    { trait: "iron", t: "하루 다섯 대도 거뜬하다: 세차 손님 +8%", m: { cwCust: 1.08 } }, // 12-09 성향 카드 더함
+    { trait: "brandfreak", t: "차량 스티커·명함을 맞춘다: 세차 손님 +5%", m: { cwCust: 1.05 } },
+    { trait: "fixer", t: "장비를 손수 고친다: 세차 품질 +8%", m: { cwMult: 1.08 } },
+    { trait: "aesthete", t: "광택 하나에 오래 붙잡힌다: 세차 손님 −8%", m: { cwCust: 0.92 } },
   ],
   info: { inc: "부업으로는 월 60~120만. 사람을 쓰고 법인 계약을 따면 달라져요", hours: "주말 오전·평일 밤" },
 };

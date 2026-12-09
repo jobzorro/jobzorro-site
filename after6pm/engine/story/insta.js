@@ -206,7 +206,7 @@ export default {
     { key: "ins_100k", title: "10만의 무게", test: (s) => (s.ins?.f || 0) >= 100000, lines: ["팔로워 10만. 악플도 10만 분의 1씩 늘었다.", "엘리베이터에서 누가 휴대폰 화면 속 내 얼굴을 보고 있었다. 모른 척했다."] },
   ],
   perks: [
-    { id: "p_ins_save", n: "저장되는 계정", line: "팔로워보다 저장 수를 센다", pro: "소통(댓글 답글) 참여율 효과 +20%", m: { instaSave: 1.2 }, got: "참여율 12% 이상 30달(솔직 후기를 골랐다면 18달)", test: (s) => (s.sx?.insta?.engM || 0) >= (s.sx?.insta?.honest ? 18 : 30) },
+    { id: "p_ins_save", n: "저장되는 계정", line: "팔로워보다 저장 수를 센다", pro: "참여율 +20%", m: { instaSave: 1.2 }, got: "참여율 12% 이상 30달(솔직 후기를 골랐다면 18달)", test: (s) => (s.sx?.insta?.engM || 0) >= (s.sx?.insta?.honest ? 18 : 30) },
   ],
   perkCine: { p_ins_save: "ins_5k" },
   synergy: [

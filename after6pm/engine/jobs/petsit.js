@@ -313,6 +313,10 @@ export default {
   perkCine: { p_ps_eye: "ps_trust" },
   traits: [
     { trait: "writer", t: "보고서가 읽힌다: 펫시팅 새 가구 신뢰 +3", m: { psTrust: 3 } },
+    { trait: "viral", t: "산책 영상이 퍼진다: 펫시팅 문의 +10%", m: { psInq: 1.1 } }, // 12-09 성향 카드 더함
+    { trait: "meticulous", t: "체크리스트대로 돌본다: 펫시팅 사고 −15%", m: { psRisk: 0.85 } },
+    { trait: "fixer", t: "울타리·캣타워를 직접 손본다: 펫시팅 별점 +0.04", m: { psStar: 0.04 } },
+    { trait: "traveler", t: "주말마다 떠나 일정이 안 맞는다: 펫시팅 문의 −10%", m: { psInq: 0.9 } },
   ],
   info: { inc: "부업으로는 월 30~60만. 돌봄 회사가 되면 달라져요", hours: "약속한 날 저녁" },
 };

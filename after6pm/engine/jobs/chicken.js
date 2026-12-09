@@ -722,6 +722,7 @@ export default {
   traits: [
     { trait: "goldhand", t: "튀김 손이 빠르다: 치킨 별점 +0.04", m: { chStar: 0.04 } },
     { trait: "familyfirst", t: "가족이 매장을 돕는 걸 덜 힘들어한다", m: { chFamTire: 0.5 } },
+    { trait: "crm", t: "단골 리뷰에 이름 불러 답한다: 치킨 별점 +0.04", m: { chStar: 0.04 } }, // 12-09 성향 카드 더함
   ],
   eff(s, eff, out) {},
   monthStart(s, r) { // 튀김기 × 회사: 직접 운영 중이면 매달 눈치 조금

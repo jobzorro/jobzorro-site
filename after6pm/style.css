@@ -1708,3 +1708,20 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .sgbox .sg-br { font-size: 11px; }
 .sgbox .sg-nx { padding-top: 4px; border-top: 1px dashed var(--line); }
 .sgbox .sg-past { padding-top: 2px; line-height: 1.6; }
+/* 12-09 한잔하기 → 어디로 갈까(ui.js barWin·barRow): 줄 오른쪽에 거기 있는 사람 얼굴, 잠긴 동네는 흐리게 */
+.a6bar-fs{display:flex;align-items:center;flex:none;margin:0 4px 0 6px}
+.a6bar-f{width:26px;height:26px;border-radius:50%;overflow:hidden;flex:none;margin-left:-7px;border:2px solid var(--panel2);background:var(--panel3)}
+.a6bar-f:first-child{margin-left:0}
+.a6bar-f img{width:100%;height:100%;object-fit:cover;display:block}
+.a6bar-lk{opacity:.55;cursor:default}
+
+/* 12-09 홈 무대의 투잡 사진(누르면 보드). 12-10 QA: 작은 폰(무대 212px)에서 뉴스 띠·연인 얼굴과 안 겹치게 오른쪽 위 가로 한 줄 */
+.os-sjph{position:absolute;right:8px;top:40px;display:flex;flex-direction:row;gap:6px;z-index:2;align-items:flex-start}
+.os-sjph .ph{all:unset;box-sizing:border-box;cursor:pointer;width:64px;padding:3px 3px 2px;background:#fbf8f1;border-radius:3px;box-shadow:0 3px 8px rgba(0,0,0,.45);transform:rotate(var(--r,0deg));display:flex;flex-direction:column;align-items:center;gap:0;transition:transform .15s}
+.os-sjph .ph:active{transform:rotate(0deg) scale(.96)}
+.os-sjph .im{width:58px;height:38px;background:#2b2f50 center/cover no-repeat;display:flex;align-items:center;justify-content:center;border-radius:1px}
+.os-sjph .ph b{font-size:10.5px;line-height:1.3;color:#2a2418;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.os-sjph .ph i{font-style:normal;font-size:9.5px;line-height:1.15;font-weight:700}
+.os-sjph .ph i.good{color:#1f7a45}.os-sjph .ph i.bad{color:#b23b2e}
+.os-stage:has(.os-sjph) .side{max-width:calc(100% - 168px)}
+.os-stage:has(.os-sjph .ph:only-child) .side{max-width:calc(100% - 98px)}
