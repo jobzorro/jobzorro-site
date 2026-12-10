@@ -12,12 +12,29 @@ export const ON = () => !!(GEN.IG_POSTS && GEN.IG_POSTS.subj);
 // 예전 피드 칸(그림 번호 없음)의 주제 아이콘 → 주제(insta.js TOPICS 의 ic 와 같다)
 const IC_TOPIC = { "☀": "daily", "💪": "fit", "🍜": "food", "🛋": "space", "💼": "career", "✈": "travel", "🐾": "pet", "👗": "fashion" };
 const pickOf = (L, h) => (L && L.length ? L[h % L.length] : null);
-const topicOf = (p) => String(p || "").split("_")[0];
-const numOf = (p) => +String(p || "").split("_")[1] || 0;
+const isReel = (p) => String(p || "").startsWith("reel_"); // 12-10 릴스 첫 장면 그림(reel_<주제>_<n>)
+const topicOf = (p) => String(p || "").replace(/^reel_/, "").split("_")[0];
+const numOf = (p) => +String(p || "").replace(/^reel_/, "").split("_")[1] || 0;
 const company = (s) => !(s.co?.quit || s.co?.fired);
+
+// 12-10 대표 "연애 컷으로 해줘": 연인·배우자 글에 그 사람의 연애 개인 컷(img/lv/<id>_<컷>.webp, 1인칭)을 띄운다
+const LV_IG = { lover: ["date", "night"], spouse: ["date", "night", "wed"] };
+function lvPick(s, x, t, h, recentLv) {
+  if (!LV_IG[x]) return null;
+  const rel = s.rel || {}, id = x === "spouse" ? s.fam?.spouse : Object.keys(rel).filter((k) => rel[k]?.lover).sort((a, b) => (rel[b].aff || 0) - (rel[a].aff || 0))[0];
+  const have = (GEN.LV_CUTS || {})[id]; if (!id || !Array.isArray(have)) return null;
+  const ks = [...LV_IG[x]]; if (x === "spouse") { if ((s.fam?.kids || []).length) ks.push("kid"); if (ageAt(s, t) >= 46) ks.push("end50"); }
+  let c = ks.filter((k) => have.includes(k)).map((k) => `${id}_${k}`); if (!c.length) return null;
+  const fresh = c.filter((q) => !recentLv.has(q)); if (fresh.length) c = fresh;
+  return c[h("lk") % c.length];
+}
+export const demoLvId = () => Object.keys(GEN.LV_CUTS || {}).find((id) => ["date", "wed"].every((k) => (GEN.LV_CUTS[id] || []).includes(k))) || null; // 시험 주소 _lv
+const lvOk = (lv) => { if (!lv) return false; const i = lv.lastIndexOf("_"), id = lv.slice(0, i), k = lv.slice(i + 1); return ((GEN.LV_CUTS || {})[id] || []).includes(k); };
 
 function okPic(D, s, p) { const m = D.pics?.[p]; if (!m) return false; return !m.g || m.g === (s.me?.gender === "M" ? "M" : "F"); }
 function subjPics(D, tp) { const out = []; for (const x of D.subj[tp] || []) for (const n of x.p || []) { const k = `${tp}_${n}`; if (!out.includes(k)) out.push(k); } return out; }
+// 12-10 릴스·브이로그 칸 첫 장면 후보: 그 주제의 reel_<주제>_<n>(그림 파일이 있는 것만, 번호 순)
+function reelPics(D, tp) { const pre = `reel_${tp}_`; return Object.keys(D.pics || {}).filter((k) => k.startsWith(pre)).sort((a, b) => numOf(a) - numOf(b)); }
 // 양념 후보: 다른 투잡 · 연인·배우자·아이 · 회사 다니는 판의 출근길·야근
 function garCands(D, s, tp) {
   const G = D.gar || {}, fit = (k) => G[k] && (G[k].tp.includes("*") || G[k].tp.includes(tp)), out = [];
@@ -45,9 +62,13 @@ export function pick(s, I, k, fmtK, hid) {
     if (gc.length && h("gx") % 100 < 30) { x = gc[h("gp") % gc.length]; const gp = D.gar[x]?.p; if (gp && okPic(D, s, gp)) { if (recent.has(gp)) x = ""; else forced = gp; } }
   }
   pool = pool.filter((p) => okPic(D, s, p)); if (!pool.length) return null;
-  let cand = pool.filter((p) => !recent.has(p)); if (!cand.length) cand = pool;
+  let cand = pool.filter((p) => !recent.has(p));
+  // 12-10 릴스·브이로그 칸은 릴스 첫 장면에서 먼저 고른다(가까운 8칸에 없는 것). 그 주제에 없거나 다 썼으면 예전처럼 일반 사진
+  if ((fmtK === "reels" || fmtK === "vlog") && k !== "ad" && k !== "off" && !hid) { const rc = reelPics(D, tp).filter((p) => okPic(D, s, p) && !recent.has(p)); if (rc.length) cand = rc; }
+  if (!cand.length) cand = pool;
   const out = { p: forced || cand[h("p") % cand.length], c: h("c") % 100000, tn: I.cc.tone };
   if (x) out.x = x;
+  if (x && LV_IG[x] && h("lv") % 100 < 75) { const lv = lvPick(s, x, s.t, h, new Set((I.feed || []).slice(0, 8).map((f) => f.lv).filter(Boolean))); if (lv) out.lv = lv; } // 12-10 연애 컷
   return out;
 }
 
@@ -88,13 +109,15 @@ export function view(s, I, f, idx = 0, opt = {}) {
     cap = tn === "black" ? [O.l[0]] : [...O.l];
     tags = ["일상", "기록"];
   } else {
-    const L = (D.subj[tp] || []).filter((x) => (x.p || []).includes(num)); subj = pickOf(L.length ? L : D.subj[tp], R("s")) || { w: "", k: "", l: [""], b: [""], t: [] };
+    const RL = isReel(v.p) ? (D.reel?.[tp] || []).filter((x) => (x.r || []).includes(num)) : []; // 12-10 릴스 첫 장면은 그 장면 글(reel)에서
+    const L = RL.length ? RL : (D.subj[tp] || []).filter((x) => (x.p || []).includes(num)); subj = pickOf(L.length ? L : D.subj[tp], R("s")) || { w: "", k: "", l: [""], b: [""], t: [] };
     const body = pickOf(tn === "bmov" ? subj.b : subj.l, R("l"));
     if (tn === "black") { cap = [sub(T.head[0], subj)]; const tl = pickOf(T.tail, R("tl")); if (tl) cap.push(tl); }
     else {
       cap = [sub(pickOf(T.head, R("hd")), subj), body];
       if (v.k === "drift") cap.unshift(pickOf(D.drift?.[tn], R("dr")));
-      if (v.x && D.gar?.[v.x]) { const G = D.gar[v.x]; cap.push(pickOf(v.x === "spouse" && gender === "M" ? G.lm || G.l : G.l, R("gl"))); }
+      if (v.lv && lvOk(v.lv) && D.lvCap) { const k = v.lv.slice(v.lv.lastIndexOf("_") + 1), y = s.fam?.marriedT != null ? Math.floor((v.t - s.fam.marriedT) / 12) : 0, LC = (D.lvCap[k] || D.lvCap.date).filter((q) => !q.includes("{y}") || y >= 1); cap = [String(pickOf(LC, R("lvc"))).replace("{y}", String(y))]; if (tn !== "black" && R("lvt") % 100 < 45) cap.push(pickOf(D.lvCap.tail, R("lvl"))); tags = [...(D.lvCap.tags?.[k] || [])]; }
+      else if (v.x && D.gar?.[v.x]) { const G = D.gar[v.x]; cap.push(pickOf(v.x === "spouse" && gender === "M" ? G.lm || G.l : G.l, R("gl"))); }
       else {
         const mo = monthAt(s, v.t), ss = mo === 1 ? "m1" : mo === 12 ? "m12" : mo <= 2 ? "winter" : mo <= 5 ? "spring" : mo <= 8 ? "summer" : mo <= 11 ? "fall" : "winter";
         if (R("sea") % 100 < 16) cap.push(pickOf(D.season?.[ss], R("sl")));
@@ -102,18 +125,19 @@ export function view(s, I, f, idx = 0, opt = {}) {
       }
       const tl = pickOf(T.tail, R("tl")); if (tl && R("lx") % 100 < (tn === "lux" ? 50 : 70)) cap.push(tl);
     }
-    tags = [...(subj.t || [])];
+    if (!(v.lv && lvOk(v.lv) && D.lvCap)) tags = [...(subj.t || [])];
   }
   // 가끔 일어나는 사고: 오타 · 새벽 감성 · 필터 깜빡(광고에는 없다)
   if (!isAd && !isHid) {
     const a = R("acc") % 100;
     if (a < 4) { for (const [from, to] of D.typo || []) { const i = cap.findIndex((l) => l && l.includes(from)); if (i >= 0) { cap[i] = cap[i].replace(from, to); typoW = to; acc = "typo"; break; } } }
-    else if (a < 7) { cap = [pickOf(D.dawn, R("dw"))]; acc = "dawn"; }
+    else if (a < 7 && !v.lv) { cap = [pickOf(D.dawn, R("dw"))]; acc = "dawn"; } // 12-10 연애 컷 사진엔 새벽 넋두리를 안 붙인다
     else if (a < 10) { cap.push(pickOf(D.nof, R("nf"))); acc = "nof"; }
   }
   cap = cap.filter(Boolean);
   // 해시태그: 소재 + 주제 묶음 + 톤. 블랙 1개 · 고급 2개 · 나머지 3~6개
-  const pool = [...tags, ...((isAd || isHid) ? [] : D.tag?.[tp] || []), ...(T.tag || [])].filter((x, i, a) => x && a.indexOf(x) === i);
+  const isLv = !!(v.lv && lvOk(v.lv) && D.lvCap); // 12-10 연애 컷 글엔 주제(음식 등) 태그를 안 붙인다
+  const pool = [...tags, ...((isAd || isHid || isLv) ? [] : D.tag?.[tp] || []), ...(T.tag || [])].filter((x, i, a) => x && a.indexOf(x) === i);
   const want = tn === "black" ? 1 : tn === "lux" ? 2 : 3 + (R("tn") % 4);
   const sorted = pool.map((x, i) => [x, i < 2 ? -1 : hashStr(v.c + x) % 1000]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
   tags = acc === "dawn" ? [] : sorted.slice(0, want);
@@ -143,7 +167,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   best.length = Math.min(best.length, 2);
   best.forEach((b, i) => { b.h = b.me ? 0 : 1 + Math.round(likes * (i ? 0.004 : 0.012) * (1 + (R("bh" + i) % 5))); });
   const resK = f.hit ? "hit" : flop ? "flop" : isOff ? "off" : v.k === "drift" ? "drift" : "on";
-  return { p: v.p, src: `img/ig/${v.p}.webp`, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
+  return { p: v.p, src: v.lv && lvOk(v.lv) ? `img/lv/${v.lv}.webp` : `img/ig/${v.p}.webp`, lv: v.lv && lvOk(v.lv) ? v.lv : null, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
 }
 // 그 달의 달력 월·나이(core.js ageNow 와 같은 셈)
 function monthAt(s, t) { const c0 = (((s.cal - 1 - s.t) % 12) + 12) % 12; return ((c0 + t) % 12) + 1; }
