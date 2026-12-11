@@ -93,9 +93,32 @@ h1.lh { font-size:clamp(28px, 5.5vw, 46px); margin-top:16px; }
 .lpills a[aria-current] small { color:inherit; opacity:.7; }
 .colist { grid-template-columns:repeat(3, minmax(0,1fr)); }
 .note { margin-top:32px; font-size:12.5px; color:var(--muted); }
+/* 2026-12-02 본문 보강: 평판 세부 점수 · 연도별 재무 · 직급별 연봉 · 면접 역질문 · 여기도 보세요 */
+.fx.wide { grid-column:1 / -1; }
+.src { margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+.tb.yr thead th:first-child, .tb.rk thead th:first-child { text-align:left; padding-left:0; }
+.tb.yr tbody th, .tb.rk tbody th { padding-right:12px; }
+.rsub { list-style:none; margin:10px 0 0; padding:0; display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:0 20px; }
+.rsub li { padding:7px 0; border-bottom:1px solid var(--hairline); font-size:13.5px; min-width:0; }
+.rsub li b { font-weight:900; }
+.rsub li small { display:block; font-size:12.5px; color:var(--muted); }
+.askq { margin-top:30px; border-top:1px solid var(--ink); padding-top:14px; }
+.askq h2, .alts h2 { margin:0; font-size:15px; font-weight:900; }
+.askq .q { margin-top:14px; padding:14px 16px; border:1px solid var(--hairline); border-radius:12px; }
+.askq .qt { margin:0; font-size:12px; font-weight:800; color:var(--muted); }
+.askq .qa { margin:4px 0 8px; font-size:15px; font-weight:700; }
+.askq .qh { margin:2px 0 0; font-size:13.5px; color:var(--soft); }
+.askq .qh b { font-size:12px; font-weight:800; color:var(--ink); margin-right:6px; }
+.alts { margin-top:30px; border-top:1px solid var(--ink); padding-top:14px; }
+.alts ul { list-style:none; margin:8px 0 0; padding:0; }
+.alts li { padding:8px 0; border-bottom:1px solid var(--hairline); font-size:14px; }
+.alts li a, .alts li span { font-weight:800; }
+.alts li .v { margin-left:6px; vertical-align:middle; }
+.alts li small { display:block; margin-top:2px; font-size:13px; color:var(--soft); }
+.rel .co a span small { display:block; font-size:12px; font-weight:500; color:var(--muted); overflow:hidden; text-overflow:ellipsis; }
 @media (max-width:820px) { .colist { grid-template-columns:repeat(2, minmax(0,1fr)); } }
 @media (max-width:560px) {
-  .facts, .rel .co, .colist { grid-template-columns:minmax(0,1fr); }
+  .facts, .rel .co, .colist, .rsub { grid-template-columns:minmax(0,1fr); }
   .tw + .kv { grid-template-columns:repeat(2, minmax(0,1fr)); }
   .fx.nws .kv { grid-template-columns:repeat(2, minmax(0,1fr)); }
   .nwl li { flex-direction:column; align-items:flex-start; gap:0; padding:2px 0 8px; } .nwl a { min-height:40px; }
