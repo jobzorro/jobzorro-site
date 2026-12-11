@@ -1,0 +1,615 @@
+{
+ "v": 1,
+ "game": "After 6PM",
+ "rar": [
+  "",
+  "일반",
+  "희귀",
+  "영웅",
+  "전설"
+ ],
+ "colors": [
+  "",
+  "#9ca3af",
+  "#3b82f6",
+  "#a855f7",
+  "#f4b400"
+ ],
+ "titles": [
+  {
+   "id": "m_pr_1",
+   "kind": "mod",
+   "name": "공간을 빌려주던",
+   "rar": 1,
+   "job": "pr"
+  },
+  {
+   "id": "m_pr_2",
+   "kind": "mod",
+   "name": "토요일 밤을 채우던",
+   "rar": 2,
+   "job": "pr"
+  },
+  {
+   "id": "m_pr_3",
+   "kind": "mod",
+   "name": "빈 방을 황금으로 바꾼",
+   "rar": 3,
+   "job": "pr"
+  },
+  {
+   "id": "m_cs_1",
+   "kind": "mod",
+   "name": "자소서를 고치던",
+   "rar": 1,
+   "job": "cs"
+  },
+  {
+   "id": "m_cs_2",
+   "kind": "mod",
+   "name": "합격을 부르던",
+   "rar": 2,
+   "job": "cs"
+  },
+  {
+   "id": "m_cs_3",
+   "kind": "mod",
+   "name": "천 명의 내일을 바꾼",
+   "rar": 3,
+   "job": "cs"
+  },
+  {
+   "id": "m_insta_1",
+   "kind": "mod",
+   "name": "피드를 올리던",
+   "rar": 1,
+   "job": "insta"
+  },
+  {
+   "id": "m_insta_2",
+   "kind": "mod",
+   "name": "알고리즘을 탄",
+   "rar": 2,
+   "job": "insta"
+  },
+  {
+   "id": "m_insta_3",
+   "kind": "mod",
+   "name": "세상이 팔로우한",
+   "rar": 3,
+   "job": "insta"
+  },
+  {
+   "id": "m_ucafe_1",
+   "kind": "mod",
+   "name": "새벽 불을 켜던",
+   "rar": 1,
+   "job": "ucafe"
+  },
+  {
+   "id": "m_ucafe_2",
+   "kind": "mod",
+   "name": "잠들지 않는 가게의",
+   "rar": 2,
+   "job": "ucafe"
+  },
+  {
+   "id": "m_ucafe_3",
+   "kind": "mod",
+   "name": "기계를 출근시킨",
+   "rar": 3,
+   "job": "ucafe"
+  },
+  {
+   "id": "m_airbnb_1",
+   "kind": "mod",
+   "name": "손님을 재우던",
+   "rar": 1,
+   "job": "airbnb"
+  },
+  {
+   "id": "m_airbnb_2",
+   "kind": "mod",
+   "name": "세계를 재우던",
+   "rar": 2,
+   "job": "airbnb"
+  },
+  {
+   "id": "m_airbnb_3",
+   "kind": "mod",
+   "name": "지구 반대편에도 집이 있는",
+   "rar": 3,
+   "job": "airbnb"
+  },
+  {
+   "id": "m_chicken_1",
+   "kind": "mod",
+   "name": "기름 냄새 배던",
+   "rar": 1,
+   "job": "chicken"
+  },
+  {
+   "id": "m_chicken_2",
+   "kind": "mod",
+   "name": "금요일 밤을 튀기던",
+   "rar": 2,
+   "job": "chicken"
+  },
+  {
+   "id": "m_chicken_3",
+   "kind": "mod",
+   "name": "치킨 제국을 세운",
+   "rar": 3,
+   "job": "chicken"
+  },
+  {
+   "id": "m_tutoring_1",
+   "kind": "mod",
+   "name": "화면 너머 가르치던",
+   "rar": 1,
+   "job": "tutoring"
+  },
+  {
+   "id": "m_tutoring_2",
+   "kind": "mod",
+   "name": "모니터 속 일타",
+   "rar": 2,
+   "job": "tutoring"
+  },
+  {
+   "id": "m_tutoring_3",
+   "kind": "mod",
+   "name": "시공간을 넘어 가르친",
+   "rar": 3,
+   "job": "tutoring"
+  },
+  {
+   "id": "m_webnovel_1",
+   "kind": "mod",
+   "name": "밤마다 1화를 쓰던",
+   "rar": 1,
+   "job": "webnovel"
+  },
+  {
+   "id": "m_webnovel_2",
+   "kind": "mod",
+   "name": "완결을 낸",
+   "rar": 2,
+   "job": "webnovel"
+  },
+  {
+   "id": "m_webnovel_3",
+   "kind": "mod",
+   "name": "원작이 된 이야기의",
+   "rar": 3,
+   "job": "webnovel"
+  },
+  {
+   "id": "m_tarot_1",
+   "kind": "mod",
+   "name": "카드를 펼치던",
+   "rar": 1,
+   "job": "tarot"
+  },
+  {
+   "id": "m_tarot_2",
+   "kind": "mod",
+   "name": "별을 읽던",
+   "rar": 2,
+   "job": "tarot"
+  },
+  {
+   "id": "m_tarot_3",
+   "kind": "mod",
+   "name": "운명을 다시 쓰던",
+   "rar": 3,
+   "job": "tarot"
+  },
+  {
+   "id": "m_vibe_1",
+   "kind": "mod",
+   "name": "코드를 부르던",
+   "rar": 1,
+   "job": "vibe"
+  },
+  {
+   "id": "m_vibe_2",
+   "kind": "mod",
+   "name": "버튼 하나로 일을 끝내던",
+   "rar": 2,
+   "job": "vibe"
+  },
+  {
+   "id": "m_vibe_3",
+   "kind": "mod",
+   "name": "엑싯을 맛본",
+   "rar": 3,
+   "job": "vibe"
+  },
+  {
+   "id": "m_petsit_1",
+   "kind": "mod",
+   "name": "남의 집 현관을 지키던",
+   "rar": 1,
+   "job": "petsit"
+  },
+  {
+   "id": "m_petsit_2",
+   "kind": "mod",
+   "name": "발소리를 기억하던",
+   "rar": 2,
+   "job": "petsit"
+  },
+  {
+   "id": "m_petsit_3",
+   "kind": "mod",
+   "name": "동네 강아지가 다 아는",
+   "rar": 3,
+   "job": "petsit"
+  },
+  {
+   "id": "m_carwash_1",
+   "kind": "mod",
+   "name": "토요일 새벽을 닦던",
+   "rar": 1,
+   "job": "carwash"
+  },
+  {
+   "id": "m_carwash_2",
+   "kind": "mod",
+   "name": "차보다 빛나던",
+   "rar": 2,
+   "job": "carwash"
+  },
+  {
+   "id": "m_carwash_3",
+   "kind": "mod",
+   "name": "클래식카를 맡던",
+   "rar": 3,
+   "job": "carwash"
+  },
+  {
+   "id": "m_buying_1",
+   "kind": "mod",
+   "name": "국경을 넘나들던",
+   "rar": 1,
+   "job": "buying"
+  },
+  {
+   "id": "m_buying_2",
+   "kind": "mod",
+   "name": "밤 11시의 주문을 쥔",
+   "rar": 2,
+   "job": "buying"
+  },
+  {
+   "id": "m_buying_3",
+   "kind": "mod",
+   "name": "내 이름으로 들여오던",
+   "rar": 3,
+   "job": "buying"
+  },
+  {
+   "id": "m_club_1",
+   "kind": "mod",
+   "name": "사람을 모으던",
+   "rar": 1,
+   "job": "club"
+  },
+  {
+   "id": "m_club_2",
+   "kind": "mod",
+   "name": "대기 명단을 만든",
+   "rar": 2,
+   "job": "club"
+  },
+  {
+   "id": "m_club_3",
+   "kind": "mod",
+   "name": "동네를 하나로 묶은",
+   "rar": 3,
+   "job": "club"
+  },
+  {
+   "id": "m_co_1",
+   "kind": "mod",
+   "name": "끝까지 사원증을 지킨",
+   "rar": 1,
+   "job": "co"
+  },
+  {
+   "id": "n_agefail",
+   "kind": "noun",
+   "name": "끝까지 출근한 사람",
+   "rar": 1
+  },
+  {
+   "id": "n_burnout",
+   "kind": "noun",
+   "name": "쉬는 법을 배운 사람",
+   "rar": 1
+  },
+  {
+   "id": "n_bankrupt",
+   "kind": "noun",
+   "name": "다시 일어선 사람",
+   "rar": 1
+  },
+  {
+   "id": "n_fire",
+   "kind": "noun",
+   "name": "평일 낮의 주인",
+   "rar": 2
+  },
+  {
+   "id": "n_keepgo",
+   "kind": "noun",
+   "name": "멈추지 않는 사장님",
+   "rar": 2
+  },
+  {
+   "id": "n_full",
+   "kind": "noun",
+   "name": "내 이름으로 출근하는 사람",
+   "rar": 2
+  },
+  {
+   "id": "n_half",
+   "kind": "noun",
+   "name": "반쯤 은퇴한 현자",
+   "rar": 2
+  },
+  {
+   "id": "n_famtime",
+   "kind": "noun",
+   "name": "여섯 시 식탁의 주인",
+   "rar": 2
+  },
+  {
+   "id": "n_family",
+   "kind": "noun",
+   "name": "둘이 된 자유인",
+   "rar": 3
+  },
+  {
+   "id": "n_boss",
+   "kind": "noun",
+   "name": "퇴근 후의 대표",
+   "rar": 3
+  },
+  {
+   "id": "n_fireplus",
+   "kind": "noun",
+   "name": "두 번 출발한 사람",
+   "rar": 3
+  },
+  {
+   "id": "n_fire40",
+   "kind": "noun",
+   "name": "마흔 전의 자유인",
+   "rar": 3
+  },
+  {
+   "id": "n_hard",
+   "kind": "noun",
+   "name": "맨손으로 오른 사람",
+   "rar": 4
+  },
+  {
+   "id": "f_legend",
+   "kind": "feat",
+   "name": "퇴근 후의 전설",
+   "rar": 4
+  },
+  {
+   "id": "f_all14",
+   "kind": "feat",
+   "name": "열네 개의 퇴근 후",
+   "rar": 4
+  },
+  {
+   "id": "f_allend",
+   "kind": "feat",
+   "name": "모든 결말의 목격자",
+   "rar": 4
+  },
+  {
+   "id": "f_hardlegend",
+   "kind": "feat",
+   "name": "맨손의 전설",
+   "rar": 4
+  },
+  {
+   "id": "f_100",
+   "kind": "feat",
+   "name": "백억의 퇴근러",
+   "rar": 4
+  },
+  {
+   "id": "f_comeback",
+   "kind": "feat",
+   "name": "무에서 유",
+   "rar": 4
+  },
+  {
+   "id": "f_three",
+   "kind": "feat",
+   "name": "세 개의 명함",
+   "rar": 3
+  },
+  {
+   "id": "f_hidden",
+   "kind": "feat",
+   "name": "숨은 길의 주인",
+   "rar": 3
+  },
+  {
+   "id": "f_long",
+   "kind": "feat",
+   "name": "함께한 열다섯 해",
+   "rar": 3
+  },
+  {
+   "id": "f_35",
+   "kind": "feat",
+   "name": "서른다섯의 기적",
+   "rar": 3
+  },
+  {
+   "id": "f_rel100",
+   "kind": "feat",
+   "name": "인연 백 명",
+   "rar": 3
+  },
+  {
+   "id": "f_album150",
+   "kind": "feat",
+   "name": "화보 수집가",
+   "rar": 3
+  },
+  {
+   "id": "f_ends3",
+   "kind": "feat",
+   "name": "세 개의 결말",
+   "rar": 3
+  },
+  {
+   "id": "f_exec",
+   "kind": "feat",
+   "name": "임원 겸 사장",
+   "rar": 3
+  },
+  {
+   "id": "f_g45",
+   "kind": "feat",
+   "name": "다섯 해의 약속",
+   "rar": 3
+  },
+  {
+   "id": "f_run5",
+   "kind": "feat",
+   "name": "다시 쓰는 인생",
+   "rar": 3
+  },
+  {
+   "id": "f_first",
+   "kind": "feat",
+   "name": "첫 판의 기적",
+   "rar": 2
+  },
+  {
+   "id": "f_nodebt",
+   "kind": "feat",
+   "name": "빚 없는 인생",
+   "rar": 2
+  },
+  {
+   "id": "f_30",
+   "kind": "feat",
+   "name": "30억 클럽",
+   "rar": 2
+  },
+  {
+   "id": "f_kids3",
+   "kind": "feat",
+   "name": "아이 셋의 부모",
+   "rar": 2
+  },
+  {
+   "id": "f_house",
+   "kind": "feat",
+   "name": "대출 없는 내 집",
+   "rar": 2
+  },
+  {
+   "id": "f_two",
+   "kind": "feat",
+   "name": "두 개의 명함",
+   "rar": 2
+  },
+  {
+   "id": "f_loyal",
+   "kind": "feat",
+   "name": "한 회사 23년",
+   "rar": 2
+  },
+  {
+   "id": "f_move2",
+   "kind": "feat",
+   "name": "두 번의 이직",
+   "rar": 2
+  },
+  {
+   "id": "f_hall3",
+   "kind": "feat",
+   "name": "명예의 전당 3위",
+   "rar": 2
+  },
+  {
+   "id": "f_wed30",
+   "kind": "feat",
+   "name": "서른 전의 약속",
+   "rar": 2
+  },
+  {
+   "id": "f_done1",
+   "kind": "feat",
+   "name": "첫 인생 완주",
+   "rar": 1
+  },
+  {
+   "id": "f_jobend1",
+   "kind": "feat",
+   "name": "첫 투잡 엔딩",
+   "rar": 1
+  },
+  {
+   "id": "f_wed",
+   "kind": "feat",
+   "name": "첫 결혼",
+   "rar": 1
+  },
+  {
+   "id": "f_10",
+   "kind": "feat",
+   "name": "10억 달성",
+   "rar": 1
+  },
+  {
+   "id": "f_rel25",
+   "kind": "feat",
+   "name": "인연 25명",
+   "rar": 1
+  },
+  {
+   "id": "f_full1",
+   "kind": "feat",
+   "name": "첫 본업 전환",
+   "rar": 1
+  },
+  {
+   "id": "f_album50",
+   "kind": "feat",
+   "name": "첫 화보 50장",
+   "rar": 1
+  },
+  {
+   "id": "f_move1",
+   "kind": "feat",
+   "name": "첫 이직",
+   "rar": 1
+  },
+  {
+   "id": "f_run3",
+   "kind": "feat",
+   "name": "3회차 완주",
+   "rar": 1
+  },
+  {
+   "id": "f_home1",
+   "kind": "feat",
+   "name": "첫 내 집",
+   "rar": 1
+  }
+ ]
+}

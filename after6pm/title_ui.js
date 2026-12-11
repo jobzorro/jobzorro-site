@@ -164,7 +164,7 @@ export function draw(root, c) {
   const row = mode === "ng" ? `<div class="a6t-rowb${slotsBtn ? " a6t-n3" : ""}">${slotsBtn}<button class="a6t-line" data-mgre>미니게임 연습</button><button class="a6t-line" data-dex>인물 도감</button></div>`
     : mode === "cont" ? `<div class="a6t-rowb">${slotsBtn}<button class="a6t-line" data-new>새 인생 시작</button></div>`
     : `<button class="a6t-line" data-tour>어떤 게임인지 30초만 보기</button>`;
-  const foot = [u ? `<span class="a6t-who">${esc(u.nick || u.id)}님의 저장 칸</span>` : "", mode !== "first" ? `<button data-tour>게임 소개</button>` : "",
+  const foot = [u ? `<span class="a6t-who">${esc(u.nick || u.id)}님의 저장 칸</span>` : "", c.ttl ? `<span class="a6t-who" title="대표 칭호 · 인생 앨범에서 바꿔요">◆ ${esc(c.ttl)}</span>` : "", // 12-11 대표 칭호 mode !== "first" ? `<button data-tour>게임 소개</button>` : "",
     `<button data-install ${c.app.canInstall() ? "" : "hidden"}>앱으로 설치</button>`, c.app.isIOS() ? `<button data-ios>아이폰 홈 화면에 추가</button>` : ""].filter(Boolean).join("");
 
   const cast = last ? [] : pickCast(c); // 하던 인생이 있으면 그 주인공(불러온 뒤 세움)

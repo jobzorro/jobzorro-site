@@ -156,7 +156,7 @@ function gapAfter(s, k, G) {
 function yrList(s, k, G) { const T = tags(s, k, G), Y = G.y || {}; return (def(k).yr || []).filter((e) => Y[e.id] == null && fits(G, e) && runOk(G, e) && (!e.in || e.in.some((x) => T.has(x))) && (!e.cal || e.cal.includes(s.cal))); } // cal [달]: 철이 있는 장면(송년회 문의 · 공채 시즌)
 function yrReady(s, k, G) {
   if (!(def(k).yr || []).length || G.in == null || ageAt(s) >= S2G.yrTo) return false; // 12-08 QA2: 49.5세 뒤엔 새로 내지 않는다
-  if (G.yn == null) G.yn = Math.max(G.in + between(s, k + "yf", S2G.yrFirst[0], S2G.yrFirst[1]), Math.round((S2G.yrFrom - (s.startAge ?? 27)) * 12) + between(s, k + "yf2", 0, 4));
+  if (G.yn == null) G.yn = Math.max(G.in + between(s, k + "yf", S2G.yrFirst[0], S2G.yrFirst[1]), Math.round(((def(k).yrFrom ?? S2G.yrFrom) - (s.startAge ?? 27)) * 12) + between(s, k + "yf2", 0, 4));
   return s.t >= G.yn && yrList(s, k, G).length > 0;
 }
 function yrScene(s, k, G) {
@@ -165,7 +165,8 @@ function yrScene(s, k, G) {
 }
 function yrGap(s, k, G) {
   const left = Math.max(1, (def(k).yr || []).filter((e) => (G.y || {})[e.id] == null).length), mo = Math.max(0, (S2G.yrTo - ageAt(s)) * 12);
-  return Math.max(S2G.yrGap[0], Math.min(S2G.yrGap[1], Math.round(mo / left) + between(s, k + "yg", -1, 1)));
+  const YG = def(k).yrGap || S2G.yrGap; // 12-11 투잡마다 간격을 따로(타로 [4, 10])
+  return Math.max(YG[0], Math.min(YG[1], Math.round(mo / left) + between(s, k + "yg", -1, 1)));
 }
 // 그달 큰 장면(꼭 보는 것)이 있으면 비킨다
 const hard = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.yrk || x.c40k || x.g45 || x.unl || x.mergeCine || x.once === "big" || x.pace === "keep" || /^(saga|c40|g45)/.test(x.onChoose || "")));
@@ -186,7 +187,7 @@ export function month(s, notes, scenes) {
     const L = [...(scenes || []), ...(s.sceneLater || []).filter((x) => x && (x.pace === "keep" || s.t - (x._lt ?? s.t) <= 3))].filter(Boolean); // 12-08 QA2: 미뤄 둔 장면(이달 끌려 나올 40대 달력·특전·줄기 낌새)도 본다
     if (L.some(hard)) continue; // 큰 장면이 있는 달은 그냥 다음 달로(미룬 횟수에 안 센다)
     { const a1 = (s.startAge ?? 27) + (s.t + 1) / 12; if (!s.g45 && a1 >= G45.age && a1 < G45.last) continue; } // 45세 장면이 같은 달 마감에 들어온다(core.js 달 마감 끝 G45.month)
-    if (L.length >= S2G.busy && (G.w || 0) < S2G.wait) { G.w = (G.w || 0) + 1; continue; }
+    if (L.length >= S2G.busy && (G.w || 0) < S2G.wait && !(yrDue && def(k).yrNoWait && L.length < 2)) { G.w = (G.w || 0) + 1; continue; } // 12-11 타로(yrNoWait): 작은 장면은 다른 장면이 하나뿐인 달이면 안 미룬다
     let sc = mainDue ? nextScene(s, k, G) : null, yr = false; if (!sc && yrDue) { sc = yrScene(s, k, G); yr = !!sc; }
     if (!sc) continue;
     scenes.push(sc); done = true; G.w = 0; G.lt = s.t;

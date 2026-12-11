@@ -31,6 +31,17 @@ function lvPick(s, x, t, h, recentLv) {
 export const demoLvId = () => Object.keys(GEN.LV_CUTS || {}).find((id) => ["date", "wed"].every((k) => (GEN.LV_CUTS[id] || []).includes(k))) || null; // 시험 주소 _lv
 const lvOk = (lv) => { if (!lv) return false; const i = lv.lastIndexOf("_"), id = lv.slice(0, i), k = lv.slice(i + 1); return ((GEN.LV_CUTS || {})[id] || []).includes(k); };
 
+// 12-11 대표 "인별 셀카 추가, 여러모로, 전신샷 같은 것도": 얼굴 공개 컨셉이면 내 사진(img/me/<얼굴>_<종류>.webp)이 가끔 섞인다.
+// 종류 sf 얼굴 셀카 · mirror 거울 전신 · ootd 길거리 전신 · travel 여행지 전신 · gym 운동 뒤 · desk 퇴근 후 책상. 주제에 맞는 종류만, 그림은 29세 무렵이라 41세까지만
+const ME_K = { daily: ["sf", "mirror", "ootd"], fit: ["gym", "mirror", "sf"], food: ["sf", "desk"], space: ["mirror", "sf", "desk"], career: ["desk", "sf", "mirror"], travel: ["travel", "ootd", "sf"], pet: ["sf", "ootd"], fashion: ["ootd", "mirror", "sf"] };
+const ME = { rate: 30, age: 41 };
+function mePick(s, tp, t, h, recentMe) {
+  const av = s.me?.avatar, have = (GEN.ME_PICS || {})[av]; if (!av || !Array.isArray(have) || ageAt(s, t) > ME.age) return null;
+  const c = (ME_K[tp] || ["sf"]).filter((k) => have.includes(k)).map((k) => `${av}_${k}`).filter((q) => !recentMe.has(q)); // 가까운 8칸에 쓴 내 사진은 다시 안 쓴다
+  return c.length ? c[h("mk") % c.length] : null;
+}
+const meOk = (me) => { if (!me) return false; const i = me.lastIndexOf("_"); return ((GEN.ME_PICS || {})[me.slice(0, i)] || []).includes(me.slice(i + 1)); };
+export const demoMe = (s) => { const av = s.me?.avatar, have = (GEN.ME_PICS || {})[av] || []; return have.map((k) => `${av}_${k}`); }; // 시험 주소 _me
 function okPic(D, s, p) { const m = D.pics?.[p]; if (!m) return false; return !m.g || m.g === (s.me?.gender === "M" ? "M" : "F"); }
 function subjPics(D, tp) { const out = []; for (const x of D.subj[tp] || []) for (const n of x.p || []) { const k = `${tp}_${n}`; if (!out.includes(k)) out.push(k); } return out; }
 // 12-10 릴스·브이로그 칸 첫 장면 후보: 그 주제의 reel_<주제>_<n>(그림 파일이 있는 것만, 번호 순)
@@ -68,6 +79,9 @@ export function pick(s, I, k, fmtK, hid) {
   if (!cand.length) cand = pool;
   const out = { p: forced || cand[h("p") % cand.length], c: h("c") % 100000, tn: I.cc.tone };
   if (x) out.x = x;
+  if (I.cc.face === "face" && k !== "ad" && k !== "off" && k !== "drift" && !hid && fmtK !== "reels" && fmtK !== "vlog" && h("me") % 100 < ME.rate) { // 12-11 내 사진
+    const me = mePick(s, tp, s.t, h, new Set((I.feed || []).slice(0, 8).map((f) => f.me).filter(Boolean))); if (me) { out.me = me; delete out.x; x = ""; }
+  }
   if (x && LV_IG[x] && h("lv") % 100 < 75) { const lv = lvPick(s, x, s.t, h, new Set((I.feed || []).slice(0, 8).map((f) => f.lv).filter(Boolean))); if (lv) out.lv = lv; } // 12-10 연애 컷
   return out;
 }
@@ -116,7 +130,8 @@ export function view(s, I, f, idx = 0, opt = {}) {
     else {
       cap = [sub(pickOf(T.head, R("hd")), subj), body];
       if (v.k === "drift") cap.unshift(pickOf(D.drift?.[tn], R("dr")));
-      if (v.lv && lvOk(v.lv) && D.lvCap) { const k = v.lv.slice(v.lv.lastIndexOf("_") + 1), y = s.fam?.marriedT != null ? Math.floor((v.t - s.fam.marriedT) / 12) : 0, LC = (D.lvCap[k] || D.lvCap.date).filter((q) => !q.includes("{y}") || y >= 1); cap = [String(pickOf(LC, R("lvc"))).replace("{y}", String(y))]; if (tn !== "black" && R("lvt") % 100 < 45) cap.push(pickOf(D.lvCap.tail, R("lvl"))); tags = [...(D.lvCap.tags?.[k] || [])]; }
+      if (v.me && meOk(v.me) && D.meCap) { const k = v.me.slice(v.me.lastIndexOf("_") + 1); const co = company(s), okL = (L) => (L || []).filter((l) => co || !(D.meCap.coOnly || []).includes(l)); cap = [pickOf(okL(D.meCap[k]).length ? okL(D.meCap[k]) : okL(D.meCap.sf), R("mec"))]; /* 12-11 QA: 회사 나온 판엔 출근·야근·연차 줄을 뺀다 */ if (tn !== "black" && R("met") % 100 < 50) cap.push(pickOf(D.meCap.tail, R("mel"))); tags = [...(D.meCap.tags?.[k] || [])]; }
+      else if (v.lv && lvOk(v.lv) && D.lvCap) { const k = v.lv.slice(v.lv.lastIndexOf("_") + 1), y = s.fam?.marriedT != null ? Math.floor((v.t - s.fam.marriedT) / 12) : 0, LC = (D.lvCap[k] || D.lvCap.date).filter((q) => !q.includes("{y}") || y >= 1); cap = [String(pickOf(LC, R("lvc"))).replace("{y}", String(y))]; if (tn !== "black" && R("lvt") % 100 < 45) cap.push(pickOf(D.lvCap.tail, R("lvl"))); tags = [...(D.lvCap.tags?.[k] || [])]; }
       else if (v.x && D.gar?.[v.x]) { const G = D.gar[v.x]; cap.push(pickOf(v.x === "spouse" && gender === "M" ? G.lm || G.l : G.l, R("gl"))); }
       else {
         const mo = monthAt(s, v.t), ss = mo === 1 ? "m1" : mo === 12 ? "m12" : mo <= 2 ? "winter" : mo <= 5 ? "spring" : mo <= 8 ? "summer" : mo <= 11 ? "fall" : "winter";
@@ -125,7 +140,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
       }
       const tl = pickOf(T.tail, R("tl")); if (tl && R("lx") % 100 < (tn === "lux" ? 50 : 70)) cap.push(tl);
     }
-    if (!(v.lv && lvOk(v.lv) && D.lvCap)) tags = [...(subj.t || [])];
+    if (!(v.lv && lvOk(v.lv) && D.lvCap) && !(v.me && meOk(v.me) && D.meCap)) tags = [...(subj.t || [])];
   }
   // 가끔 일어나는 사고: 오타 · 새벽 감성 · 필터 깜빡(광고에는 없다)
   if (!isAd && !isHid) {
@@ -136,7 +151,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   }
   cap = cap.filter(Boolean);
   // 해시태그: 소재 + 주제 묶음 + 톤. 블랙 1개 · 고급 2개 · 나머지 3~6개
-  const isLv = !!(v.lv && lvOk(v.lv) && D.lvCap); // 12-10 연애 컷 글엔 주제(음식 등) 태그를 안 붙인다
+  const isLv = !!(v.lv && lvOk(v.lv) && D.lvCap) || !!(v.me && meOk(v.me) && D.meCap); // 12-10 연애 컷 · 12-11 내 사진 글엔 주제(음식 등) 태그를 안 붙인다
   const pool = [...tags, ...((isAd || isHid || isLv) ? [] : D.tag?.[tp] || []), ...(T.tag || [])].filter((x, i, a) => x && a.indexOf(x) === i);
   const want = tn === "black" ? 1 : tn === "lux" ? 2 : 3 + (R("tn") % 4);
   const sorted = pool.map((x, i) => [x, i < 2 ? -1 : hashStr(v.c + x) % 1000]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
@@ -159,6 +174,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   if (f.hit) add(C.hit);
   else if (flop) { best.push({ me: 1, t: pickOf(C.flop, R("fl")).replace("{n}", String(vid ? views : likes * 3 + (R("fn") % 9))).replace("{l}", String(likes)) }); if (R("mom") % 3 === 0) best.push({ u: "엄마", t: pickOf(C.mom, R("mm")).replace("{child}", gender === "M" ? "아들" : "딸") }); }
   if (isAd) add(C.ad); else if (isHid) add(C.hid);
+  if (v.me && meOk(v.me)) add(/_(mirror|ootd|travel)$/.test(v.me) ? [...(C.me || []), ...(C.meFull || [])] : C.me); // 12-11 내 사진엔 얼굴 댓글, 전신이면 착장 댓글도
   if (v.x === "lover" || v.x === "spouse") add(C.lover); else if (v.x === "kid") add(C.kid); else if (v.x === "commute" || v.x === "ot") add(C.work); else if (v.x) add(C.job);
   if (best.length < 2) add(R("tt") % 2 && C[tn] ? C[tn] : C[tp] || C.any);
   if (best.length < 2) add(C.any);
@@ -167,7 +183,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   best.length = Math.min(best.length, 2);
   best.forEach((b, i) => { b.h = b.me ? 0 : 1 + Math.round(likes * (i ? 0.004 : 0.012) * (1 + (R("bh" + i) % 5))); });
   const resK = f.hit ? "hit" : flop ? "flop" : isOff ? "off" : v.k === "drift" ? "drift" : "on";
-  return { p: v.p, src: v.lv && lvOk(v.lv) ? `img/lv/${v.lv}.webp` : `img/ig/${v.p}.webp`, lv: v.lv && lvOk(v.lv) ? v.lv : null, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
+  return { p: v.p, src: v.lv && lvOk(v.lv) ? `img/lv/${v.lv}.webp` : v.me && meOk(v.me) ? `img/me/${v.me}.webp` : `img/ig/${v.p}.webp`, lv: v.lv && lvOk(v.lv) ? v.lv : null, me: v.me && meOk(v.me) ? v.me : null, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
 }
 // 그 달의 달력 월·나이(core.js ageNow 와 같은 셈)
 function monthAt(s, t) { const c0 = (((s.cal - 1 - s.t) % 12) + 12) % 12; return ((c0 + t) % 12) + 1; }

@@ -1634,11 +1634,13 @@ export function deskPrices(s) {
   return T;
 }
 // 보드용: 손에 익은 처방 줄 · 이번 달 문의 게이지 · 합격 노트
+// 12-11 카드에 보이는 칸 수도 이번 달 버프(카페 · 코워킹 · 단골 · 인기)를 넣어 센다. core.js 행동 boost 와 같은 식(미니게임 결과는 하기 전이라 뺌)
+const deskBoost = (s) => 1 + (s.buff?.cafe ? 0.3 : 0) + (s.buff?.cowork ? 0.5 : 0) + (s.buff?.regN > 0 ? s.buff.reg || 0 : 0) + (s.buff?.pop || 0);
 export function deskInfo(s) {
   const cs = s.cs, dk = dkOf(s), K = DKD.DESK, ai = dkAiOn(s);
   const ms = Object.entries(DKD.SYMPTOMS).filter(([k]) => ai || k !== "ai").map(([k, v]) => ({ k, n: v.n, kind: v.kind, c: Math.min(K.need, dk.m[k] || 0), need: K.need, auto: (dk.m[k] || 0) >= K.need }));
   const src = Object.entries(cs.src || {}).filter(([, v]) => v > 0.05).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, v }));
-  return { open: !!dk.ses, ms, src, leads: cs.leads || 0, conv: cs.conv || 0, gl: dk.gl || null, st: dk.st, notes: dk.pn.slice(-6).reverse().map((x) => ({ t: x.t, w: x.w, sym: DKD.SYMPTOMS[x.sy]?.n || "", rx: x.rx, prod: D.CS_PRODUCTS[x.prod]?.n || "" })), slots: deskSlots(s, 1, true) };
+  return { open: !!dk.ses, ms, src, leads: cs.leads || 0, conv: cs.conv || 0, gl: dk.gl || null, st: dk.st, notes: dk.pn.slice(-6).reverse().map((x) => ({ t: x.t, w: x.w, sym: DKD.SYMPTOMS[x.sy]?.n || "", rx: x.rx, prod: D.CS_PRODUCTS[x.prod]?.n || "" })), slots: deskSlots(s, deskBoost(s), true) };
 }
 // 시험 훅(주소 -desktest, 스위치가 켜졌을 때만): 대기 고객 여섯 · 손에 익은 증상 둘 · 이번 달 발표될 결과 넷을 만들어 책상과 합격 발표를 바로 볼 수 있게 한다
 export function deskTest(s) { if (!D.CSDESK_ON || !s.cs?.open) return; const cs = s.cs, dk = dkOf(s), r = R(s); let k = 0; while (cs.queue.length < 6 && k++ < 40) addClient(s, r, ["문의", "숨꼬", "특강", "문의"][k % 4]); for (const q of cs.queue) q.wait = q.id % 2; const syms = [...new Set(cs.queue.map((q) => dkLine(s, q).sym))]; if (syms[0]) dk.m[syms[0]] = DKD.DESK.need; if (syms[1]) dk.m[syms[1]] = DKD.DESK.need - 1; const L = DKD.LINES.filter((l) => l.niche !== "interview"); [[1, 1.1], [0, -1], [1, 1.1], [0, 1.1]].forEach(([rx, p], i) => { const l = L[(s.t * 7 + i * 11) % L.length]; cs.outcomes.push({ dk: { w: l.who, sy: l.sym, rx }, t: s.t, p, who: null, price: 7, prod: "edit", g: 0, cold: 0, nf: 0 }); }); if (cs.src) cs.src["소개"] = Math.max(cs.src["소개"] || 0, 0.8); }

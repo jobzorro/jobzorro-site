@@ -23,7 +23,10 @@ import { BGM } from "./bgm.js"; BGM.useStore(FX); // 배경 음악(11-23). useSt
 import { ART } from "./gen/art.js";
 import { BODY, BG } from "./gen/body.js";
 import { IC_IMG } from "./gen/ic.js"; // 홈 화면 그림 아이콘(11-24, art/tools/make_icons.py)
-import { CG, CG_NOPPL } from "./gen/cg.js";
+import * as CGX from "./gen/cg.js"; // 12-11 CG_G(그림 주인공 성별)
+const { CG, CG_NOPPL } = CGX;
+// 12-11 대표 "남자 주인공 버전도": 내 주인공 성별과 다른 주인공이 그려진 그림은 뺀다(맞는 그림이 하나도 없으면 전부)
+function cgFor(files, g) { const G = CGX.CG_G || {}, me = g || S?.me?.gender || "F"; const L = (files || []).filter((f) => { const x = G[String(f).replace(/\.webp$/, "")]; return !x || x === me; }); return L.length ? L : files || []; }
 const NOPPL = new Set(CG_NOPPL || []); // v4.27 사람이 안 나오는 화보 → 내 캐릭터를 얹는다
 import { MG, mgRun, mgKeys, mgPrefetch, mg2Init, mgSkipResult } from "./mg.js"; // 12-03 mgSkipResult: 건너뛰기권은 최고 결과
 import { mgChoose, mgCtx, mgSkillStat } from "./mg_pick.js"; // 내 선택(포지션·컨셉·길)에 맞는 미니게임 고르기(11-24)
@@ -55,6 +58,8 @@ import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js"; // 라이벌 칸(v4.25
 import * as SGU from "./saga_ui.js"; // 12-08 중심 줄기 카드(보드 머리 라이벌 칸 위) · 50세 엔딩 줄기 한 줄
 import * as HU from "./hidden_ui.js"; // 히든 길 한 줄·스승 장면 시험(v4.29)
 import * as H2U from "./hidden2_ui.js"; // 다른 방식의 히든 길(v4.30)
+import * as FIN from "./finale_ui.js"; // 12-11 피날레(엔딩 네 막)와 칭호 도감
+import * as TT from "./engine/titles.js"; // 12-11 칭호 계산
 import * as PD from "./people_dex.js"; // 인물 도감 기록(v4.27). 도감·관계도 화면은 people_ui.js(열 때 받기)
 import { rivalDemo as RV_DEMO } from "./engine/rival.js";
 import { marketBox, skillLine } from "./market_ui.js"; // 배우는 기간·시장 칸(v4.25b)
@@ -510,7 +515,7 @@ const fkCtx = () => ({ S: () => S, E, D, RD, $app, esc, won, FX, ST, SLOT: () =>
 function render() {
   bgmGo();
   if (!S) return renderTitle();
-  if (RD.atFork(S)) return FK.render(fkCtx()); // 11-26 만 5년 결산: 갈림길
+  if (RD.atFork(S)) { if (!S.finR1 && !FIN_ON && S.ob) return finPlay(true); return FK.render(fkCtx()); } // 11-26 만 5년 결산: 갈림길 · 12-11 그 앞에 짧은 피날레
   if (S.over || S.ended) return renderEnding();
   if (!unlocked(ui.page)) ui.page = "home";
   try { lvUnlockWatch(); } catch (e) {}
@@ -1819,8 +1824,10 @@ function cineHtml(p) {
     <div class="ccap"><span>${esc(p.when)}</span><b>${esc(p.title)}</b>${p.line ? `<p>${esc(p.line)}</p>` : ""}${p.unl ? `<div class="a6cunl"><div class="a6cunl-h">${esc(String(p.unl.title).replace(/ 해금$/, ""))} <i>해금</i></div>${p.unl.L.slice(0, 3).map((x) => `<div>🔓 <b>${esc(x[0])}</b> · ${esc(x[1])}</div>`).join("")}</div>` : ""}</div>
     <div class="ctap">${p.tapText || "눌러서 계속"}</div></div>`;
 }
+// 12-11 옛 5투잡 이야기 장면(prs_·css_·ins_·ucs_·abs_)이 예전 화보 그림을 쓴다(그림만 있고 쓰이지 않던 것)
+const CG_ALIAS = { prs_open: "pr_open", css_open: "cs_pen", ins_1k: "in_10k", ucs_lv4: "uc_multi", abs_lv5: "ab_super" };
 function cinePlay(sc, key, done) {
-  const files = (sc.cineF?.length ? sc.cineF : null) || CG[key] || [], cgf = files.length ? /* 12-08 중심 줄기: 장면이 고른 그림만(cineF) */ files[Math.floor(Math.random() * files.length)] : null;
+  const files = cgFor((sc.cineF?.length ? sc.cineF : null) || CG[key] || CG[CG_ALIAS[key]] || []), cgf = files.length ? /* 12-08 중심 줄기: 장면이 고른 그림만(cineF) */ files[Math.floor(Math.random() * files.length)] : null;
   const who = sc.who && E.CHAR[sc.who] ? sc.who : null;
   const bgk = key === "arc3" && who ? charSpot(who) : CINE_BG[key];
   const imgU = cgf ? `img/cg/${cgf}` : bgUrl(bgk) || sceneBg(sc) || bgUrl("street");
@@ -1829,7 +1836,7 @@ function cinePlay(sc, key, done) {
   const people = cgf ? (NOPPL.has(cgf.replace(/\.webp$/, "")) ? [COUPLE.has(key) && who ? bodySrc(who, expr, "full") : null, meP] : []) : [who ? bodySrc(who, expr, "full") : null, (COUPLE.has(key) || !who || IGA.DUO.has(key)) && key !== "breakup" ? meP : null]; // v4.27 사람 없는 화보에도 내 캐릭터
   const p = { k: key, img: imgU, cg: !!cgf, people, title: sc.title.replace(/^특전 카드 · /, ""), line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" "), when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: CINE_TAG[key], unl: sc.unl?.L?.length ? sc.unl : null }; // unl: 11-30 같은 달 단계 해금을 화보에 합친 것(core.js mergeUnlock)
   // 인생 앨범에 남기기(다음 인생에도 남는다)
-  try { const m = meta(); m.album = [{ k: key, img: imgU, cg: !!cgf, who, ppl: people.filter(Boolean), title: p.title, line: p.line, when: p.when, tag: p.tag, run: S.ng?.n || 1, name: S.me.name }, ...(m.album || [])].slice(0, 300); setMeta(m); } catch (e) {}
+  try { const m = meta(); m.album = [{ rid: S.seed, k: key, img: imgU, cg: !!cgf, who, ppl: people.filter(Boolean), title: p.title, line: p.line, when: p.when, tag: p.tag, run: S.ng?.n || 1, name: S.me.name }, ...(m.album || [])].slice(0, 300); setMeta(m); } catch (e) {}
   showCine(p, done);
 }
 // ── 12-02 개인 컷(연애 인물 × date·night·wed·kid·end50, 1인칭, web/img/lv/<id>_<컷>.webp) ──
@@ -1987,8 +1994,8 @@ function albumWin() {
   const keys = new Set(A.map((a) => a.k));
   const RUNS = (meta().runs || []).map((r, i) => ({ ...r, n: i + 1 })).filter((r) => r.wv?.length); // 11-25 지난 인생에서 간 길(판 변화)
   const runWv = RUNS.length ? `<div class="sec" style="margin-top:12px">지난 인생에서 간 길</div>${RUNS.slice(-5).reverse().map((r) => `<div class="card" style="padding:8px 10px"><div class="tiny muted">${r.n}회차 · ${r.age}세 ${r.kind === "fire" ? "파이어" : "결산"}</div><div class="small">${r.wv.map(esc).join("<br>")}</div></div>`).join("")}` : "";
-  openWin(`<h2>인생 앨범 <span class="tag gold">${A.length}장</span> <button class="x" data-close>✕</button></h2><div class="small muted">큰 순간을 맞을 때마다 한 장씩 쌓여요. 같은 순간도 그림이 여러 장이라 인생마다 달라요. 모은 순간 ${keys.size}/${Object.keys(CINE_TAG).length}가지.</div>
-    ${A.length ? `<div class="album">${A.map((a, i) => `<button data-alb="${i}" style="background-image:linear-gradient(180deg,#0000 40%,#000c),url(${a.img})">${albPpl(a).map((src, j) => `<img class="albp p${j}" src="${src}" alt="" loading="lazy">`).join("")}<b>${esc(a.title)}</b><span>${a.run}회차 · ${esc(a.when)}</span></button>`).join("")}</div>` : `<div class="card small muted" style="margin-top:10px">아직 비어 있어요. 연애·결혼·투잡 첫 오픈 같은 큰 순간에 채워져요.</div>`}${runWv}`, (w) => w.querySelectorAll("[data-alb]").forEach((b) => b.onclick = () => { const a = A[+b.dataset.alb]; showCine({ ...a, people: albPpl(a), tapText: "눌러서 닫기" }); }));
+  openWin(`<h2>인생 앨범 <span class="tag gold">${A.length}장</span> <button class="x" data-close>✕</button></h2><div class="small muted">큰 순간을 맞을 때마다 한 장씩 쌓여요. 같은 순간도 그림이 여러 장이라 인생마다 달라요. 모은 순간 ${keys.size}/${Object.keys(CINE_TAG).length}가지.</div><div class="row" style="gap:6px;margin-top:8px"><button class="btn sm gold" data-alttl>칭호 도감 ${Object.keys(meta().titles?.got || {}).length}/${TT.all().length}</button>${(meta().fins || []).length ? `<button class="btn sm" data-alfin>피날레 다시 보기</button>` : ""}</div>
+    ${A.length ? `<div class="album">${A.map((a, i) => `<button data-alb="${i}" style="background-image:linear-gradient(180deg,#0000 40%,#000c),url(${a.img})">${albPpl(a).map((src, j) => `<img class="albp p${j}" src="${src}" alt="" loading="lazy">`).join("")}<b>${esc(a.title)}</b><span>${a.run}회차 · ${esc(a.when)}</span></button>`).join("")}</div>` : `<div class="card small muted" style="margin-top:10px">아직 비어 있어요. 연애·결혼·투잡 첫 오픈 같은 큰 순간에 채워져요.</div>`}${runWv}`, (w) => { w.querySelectorAll("[data-alb]").forEach((b) => b.onclick = () => { const a = A[+b.dataset.alb]; showCine({ ...a, people: albPpl(a), tapText: "눌러서 닫기" }); }); const t1 = w.querySelector("[data-alttl]"); if (t1) t1.onclick = () => titleDexWin(); const t2 = w.querySelector("[data-alfin]"); if (t2) t2.onclick = () => finReplayWin(); });
 }
 // ───────── 연말 결산 화면(v4.24) ─────────
 // 매년 12월 마감에 엔진이 kind "year" 장면을 넣는다(engine/yearend.js). 막 내림 → 타이틀 → 숫자 → 광고 자리 → 올해의 장면 → 한 줄 정리 → 본잡 신호/다음 해로
@@ -2539,7 +2546,7 @@ async function renderTitle() {
     return { nw: f.nw, target: f.target, avatar: s.me.avatar || null, gender: s.me.gender, face: img(bodyOr(s.me.avatar, "smile", "face", pw) ?? artOr(s.me.avatar, "smile", pw)) };
   };
   const hallWin = () => { const h = hallBox(hall, m, "순위표"); openWin(`<h2>명예의 전당 <button class="x" data-close>✕</button></h2>${h || `<div class="card small muted" style="margin-top:10px">아직 기록이 없어요. 인생을 하나 끝내면 여기에 올라요.</div>`}${UNDU.hallCard(m)}${m.runs?.length ? `<div class="card" style="margin-top:10px;text-align:center"><div class="small">다음 인생은 <b class="gold">${ngNext(m)}회차</b> · 기억 포인트 <b class="gold">${ngPoints(m)}</b> · 최고 파이어 ${m.best ? m.best + "세" : "아직"}</div>${ngCollection(m)}</div>` : ""}`, (w) => hallTabs(w)); };
-  TU.draw($app, { slots, u, m, hall, D, CHAR: E.CHAR, BODY, IMG_OF: PD.IMG_OF, esc, won, openWin, closeWin, toast, app: APP, peek, endings: ENDINGS, collection: ngCollection(m),
+  TU.draw($app, { ttl: TT.text(m.titles?.eq), slots, u, m, hall, D, CHAR: E.CHAR, BODY, IMG_OF: PD.IMG_OF, esc, won, openWin, closeWin, toast, app: APP, peek, endings: ENDINGS, collection: ngCollection(m),
     n: { album: (m.album || []).length, mg: all.filter((k) => done[k]).length, mgAll: all.length, dex: PD.dexCount(m, E.CHAR), dexAll: Object.keys(E.CHAR).length, end: (m.endings || []).length, endAll: ENDINGS.length, next: ngNext(m), pts: ngPoints(m) },
     act: { set: () => settingsWin(slots), album: () => albumWin(), mg: () => mgReplayWin(), dex: () => pplOpen("dex"), hall: hallWin, load: loadSlot, remove: async (n) => { await ST.remove(n); renderTitle(); }, wizard: (n) => startWizard(n), quick: (n, o) => quickStart(n, o) } });
   if (!m.dexInit) (async () => { const st = []; for (const sl of slots) if (!sl.empty) try { const t = await ST.load(sl.slot); if (t) st.push(E.load(t)); } catch (e) {} const m2 = meta(); PD.dexFill(m2, st, E.CHAR); setMeta(m2); if (!S) TU.setDex($app, PD.dexCount(m2, E.CHAR)); })(); // 옛 저장 칸으로 도감 처음 채우기(한 번)
@@ -2696,7 +2703,7 @@ function ngEndRecord(m, f) {
   m.carry = [...new Set([...S.me.traits, ...(S.me.perks || []).filter((p) => !/^yr/.test(p))])];
   try { E.KD.albumOut(S, m); } catch (e) { console.warn(e); } // 12-08 가족 개편: 도감 '우리 아이'(만난 아이·본 단계)
   try { E.HL.metaOut(S, m); } catch (e) { console.warn(e); } // 11-25 히로인: 이번 판 결말과 전해 들은 사건(다음 회차의 기시감·아는 미래)
-  S.ngGot = { pts, got, newEnds };
+  S.ngGot = { pts, got, newEnds, ends };
 }
 function startWizard(slot) {
   SLOT = slot || SLOT || 1; S = null;
@@ -2874,13 +2881,72 @@ function gradeCard3() {
     ${g !== "S" && S.forkBack?.reward !== "trait" ? (S.gradeUp ? `<div class="tiny gold" style="margin-top:6px">S등급 크기로 바꿨어요(종잣돈 ${won(RD.RD.pick.S.cash)} · 능력치 셋 +${RD.RD.pick.S.stat3})</div>` : BMX.bmOn() ? `<button class="btn" style="width:100%;margin-top:8px" data-bmgrade>고른 보상을 S등급 크기로 받기 (종잣돈 ${won(RD.RD.pick.S.cash)} · 능력치 셋 +${RD.RD.pick.S.stat3}) · ${BMX.priceText("gradeUp")}${BMX.qaOn() ? "" : " · 준비 중"}</button>` : "") : ""}</div>`;
 }
 // ───────── 엔딩 ─────────
+// ───────── 12-11 피날레·칭호(finale_ui.js · engine/titles.js) ─────────
+// 판이 끝나면 renderEnding 이 기록(finRecord) → 피날레(finPlay) → 지금 결과표("결산 자세히 보기"). 1회차 5년 갈림길 앞에는 짧은 피날레.
+// 저장: S.finDone · S.finR1(이번 판 피날레 봤음) · S.finT(이번 판 재료) / meta.titles(칭호, engine/titles.js) · meta.playedJobs · meta.fins(다시 보기 조각 5개)
+function finMainEnd() {
+  const ends = S.ngGot?.ends || [], ord = FIN.endOrder();
+  return ord.find((k) => ends.includes(k)) || (S.over === "bankrupt" ? "bankrupt" : S.over === "burnout" ? "burnout" : S.fireAt ? "fire" : "agefail");
+}
+function finRecord(m, f) {
+  const jobs = endJobs(), playable = Object.keys(D.SIDEJOBS).filter((j) => D.SIDEJOBS[j].play);
+  m.playedJobs = [...new Set([...(m.playedJobs || []), ...jobs])];
+  const mainEnd = finMainEnd(), jobEnds = REG.endsOf(S), run = S.ng?.n || 1;
+  let hid = 0; try { hid = HU.hidNames(S).length + H2U.names(S).length; } catch (e) {}
+  let g45 = 0; try { g45 = (E.G45?.endsOf?.(S) || []).length; } catch (e) {}
+  const runs = m.runs || [], prev = runs.length >= 2 ? runs[runs.length - 2] : null;
+  const a = TT.award({ S, n: run, ends: S.ngGot?.ends || [], mainEnd, jobs, jobEnds, seenEnds: new Set(m.endings || []), goodEndsOf: (j) => REG.ENDS.filter((e) => e.job === j && e.kind !== "bad").map((e) => e.key), played: new Set(m.playedJobs), playable, allEnds: ENDINGS.length, endCount: (m.endings || []).length, hid, nw: f.nw, hallRank: S.hallRank || 0, hallN: (m.hall || []).length, album: (m.album || []).length, prevRun: prev, g45, full: BIG.isFull(S) });
+  const last = TT.record(m, a, run);
+  const fit = (j) => (D.SIDEJOBS[j].fit || []).reduce((x, k) => x + (S.st?.[k] || 0), 0); // 궁합: 그 투잡이 보는 능력치 합
+  const untried = playable.filter((j) => !m.playedJobs.includes(j)).sort((x, y) => fit(y) - fit(x)).slice(0, 3);
+  S.finT = { mainEnd, ttl: { got: last.got, fresh: last.fresh, feats: last.feats, mainMod: last.mainMod, mainNoun: last.mainNoun, mainFeat: last.mainFeat }, untried, allDone: !untried.length };
+}
+function finCtx() {
+  const f = E.fireInfo(S), m = meta(), run = S.ng?.n || 1, T = S.finT || {};
+  const e = (GEN_FIN().ends || []).find((x) => x.k === T.mainEnd);
+  const kindW = S.fireAt ? `${S.fireAt}세 파이어` : S.over === "bankrupt" ? "개인회생" : S.over === "burnout" ? "번아웃" : `${RD.endAgeOf ? RD.endAgeOf(S) : E.ageNow(S)}세 결산`;
+  return {
+    S, E, D, REG, CG, cgFor, ALIAS: CG_ALIAS, esc, fi: f, wonS, meta, setMeta, cutList, cutSrc, END_JOB, jobs: endJobs(), jobEnds: REG.endsOf(S),
+    bgUrl, cineBg: (k) => bgUrl(CINE_BG[k]), fx: (k) => FX.play(k), mainEnd: T.mainEnd,
+    bigSub: `${kindW} · ${S.me.name}의 ${E.nthLife(run)} 인생`, epi: (() => { try { return epilogue(); } catch (x) { return []; } })(),
+    albumRun: (m.album || []).filter((a) => a.run === run && a.name === S.me.name).length,
+    ttl: T.ttl || null, ttlText: TT.text(m.titles?.eq), loggedIn: !!ST.isServer?.(), who: ST.who()?.nick || "",
+    untried: (T.untried || []).map((j) => ({ n: D.SIDEJOBS[j].n, line: D.SIDEJOBS[j].line || "", img: cgFor(CG[`full_${j}`])[0] ? `img/cg/${cgFor(CG[`full_${j}`])[0]}` : bgUrl("street") })),
+    pts: S.ngGot?.pts || 0, nextN: ngNext(m),
+  };
+}
+const GEN_FIN = () => GDATA.FINALE || {};
+let FIN_ON = false; // 피날레가 떠 있는 동안 다시 띄우지 않는다(판 상태·ui 가 바뀌어도)
+function finPlay(short) {
+  FIN_ON = true; closeWin?.();
+  const c = finCtx(), m0 = meta();
+  const onlyT = !short && !!S.forkBack; // 1회차 갈림길에서 다시 살기를 고른 판: 짧은 피날레는 이미 봤다 → 칭호·다음 인생만
+  FIN.play(c, {
+    short, only: onlyT,
+    onSnap: (snap) => { if (short) return; const m = meta(); snap.rid = S.seed; m.fins = [snap, ...(m.fins || []).filter((x) => !x.rid || x.rid !== snap.rid)].slice(0, 5); setMeta(m); }, // 12-11 QA: 도중에 새로고침해도 같은 판 조각은 하나
+    onDone: () => { FIN_ON = false; if (short) S.finR1 = 1; else S.finDone = 1; save(); render(); },
+    onGo: (k) => {
+      FIN_ON = false; S.finDone = 1; save();
+      if (k === "again") { ST.flush(); S = null; startWizard(SLOT); } else if (k === "slots") { ST.flush(); S = null; renderTitle(); } else render();
+    },
+  });
+}
+function titleDexWin() {
+  const c = { meta, setMeta, esc, D, loggedIn: !!ST.isServer?.(), who: ST.who()?.nick || "" };
+  openWin(`<h2>칭호 도감 <button class="x" data-close>✕</button></h2>${FIN.dexHtml(c)}`, (w) => FIN.dexBind(c, w, titleDexWin));
+}
+function finReplayWin() {
+  const L = meta().fins || [];
+  openWin(`<h2>피날레 다시 보기 <button class="x" data-close>✕</button></h2><div class="small muted">최근 인생 다섯 개까지 남아요.</div>${L.map((x, i) => `<button class="card" style="display:block;width:100%;text-align:left;margin-top:8px" data-fin="${i}"><b>${esc(x.big?.name || "")}</b><div class="tiny muted">${esc(x.name || "")} · ${x.run}회차 · ${esc(x.big?.sub || "")}</div></button>`).join("")}`,
+    (w) => w.querySelectorAll("[data-fin]").forEach((b) => (b.onclick = () => { const x = L[+b.dataset.fin]; closeWin(); FIN.play({ S: { me: { name: x.name }, ng: { n: x.run } }, esc, fx: (k) => FX.play(k) }, { snap: x }); })));
+}
 function renderEnding() {
   const f = E.fireInfo(S), m = meta();
   const age = E.ageNow(S);
   const kind = S.over ? "over" : S.ended;
   if (!S.recorded) {
     FX.play(S.over ? "bad" : "win");
-    m.runs = m.runs || []; m.runs.push({ n: S.ng?.n || 1, age, kind, nw: Math.round(f.nw), t: Date.now(), fireAt: S.fireAt || null, wv: WV.tookList(S) }); // 11-25 wv: 판 변화에서 간 길(앨범에 남김)
+    m.runs = m.runs || []; m.runs.push({ n: S.ng?.n || 1, age, kind, over: S.over || null, nw: Math.round(f.nw), t: Date.now(), fireAt: S.fireAt || null, wv: WV.tookList(S) }); // 11-25 wv: 판 변화에서 간 길(앨범에 남김)
     if (S.fireAt && (!m.best || S.fireAt < m.best)) m.best = S.fireAt;
     ngEndRecord(m, f);
     if (S.forkBack) m.r5 = { ...S.forkBack, grade: S.gradeUp ? "S" : S.grade }; // 11-26 갈림길에서 고른 보상·기억 → 2회차 시작
@@ -2894,8 +2960,11 @@ function renderEnding() {
     // 개인회생으로 끝난 판은 명예의 전당에 올리지 않는다
     if (S.over !== "bankrupt") { m.hall = (m.hall || []).concat(rec).sort((a, b) => b.nw - a.nw).slice(0, 10); S.hallRank = m.hall.indexOf(rec) + 1; if (rec.fireAt) { m.hallFire = (m.hallFire || []).concat(rec).sort(fireSort).slice(0, 10); S.hallFireRank = m.hallFire.indexOf(rec) + 1; } ST.hallSubmit(rec); }
     else S.hallRank = 0;
+    try { finRecord(m, f); } catch (e) { console.warn(e); } // 12-11 칭호·피날레 재료
     setMeta(m); S.recorded = true; save();
   }
+  if (S.recorded && !S.finT && !S.finDone) S.finDone = 1; // 12-11 QA: 업데이트 전에 이미 끝난 판은 재료가 없어 피날레 없이 결과표
+  if (!S.finDone && !FIN_ON) return finPlay(); // 12-11 피날레 먼저(끝나면 이 결과표가 "결산 자세히 보기")
   const title = kind === "fire" ? `${age}세 파이어` : kind === "age" ? (S.grade ? `${RD.endAgeOf(S)}세 결산 · ${S.grade}등급` : S.fireAt ? `${S.fireAt}세 파이어 · ${RD.endAgeOf(S)}세 결산` : `${RD.endAgeOf(S)}세 결산 · ${(() => { try { return E.G45?.endTitle?.(S) || ""; } catch (e) { return ""; } })() || "파이어 실패"}`) : kind === "over" && S.over === "bankrupt" ? "개인회생" : "번아웃"; // 12-08 45세에 고른 목표(반파이어 · 전업 투잡 · 가족)에 닿았으면 '파이어 실패' 대신 그 이름
   const g45C = (() => { try { return E.G45?.endCard?.(S) || null; } catch (e) { return null; } })(); // 12-08 마지막 5년 목표 결과 한 장
   $app.innerHTML = `<div class="ending"><div class="px gold">THE END · ${esc(S.me.name)}의 ${esc(E.nthLife(S.ng?.n || 1))} 인생</div><div class="big">${esc(title)}</div>
@@ -2965,6 +3034,9 @@ const END_JOB = {
   chicken: { n: "치킨집", kv: () => `매장 ${(S.chicken?.stores || []).length}곳`,
     epi: () => ((S.chicken?.stores || []).length ? `치킨집 ${S.chicken.stores.length}곳은 지금도 금요일 밤이 제일 바쁘다. 튀김기 앞에는 이제 점장이 선다.` : "치킨집은 넘겼다. 지금도 치킨을 시키면 기름 색부터 본다."),
     fin: () => `70세, ${endKid("손주", "조카네 아이")} 생일상에는 내 가게 치킨이 올라갔다.` },
+  club: { n: "취미 모임", kv: () => `Lv${S.club?.lv || 0} · 회원\u00A0${S.club?.members || 0}명`, // 12-11 QA: 취미 모임이 결산·피날레·칭호에서 빠지던 것
+    epi: () => (endOn("club") ? "취미 모임은 지금도 한 달에 한 번 모인다. 첫 모임 사진은 아직 단톡방 맨 위에 있다." : "취미 모임은 다른 사람에게 넘겼다. 그래도 그 단톡방은 나가지 않았다."),
+    fin: () => `70세, 첫 모임 사람들과 같은 자리에서 또 만났다. 이번엔 다들 ${endKid("손주", "조카")} 사진부터 꺼냈다.` },
   vibe: { n: "바이브코딩", kv: () => { const L = S.vibe?.appLog || []; return `Lv${S.vibe?.lv || 0} · 납품 ${S.vibe?.delivered || 0}${L.length ? ` · 낸 앱 ${L.length}개 · 대박 ${L.filter((x) => x.vd === "hit").length}개` : ""}`; }, // 12-01 앱 공방: 엔진 appLine(s) 과 같은 글(ui.js 에 vibe 엔진 import 를 늘리지 않으려고 이 줄 안에서 센다)
     epi: () => (endOn("vibe") && (S.vibe?.delivered || 0) > 0 ? `바이브코딩으로 만든 앱 ${S.vibe.delivered}개는 지금도 어딘가에서 돌아간다. 가끔 고쳐 달라는 연락이 온다.` : "바이브코딩 외주는 접었다. 그래도 불편한 게 보이면 직접 만들어 쓴다."),
     fin: () => `70세, ${endKid("손주", "조카네 아이")} 숙제 앱을 하루 만에 만들어 줬다.` },
@@ -3009,7 +3081,7 @@ function obTest(n) {
   save(true); render(); if (S.pending) showScene();
 }
 function autoTest(n) {
-  S = E.newGame({ seed: "auto", gender: "F", name: "시험", major: "sw", company: (location.hash.match(/-cot_(big|fin|mid|public|startup)/) || [])[1] || "fin" /* 11-25 회사 종류별 오피스 시험: #auto18-co-cot_big · 퇴사 뒤 지도는 -coquit */, job: "dfin", traits: ["insider", "cfo"], look: randomLook(Math.random, "F") });
+  S = E.newGame({ seed: "auto", gender: /-male/.test(location.hash) ? "M" : "F" /* 12-11 남자 주인공 시험 */, name: "시험", major: "sw", company: (location.hash.match(/-cot_(big|fin|mid|public|startup)/) || [])[1] || "fin" /* 11-25 회사 종류별 오피스 시험: #auto18-co-cot_big · 퇴사 뒤 지도는 -coquit */, job: "dfin", traits: ["insider", "cfo"], look: randomLook(Math.random, /-male/.test(location.hash) ? "M" : "F") });
   if (location.hash.includes("-life")) S.rdCont = true; // 시험용: 갈림길 없이 6년 차 이후까지 본다(#auto90-life-vibe)
   S.flags.noProbation = true; SJ.hbJoin(S, "wine"); SJ.hbJoin(S, "book"); S.sj.open = true; SJ.found(S, "pr"); SJ.found(S, "cs"); SJ.found(S, "insta"); SJ.start(S, "pr"); if (location.hash.includes("ucf")) { SJ.found(S, "ucafe"); SJ.start(S, "ucafe"); UC.search(S, E.R(S), "apt"); UC.contract(S, S.uc.listings[0].id, { machine: "buy" }); UC.search(S, E.R(S), "academy"); } if (location.hash.includes("abnb")) { SJ.found(S, "airbnb"); SJ.start(S, "airbnb"); S.st.lang = 55; for (const rk of ["hongdae", "jongno"]) { AB.search(S, E.R(S), rk); const L = S.ab.listings.find((l) => l.rk === rk && l.house && l.owner) || S.ab.listings.find((l) => l.rk === rk); AB.contract(S, L.id, L.house && L.owner ? "legal" : "illegal"); } AB.search(S, E.R(S), "jeju"); } if (location.hash.includes("ins")) { SJ.start(S, "insta"); INS.setNiche(S, "space"); INS.setFace(S, true); S.ins.f = 4200; } else SJ.start(S, "cs"); if (location.hash.includes("grad")) { S.grad = { k: "mba", t0: 0, n: 0, done: false }; } S.cash += 20000;
   if (D.CSDESK_ON && /-stage[1-4]|desktest/.test(location.hash)) { SJ.stop(S, "pr"); S.sj.tipNew = []; } // 11-30 컨설팅 보드 시험 주소(-stageN · -desktest)는 컨설팅만 하는 판으로. 파티룸이 같이 돌아 파티룸 조사 노트가 컨설팅 보드 위에 뜨던 것
@@ -3057,7 +3129,7 @@ function autoTest(n) {
   if (location.hash.includes("hbpick")) { doAct("hb_go"); }
   if (location.hash.includes("stdemo")) { Object.assign(S.st, { write: 162, num: 118, career: 84, talk: 47, lang: 185, mkt: 102, sense: 70, hands: 33, charm: 55, body: 61 }); E.giveBrk(S, "write"); E.giveBrk(S, "lang"); render(); } // v4.28 시험: 구간 배지
   if (location.hash.includes("stpick")) { S.ap = Math.max(S.ap, 3); doAct("course"); } // v4.28 시험: 공부 능력치 고르기
-  if (location.hash.includes("cine")) { const id = E.CHARS ? "c002" : "c002"; E.openScene(S, { kind: "story", title: "연인이 됐다", text: "돌아오는 길, 손이 먼저 닿았다. 둘 다 아무 말도 안 했다.", cine: "lover", who: id, choices: [{ t: "계속", eff: {}, text: "" }] }); showScene(); }
+  if (location.hash.includes("cine")) { const id = E.CHARS ? "c002" : "c002"; const ck = (location.hash.match(/cinek=([a-z0-9_]+)/) || [])[1]; /* 12-11 시험: -cinek=<화보 키> 로 아무 화보나 */ E.openScene(S, { kind: "story", title: ck ? "화보 시험 · " + ck : "연인이 됐다", text: "돌아오는 길, 손이 먼저 닿았다. 둘 다 아무 말도 안 했다.", cine: ck || "lover", who: ck ? null : id, choices: [{ t: "계속", eff: {}, text: "" }] }); showScene(); }
   if (location.hash.includes("mgoff")) mgOffer("in_post");
   if (location.hash.includes("broke")) { const lim = E.creditRoom(S); E.addLoan(S, "신용대출", lim, 0.065); S.cash = -300; S.debtLate = 1; S.hist.push({ side: -900 }, { side: -900 }, { side: -900 }); render(); } // 파산 직전 경고 시험(#auto6-broke)
   { const pm = location.hash.match(/pg_([a-z]+)/); if (pm) setTimeout(() => { if (D.SIDEJOBS[pm[1]] && !S.sj.active.includes(pm[1])) S.sj.active.push(pm[1]); ui.page = pm[1]; render(); }, 400); }
@@ -3074,7 +3146,7 @@ function autoTest(n) {
   if (location.hash.includes("sw2")) { const sw = $app.querySelector("[data-sw2]"); if (sw) sw.scrollLeft = 9999; }
   if (h.includes("instatest")) setTimeout(() => IGA.selfTest(igctx()), 300); // 인별 시험(#auto6-instatest)
   { const ig = h.match(/igtab_([a-z]+)/); if (ig) setTimeout(() => { S.ap = Math.max(S.ap, 6); if (ig[1] === "inboxplay" || ig[1] === "inboxdone") INS.testInbox(S, E.R(S)); if (h.includes("igdm")) { S.ins.dm = []; for (const k of ["celeb", "fan", "scam", "deal"]) INS.testDm(S, E.R(S), k); } if (h.includes("igedit")) { IGA.openInsta(igctx(), "feed"); document.querySelector("[data-igedit]")?.click(); return; } IGA.openInsta(igctx(), ig[1] === "inboxdone" ? "inboxplay" : ig[1]); if (ig[1] === "inboxdone") { document.querySelectorAll("[data-igpick]").forEach((b, i) => { if (i % 3 === 0) b.click(); }); document.querySelector("[data-igdone]")?.click(); } }, 500); } // 인별 앱 화면 보기(#auto6-ins-igtab_feed|inbox|inboxplay|inboxdone|dm|ins|deal, -igdm, -igedit)
-  { const ig = h.match(/ig_post((?:_[a-z]+)*)/); if (ig) { SJ.found(S, "insta"); if (!SJ.isActive(S, "insta")) { if (S.sj.active.length >= SJ.slots(S)) S.sj.active.pop(); SJ.start(S, "insta"); } const w = ig[1].split("_").filter(Boolean), md = w.find((x) => ["feed", "res", "old", "lv", "reel"].includes(x)), ws = w.filter((x) => x !== md); setTimeout(() => IGA.postDemo(igctx(), ws[0], ws[1], md), 500); } } // 12-09 인별 게시물 시험(#auto18-ig_post · _<주제>_<톤> · _feed|_res|_old|_lv)
+  { const ig = h.match(/ig_post((?:_[a-z]+)*)/); if (ig) { SJ.found(S, "insta"); if (!SJ.isActive(S, "insta")) { if (S.sj.active.length >= SJ.slots(S)) S.sj.active.pop(); SJ.start(S, "insta"); } const w = ig[1].split("_").filter(Boolean), md = w.find((x) => ["feed", "res", "old", "lv", "reel", "me"].includes(x)), ws = w.filter((x) => x !== md); setTimeout(() => IGA.postDemo(igctx(), ws[0], ws[1], md), 500); } } // 12-09 인별 게시물 시험(#auto18-ig_post · _<주제>_<톤> · _feed|_res|_old|_lv)
   HU.demo({ S, E, showScene, render, save }, h); // 스승·선배·히든 길 시험(#auto6-mstest-cs-run 등)
   H2U.demo({ S, E, showScene, render, save, go }, h); // 다른 방식 히든 길 시험(#auto6-h2test-fail-run · -h2line-era · -h2hint-hide)
   if (h.includes("lvtest")) { S.ng = { ...(S.ng || {}), n: 2 }; const tp = (h.match(/lvtest-([a-z]+)/) || [])[1] || "shy", id = S.cast.find((x) => E.CHAR[x] && E.isRomanceable(S, E.CHAR[x]) && !E.CHAR[x].rank && E.confessType(E.CHAR[x]) === tp); if (id) { const x = E.ensureRel(S, id); x.aff = 95; x.stage = 2; S.st.charm = 190; S.ap = 9; const r = E.personAct(S, id, "confess"); if (r.scene) showScene(); } } /* 고백 과정 시험(#auto18-lvtest-shy|late|tease|yes) */

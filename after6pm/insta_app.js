@@ -691,6 +691,7 @@ export function postDemo(ctx, topic, tone, mode) {
   i.feed = [];
   kinds.forEach(([k, fm, g, hit], j) => { i.posts = (i.posts || 0) + 1; const pal = INS.TONES[N].col; const it = { k, col: k === "ad" ? "#ffd166" : k === "off" ? "#4a90e2" : pal[j % pal.length], ic: k === "ad" ? "AD" : INS.TOPICS[T].ic, fmt: fm, g, hit: !!hit, t: s.t - (kinds.length - j) }; Object.assign(it, IGP.pick(s, i, k, fm) || {}); i.feed.unshift(it); });
   if (mode === "old") for (const f of i.feed) { delete f.p; delete f.c; delete f.tn; delete f.x; }
+  if (mode === "me") { i.cc.face = "face"; const L = IGP.demoMe(s); [0, 2, 4, 6, 8].forEach((j, q) => { if (L[q]) { i.feed[j].me = L[q]; delete i.feed[j].x; } }); } // 12-11 내 사진 시험(_me)
   if (mode === "lv") { const id = IGP.demoLvId(); if (id) { Object.assign(i.feed[0], { x: "lover", lv: `${id}_date` }); Object.assign(i.feed[4], { x: "spouse", lv: `${id}_wed` }); } } // 12-10 연애 컷 글 시험
   { const pm = location.hash.match(/_plat(\d+)/); if (pm) { const P = i.pf || (INS.ens(s), i.pf); const n = +pm[1]; P.era = P.at = n; P.holdT = null; P.mvT = s.t; P.mvFT = s.t; P.mvF = [Math.round(i.f / 0.42), i.f]; P.newM = 2; P.seen = /_intro/.test(location.hash) ? -1 : n; } } // 12-10 플랫폼 화면 시험
   s.ap = Math.max(s.ap, 6); s.mgT = { ...(s.mgT || {}), insta: s.t };
