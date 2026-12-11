@@ -275,10 +275,10 @@ def slim_job(j: dict) -> dict:
 
 # 뉴스 태그(ai_tags) → 직무 id. 최근 45일 아카이브에서 직무별 최신 3건을 jobs.json 에 news 로 붙인다 (상세 패널·직무 페이지에 표시)
 NEWS_TAG_MAP = {
-    "인사": ["hr", "hrd-culture", "cnb", "labor", "recruiter", "general-affairs"],
+    "인사": ["hr", "hrd-culture", "cnb", "labor", "recruiter", "general-affairs", "biz-support"],
     "영업": ["b2b-sales", "overseas-sales", "sales-management", "ecommerce-sales", "pharma-sales", "saas-sales", "technical-sales", "trading", "bid-sales", "channel-kam", "store-sv"],
-    "재무": ["finance", "ir", "accounting", "tax", "cost-accounting", "aml", "corporate-finance", "bank", "risk-management", "policy-finance", "fund-ops", "compliance"],
-    "기획": ["strategy", "biz-planning", "sales-planning", "consulting", "bd", "esg", "ma-invest"],
+    "재무": ["finance", "ir", "accounting", "tax", "cost-accounting", "aml", "corporate-finance", "bank", "risk-management", "policy-finance", "fund-ops", "compliance", "internal-control"],
+    "기획": ["strategy", "biz-planning", "sales-planning", "consulting", "bd", "esg", "ma-invest", "program-mgmt"],
     "PM": ["service-planning", "it-planning", "cx"],
     "MD": ["md", "online-md"],
     "구매": ["purchasing", "purchasing-planning", "scm", "forwarding", "trade-admin"],
@@ -1078,6 +1078,22 @@ def attach_cover(data: dict) -> int:
     return n
 
 
+def attach_extra(data: dict) -> int:
+    """2026-12-10 직무별 '회사 규모별 차이'·'경력 이직 가이드' 칸 (data/job_extra.json {직무id: {bySize{large,affiliate,mid,foreign}, career{years,demand,keywords,numbers}}}) → j["extra"].
+    상세 창(template.html sizeHtml·careerHtml)과 직무 페이지(seo.py)가 읽는다. 파일이 없으면 건너뜀."""
+    p = BASE / "data" / "job_extra.json"
+    if not p.exists():
+        return 0
+    ex = json.loads(p.read_text(encoding="utf-8"))
+    n = 0
+    for j in data["jobs"]:
+        x = ex.get(j["id"])
+        if x and (x.get("bySize") or x.get("career")):
+            j["extra"] = {k: x[k] for k in ("bySize", "career") if x.get(k)}
+            n += 1
+    return n
+
+
 def attach_industries(data: dict) -> None:
     """v2 산업 축 (data/industries.json). 직무마다 j["ind"] = 산업 id 목록을 붙인다 (목록 필터·산업 허브용).
     근거 업종 문구(sources.industries)에 산업 키워드가 들어 있거나, 산업별 차이(byIndustry)·산업 전용(industryOnly)에 있으면 그 산업.
@@ -1203,6 +1219,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     attach_industries(data)
     attach_co_links(data)   # 2026-11-11: 직무 → 회사 연봉 페이지 (자료가 없으면 건너뜀)
     attach_cover(data)      # 2026-11-17: 직무별 자소서 칸
+    attach_extra(data)      # 2026-12-10: 회사 규모별 차이 · 경력 이직 가이드
     try:   # 직무별 처음 올린 날 (구조화 데이터 datePublished)
         seo.JOB_DATES = json.loads((BASE / "data" / "job_dates.json").read_text(encoding="utf-8")).get("dates", {})
     except (OSError, ValueError):
@@ -1501,8 +1518,8 @@ def build(out_dir: Path, with_news: bool) -> None:
     ic = json.loads((BASE / "data" / "interview_common.json").read_text(encoding="utf-8"))
     iqp = BASE / "data" / "interview_jobs.json"
     iqj = json.loads(iqp.read_text(encoding="utf-8")) if iqp.exists() else {}
-    ix = seo.seo_head(base_url, f"면접 질문 모음 — 공통 빈출 TOP 20 + {len(data['jobs'])}개 직무 단골 질문" + TITLE_TAIL,
-                      "자기소개·지원동기부터 직무별 단골 질문까지. 질문마다 면접관이 확인하려는 의도를 함께 정리했습니다. 직무를 고르면 그 직무 질문으로 바로 이동합니다.",
+    ix = seo.seo_head(base_url, f"면접 질문 모음 — 공통 빈출 {len(ic['top']) + len(ic.get('more', []))}개 + 경력 이직 + {len(data['jobs'])}개 직무 단골 질문" + TITLE_TAIL,
+                      "자기소개·지원동기부터 경력 이직 질문, 직무별 단골 질문까지. 질문마다 면접관이 확인하려는 의도를 함께 정리했습니다. 직무를 고르면 그 직무 질문으로 바로 이동합니다.",
                       "interview/", og_page["interview"], [seo.breadcrumb_ld(base_url, [("직무 사전", "jobs/"), ("면접 질문", "interview/")]),
                       {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": t["q"], "acceptedAnswer": {"@type": "Answer", "text": "면접관이 확인하려는 것: " + ", ".join(t["i"])}} for t in ic["top"]]}])
     (out_dir / "interview").mkdir(exist_ok=True)
@@ -1514,7 +1531,7 @@ def build(out_dir: Path, with_news: bool) -> None:
         + ix + "\n" + fonts + css_link("../") + "<style>" + seo.INTERVIEW_ALL_CSS + "</style>\n</head>\n<body>\n" + nav_html(JOBS, "../", logo_nav)
         + "<main class=\"iqpage jobpage\">" + seo.render_interview_all(ic, iqj, data["jobs"], data["meta"]["groups"]) + "</main>\n"
         + footer_html("../", logo, "") + seo.INTERVIEW_ALL_JS + "\n</body>\n</html>\n", encoding="utf-8")
-    print(f"면접 질문 페이지: 공통 {len(ic['top'])}개 + 직무 {len(iqj)}개 -> {out_dir / 'interview' / 'index.html'}")
+    print(f"면접 질문 페이지: 공통 {len(ic['top']) + len(ic.get('more', []))}개 + 경력 {len(ic.get('career', []))}개 + 직무 {len(iqj)}개 -> {out_dir / 'interview' / 'index.html'}")
     entries.append(("interview/", updated, "weekly", "0.8"))
     # 산업 허브 (v2 2단계): /industry/ 목록 + /industry/<id>/ 산업별 직무 지도
     inds = data["meta"].get("industries", [])

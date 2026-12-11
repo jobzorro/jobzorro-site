@@ -299,6 +299,11 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
             f'<div class="full"><dt>이 산업에서는</dt><dd>{e(r["work"])}</dd></div>'
             f'<div class="full"><dt>자주 쓰는 말</dt><dd>{e(" · ".join(r.get("keywords", [])))}</dd></div>'
             f'<p class="basis">근거: 이 산업 현직자 인터뷰 {r.get("basis", 0)}건</p></dl></div>' for r in j["byIndustry"]) + "</div>", "같은 직무, 다른 산업"))
+    ex = j.get("extra") or {}
+    if ex.get("bySize"):   # 2026-12-10 회사 규모별 차이 (template.html sizeHtml 과 같은 모양)
+        bs = ex["bySize"]
+        h.append(sec("회사 규모별로 이렇게 달라요", '<div class="size-grid">' + "".join(
+            f'<div><b>{lab}</b>{e(bs[k])}</div>' for k, lab in (("large", "대기업"), ("affiliate", "계열사"), ("mid", "중견·중소"), ("foreign", "외국계")) if bs.get(k)) + "</div>", "같은 직무, 다른 회사"))
     if j.get("realities"):
         h.append(sec("현직자가 말하는 현실", li(j["realities"], "mark")))
     if j.get("voices"):
@@ -337,10 +342,18 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
                      + "".join(f'<li><b>{e(x["c"])}</b><p class="why">{e(x["why"])}</p><div><div class="src">' + "".join(f"<span>{e(s)}</span>" for s in x["src"]) + f'</div><p class="q">넣을 문항: {e(x["q"])}</p></div></li>' for x in c["comps"])
                      + f'</ol><div class="cov-two"><div><h4>지원동기</h4><p>{e(c["motive"]["view"])}</p><p>{e(c["motive"]["tip"])}</p></div>'
                      + '<div><h4>이건 피하세요</h4><ul>' + "".join(f"<li>{e(a)}</li>" for a in c["avoid"]) + '</ul></div></div>'
-                     + f'<p class="cov-career"><b>경력 이직이라면</b> {e(c["career"])}</p>'
+                     + ('' if ex.get("career") else f'<p class="cov-career"><b>경력 이직이라면</b> {e(c["career"])}</p>')
                      + f'<a class="more" href="../../apply/index.html#{e(j["id"])}">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>',
                      "역량 하나 = 경험 하나 = 문항 하나"))
-    h.append(sec("면접에서 꼭 묻는 것", li(j["interview"], "mark") + f'<a class="more" href="../../interview/#{e(j["id"])}">이 직무 단골 면접 질문 5개 →</a>'))
+    if ex.get("career"):   # 2026-12-10 경력 이직 가이드 (template.html careerHtml 과 같은 모양)
+        cr = ex["career"]
+        h.append(sec("경력 이직 가이드",
+                     f'<p class="car-top"><b>{e(cr.get("years", ""))}</b>{e(cr.get("demand", ""))}</p>'
+                     f'<div class="car-row"><span class="k">헤드헌터가 찾는 말</span><div>{tags(cr.get("keywords", []))}</div></div>'
+                     '<div class="car-row"><span class="k">경력기술서 숫자</span><ul class="nums">' + "".join(f"<li>{e(n)}</li>" for n in cr.get("numbers", [])) + '</ul></div>'
+                     + (f'<div class="car-row"><span class="k">한 줄 팁</span><p>{e(c["career"])}</p></div>' if c and c.get("career") else "")
+                     + '<a class="more" href="../../interview/#career">경력 이직 면접 질문 보기 →</a>', "3~10년 차 환승 이직"))
+    h.append(sec("면접에서 꼭 묻는 것", li(j["interview"], "mark") + f'<a class="more" href="../../interview/#{e(j["id"])}">이 직무 단골 면접 질문 보기 →</a>'))
     if j.get("prep"):
         h.append(sec("현직자가 권하는 준비", li(j["prep"])))
     h.append(sec("이런 분에게 맞습니다", li(j["fit"])))
@@ -1058,15 +1071,17 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
         if iq.get(j["id"]):
             by_g.setdefault(j["group"], []).append(j)
     n_job_q = sum(len(iq.get(j["id"], [])) for j in jobs)
+    more, career = common.get("more", []), common.get("career", [])   # 2026-12-10 모음집 v2 다음 30문항 · 경력 이직 문항
     h = []
     h.append('<section class="iq-hero"><div class="kick"><i></i>Interview · 면접 질문</div>'
              f'<h1>면접에서 진짜 묻는 질문, <span class="mark">한 화면에.</span></h1>'
-             f'<p>공통 TOP 20 + 직무별 {n_job_q}개. 칩은 답변에 꼭 담을 내용이에요.</p></section>')   # 2026-10-29 Simple is Best: 설명 한 줄로
+             f'<p>공통 {len(top) + len(more)}개 + 경력 이직 {len(career)}개 + 직무별 {n_job_q}개. 칩은 답변에 꼭 담을 내용이에요.</p></section>')   # 2026-10-29 Simple is Best: 설명 한 줄로 · 2026-12-10 공통 50·경력 탭
     # 직무 선택 바
     opts = "".join(f'<optgroup label="{e(g["name"])}">' + "".join(f'<option value="j-{e(j["id"])}">{e(j["name"])}</option>' for j in by_g[g["id"]]) + '</optgroup>' for g in groups if by_g.get(g["id"]))
     gchips = "".join(f'<a href="#g-{e(g["id"])}">{e(g["name"])}</a>' for g in groups if by_g.get(g["id"]))
     h.append('<nav class="iq-bar" aria-label="질문 이동"><div class="iq-bar-in">'
              '<a class="top" href="#common">공통 TOP 20</a>'
+             + ('<a class="top alt" href="#career">경력 이직</a>' if career else '') +
              f'<select id="iqJob" aria-label="직무 선택"><option value="">직무를 고르면 바로 이동</option>{opts}</select>'
              f'<div class="iq-gw"><button class="iq-prev" type="button" aria-label="직군 이전">‹</button><div class="iq-g">{gchips}</div><button class="iq-next" type="button" aria-label="직군 더 보기">›</button></div></div></nav>')
     # 공통 TOP 10
@@ -1077,9 +1092,34 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
     h.append('<details class="iq-more"><summary>11~20위 더 보기</summary><ol class="iq-list" start="11">')   # 2026-10-29 11~20위는 접어 둔다
     for k, t in enumerate(top[10:20], 11):
         h.append(f'<li><span class="no">{k}</span><div class="body"><p class="q">{e(t["q"])}</p>{chips(t["i"])}</div><span class="tp">{e(t["topic"])}</span></li>')
-    h.append('</ol></details></section>')
+    h.append('</ol></details>')
+    # 2026-12-10 21~50: 주제별로 묶어 접어 둔다 (모음집 v2 다음 30문항)
+    if more:
+        h.append(f'<details class="iq-more"><summary>주제별 {len(more)}개 더 보기</summary>')
+        k, topics = 21, []
+        for t in more:
+            if t["topic"] not in topics:
+                topics.append(t["topic"])
+        for tp in topics:
+            rows = [t for t in more if t["topic"] == tp]
+            h.append(f'<div class="iq-head sub"><h3>{e(tp)}</h3></div><ol class="iq-list" start="{k}">')
+            for t in rows:
+                h.append(f'<li><span class="no">{k}</span><div class="body"><p class="q">{e(t["q"])}</p>{chips(t["i"])}</div></li>')
+                k += 1
+            h.append('</ol>')
+        h.append('</details>')
+    h.append('</section>')
+    sec_no = 2
+    # 2026-12-10 경력 이직 면접 (모음집 v2 경력 시트 + 상담 빈출)
+    if career:
+        h.append(f'<section class="iq-sec" id="career"><div class="iq-head"><span class="num">{sec_no:02d}</span><h2>경력 이직 <b>면접 질문</b></h2>'
+                 '<p>신입 질문에 더해 경력직이 받는 질문. 숫자로 증명한 성과와, 왜 지금 옮기는지가 핵심이에요.</p></div><ol class="iq-list">')
+        for k, t in enumerate(career, 1):
+            h.append(f'<li><span class="no">{k}</span><div class="body"><p class="q">{e(t["q"])}</p>{chips(t["i"])}</div></li>')
+        h.append('</ol></section>')
+        sec_no += 1
     # 직무별 — 2026-10-29: 한 번에 한 직군만 보인다 (직군 칩·직무 선택으로 바꿈, 처음엔 첫 직군)
-    h.append('<section class="iq-sec" id="jobs"><div class="iq-head"><span class="num">02</span><h2>직무별 <b>단골 질문 5</b></h2></div>')
+    h.append(f'<section class="iq-sec" id="jobs"><div class="iq-head"><span class="num">{sec_no:02d}</span><h2>직무별 <b>단골 질문</b></h2></div>')
     for g in groups:
         js = by_g.get(g["id"])
         if not js:
@@ -1088,8 +1128,9 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
         for j in js:
             h.append(f'<article class="iq-job" id="j-{e(j["id"])}"><header><h4>{e(j["name"])}</h4><span class="en">{e(j.get("en", ""))}</span>'
                      f'<a class="go" href="../jobs/{e(j["id"])}/">직무 설명 →</a></header><ol class="iq-list">')
-            for k, q in enumerate(iq[j["id"]][:5], 1):
-                h.append(f'<li><span class="no">{k}</span><div class="body"><p class="q">{e(q["q"])}</p>{chips(q.get("i", []))}</div></li>')
+            for k, q in enumerate(iq[j["id"]], 1):   # 2026-12-10 주력 직무는 10개 (경력 질문은 '경력' 표시)
+                tag = '<span class="tp car">경력</span>' if q.get("career") else ''
+                h.append(f'<li><span class="no">{k}</span><div class="body"><p class="q">{e(q["q"])}</p>{chips(q.get("i", []))}</div>{tag}</li>')
             h.append('</ol></article>')
         h.append('</div>')
     h.append('</section>')
@@ -1108,6 +1149,8 @@ INTERVIEW_ALL_CSS = """
 .iq-bar { position: sticky; top: calc(54px + env(safe-area-inset-top,0px)); z-index: 15; background: var(--paper); border-bottom: 1px solid var(--line); margin: 0 -20px; padding: 0 20px; }
 .iq-bar-in { display: flex; align-items: center; gap: 10px; padding: 10px 0; min-width: 0; }
 .iq-bar .top { flex: none; display: inline-flex; align-items: center; min-height: 40px; font-family: var(--display); font-weight: 700; font-size: 13px; padding: 9px 14px; border-radius: 999px; background: var(--ink); color: var(--paper); text-decoration: none; }
+.iq-bar .top.alt { background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); }   /* 2026-12-10 경력 이직 바로가기 */
+.iq-list .tp.car { color: var(--ink); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 9px; letter-spacing: 0; }
 .iq-bar select { flex: none; min-height: 40px; font: inherit; font-size: 14px; font-weight: 700; padding: 9px 14px; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--acc); color: var(--acc-ink); max-width: 46vw; }
 .iq-gw { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 auto; }
 .iq-g { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; scroll-behavior: smooth; }
@@ -1164,6 +1207,7 @@ INTERVIEW_ALL_CSS = """
   .iq-top .no { font-size: 34px; }
   .iq-list > li { grid-template-columns: 30px minmax(0,1fr); }
   .iq-list .tp { display: none; }
+  .iq-list .tp.car { display: inline-block; grid-column: 2; justify-self: start; }
   .iq-bar-in { gap: 8px; padding: 8px 0; }
   .iq-bar .top { font-size: 12px; padding: 9px 12px; }
   .iq-bar select { max-width: none; flex: 1 1 auto; min-width: 0; font-size: 13.5px; padding: 9px 12px; }

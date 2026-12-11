@@ -157,6 +157,11 @@
           "en": "Business Planning / Management Control & Analysis"
         },
         {
+          "id": "program-mgmt",
+          "name": "사업관리 (방산·항공 수주사업)",
+          "en": "Program Management (Defense & Aerospace)"
+        },
+        {
           "id": "sales-planning",
           "name": "영업기획·판매기획",
           "en": "Sales Planning"
@@ -218,6 +223,11 @@
           "en": "General Affairs"
         },
         {
+          "id": "biz-support",
+          "name": "경영지원 (중소·중견 통합)",
+          "en": "General Management Support (SME)"
+        },
+        {
           "id": "finance",
           "name": "재무·자금",
           "en": "Finance / Treasury"
@@ -243,6 +253,12 @@
           "id": "cost-accounting",
           "name": "원가·관리회계",
           "en": "Cost / Management Accounting",
+          "parent": "accounting"
+        },
+        {
+          "id": "internal-control",
+          "name": "내부회계관리·내부통제",
+          "en": "Internal Control over Financial Reporting",
           "parent": "accounting"
         },
         {

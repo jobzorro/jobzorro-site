@@ -214,6 +214,17 @@
 .cov-two ul { margin: 0; padding-left: 16px; }
 .cov-career { font-size: 14px; margin-top: 10px; }
 @media (max-width: 560px) { .cov-two { grid-template-columns: 1fr; } }
+/* 2026-12-10 회사 규모별 차이 · 경력 이직 가이드 (data/job_extra.json → j.extra) */
+.size-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.size-grid > div { padding: 12px 14px; border-radius: 10px; background: var(--surface-2); font-size: 14px; line-height: 1.55; }
+.size-grid b { display: block; font-size: 13px; margin-bottom: 3px; }
+.car-top { font-size: 15px; line-height: 1.6; margin-bottom: 8px; }
+.car-top b { margin-right: 6px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); white-space: nowrap; }
+.car-row { display: grid; grid-template-columns: 8.5em minmax(0,1fr); gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.55; }
+.car-row .k { font-weight: 700; font-size: 13px; color: var(--muted); }
+.car-row ul.nums { margin: 0; padding-left: 16px; }
+.car-row p { margin: 0; }
+@media (max-width: 560px) { .size-grid { grid-template-columns: 1fr; } .car-row { grid-template-columns: 1fr; } }
 .voice-ask { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; margin: 18px 0 0; padding: 14px 16px; border-radius: 10px; border: 1px dashed var(--line-strong); text-decoration: none; color: inherit; font-size: 14.5px; }
 .voice-ask span { font-size: 13px; color: var(--muted); }
 .voice-ask.draft { border-style: solid; background: var(--surface-2); }
@@ -1037,8 +1048,24 @@ function jzHome(DATA) {
       }).join('') + '</ol>' +
       '<div class="cov-two"><div><h4>지원동기</h4><p>' + esc(c.motive.view) + '</p><p>' + esc(c.motive.tip) + '</p></div>' +
       '<div><h4>이건 피하세요</h4><ul>' + c.avoid.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div></div>' +
-      '<p class="cov-career"><b>경력 이직이라면</b> ' + esc(c.career) + '</p>' +
+      (j.extra && j.extra.career ? '' : '<p class="cov-career"><b>경력 이직이라면</b> ' + esc(c.career) + '</p>') +
       '<a class="more" href="/*__ROOT__*/apply/index.html#' + j.id + '">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>';
+  }
+  // 2026-12-10 회사 규모별 차이 · 경력 이직 가이드 (seo.py size_html·career_html 과 같은 모양)
+  var SIZE_KEYS = [['large', '대기업'], ['affiliate', '계열사'], ['mid', '중견·중소'], ['foreign', '외국계']];
+  function sizeHtml(j) {
+    var s = j.extra.bySize;
+    return '<div class="size-grid">' + SIZE_KEYS.filter(function (x) { return s[x[0]]; }).map(function (x) {
+      return '<div><b>' + x[1] + '</b>' + esc(s[x[0]]) + '</div>';
+    }).join('') + '</div>';
+  }
+  function careerHtml(j) {
+    var c = j.extra.career;
+    return '<p class="car-top"><b>' + esc(c.years) + '</b>' + esc(c.demand) + '</p>' +
+      '<div class="car-row"><span class="k">헤드헌터가 찾는 말</span><div>' + tags(c.keywords || [], '') + '</div></div>' +
+      '<div class="car-row"><span class="k">경력기술서 숫자</span><ul class="nums">' + (c.numbers || []).map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul></div>' +
+      (j.cover && j.cover.career ? '<div class="car-row"><span class="k">한 줄 팁</span><p>' + esc(j.cover.career) + '</p></div>' : '') +
+      '<a class="more" href="/*__ROOT__*/interview/#career">경력 이직 면접 질문 보기 →</a>';
   }
   var lastFocus = null, current = null;
   function detail(j) {
@@ -1057,6 +1084,7 @@ function jzHome(DATA) {
     if (j.dayInLife) h += '<div class="day"><b>하루는 이렇게 흘러갑니다</b>' + esc(j.dayInLife) + '</div>';
     h += sec('tasks', '하는 일', li(j.tasks));
     if (j.byIndustry && j.byIndustry.length) h += sec('path', '산업별로 이렇게 달라요', indTabs(j), '같은 직무, 다른 산업');
+    if (j.extra && j.extra.bySize) h += sec('path', '회사 규모별로 이렇게 달라요', sizeHtml(j), '같은 직무, 다른 회사');
     if (j.realities && j.realities.length) h += sec('interview', '현직자가 말하는 현실', li(j.realities, 'mark'));
     if (j.voices && j.voices.length) h += sec('quote', '현직자의 말', '<div class="voices">' + j.voices.map(function (v) {
       var tag = v.source === 'public' ? '<span class="badge gray">공개 인터뷰</span>' : '<span class="badge soft">취업조로 인터뷰</span>';
@@ -1083,7 +1111,8 @@ function jzHome(DATA) {
       return '<button type="button" data-open="' + id + '">' + esc(byId[id].name) + I.arrow + '</button>';
     }).join('') + '</div>');
     if (j.cover) h += sec('fit', '이 직무 자소서 이렇게', coverHtml(j), '역량 하나 = 경험 하나 = 문항 하나');
-    h += sec('interview', '면접에서 꼭 묻는 것', li(j.interview, 'mark') + '<a class="more" href="/*__ROOT__*/interview/#' + j.id + '">이 직무 단골 면접 질문 5개 →</a>');
+    if (j.extra && j.extra.career) h += sec('trans', '경력 이직 가이드', careerHtml(j), '3~10년 차 환승 이직');
+    h += sec('interview', '면접에서 꼭 묻는 것', li(j.interview, 'mark') + '<a class="more" href="/*__ROOT__*/interview/#' + j.id + '">이 직무 단골 면접 질문 보기 →</a>');
     if (j.prep && j.prep.length) h += sec('certs', '현직자가 권하는 준비', li(j.prep));
     h += sec('fit', '이런 분에게 맞습니다', li(j.fit));
     h += sec('ai', 'AI가 이 직무를 바꾸는 방식', '<div class="ai-box"><span class="lvl l' + j.ai.level + '">' + AI_LABEL[j.ai.level] + '</span><p>' + esc(j.ai.note) + '</p></div>');
