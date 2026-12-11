@@ -177,8 +177,9 @@ export function play(c, opt = {}) {
   let snap = opt.snap;
   if (!snap) {
     const e = short ? F().r1 || {} : (F().ends || []).find((x) => x.k === c.mainEnd) || {};
-    // 12-11 대표: 가족 화보는 아이 수(1~3명)에 맞는 그림(<img>_k1·k2·k3)을 쓴다. 없으면 가까운 수 → 원래 그림
-    const nk = Math.max(1, Math.min(3, (S.fam?.kids || []).length)), ik = [nk, 2, 1, 3].map((n) => `${e.img}_k${n}`).find((k) => (c.CG[k] || []).length) || e.img;
+    // 12-11 대표: 가족 화보는 내 가족 모양에 맞는 그림 — 아이 1~3명 <img>_k1·k2·k3, 결혼했고 아이 없음 _k0, 미혼 _s. 없으면 원래 그림 → 가까운 것
+    const nk = (S.fam?.kids || []).length, fk = nk ? `k${Math.min(3, nk)}` : S.fam?.spouse ? "k0" : "s";
+    const ik = [`${e.img}_${fk}`, e.img, ...["k2", "k1", "k3", "k0", "s"].map((x) => `${e.img}_${x}`)].find((k) => (c.CG[k] || []).length) || e.img;
     const L = c.cgFor ? c.cgFor(c.CG[ik] || []) : c.CG[ik] || [];
     const img = L.length ? `img/cg/${L[Math.floor(Math.random() * L.length)]}` : c.cineBg("fire") || c.bgUrl("street");
     snap = { short, beats: beats(c, short), cred: creditsHtml(c, short), big: { img, name: e.name || "", line: e.line || "", sub: c.bigSub || "" }, epi: short ? [] : [...(c.epi || [])], name: S.me.name, run: S.ng?.n || 1, t: Date.now() };

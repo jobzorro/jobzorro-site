@@ -26,7 +26,7 @@ import { IC_IMG } from "./gen/ic.js"; // 홈 화면 그림 아이콘(11-24, art/
 import * as CGX from "./gen/cg.js"; // 12-11 CG_G(그림 주인공 성별)
 const { CG, CG_NOPPL } = CGX;
 // 12-11 대표 "남자 주인공 버전도": 내 주인공 성별과 다른 주인공이 그려진 그림은 뺀다(맞는 그림이 하나도 없으면 전부)
-function cgFor(files, g) { const G = CGX.CG_G || {}, me = g || S?.me?.gender || "F"; const L = (files || []).filter((f) => { const x = G[String(f).replace(/\.webp$/, "")]; return !x || x === me; }); return L.length ? L : files || []; }
+function cgFor(files, g) { const G = CGX.CG_G || {}, me = g || S?.me?.gender || "F", L = []; for (const f of files || []) { const id = String(f).replace(/\.webp$/, ""), x = G[id]; if (!x || x === me) { L.push(f); continue; } const m = id.match(/^(.*)_(\d+)$/), a = m && `${m[1]}_${me === "M" ? "m" : "f"}_${m[2]}`; if (a && G[a] === me) L.push(`${a}.webp`); /* 12-11 장면이 고른 그림(cineF)도 반대 성별판으로 */ } const U = [...new Set(L)]; return U.length ? U : files || []; }
 const NOPPL = new Set(CG_NOPPL || []); // v4.27 사람이 안 나오는 화보 → 내 캐릭터를 얹는다
 import { MG, mgRun, mgKeys, mgPrefetch, mg2Init, mgSkipResult } from "./mg.js"; // 12-03 mgSkipResult: 건너뛰기권은 최고 결과
 import { mgChoose, mgCtx, mgSkillStat } from "./mg_pick.js"; // 내 선택(포지션·컨셉·길)에 맞는 미니게임 고르기(11-24)
