@@ -9,6 +9,7 @@ import * as BIG from "./big.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { hashStr, makeRng } from "./rng.js";
 import * as IGP from "./igpost.js"; // 12-09 게시물 그림·글(번호만 저장, 엔진 난수 안 씀)
+import * as GEN from "../gen/data.js"; // 12-10 플랫폼 화면·유리한 점(IG_PLAT)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -133,6 +134,22 @@ export const PLATS = [
   { n: "구독 편지 '레터함'", d: "아는 사람끼리만 받아 보는 글" },
 ];
 export const platOf = (i) => PLATS[i] || { n: `새 물결 ${i - PLATS.length + 1}호`, d: "또 새로운 것" };
+// 12-10 플랫폼마다 화면 한 벌과 유리한 점(data/insta_plat.json). 7번째 대세부터는 1~5벌을 돌려 쓴다. 봇 끄기 IGPLAT=0
+const PLAT_OFF = typeof process !== "undefined" && process.env?.IGPLAT === "0";
+export const PLAT_ON = () => !PLAT_OFF && !!GEN.IG_PLAT?.plats?.length;
+export const plName = (i) => (i >= PLATS.length ? platOf(i).n : skinAt(i)?.word || platOf(i).n); // 7번째 대세부터는 '새 물결 n호'
+export function skinAt(i) { const L = GEN.IG_PLAT?.plats; if (!L?.length) return null; const n = L.length; return L[i < n ? i : 1 + ((i - 1) % (n - 1))]; }
+export const skinOf = (s) => (PLAT_ON() ? skinAt(s.ins?.pf?.at || 0) : null);
+export const pfFx = (s) => skinOf(s)?.fx || {};
+// 지금 있는 곳의 노출 배수(컨셉 축·일관성)
+export function pfMul(s) {
+  const F = pfFx(s), I = s.ins, cc = I?.cc; if (!cc) return 1;
+  let m = (F.all || 1) * (F.fmt?.[cc.fmt] || 1) * (F.face?.[cc.face] || 1) * (F.topic?.[cc.topic] || 1) * (F.tone?.[cc.tone] || 1);
+  if (F.consK) m *= clamp(1 + F.consK * ((I.cons ?? 70) - 70) / 30, 0.6, 1.4); // 룸인: 일관성 70 기준
+  return clamp(m, 0.75, 1.25);
+}
+// 협찬 단가 배수(플랫폼 · 팬심)
+export function pfPay(s) { const F = pfFx(s); return (F.pay || 1) * (F.payFan ? clamp(1 + F.payFan * ((s.ins?.fan ?? 50) - 50) / 50, 0.85, 1.15) : 1); }
 
 // ───────── 상태 ─────────
 export function init() {
@@ -216,7 +233,7 @@ export function moveNow(s) {
   if (banned(s)) return { ok: false, msg: "계정 정지 중에는 못 옮겨요", lines: [] };
   const keep = moveKeep(s), from = I.f, late = holdM(s);
   I.f = Math.round(from * keep); if (I.sub?.f) I.sub.f = Math.round(I.sub.f * keep);
-  P.at = P.era; P.holdT = null; P.newM = M.newM; P.prep = 0; P.n = (P.n || 0) + 1; P.mvT = s.t;
+  P.at = P.era; P.holdT = null; P.newM = M.newM; P.prep = 0; P.n = (P.n || 0) + 1; P.mvT = s.t; P.mvF = [from, I.f]; P.mvFT = s.t; // 12-10 이사 첫 화면의 팔로워 줄
   const nm = platOf(P.at).n, lines = [`${jo(nm, "으로")} 갈아탔다: 팔로워 ${fmt(from)} → ${fmt(I.f)}(${Math.round(keep * 100)}%가 따라왔다)`, `석 달은 올리기 ⚡+${M.newAp}(새 문법 익히기)`];
   log(s, `인별: 대세를 따라 ${jo(nm, "으로")} 옮겼다(팔로워 ${fmt(from)} → ${fmt(I.f)}${late >= 12 ? `, ${Math.floor(late / 12)}년 버틴 뒤` : ""})`, "work");
   return { ok: true, lines, msg: `${jo(nm, "으로")} 이사했다. 따라온 사람 ${Math.round(keep * 100)}%.` };
@@ -277,16 +294,16 @@ export function reach(s) {
   const hotF = (I.trend && cc.topic === I.trend.topic ? 1.2 : 1) * (I.trend && cc.fmt === I.trend.fmt ? 1.1 : 1);
   const rhythm = (PLANS[I.plan] || PLANS[3]).mult * (1 + Math.min(0.45, I.streak * 0.03)) * (I.angry > 0 ? 0.5 : 1) * (I.miss ? 0.85 : 1);
   const temp = clamp(0.8 + I.fan / 250 - I.ctrv / 200, 0.55, 1.25);
-  const faceF = cc.face === "face" ? clamp(1 + ((s.st.charm || 0) - 30) / 400, 1, 1.15) : FACES[cc.face].g;
+  const faceF = cc.face === "face" ? (pfFx(s).noCharm ? 1 : clamp(1 + ((s.st.charm || 0) - 30) / 400, 1, 1.15)) : FACES[cc.face].g;
   const algoF = (s.era?.algo ? 0.55 : 1) * (I.algoHit && I.algoHit.fmt === cc.fmt && I.algoHit.until > s.t ? 0.5 : 1);
   const langF = clamp(1 + ((s.st.lang || 0) - 40) / 500, 0.95, 1.2);
-  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s);
+  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s) * pfMul(s);
 }
 // 예전 이름 호환(다른 파일이 부를 수 있다)
 export function grow(s) { ens(s); return reach(s); }
 // 협찬비: 팔로워의 제곱근 × 참여율 × 물가
 // 브랜드는 컨셉이 분명한 계정에 더 준다(일관성 0 → ×0.55, 50 → ×1, 90 → ×1.36)
-export function dealPay(s) { const I = s.ins; return Math.round(Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s))); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
+export function dealPay(s) { const I = s.ins; return Math.round(Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
 // 포화 곡선(천장은 계정 체질 kx × 컨셉 수요 d)
 export const SAT_K = 30000;
 export function sat(f, kx = 1) { const K = SAT_K * (kx || 1); return K / (K + Math.max(0, f)); }
@@ -542,7 +559,7 @@ export function act(s, r, id, arg, boost = 1) {
     let g = (25 + I.f * 0.012 * sat(I.f, kxOf(s))) * reach(s) * boost * F.g * kindM * uf * Math.exp(F.vol * r.normal() - F.vol * F.vol / 2);
     let hit = false;
     if (kind === "drift" && r.chance(0.18)) { g *= 1.8; hit = true; lines.push("살짝 벗어난 글에 의외의 반응!"); }
-    const vp = 0.025 * mod(s, "instaViral", 1) * (1 + (s.st.sense || 0) / 150) * (fk === "reels" || fk === "vlog" ? 1.6 : 1) * (I.cons >= 70 ? 1.3 : 1) * uf;
+    const vp = 0.025 * mod(s, "instaViral", 1) * (1 + (s.st.sense || 0) / 150) * (fk === "reels" || fk === "vlog" ? 1.6 : 1) * (I.cons >= 70 ? 1.3 : 1) * uf * (pfFx(s).viral || 1);
     if (r.chance(vp)) { g += 1500 + I.f * 0.12 * sat(I.f, kxOf(s)); I.kx = Math.min(3.5, I.kx * 1.02); hit = true; lines.push("터졌다! 탐색 탭에 떴다"); }
     g = Math.round(g); addF(s, g);
     // 일관성: 감각은 '컨셉대로'의 완성도에만
@@ -557,11 +574,12 @@ export function act(s, r, id, arg, boost = 1) {
     const M = mo(s); M.n++; M.g += g; M.sv += Math.round(g * (F.save ? 0.5 : 0.25) * (I.cons / 60)); M.sh += Math.round(g * (fk === "reels" ? 0.3 : 0.12)); if (!M.best || g > M.best.g) M.best = { g, kind, fk };
     if (F.save) I.eng = clamp(I.eng + 0.002, 0.02, 0.16);
     if (F.fan) I.fan = clamp(I.fan + 1, 0, 100);
+    { const PF = pfFx(s); if (PF.fanPost) I.fan = clamp(I.fan + PF.fanPost, 0, 100); if (PF.realPost) lines.push(...realAdd(s, PF.realPost)); } // 12-10 온에어 팬심 · 레터함 신뢰도
     // '진짜 사람': 얼굴 공개 컨셉·브이로그(현장)는 올리기만 해도 달마다 한 번씩 오른다
     if (I.cc.face === "face" && I.rmFaceT !== s.t) { I.rmFaceT = s.t; lines.push(...realAdd(s, IG_CH.real.face)); }
     if (fk === "vlog" && I.rmVlogT !== s.t) { I.rmVlogT = s.t; lines.push(...realAdd(s, IG_CH.real.vlog)); }
     feedPush(s, kind, g, hit, fk);
-    if (FACES[I.cc.face].eye && company(s)) lines.push(...applyEff(s, { eye: fk === "reels" || fk === "vlog" ? 1.5 : 0.7 }));
+    if (FACES[I.cc.face].eye && company(s) && !pfFx(s).noEye) lines.push(...applyEff(s, { eye: fk === "reels" || fk === "vlog" ? 1.5 : 0.7 }));
     if (SYN.on(s, "insta_pr")) { for (const rm of s.pr.rooms) if (rm.status === "open") rm.buzz = Math.min(100, (rm.buzz || 0) + 2 + I.f / 4000); lines.push("파티룸 입소문 +"); }
     gainStat(s, fk === "reels" || fk === "vlog" ? "mkt" : "sense", 0.3);
     const msg = kind === "off" ? r.pick(["오늘은 그냥 먹은 라면을 올렸다. 마음은 편하다.", "컨셉이고 뭐고, 오늘은 내 얘기."]) : kind === "drift" ? r.pick(["평소랑 살짝 다른 걸 올려 봤다.", "늘 하던 것에서 반 발짝 옆으로."]) : r.pick(["필터 고르는 데 20분, 캡션 쓰는 데 40분.", "자연광 오후 4시. 오늘 사진은 건졌다.", "피드 9칸이 한 장처럼 이어졌다.", "\"저장각\" 한 장을 만들었다."]);
@@ -573,6 +591,7 @@ export function act(s, r, id, arg, boost = 1) {
     const picks = arg && typeof arg === "object" ? arg : autoPicks(s, r);
     lines.push(...resolveInbox(s, r, picks)); gainStat(s, "talk", 0.3);
     const g = Math.round(I.f * 0.004 * sat(I.f, kxOf(s))) + 3; addF(s, g); lines.push(`팔로워 +${g}`);
+    { const ef = pfFx(s).engFan; if (ef) { I.fan = clamp(I.fan + ef, 0, 100); lines.push(`팬심 +${ef}(손 든 사람에게 답함)`); } } // 12-10 소곤
     return { lines, msg: "댓글 하나하나에 답을 골랐다. 손가락이 아프다." };
   }
   if (id === "in_deal") {
@@ -594,7 +613,7 @@ export function act(s, r, id, arg, boost = 1) {
   }
   if (id === "in_gong") {
     I.gongT = s.t; I.gongN = (I.gongN || 0) + 1;
-    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1));
+    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1));
     s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; I.eng = clamp(I.eng - 0.01, 0.02, 0.16); I.cons = clamp(I.cons - 3, 0, 100);
     return { lines: [`공구 수익 +${won(rev)}`, "참여율 −1%p", "일관성 −3", "멘탈 −3"], msg: "배송 문의 DM 400개. 택배사 전화번호를 외웠다." };
   }
@@ -761,10 +780,12 @@ export function pfWarnScene(s) {
     C("아직은 여기가 대세다", {}, `"유행은 돌고 돌아요." ${jo(kid, "은", "는")} 어깨만 으쓱했다.`),
   ], { rec: 0, ch: "warn" });
 }
+// 12-10 이사 장면에 붙는 한 줄: 대세가 된 곳에서 잘 먹히는 것(이미 온 대세만 말한다)
+export function pfLine(i) { const K = PLAT_ON() ? skinAt(i) : null; if (!K?.good?.length) return ""; return ` 거기선 ${K.good.slice(0, 2).join(", ")}${K.bad?.length ? `. 대신 ${K.bad[0]}` : ""}.`; }
 // 이사(5년 차 끝~6년 차, 그 뒤 약 4년마다): 지금 갈아탈까, 버틸까
 export function pfMoveScene(s) {
   const I = s.ins, P = I.pf, M = IG_CH.mv, nw = platOf(P.era), old = platOf(P.at), keep = Math.round(moveKeep(s) * 100), again = P.era - P.at >= 2;
-  return EV("pf_move", `대세가 바뀌었다 · ${nw.n}`, `${again ? `내가 ${old.n}에서 버티는 사이 대세가 또 바뀌었다. 이번엔 ${nw.n}.` : `탐색 탭이 조용하다. 사람들이 ${jo(nw.n, "으로")} 옮겨 갔다.`} ${nw.d}. 브랜드 담당자도 "그쪽 계정은 없으세요?"라고 묻는다. 팔로워 ${fmt(I.f)}명 가운데 지금 옮기면 ${keep}%쯤 따라온다(감각과 팬심이 높을수록 많이).`, [
+  return EV("pf_move", `대세가 바뀌었다 · ${nw.n}`, `${again ? `내가 ${old.n}에서 버티는 사이 대세가 또 바뀌었다. 이번엔 ${nw.n}.` : `탐색 탭이 조용하다. 사람들이 ${jo(nw.n, "으로")} 옮겨 갔다.`} ${nw.d}.${pfLine(P.era)} 브랜드 담당자도 "그쪽 계정은 없으세요?"라고 묻는다. 팔로워 ${fmt(I.f)}명 가운데 지금 옮기면 ${keep}%쯤 따라온다(감각과 팬심이 높을수록 많이).`, [
     C(`지금 갈아탄다(팔로워 약 ${keep}%만 따라옴 · 석 달은 올리기 ⚡+${M.newAp})`, { mvGo: 1 }, `프로필 맨 위에 "이사 갑니다"를 고정했다. 따라온 사람도, 인사만 남긴 사람도 있다.`),
     C(`조금 더 버틴다(노출이 해마다 ${Math.round(M.decayY * 100)}%씩 빠짐 · 늦을수록 따라오는 비율 −${mvShow().late}%p)`, { mvStay: 1 }, "여기 남은 사람들도 있다. 다만 새로 오는 사람이 눈에 띄게 줄었다."),
   ], { rec: IGMV <= 0 ? 0 : 1, ch: "move" });
@@ -783,7 +804,7 @@ function chScene(s, r, notes) {
   if (s.t >= P.next) {
     const h = hashStr(I.seed + ":pf" + (P.era + 1));
     P.era++; if (P.holdT == null) P.holdT = s.t; P.next = s.t + M.gap - M.gapJit + h % (2 * M.gapJit + 1); P.warn = 1;
-    if (I.f < M.smallF) { P.at = P.era; P.holdT = null; notes.push(`인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다. 계정이 아직 작아 가볍게 옮겼다`); return null; }
+    if (I.f < M.smallF) { P.at = P.era; P.holdT = null; P.mvT = s.t; P.mvF = null; notes.push(`인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다. 계정이 아직 작아 가볍게 옮겼다`); return null; }
     log(s, `인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다`, "work");
     return pfMoveScene(s);
   }
@@ -985,7 +1006,7 @@ export function month(s, r, notes, scenes = []) {
   if (!mine) mine = pickEvent(s, r, scenes);
   if (mine) scenes.push(mine);
   // 10) 기록
-  if (SYN.on(s, "face")) applyEff(s, { eye: 1.5 });
+  if (SYN.on(s, "face") && !pfFx(s).noEye) applyEff(s, { eye: 1.5 }); // 12-10 소곤: 얼굴 공개여도 회사 눈치 없음
   const lv = lvOf(I.f); if (lv > I.lv) { notes.push(`인별 ${D.INSTA_LV[lv - 1].n} 계정 달성!`); log(s, `인별 팔로워 ${fmt(I.f)}명, ${D.INSTA_LV[lv - 1].n} 계정`, "work"); }
   I.lv = Math.max(I.lv, lv); I.peak = Math.max(I.peak || 0, I.f);
   I.hist.push(I.f); if (I.hist.length > 36) I.hist.shift();

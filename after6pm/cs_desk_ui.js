@@ -161,11 +161,28 @@ const CSS2 = `
 .a6cs-box > summary{font-size:12.5px;color:var(--muted);padding:8px 2px;cursor:pointer}
 @keyframes a6cs-unlock{0%{opacity:0;transform:scale(.94);box-shadow:0 0 0 0 rgba(245,192,78,.0)}45%{opacity:1;transform:scale(1.02);box-shadow:0 0 0 3px rgba(245,192,78,.55)}100%{opacity:1;transform:none;box-shadow:0 0 0 0 rgba(245,192,78,0)}}
 [data-a6fx]{animation:a6cs-unlock .9s ease-out both}
+.a6cs .btn.gold .tiny{color:inherit!important;opacity:.8}
 @media (prefers-reduced-motion: reduce){[data-a6fx]{animation:none}}
 `;
 let css2Done = false;
 function css2() { if (css2Done || typeof document === "undefined") return; css2Done = true; if (document.getElementById("a6cs-css")) return; const st = document.createElement("style"); st.id = "a6cs-css"; st.textContent = CSS2; document.head.appendChild(st); }
 const KEEP = {}; // 펼쳐 둔 접이 칸(다시 그려도 열린 채로)
+// 12-10 그룹 스터디: 석 달에 한 번 기수를 연다. 주제(시즌 궁합) · 정원 · 회비를 고르면 예상 모집과 폐강 위험이 바로 보인다
+const SE_N = { peak: "성수기", mid: "보통", off: "비수기" };
+function grpCard(S, h) {
+  const I = CS.grpInfo ? CS.grpInfo(S) : null; if (!I) return ""; const g = I.g, pc = (x) => Math.round(x * 100);
+  const pick = (k, list, lab) => `<div class="row wrap" style="gap:4px;margin-top:4px">${list.map((o) => `<button class="btn sm ${o.on ? "gold" : ""}" data-cspol="grp:${k}:${o.k}">${lab(o)}</button>`).join("")}</div>`;
+  const last = g.last ? `<div class="a6cs-one">지난 모집(${g.last.t === S.t ? "이번 달" : `${S.t - g.last.t}달 전`}): ${g.last.closed ? `지원 ${g.last.app}명이라 <b class="bad">폐강</b>` : `${g.n}기 ${g.last.n}명 · <b class="good">+${won(g.last.fee)}</b>${g.last.wait ? ` · 대기 ${g.last.wait}명` : ""}`}</div>` : "";
+  const nx = I.next ? `<div class="a6cs-one">다음 단계 '${esc(I.next.n)}'까지 <b>${I.next.left}기</b> · 회비 +${I.next.price}% · 모집 +${I.next.pull}%</div>` : `<div class="a6cs-one good">가장 높은 단계예요. 모집이 가장 잘 되고 회비도 가장 높아요.</div>`;
+  const body = `<div class="small"><b>주제</b> <span class="tiny muted">지금 ${S.cal}월</span></div>${pick("tp", I.topics, (o) => `${esc(o.n)} <span class="tiny ${o.se === "peak" ? "good" : o.se === "off" ? "bad" : "muted"}">${SE_N[o.se]}</span>`)}
+    <div class="small" style="margin-top:6px"><b>정원</b></div>${pick("sz", I.sizes, (o) => `${esc(o.n)} ${o.cap}명 <span class="tiny muted">1인 ${won(o.per)}</span>`)}
+    <div class="small" style="margin-top:6px"><b>회비</b></div>${pick("fe", I.fees, (o) => `${esc(o.n)} <span class="tiny muted">1인 ${won(o.per)}</span>`)}
+    <div class="a6cs-one" style="margin-top:8px">모집 <b>${I.lo === I.hi ? `${I.lo}명` : `${I.lo}~${I.hi}명`}</b> 예상(대개 이 안) · 정원 ${I.E.cap} · 폐강 위험 <b class="${I.close >= 0.3 ? "bad" : ""}">${pc(I.close)}%</b> · 예상 수입 <b class="gold">${I.rev[0] === I.rev[1] ? won(I.rev[0]) : `${won(I.rev[0])}~${won(I.rev[1])}`}</b>${I.full >= 0.5 ? ` · 정원이 찰 가능성 ${pc(I.full)}%` : ""}</div>
+    <div class="acts" style="padding:4px 0 0">${h.actRow("cs_group", undefined, I.wait ? `다음 모집 ${I.wait}달 뒤` : "모집 공고 내기")}</div>${last}${nx}
+    ${h.more("그룹 스터디 자세히", `<div class="tiny muted">석 달에 한 번 기수를 열어요(폐강하면 다음 달에 다시). 지원자는 오픈채팅·후기·명성이 많을수록, 주제가 시즌에 맞을수록, 회비가 낮을수록 늘어요. ${C2D_MIN}명이 안 되면 폐강이에요. 기수를 운영할수록 단계가 올라 회비가 비싸지고 모집이 잘 돼요. 한 기수는 강의 경험 2회로 쳐서 강의 제안도 더 자주 와요.</div>`)}`;
+  return `<div class="card a6desk a6cs"><h3><span>그룹 스터디</span><small>${g.n}기 운영 · 수강생 ${g.stu}명 · ${esc(I.lv.n)}</small></h3>${body}</div>`;
+}
+const C2D_MIN = 3;
 export function keep(k, open) { if (open) KEEP[k] = 1; else delete KEEP[k]; }
 export function board2(S, h) {
   if (!D.CSDESK_ON || !S.cs?.open) return "";
@@ -176,19 +193,21 @@ export function board2(S, h) {
   const box = (k, key, sum, body, open) => (body ? `<details class="more a6cs-box" data-a6keep="${key}"${at(k)}${KEEP[key] || open ? " open" : ""}><summary>${sum}${nw(k)} ▾</summary><div class="more-b">${body}</div></details>` : "");
   const r1 = (v) => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
   // 1) 오늘 저녁 책상
-  const Q = [...cs.queue].sort((a, b) => (b.wait || 0) - (a.wait || 0) || a.id - b.id); let rem = sl.n, est = 0; for (const q of Q) { if (rem <= 0) break; if (q.left <= rem) est += q.price; rem -= Math.min(rem, q.left); }
+  const Q = [...cs.queue].sort((a, b) => (b.wait || 0) - (a.wait || 0) || a.id - b.id); let rem = sl.n, est = 0, fin = 0; for (const q of Q) { if (rem <= 0) break; if (q.left <= rem) { est += q.price; fin++; } rem -= Math.min(rem, q.left); }
   const late = cs.queue.filter((q) => q.wait >= 1).length, auto = I.ms.filter((m) => m.auto).length;
   const ms = `<div class="a6desk-ms">${I.ms.map((m) => `<span class="${m.auto ? "auto" : ""}">${esc(m.n)} ${m.auto ? "자동" : `${m.c}/${m.need}`}</span>`).join("")}</div><div class="a6cs-one">같은 증상을 ${I.ms[0]?.need || 5}번 맞히면 누르지 않아도 적중이에요. 전형이 바뀌면 몇 개가 풀려요.</div>`;
   const desk = card("desk", "오늘 저녁 책상", `${sl.n}칸 · 대기 ${cs.queue.length}명${est ? ` · 예상 +${won(est)}` : ""}`,
-    `${I.open ? `<button class="btn gold" style="width:100%;margin-top:4px" data-deskopen>펴 놓은 책상 이어 보기</button>` : `<div class="acts" style="padding:0">${h.actRow("cs_work", undefined, "첨삭하러 가기")}</div>`}
+    `${I.open ? `<button class="btn gold" style="width:100%;margin-top:4px" data-deskopen>펴 놓은 책상 이어 보기</button>` : `<div class="acts" style="padding:0">${h.actRow("cs_work", undefined, cs.queue.length ? `첨삭하러 가기 · ${sl.n}칸 · ${fin}명${est ? ` +${won(est)}` : ""}` : "첨삭하러 가기")}</div>`}
     <div class="a6cs-one">${late ? `<b class="bad">${late}명이 오래 기다렸어요.</b> ` : ""}${N.focus ? `집중 첨삭 효과 ${N.focus}달 남음 · ` : ""}칸: ${esc(sl.why)}</div>
     ${h.more(`손에 익은 처방 ${auto}/${I.ms.length}${g >= 2 && N.tmpl < 3 ? " · 책상 넓히기" : ""}`, (g >= 2 && N.tmpl < 3 ? `<div class="acts" style="padding:0 0 8px">${h.actRow("cs_template", undefined, `첨삭 템플릿 만들기 (${N.tmpl.toFixed(1)}/3) · 다 만들면 +1칸`)}</div>` : "") + ms)}`);
   // 2) 전략 고객(3단계부터)
   const strat = g >= 3 && C ? card("strat", "전략 고객", `${C.n}명${C.wait ? ` · 대기 ${C.wait}` : ""}`,
     `${C.cases ? `<div class="c2l">${C.cases}</div>` : `<div class="a6cs-one">${C.any ? "지금 맡은 전략 고객이 없어요. 문의는 값과 평판을 따라 와요." : "종합컨설팅 고객이 오면 여기에 떠요."}</div>`}
-    ${C.cases ? `<div class="a6cs-one">고객을 누르면 전략을 짜요. 달마다 상담은 책상 칸에서 같이 나가요.</div>` : ""}${h.more("인원과 최근 결과", (C.cap ? `<div class="row wrap" style="gap:4px">${C.cap}</div>` : "") + (C.log || ""))}`) + (C.edit || "") : "";
+    ${C.due || C.pre ? `<div class="acts" style="padding:6px 0 0">${C.due ? h.actRow("cs_c2up", undefined, `이번 달 상담 ${C.due}명 한 번에`) : ""}</div>${C.pre ? `<button class="btn sm gold" style="width:100%;margin-top:6px" data-cspol="c2:goall">추천대로 모두 확정 (${C.pre}명)</button>` : ""}` : ""}
+    ${C.cases ? `<div class="a6cs-one">고객을 누르면 전략을 짜요. 달마다 상담은 [전략 고객 상담] 한 번으로 모두 챙겨요. 첨삭 책상 칸은 쓰지 않아요.</div>` : ""}${h.more("인원과 최근 결과", (C.cap ? `<div class="row wrap" style="gap:4px">${C.cap}</div>` : "") + (C.log || ""))}${C.pt ? box("strat", "ptnote", "고객 유형 노트 · 이런 사람은 이렇게", C.pt) : ""}`) + (C.edit || "") : "";
   // 3) 들어온 제안(4단계부터)
-  const offer = (g >= 4 || C?.lect) && C ? card("offer", "들어온 제안", "", C.lect || `<div class="a6cs-one">지금은 들어온 강의 제안이 없어요.</div>`) : "";
+  const offer = (g >= 4 || C?.lect) && C ? card("offer", "들어온 제안", "", CS.lectCard ? CS.lectCard(S, esc, won) : C.lect || `<div class="a6cs-one">지금은 들어온 강의 제안이 없어요.</div>`) : "";
+  const grp = g >= 4 ? grpCard(S, h) : ""; // 12-10 그룹 스터디 기수제
   // 4) 내 상품
   const prod = card("prod", "내 상품", g >= 2 ? "" : "지금은 저가로만",
     `${P.length ? P.map((x) => `<div class="a6desk-pt"><span>${esc(x.n)}</span><b class="${x.light ? "" : "gold"}">${won(x.v)}</b></div>`).join("") : `<div class="a6cs-one">아직 파는 상품이 없어요.</div>`}${C?.ease || ""}
@@ -216,7 +235,7 @@ export function board2(S, h) {
   const X = N.next, next = `<div class="card a6desk a6cs"><h3><span>${X ? `다음 ${g < 4 ? "단계" : "목표"}: ${esc(X.name)}` : "끝 단계예요"}</span><small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
     ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · ${X.wait}달 뒤 열려요</div>` : ""}<div>${X.locks.map((n) => `<span class="a6cs-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
-  return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
+  return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
 }
 // 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
 const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };

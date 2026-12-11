@@ -36,7 +36,7 @@ export function board(ctx) {
 // 챌린지(11-26) 플랫폼 칸: 지금 대세 · 내가 있는 곳 · 협찬 단가 · 버티는 중이면 노출과 [갈아타기] · '진짜 사람' 신뢰도. 3년 차 예고부터 보인다
 function chInfo() {
   const i = I(), s = S(), P = i.pf, C = INS.IG_CH; if (!i.cc || !P || (s.t < C.mv.warnT && !P.era)) return null;
-  return { P, C, hold: INS.holding(s), cut: Math.round((1 - INS.pfReach(s)) * 100), keep: Math.round(INS.moveKeep(s) * 100), pay: INS.payPct(s), on: INS.realOn(s), real: Math.round(i.real), era: INS.platOf(P.era).n, at: INS.platOf(P.at).n, hm: INS.holdM(s) };
+  return { P, C, hold: INS.holding(s), cut: Math.round((1 - INS.pfReach(s)) * 100), keep: Math.round(INS.moveKeep(s) * 100), pay: Math.round(INS.payPct(s) * INS.pfPay(s)), on: INS.realOn(s), real: Math.round(i.real), era: INS.platOf(P.era).n, at: INS.platOf(P.at).n, hm: INS.holdM(s) };
 }
 const REAL_HOW = "오르는 것: 얼굴 공개·브이로그로 올리기, 현장 촬영, 팬 모임, 핫플·화보·콜라보 촬영, 팬 DM에 길게 답하기. 그런 것 없이 올리기만 한 달은 −1.5, 안 올린 달은 −3.";
 function chBoard() {
@@ -44,6 +44,7 @@ function chBoard() {
   const state = c.hold ? `<span style="color:#e0245e;font-weight:700">버틴 지 ${c.hm}달 · 노출 −${c.cut}%</span> · 지금 갈아타면 팔로워 약 ${c.keep}%가 따라와요(1년 늦을 때마다 −${INS.mvShow().late}%p)` : c.P.newM > 0 ? `막 이사 왔어요. 새 문법을 익히는 ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}` : c.P.era ? "대세 안에 있어요. 대세는 4년쯤마다 또 바뀌어요." : "아직은 여기가 대세예요. 다만 요즘 애들은 다른 곳을 본다는 말이 들려요.";
   return `<div class="card igboard" style="margin-top:8px"><div class="row"><div class="grow"><h3 style="margin:0">플랫폼</h3><div class="tiny muted">${state}</div></div>${c.hold ? `<button class="btn sm" data-igopen="move">갈아타기</button>` : ""}</div>
     <div class="kv a6c-kvw" style="margin-top:8px"><div><div class="k">지금 대세</div><div class="v" style="font-size:13px">${esc(c.era)}</div></div><div><div class="k">내가 있는 곳</div><div class="v ${c.hold ? "bad" : "good"}" style="font-size:13px">${esc(c.at)}</div></div><div><div class="k">협찬 단가</div><div class="v ${c.pay < 100 ? "bad" : ""}">${c.pay}%</div></div></div>
+    ${(() => { const K = c.P.at > 0 ? INS.skinOf(s) : null; return K?.good?.length ? `<div class="tiny" style="margin-top:6px">${esc(INS.plName(c.P.at))}에서 잘 먹히는 것: ${esc(K.good.join(" · "))}${K.bad?.length ? `<span class="muted"> · 덜 먹히는 것: ${esc(K.bad.join(" · "))}</span>` : ""}</div>` : ""; })()}
     ${c.on ? `<div class="tiny" style="margin-top:8px">'진짜 사람' 신뢰도 <b>${c.real}</b> <span class="muted">· ${s.t >= A.t0 ? `AI 계정 탓에 단가가 해마다 ${INS.aiShow().perY}%씩(최대 ${INS.aiShow().max}%) 내려가요. 신뢰도가 높으면 절반만` : "곧 중요해져요"}</span></div><div class="meter" style="margin-top:4px"><i style="width:${c.real}%;background:${c.real >= 60 ? "#2e9e5b" : c.real >= 35 ? "#d9a520" : "#e0245e"}"></i></div>
     <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">무엇으로 오르나 ▾</summary><div class="tiny muted">${REAL_HOW} 현장 촬영(⚡1, 한 달 1번)은 앱의 피드에 있어요.</div></details>` : ""}</div>`;
 }
@@ -52,11 +53,11 @@ function chFeed() {
   const c = chInfo(); if (!c) return ""; const esc = X.esc, s = S(), whyS = INS.canShoot(s);
   if (!c.hold && !c.on && !(c.P.newM > 0)) return "";
   return `<div class="igcard" style="margin:0 14px 8px${c.hold ? ";border-color:#f6c6d4;background:#fff7f8" : ""}"><b>${c.hold ? `대세는 ${esc(c.era)}` : `지금 대세: ${esc(c.era)}`}</b> <small>협찬 단가 ${c.pay}%</small>
-    ${c.hold ? `<div class="igsub" style="margin:2px 0 0">${esc(c.at)}에서 버틴 지 ${c.hm}달 · 노출 −${c.cut}% · 지금 옮기면 약 ${c.keep}%가 따라와요</div>` : c.P.newM > 0 ? `<div class="igsub" style="margin:2px 0 0">새 문법을 익히는 중: ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}</div>` : ""}
+    ${c.hold ? `<div class="igsub" style="margin:2px 0 0">${esc(c.at)}에서 버틴 지 ${c.hm}달 · 노출 −${c.cut}% · 지금 옮기면 약 ${c.keep}%가 따라와요</div>` : c.P.newM > 0 && KL() === "grid" ? `<div class="igsub" style="margin:2px 0 0">새 문법을 익히는 중: ${c.P.newM}달 동안 올리기 ⚡+${c.C.mv.newAp}</div>` : ""}
     ${c.on ? `<div class="igmeter" style="margin:6px 0 0"><div class="row"><span>'진짜 사람' 신뢰도 <b>${c.real}</b></span><span>${s.t >= c.C.ai.t0 ? "높을수록 단가가 덜 깎여요" : "곧 중요해져요"}</span></div><div class="igmb"><i style="width:${c.real}%"></i></div></div>
     <details style="margin-top:4px"><summary style="font-size:12px;color:#8e8e8e;cursor:pointer">무엇으로 오르나 ▾</summary><div class="igsub" style="margin:4px 0 0">${REAL_HOW}</div></details>` : ""}
     <div class="igacts" style="padding:0;margin-top:6px">${c.hold ? `<button class="igbtn pri" data-igmove>갈아타기</button>` : ""}${c.on ? `<button class="igbtn" data-igfield ${whyS ? `data-why="${esc(whyS)}"` : ""}>현장 촬영 ⚡1</button>` : ""}</div></div>
-    ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow().min}%)</span></button></div>` : ""}`;
+    ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}${INS.pfLine(c.P.era) ? `<div style="font-weight:500;margin-top:2px">${esc(INS.pfLine(c.P.era).trim())}</div>` : ""}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow().min}%)</span></button></div>` : ""}`;
 }
 function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return /계정$/.test(L[k].n) ? L[k].n : L[k].n + " 계정"; } // 12-05 "새 계정 계정"
 
@@ -73,35 +74,49 @@ function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0,
 
 function draw() {
   if (!el) return; sig = sigOf();
-  const b = badges(), esc = X.esc;
-  el.innerHTML = `<div class="igph"><div class="igscr">
-    <div class="igbar"><span class="ighd">${esc(handle())}</span><span class="igap">⚡${S().ap}</span><button class="igx" data-igx aria-label="닫기">✕</button></div>
-    <div class="igbody">${body()}</div>
-    <nav class="igtabs">${TABS.map(([k, ic, n]) => `<button class="${tab === k ? "on" : ""}" data-igtab="${k}"><span class="ii">${ic}</span><span class="il">${n}</span>${b[k] ? `<i>${b[k]}</i>` : ""}</button>`).join("")}</nav>
-    ${postOv()}${freshHtml()}
+  const b = badges(), esc = X.esc, K = I().cc ? KS() : null, KK = K && K.lay !== "grid" ? K : null; // 12-10 플랫폼 화면(컨셉이 생긴 뒤부터)
+  if (KK) igkCss();
+  const kst = KK ? ` style="--k-bg:${KK.col.bg};--k-fg:${KK.col.fg};--k-sub:${KK.col.sub};--k-ac:${KK.col.ac};--k-acfg:${KK.col.acFg};--k-card:${KK.col.card};--k-line:${KK.col.line}"` : "";
+  el.innerHTML = `<div class="igph${KK ? ` igk igk-k-${KK.lay}` : ""}"${kst}><div class="igscr">
+    <div class="igbar">${KK ? `<span class="igk-wm">${esc(kWord())}</span>` : ""}<span class="ighd">${esc(handle())}</span><span class="igap">⚡${S().ap}</span><button class="igx" data-igx aria-label="닫기">✕</button></div>
+    <div class="igbody${KK && tab === "feed" && !edit ? " igk-feed" : ""}">${body()}</div>
+    <nav class="igtabs">${TABS.map(([k, ic, n], j) => `<button class="${tab === k ? "on" : ""}" data-igtab="${k}"><span class="ii">${KK ? KK.ic[j] : ic}</span><span class="il">${esc(KK ? KK.tabs[j] : n)}</span>${b[k] ? `<i>${b[k]}</i>` : ""}</button>`).join("")}</nav>
+    ${postOv()}${freshHtml()}${KK ? introK() : ""}
   </div></div>`;
   bind();
 }
 function body() { try { if (edit) return pgConcept(); return { feed: pgFeed, inbox: pgInbox, dm: pgDm, ins: pgIns, deal: pgDeal }[tab](); } catch (e) { console.warn(e); return `<div class="igpad">화면 오류: ${X.esc(String(e.message || e))}</div>`; } }
 
 // ───────── 피드 ─────────
-function pgFeed() {
-  const i = I(), s = S(), esc = X.esc, st = INS.stageOf(i), n = INS.upsThisMonth(s), need = INS.needOf(s);
+function feedParts() {
+  const i = I(), s = S(), esc = X.esc, st = INS.stageOf(i), n = INS.upsThisMonth(s), need = INS.needOf(s), vb = KS()?.verb || {};
   const ap = X.E.apCost(s, "in_post"), why = X.E.canAct(s, "in_post", "on"), whyR = X.E.canAct(s, "in_reel");
+  const rest = `<button class="igbtn" data-igreel ${whyR ? `data-why="${esc(whyR)}"` : ""}>${esc(vb.reel || "실험 릴스")} ⚡2</button><button class="igbtn" data-igplan>약속</button>${i.f >= INS.F30.sub.minF || i.sub?.f ? `<button class="igbtn" data-igsub>부계정</button>` : ""}`;
+  return { ap, why, n, need, plan: INS.PLANS[i.plan].n,
+    cb: `<div class="igcb"><span>컨셉: ${esc(INS.ccName(i.cc))}</span><button data-igedit>바꾸기</button></div>`,
+    meter: `<div class="igmeter"><div class="row"><span>컨셉 일관성 <b>${Math.round(i.cons)}</b></span><span>${esc(INS.PLANS[i.plan].n)} 약속 <b>${n}/${need}</b> · ${i.streak}달 연속${i.angry > 0 ? ' · <em class="igbad">노출 반토막</em>' : ""}</span></div><div class="igmb"><i style="width:${Math.round(i.cons)}%"></i></div></div>`,
+    chips: `<div class="igchips"><span>수명 '${st.n}'</span>${i.trend ? `<span>유행 ${esc(INS.TOPICS[i.trend.topic].n)}×${esc(INS.FMTS[i.trend.fmt].n)}</span>` : ""}<span class="igfan">팬심 ${Math.round(i.fan)}</span><span class="igctv">논란 ${Math.round(i.ctrv)}</span></div>`,
+    extra: `${f30Feed()}
+    ${KL() === "grid" || INS.holding(s) || INS.realOn(s) ? chFeed() : ""}`, // 12-10 플랫폼 화면은 '새 문법' 줄을 위에 따로 둔다
+    acts: `<div class="igacts">${KL() === "live" ? "" : `<button class="igbtn pri" data-igpost ${why ? `data-why="${esc(why)}"` : ""}>${esc(vb.post || "＋ 올리기")} ⚡${ap}</button>`}${rest}</div>`,
+    sheets: `${sheet === "sub" ? `<div class="igsheet"><div class="igsh">부계정 키우기 · 지금 ${(i.sub?.f || 0).toLocaleString()}명</div><button class="${i.sub?.on ? "on" : ""}" data-igsetsub="1"><b>키운다</b><span>매달 멘탈 ${INS.F30.sub.mental}·피로 조금. 본계정의 ${Math.round(INS.F30.sub.share * 100)}%까지 천천히 따라 커요. 본계정이 막히면 이사 갈 곳</span></button><button class="${i.sub?.on ? "" : "on"}" data-igsetsub="0"><b>안 키운다</b><span>품이 안 들어요. 대신 계정이 막히면 0부터</span></button></div>` : ""}
+    ${sheet === "post" ? `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>` : ""}
+    ${sheet === "plan" ? `<div class="igsheet"><div class="igsh">업로드 약속(올리기 1번 = 한 주치 몰아 올리기)</div>${Object.entries(INS.PLANS).map(([k, p]) => `<button class="${+k === i.plan ? "on" : ""}" data-igsetplan="${k}"><b>${esc(p.n)} · 한 달 ${p.need}번</b><span>노출 ×${p.mult}${p.mental ? ` · 매달 멘탈 ${p.mental}` : ""}</span></button>`).join("")}</div>` : ""}` };
+}
+function pgFeed() {
+  { const lay = KL(); if (lay !== "grid") { igkCss(); igCss(); return pgFeedK(lay); } } // 12-10 플랫폼 화면
+  const i = I(), esc = X.esc, Pt = feedParts();
   const cells = [...(i.feed || [])].slice(0, 9); while (cells.length < 9) cells.push(null);
   const pf = X.meSrc ? X.meSrc("smile") : "";
   return `<div class="igprof"><div class="igav"><div>${pf ? `<img src="${pf}" alt="">` : ""}</div></div>
       <div class="igst"><div><b>${i.posts + i.reels + i.dealsDone}</b>게시물</div><div><b>${k1(i.f)}</b>팔로워</div><div><b>${(i.eng * 100).toFixed(1)}%</b>참여율</div></div></div>
     <div class="ignm"><b>${esc(S().me.name)}</b> <span>퇴근 후 인별러 · ${esc(INS.TOPICS[i.cc.topic].n)}</span></div>
-    <div class="igcb"><span>컨셉: ${esc(INS.ccName(i.cc))}</span><button data-igedit>바꾸기</button></div>
-    <div class="igmeter"><div class="row"><span>컨셉 일관성 <b>${Math.round(i.cons)}</b></span><span>${esc(INS.PLANS[i.plan].n)} 약속 <b>${n}/${need}</b> · ${i.streak}달 연속${i.angry > 0 ? ' · <em class="igbad">노출 반토막</em>' : ""}</span></div><div class="igmb"><i style="width:${Math.round(i.cons)}%"></i></div></div>
-    <div class="igchips"><span>수명 '${st.n}'</span>${i.trend ? `<span>유행 ${esc(INS.TOPICS[i.trend.topic].n)}×${esc(INS.FMTS[i.trend.fmt].n)}</span>` : ""}<span class="igfan">팬심 ${Math.round(i.fan)}</span><span class="igctv">논란 ${Math.round(i.ctrv)}</span></div>
-    ${f30Feed()}
-    ${chFeed()}
-    <div class="igacts"><button class="igbtn pri" data-igpost ${why ? `data-why="${esc(why)}"` : ""}>＋ 올리기 ⚡${ap}</button><button class="igbtn" data-igreel ${whyR ? `data-why="${esc(whyR)}"` : ""}>실험 릴스 ⚡2</button><button class="igbtn" data-igplan>약속</button>${i.f >= INS.F30.sub.minF || i.sub?.f ? `<button class="igbtn" data-igsub>부계정</button>` : ""}</div>
-    ${sheet === "sub" ? `<div class="igsheet"><div class="igsh">부계정 키우기 · 지금 ${(i.sub?.f || 0).toLocaleString()}명</div><button class="${i.sub?.on ? "on" : ""}" data-igsetsub="1"><b>키운다</b><span>매달 멘탈 ${INS.F30.sub.mental}·피로 조금. 본계정의 ${Math.round(INS.F30.sub.share * 100)}%까지 천천히 따라 커요. 본계정이 막히면 이사 갈 곳</span></button><button class="${i.sub?.on ? "" : "on"}" data-igsetsub="0"><b>안 키운다</b><span>품이 안 들어요. 대신 계정이 막히면 0부터</span></button></div>` : ""}
-    ${sheet === "post" ? `<div class="igsheet"><div class="igsh">이번 게시물은?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>` : ""}
-    ${sheet === "plan" ? `<div class="igsheet"><div class="igsh">업로드 약속(올리기 1번 = 한 주치 몰아 올리기)</div>${Object.entries(INS.PLANS).map(([k, p]) => `<button class="${+k === i.plan ? "on" : ""}" data-igsetplan="${k}"><b>${esc(p.n)} · 한 달 ${p.need}번</b><span>노출 ×${p.mult}${p.mental ? ` · 매달 멘탈 ${p.mental}` : ""}</span></button>`).join("")}</div>` : ""}
+    ${Pt.cb}
+    ${Pt.meter}
+    ${Pt.chips}
+    ${Pt.extra}
+    ${Pt.acts}
+    ${Pt.sheets}
     <div class="iggrid igp-grid">${cells.map((c, j) => c ? cellHtml(c, j) : `<div class="empty"></div>`).join("")}</div>
     <div class="igtip">${cells.some((c) => c && (c.k === "off" || c.k === "ad")) ? "테두리 친 칸이 컨셉을 벗어난 글이에요. 피드가 흩어질수록 일관성이 떨어져요." : cells.some(Boolean) ? "칸을 누르면 게시물이 크게 열려요." : "컨셉대로 올리면 피드가 한 장처럼 이어져요."}</div>`;
 }
@@ -231,6 +246,7 @@ function bind() {
   on("[data-igx]", () => closeInsta());
   on("[data-igcell]", (b) => { postI = +b.dataset.igcell; fresh = null; draw(); }); // 12-09 게시물 크게 보기
   on("[data-igpx]", () => { postI = null; draw(); });
+  on("[data-igintro]", () => { const P = I().pf; if (P) P.seen = P.at; X.save(); draw(); }); // 12-10 이사한 달 첫 화면(한 번만)
   on("[data-igfresh]", () => { postI = 0; fresh = null; clearTimeout(freshT); draw(); });
   el.querySelector(".igp-ov")?.addEventListener("click", (e) => { if (e.target.classList.contains("igp-ov")) { postI = null; draw(); } });
   on("[data-igtab]", (b) => { if (game) return X.toast([], "댓글함 판을 먼저 끝내요"); tab = b.dataset.igtab; sheet = null; postI = null; edit = !I().cc ? {} : null; draw(); });
@@ -440,7 +456,8 @@ const n1 = (n) => IGP.fmtN(n);
 function postOv() {
   if (postI === null || tab !== "feed" || edit) return "";
   const f = (I().feed || [])[postI]; if (!f) return "";
-  const v = pv(f, postI); if (!v) return ""; igCss();
+  const lay = KL(), v = pv(f, postI) || (lay !== "grid" ? { cap: [], best: [], filt: "none" } : null); if (!v) return ""; igCss();
+  if (lay !== "grid") { igkCss(); return postOvK(lay, f, v); } // 12-10 플랫폼 화면
   const esc = X.esc, me = handle(), pf = X.meSrc ? X.meSrc("smile") : "";
   return `<div class="igp-ov"><div class="igp-post">
     <div class="igp-hd"><div class="igp-av"><div>${pf ? `<img src="${pf}" alt="">` : ""}</div></div><b>${esc(me)}</b><span>· ${ago(f.t)}${v.ad ? " · 광고" : ""}</span><button data-igpx aria-label="닫기">✕</button></div>
@@ -459,15 +476,223 @@ function freshHtml() {
   const v = pv(f, 0); if (!v) return ""; igCss();
   return `<div class="igp-fresh" data-igfresh><div class="igp-fr t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i></div><div class="tx"><b>게시 완료${v.hit ? " 🔥" : ""}</b><span>${X.esc(v.first)}</span></div><button>보기</button></div>`;
 }
+// ───────── 12-10 플랫폼 화면 6벌(data/insta_plat.json → INS.skinOf). 사진 피드(grid)는 위 pgFeed 그대로 ─────────
+// 숫자는 게시물 보기(IGP.view)의 좋아요·조회·댓글·저장에서 바로 만든다(엔진 값은 바꾸지 않는다)
+const KS = () => INS.skinOf(S());
+const KL = () => KS()?.lay || "grid";
+const kJo = (w, a, b) => { const c = String(w).charCodeAt(String(w).length - 1); return w + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b); };
+const kWord = () => INS.plName(I().pf?.at || 0);
+const kcl = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function kImg(c, V, cls = "") {
+  return V?.src ? `<div class="igk-im t-${V.filt} ${cls}"><img src="${V.src}" alt="" loading="lazy"><i class="igp-fx"></i></div>` : `<div class="igk-im ${cls}" style="background:${c.col || "#ccc"}"><span>${c.ic || ""}</span></div>`;
+}
+const kTitle = (V, c) => { const t = String(V?.first || V?.cap?.[0] || "").replace(/\s+/g, " ").replace(/^#광고\s*/, "").trim(); return X.esc(t.length > 30 ? t.slice(0, 29) + "…" : t || (c?.k === "ad" ? "협찬 이야기" : "오늘의 이야기")); };
+function kNum(c, V, j) {
+  const i = I(), lk = V?.likes ?? Math.max(5, Math.round((c?.g || 20) * 4)), vw = V?.views || lk * 12, cm = V?.cmts ?? Math.round(lk / 20), sv = V?.saves ?? Math.round(lk / 12);
+  const h = ((lk * 7) + j * 13) >>> 0, eng = i.eng || 0.05;
+  return { lk, vw, cm, sv, comp: Math.round(40 + (h % 21) + Math.min(14, eng * 200)), peak: Math.max(3, Math.round(vw / 25)), lis: Math.max(3, Math.round(lk / 1.5)), hand: Math.max(0, Math.round(cm / 3)),
+    visit: V?.views || lk * 5, stay: 60 + Math.round(eng * 1500) + (h % 50), open: kcl(Math.round(35 + eng * 500) - j * 2 + (h % 9) - 4, 30, 90), rep: Math.max(0, Math.round(cm / 2)), mins: 30 + (h % 55), sec: 9 + (h % 7) };
+}
+const kSec = (n) => `${Math.floor(n / 60)}분 ${String(n % 60).padStart(2, "0")}초`;
+const kDur = (m) => (m >= 60 ? `1:${String(m - 60).padStart(2, "0")}:00` : `${m}:00`);
+function kCells() { return [...(I().feed || [])].slice(0, 9).map((c, j) => (c ? { c, j, V: IGP.ON() ? pv(c, j) : null } : null)).filter(Boolean).map((x) => ({ ...x, N: kNum(x.c, x.V, x.j) })); }
+function kAv(cls = "igk-av") { const pf = X.meSrc ? X.meSrc("smile") : ""; return `<div class="${cls}">${pf ? `<img src="${pf}" alt="">` : ""}</div>`; }
+const kIni = (u) => X.esc(String(u || "?").replace(/[^가-힣a-zA-Z0-9]/g, "").slice(0, 1) || "?");
+const KDOT = ["#c98b6b", "#7d9ccf", "#b48ad6", "#e0a85a", "#6fb0a0", "#d98a9a", "#9aa86b", "#8c8c8c"];
+// 새 문법 익히는 달 · 여기서 잘 먹히는 것(접힘)
+function kNew() {
+  const i = I(), P = i.pf, K = KS(); if (!K || !P) return "";
+  const nm = P.newM > 0 ? `<div class="igk-newm">새 문법 익히는 중 · ${P.newM}달 남음 · ${X.esc(String(K.verb?.post || "올리기").replace(/^[^가-힣]+/, ""))} ⚡+${INS.IG_CH.mv.newAp}</div>` : "";
+  const gb = (K.good?.length || K.bad?.length) ? `<details class="igk-gb"><summary>${X.esc(kWord())}에서 잘 먹히는 것 ▾</summary>${(K.good || []).map((x) => `<div class="g">＋ ${X.esc(x)}</div>`).join("")}${(K.bad || []).map((x) => `<div class="b">－ ${X.esc(x)}</div>`).join("")}</details>` : "";
+  return nm + gb;
+}
+function pgFeedK(lay) {
+  const i = I(), s = S(), esc = X.esc, Pt = feedParts(), L = kCells(), K = KS();
+  const mid = `${kNew()}${Pt.cb}${Pt.meter}${Pt.chips}${Pt.extra}`;
+  const tip = `<div class="igtip">${L.length ? "누르면 크게 열려요." : `첫 ${esc(kJo(K.verb?.unit || "글", "을", "를"))} 올려 보세요.`}</div>`;
+  if (lay === "tall") {
+    const sumV = L.reduce((a, x) => a + x.N.vw, 0), avgC = L.length ? Math.round(L.reduce((a, x) => a + x.N.comp, 0) / L.length) : 0;
+    return `<div class="igk-prof">${kAv("igk-av sq")}<div class="igk-st"><div><b>${k1(i.f)}</b><small>팔로워</small></div><div><b>${k1(sumV)}</b><small>최근 조회</small></div><div><b>${avgC}%</b><small>끝까지 봄</small></div></div></div>
+      ${mid}${Pt.acts}${Pt.sheets}
+      <div class="igk-tall">${L.map(({ c, j, V, N }) => `<div class="igk-tc ${c.k}" data-igcell="${j}">${kImg(c, V)}<u>▶ ${k1(N.vw)}</u><em>0:${String(N.sec).padStart(2, "0")}</em>${c.hit ? "<b>🔥</b>" : c.k === "ad" ? "<b>광고</b>" : ""}</div>`).join("")}</div>${tip}`;
+  }
+  if (lay === "live") {
+    const pk = Math.max(0, ...L.map((x) => x.N.peak)), st = L.reduce((a, x) => a + x.N.sv, 0);
+    return `<button class="igk-golive" data-igpost ${Pt.why ? `data-why="${esc(Pt.why)}"` : ""}>${kAv("igk-av")}<span><b>${esc(K.verb.post)} ⚡${Pt.ap}</b><small>이번 달 약속 ${Pt.n}/${Pt.need}번 · ${Pt.plan}</small></span></button>
+      <div class="igk-row3"><div><b>${k1(i.f)}</b><small>팔로워</small></div><div><b>${k1(pk)}</b><small>최고 동시 시청</small></div><div><b>⭐ ${k1(st)}</b><small>최근 응원별</small></div></div>
+      ${mid}${Pt.acts}${Pt.sheets}<div class="igk-sec">다시보기</div>
+      ${L.map(({ c, j, V, N }) => `<div class="igk-vod ${c.k}" data-igcell="${j}"><div class="th">${kImg(c, V)}<u>${kDur(N.mins)}</u></div><div><b>${kTitle(V, c)}</b><small>${ago(c.t)} · 채팅 ${k1(N.cm)}</small><span class="pk">최고 동시 ${k1(N.peak)}명${c.hit ? " 🔥" : ""}</span></div></div>`).join("")}${tip}`;
+  }
+  if (lay === "audio") {
+    return `<div class="igk-hello">오늘 밤엔 어떤 이야기를 나눌까요? · 구독 ${k1(i.f)}</div>${mid}
+      ${L.map(({ c, j, V, N }, q) => { const bs = (V?.best || []).filter((b) => !b.me).slice(0, 2); return `<div class="igk-room ${q === 0 && c.t === s.t ? "live" : ""} ${c.k}" data-igcell="${j}"><div class="lb">${q === 0 && c.t === s.t ? "● 이번 달 연 방" : `${ago(c.t)} · 다시 듣기`}</div><b>${kTitle(V, c)}</b><div class="spk">${kAv("igk-dot")}${bs.map((b, k) => `<span class="igk-dot" style="background:${KDOT[(j + k) % KDOT.length]}">${kIni(b.u)}</span>`).join("")}<small>들은 사람 ${k1(N.lis)} · ✋ ${N.hand} · 끝까지 ${N.comp}%</small></div></div>`; }).join("")}
+      ${Pt.acts}${Pt.sheets}${tip}`;
+  }
+  if (lay === "room") {
+    const FR = [[34, 52, 46, 46, 1], [86, 40, 38, 52, 1], [40, 108, 34, 34, 1], [152, 40, 50, 50, -1], [210, 44, 36, 36, -1], [206, 92, 40, 30, -1]];
+    const vis = (L[0]?.V?.best || []).filter((b) => !b.me).slice(0, 3), VP = [[70, 168], [178, 196], [128, 214]];
+    const avgStay = L.length ? Math.round(L.reduce((a, x) => a + x.N.stay, 0) / L.length) : 0;
+    return `${kNew()}<div class="igk-iso"><div class="wl"></div><div class="wr"></div><div class="fl"></div>
+      ${L.slice(0, 6).map(({ c, j, V }, q) => { const [x, y, w, h, d] = FR[q], tilt = c.k === "off" || c.k === "drift" ? (q % 2 ? 7 : -7) : 0; return `<div class="fr" data-igcell="${j}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:skewY(${26 * d}deg) rotate(${tilt}deg)">${kImg(c, V)}</div>`; }).join("")}
+      <div class="rug"></div><div class="tbl">${esc(INS.TOPICS[i.cc.topic]?.ic || "☕")}</div><div class="plant">🪴</div>
+      ${vis.map((b, k) => `<div class="vis" style="left:${VP[k][0]}px;top:${VP[k][1]}px"><i style="background:${KDOT[k * 2]}"></i><small>${esc(String(b.u).slice(0, 6))}</small></div>`).join("")}</div>
+      <div class="igk-row3"><div><b>${k1(L.reduce((a, x) => a + x.N.visit, 0))}</b><small>최근 방문</small></div><div><b>${L.length ? kSec(avgStay) : "-"}</b><small>평균 머문 시간</small></div><div><b>${k1(L.reduce((a, x) => a + x.N.cm, 0))}</b><small>방명록</small></div></div>
+      ${Pt.cb}${Pt.meter}${Pt.chips}${Pt.extra}${Pt.acts}${Pt.sheets}
+      ${L.length > 6 ? `<div class="igk-sec">벽에 못 건 액자</div><div class="igk-more">${L.slice(6).map(({ c, j, V }) => `<div data-igcell="${j}">${kImg(c, V)}</div>`).join("")}</div>` : ""}${tip}`;
+  }
+  // letter
+  const L0 = L[0], tot = I().posts + I().reels + I().dealsDone;
+  return `<div class="igk-sum"><div><b>${k1(i.f)}</b><small>구독자</small></div><div><b>${L0 ? L0.N.open : "-"}%</b><small>이번 편지 열람률</small></div><div><b>${L0 ? L0.N.rep : 0}</b><small>답장</small></div></div>${mid}
+    ${L.map(({ c, j, V, N }, q) => `<div class="igk-lt ${c.k}" data-igcell="${j}">${q === 0 ? '<span class="seal">✉</span>' : ""}<div class="no">No.${Math.max(1, tot - j)} · ${ago(c.t)}</div><b>${kTitle(V, c)}</b><p>${esc(String(V?.cap?.[1] || V?.cap?.[0] || "").slice(0, 40))}</p><div class="m"><span>열람 ${N.open}%</span><span>답장 ${N.rep}</span></div><div class="bar2"><i style="width:${N.open}%"></i></div></div>`).join("")}
+    ${Pt.acts}${Pt.sheets}${tip}`;
+}
+// 크게 열기(플랫폼마다)
+function postOvK(lay, f, v) {
+  const esc = X.esc, me = handle(), N = kNum(f, v, postI), x = `<button class="igk-x" data-igpx aria-label="닫기">✕</button>`, cap = (v.cap || []).map(esc);
+  const best = (v.best || []).filter((b) => !b.me);
+  let h = "";
+  if (lay === "tall") h = `<div class="igk-full">${kImg(f, v, "bg")}<div class="sh"></div><div class="prog"><i style="width:${40 + (N.sec * 3) % 45}%"></i></div><div class="tt">0:${String(Math.round(N.sec * 0.6)).padStart(2, "0")} / 0:${String(N.sec).padStart(2, "0")}</div>
+      <div class="comp">끝까지 본 사람 ${N.comp}%${v.hit ? " · 🔥 추천에 뜸" : ""}</div>
+      <div class="side"><span><i>${v.hit ? "♥" : "♡"}</i>${k1(N.lk)}</span><span><i>💬</i>${k1(N.cm)}</span><span><i>↗</i>${k1(Math.round(N.lk / 14))}</span><span><i>🔖</i>${k1(N.sv)}</span></div>
+      <div class="bot"><b>@${esc(me)}</b><p>${cap[0] || ""}</p><div class="snd">♫ 원본 소리 · ${esc(me)}</div></div>${x}</div>`;
+  else if (lay === "live") h = `<div class="igk-scr">${kImg(f, v)}<div class="lv"><span class="r">다시보기</span><span>👁 최고 ${k1(N.peak)}</span></div><div class="stars">⭐ ${k1(N.sv)}</div></div>
+      <div class="igk-ttl"><b>${kTitle(v, f)}</b><small>${esc(me)} · ${ago(f.t)} · ${kDur(N.mins)}</small></div>
+      <div class="igk-chat">${cap.slice(1).map((t) => `<div class="me"><b>${esc(me)}</b>${t}</div>`).join("")}${best.map((b, k) => `<div class="${k === 1 ? "dn" : ""}">${k === 1 ? "⭐ 50 " : ""}<b style="color:${["#7fd1ff", "#ffb199", "#b8f7a0", "#d7b4ff"][k % 4]}">${esc(b.u)}</b>${esc(b.t)}</div>`).join("")}<div class="mu">채팅 ${k1(N.cm)}개 중 일부</div></div>${x}`;
+  else if (lay === "audio") h = `<div class="igk-stage"><div class="sub">${ago(f.t)} · ${N.mins}분 동안 열린 방</div><div class="rt">${kTitle(v, f)}</div>${kAv("igk-me")}<div class="wave">${[6, 12, 16, 9, 14, 5, 11].map((q) => `<i style="height:${q}px"></i>`).join("")}</div><div class="sub">들은 사람 ${k1(N.lis)} · 끝까지 ${N.comp}%</div></div>
+      <div class="igk-lis">${Array.from({ length: Math.min(16, Math.max(4, Math.round(N.lis / 50))) }, (_, k) => `<span style="background:${KDOT[(k * 3 + postI) % KDOT.length]}"></span>`).join("")}</div>
+      ${cap.slice(1).length ? `<div class="igk-said">${cap.slice(1).join("<br>")}</div>` : ""}
+      ${best.map((b) => `<div class="igk-hand"><i>✋</i><div><b>${esc(b.u)}</b> ${esc(b.t)}</div></div>`).join("")}<div class="igk-mu">손 든 사람 ${N.hand}명</div>${x}`;
+  else if (lay === "room") h = `<div class="igk-zoom"><div class="fr">${kImg(f, v)}</div><b>${kTitle(v, f)}</b><span>이 액자 앞에 머문 사람 ${k1(N.visit)} · ♥ ${k1(N.lk)}</span></div>
+      <div class="igk-notes">${best.map((b) => `<div class="note"><b>${esc(b.u)}</b>${esc(b.t)}</div>`).join("")}</div><div class="igk-mu">방명록 ${k1(N.cm)}장</div>${x}`;
+  else h = `<div class="igk-paper"><div class="dt">${ago(f.t)}에 보낸 편지 · 열람 ${N.open}%</div><h4>${kTitle(v, f)}</h4><div class="pola">${kImg(f, v)}<small>동봉한 사진 한 장</small></div><p>구독자님,</p>${(cap.length > 1 ? cap.slice(1) : cap).map((t) => `<p>${t}</p>`).join("")}<div class="sign">${esc(me)} 드림</div></div>
+      ${best.map((b) => `<div class="igk-rep"><b>답장 · ${esc(b.u)}</b> ${esc(b.t)}</div>`).join("")}<div class="igk-mu">답장 ${N.rep}통</div>${x}`;
+  return `<div class="igp-ov"><div class="igp-post igk-post igk-p-${lay}">${h}</div></div>`;
+}
+// 이사한 달의 첫 화면(한 번만). 지나간 이사만 말한다
+function introK() {
+  const i = I(), P = i.pf, K = KS(); if (!K || K.lay === "grid" || !P || !(P.at > 0) || P.seen === P.at || tab !== "feed" || edit || postI !== null) return "";
+  const mv = P.mvF && P.mvT === P.mvFT ? `<div class="sub">팔로워 ${P.mvF[0].toLocaleString()} → ${P.mvF[1].toLocaleString()}(${Math.round(P.mvF[1] / Math.max(1, P.mvF[0]) * 100)}%가 따라왔어요)</div>` : "";
+  return `<div class="igp-ov"><div class="igk-intro"><div class="h">${X.esc(kWord())}에 왔어요</div>${mv}<ol>${(K.intro || []).map((t) => `<li>${X.esc(t)}</li>`).join("")}</ol>
+    ${(K.good || []).length ? `<div class="g">${K.good.map((t) => `＋ ${X.esc(t)}`).join("<br>")}</div>` : ""}${(K.bad || []).length ? `<div class="b">${K.bad.map((t) => `－ ${X.esc(t)}`).join("<br>")}</div>` : ""}
+    ${P.newM > 0 ? `<div class="k">새 문법 익히는 ${P.newM}달 동안 ${X.esc(String(K.verb.post).replace(/^[^가-힣]+/, ""))} ⚡+${INS.IG_CH.mv.newAp}</div>` : ""}<button data-igintro>시작하기</button></div></div>`;
+}
+function igkCss() {
+  if (document.getElementById("igk-css")) return;
+  const st = document.createElement("style"); st.id = "igk-css";
+  st.textContent = `.igk .igbar{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-line)}
+.igk .igbar .igap{color:var(--k-sub)}.igk .igx{background:var(--k-card);color:var(--k-fg)}
+.igk .igtabs{background:var(--k-bg);border-color:var(--k-line)}.igk .igtabs button{color:var(--k-sub)}.igk .igtabs button.on{color:var(--k-fg)}
+.igk-wm{font-weight:900;font-size:17px;letter-spacing:-.3px;color:var(--k-ac);flex:none}
+.igk .ighd{font-size:12px;font-weight:600;opacity:.75}
+.igk .igbody.igk-feed{background:var(--k-bg);color:var(--k-fg)}
+.igk-feed .igcb{background:var(--k-card);color:var(--k-fg);border:1px solid var(--k-line)}.igk-feed .igcb button{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-line)}
+.igk-feed .igmeter{color:var(--k-sub)}.igk-feed .igmb{background:var(--k-line)}.igk-feed .igmb i{background:var(--k-ac)}
+.igk-feed .igchips span{border-color:var(--k-line);color:var(--k-sub)}
+.igk-feed .igbtn{background:var(--k-card);border-color:var(--k-line);color:var(--k-fg)}.igk-feed .igbtn.pri{background:var(--k-ac);border-color:var(--k-ac);color:var(--k-acfg)}
+.igk-feed .igsheet{border-color:var(--k-line)}.igk-feed .igsh{background:var(--k-card);color:var(--k-fg)}.igk-feed .igsheet button{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-line)}.igk-feed .igsheet button span{color:var(--k-sub)}.igk-feed .igsheet button.on{outline:2px solid var(--k-ac);outline-offset:-2px}
+.igk-feed .igcard{background:var(--k-card);border-color:var(--k-line);color:var(--k-fg)}.igk-feed .igsub{color:var(--k-sub)}.igk-feed .igtip{color:var(--k-sub)}
+.igk-newm{margin:6px 14px 4px;border-radius:9px;padding:6px 9px;font-size:12px;background:var(--k-card);border:1px solid var(--k-ac);color:var(--k-fg)}
+.igk-gb{margin:2px 14px 6px;font-size:12px}.igk-gb summary{cursor:pointer;color:var(--k-sub)}.igk-gb .g{color:var(--k-fg)}.igk-gb .b{color:var(--k-sub)}
+.igk-im{position:relative;width:100%;height:100%;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px}
+.igk-im img{width:100%;height:100%;object-fit:cover;display:block}.igk-im .igp-fx{position:absolute;inset:0;pointer-events:none}
+.igk-av{width:56px;height:56px;border-radius:50%;overflow:hidden;flex:none;background:#f3d9c8}.igk-av img{width:100%;height:100%;object-fit:cover}
+.igk-av.sq{border-radius:16px;border:2px solid var(--k-ac)}
+.igk-prof{display:flex;gap:12px;align-items:center;padding:10px 14px 4px}
+.igk-st{flex:1;display:flex;justify-content:space-around;text-align:center}.igk-st b{display:block;font-size:16px}.igk-st small{font-size:11px;color:var(--k-sub)}
+.igk-tall{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.igk-tc{aspect-ratio:9/16;position:relative;overflow:hidden;cursor:pointer}
+.igk-tc u{position:absolute;left:5px;bottom:4px;font-size:11px;text-decoration:none;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.igk-tc em{position:absolute;right:4px;top:4px;font-style:normal;font-size:10px;background:#000a;color:#fff;border-radius:4px;padding:0 4px}
+.igk-tc b{position:absolute;left:4px;top:4px;font-size:11px;background:#000a;color:#ffd166;border-radius:4px;padding:0 4px}
+.igk-tc.off:after,.igk-tc.ad:after{content:"";position:absolute;inset:0;border:3px solid #4a90e2;pointer-events:none}.igk-tc.ad:after{border-color:#ffd166}
+.igk-golive{display:flex;gap:10px;align-items:center;margin:8px 14px;border:0;border-radius:14px;padding:10px;width:calc(100% - 28px);text-align:left;background:linear-gradient(135deg,var(--k-ac),#ff3b6b);color:#fff}
+.igk-golive .igk-av{width:40px;height:40px;border:2px solid #fff}.igk-golive b{display:block;font-size:15px}.igk-golive small{font-size:11px;opacity:.9}.igk-golive[data-why]{opacity:.55}
+.igk-row3{display:flex;gap:6px;padding:4px 14px 8px}.igk-row3>div{flex:1;background:var(--k-card);border-radius:10px;padding:6px;text-align:center}.igk-row3 b{display:block;font-size:14px;color:var(--k-ac)}.igk-row3 small{font-size:10.5px;color:var(--k-sub)}
+.igk-sec{padding:6px 14px 4px;font-size:12px;font-weight:800;color:var(--k-sub)}
+.igk-vod{display:flex;gap:9px;padding:5px 14px;cursor:pointer}.igk-vod .th{width:128px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;position:relative;flex:none}
+.igk-vod .th u{position:absolute;right:4px;bottom:3px;background:#000b;color:#fff;font-size:10px;border-radius:3px;padding:0 4px;text-decoration:none}
+.igk-vod b{display:block;font-size:12.5px;line-height:1.35}.igk-vod small{display:block;font-size:11px;color:var(--k-sub)}.igk-vod .pk{color:var(--k-ac);font-weight:800;font-size:11.5px}
+.igk-hello{padding:10px 14px 2px;font-size:12.5px;color:var(--k-sub)}
+.igk-room{margin:0 14px 8px;background:var(--k-card);border:1px solid var(--k-line);border-radius:14px;padding:10px;cursor:pointer}
+.igk-room.live{border-color:var(--k-ac);box-shadow:0 0 0 2px #5f8b6e22}.igk-room.off,.igk-room.ad{border-style:dashed}
+.igk-room .lb{font-size:11px;font-weight:800;color:var(--k-ac)}.igk-room b{display:block;font-size:14px;margin:2px 0 6px}
+.igk-room .spk{display:flex;align-items:center}.igk-room small{margin-left:14px;font-size:11px;color:var(--k-sub)}
+.igk-dot{width:28px;height:28px;border-radius:50%;margin-right:-6px;border:2px solid var(--k-card);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;overflow:hidden;flex:none;background:#f3d9c8}.igk-dot img{width:100%;height:100%;object-fit:cover}
+.igk-iso{position:relative;height:262px;margin:40px auto 0;width:276px}
+.igk-iso .wl,.igk-iso .wr,.igk-iso .fl{position:absolute}
+.igk-iso .wl{left:18px;top:20px;width:120px;height:130px;background:#fff6ec;transform:skewY(26deg);transform-origin:right top;border:1px solid #e9dccd}
+.igk-iso .wr{left:138px;top:20px;width:120px;height:130px;background:#ffeef3;transform:skewY(-26deg);transform-origin:left top;border:1px solid #efd9e1}
+.igk-iso .fl{left:18px;top:130px;width:240px;height:118px;clip-path:polygon(50% 18%,100% 0%,100% 50%,50% 100%,0 50%,0 0);background:repeating-linear-gradient(135deg,#d8c3a5 0 12px,#ceb89a 12px 24px)}
+.igk-iso .fr{position:absolute;background:#fff;padding:3px;box-shadow:0 2px 4px #0003;border:2px solid #8a6a4a;cursor:pointer}
+.igk-iso .vis{position:absolute;display:flex;flex-direction:column;align-items:center;font-size:9.5px;font-weight:700;color:#2b2d4a}
+.igk-iso .vis i{width:16px;height:16px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 2px #0003}.igk-iso .vis small{background:#fffd;border-radius:4px;padding:0 3px;margin-top:1px}
+.igk-iso .rug{position:absolute;left:96px;top:178px;width:84px;height:40px;border-radius:50%;background:#9fb0ff99}
+.igk-iso .plant{position:absolute;left:224px;top:150px;font-size:24px}.igk-iso .tbl{position:absolute;left:124px;top:172px;font-size:24px}
+.igk-more{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:0 14px 6px}.igk-more>div{aspect-ratio:1;border:3px solid #8a6a4a;cursor:pointer}
+.igk-sum{display:flex;gap:16px;padding:12px 14px 6px}.igk-sum b{display:block;font-size:19px;color:var(--k-ac)}.igk-sum small{font-size:11px;color:var(--k-sub)}
+.igk-lt{margin:0 14px 8px;padding:9px 11px;border:1px solid var(--k-line);background:var(--k-card);border-radius:4px;position:relative;cursor:pointer}
+.igk-lt.off,.igk-lt.ad{border-style:dashed}
+.igk-lt .no{font-size:11px;color:#b3362b;font-weight:700}.igk-lt b{display:block;font-size:14px;margin:1px 0}
+.igk-lt p{margin:0;font-size:12px;color:var(--k-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.igk-lt .m{display:flex;gap:10px;margin-top:4px;font-size:11px;color:var(--k-sub)}
+.igk-lt .bar2{height:3px;background:var(--k-line);border-radius:2px;margin-top:4px}.igk-lt .bar2 i{display:block;height:100%;background:var(--k-ac);border-radius:2px}
+.igk-lt .seal{position:absolute;right:10px;top:8px;width:24px;height:24px;border-radius:50%;background:#b3362b;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+.igk-k-letter .igbody.igk-feed,.igk-p-letter{font-family:"Nanum Myeongjo","Noto Serif KR",Georgia,serif}
+.igk-k-letter .igbody.igk-feed .igbtn,.igk-k-letter .igbody.igk-feed .igcb,.igk-k-letter .igbody.igk-feed .igmeter,.igk-k-letter .igbody.igk-feed .igchips,.igk-k-letter .igbody.igk-feed .igsheet{font-family:-apple-system,system-ui,"Noto Sans KR",sans-serif}
+.igp-post.igk-post{background:var(--k-bg);color:var(--k-fg);position:relative}
+.igk-x{position:absolute;right:10px;top:10px;z-index:5;border:0;background:#0007;color:#fff;border-radius:99px;width:30px;height:30px;font-size:14px}
+.igk-p-tall{height:92%;border-radius:18px 18px 0 0;overflow:hidden;padding:0!important}
+.igk-full{position:relative;height:100%;min-height:520px;color:#fff}.igk-full .bg{position:absolute;inset:0}
+.igk-full .sh{position:absolute;inset:0;background:linear-gradient(#0008,transparent 22%,transparent 55%,#000d);pointer-events:none}
+.igk-full .prog{position:absolute;left:12px;right:50px;top:16px;height:3px;border-radius:2px;background:#fff4}.igk-full .prog i{display:block;height:100%;background:var(--k-ac);border-radius:2px}
+.igk-full .tt{position:absolute;left:14px;top:26px;font-size:12px;font-weight:800}
+.igk-full .comp{position:absolute;left:14px;top:48px;background:var(--k-ac);color:var(--k-acfg);border-radius:99px;padding:1px 9px;font-size:11.5px;font-weight:800}
+.igk-full .side{position:absolute;right:10px;bottom:110px;display:flex;flex-direction:column;gap:14px;align-items:center;font-size:11px;font-weight:700}
+.igk-full .side span{display:flex;flex-direction:column;align-items:center}.igk-full .side i{font-style:normal;font-size:22px;line-height:1.1}
+.igk-full .bot{position:absolute;left:14px;right:58px;bottom:18px}.igk-full .bot p{margin:4px 0;font-size:13px}.igk-full .snd{font-size:11.5px;opacity:.8}
+.igk-scr{position:relative;aspect-ratio:16/9;overflow:hidden}
+.igk-scr .lv{position:absolute;left:10px;top:10px;display:flex;gap:4px}.igk-scr .lv span{font-size:11px;font-weight:900;border-radius:4px;padding:1px 6px;background:#000a;color:#fff}.igk-scr .lv .r{background:var(--k-ac)}
+.igk-scr .stars{position:absolute;right:10px;bottom:10px;background:#000a;border-radius:99px;padding:2px 9px;font-size:11.5px;font-weight:800;color:#ffd166}
+.igk-ttl{padding:10px 14px 4px}.igk-ttl b{font-size:14px}.igk-ttl small{display:block;color:var(--k-sub);font-size:11.5px}
+.igk-chat{padding:4px 14px 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px}.igk-chat b{margin-right:6px}
+.igk-chat .dn{background:#ffd16622;border:1px solid #ffd16666;border-radius:8px;padding:4px 8px;color:#ffe2a0}.igk-chat .me b{color:var(--k-ac)}
+.igk-mu{padding:2px 14px 14px;font-size:11.5px;color:var(--k-sub)}
+.igk-stage{padding:18px 14px 6px;text-align:center}.igk-stage .rt{font-size:15px;font-weight:800;margin:6px 0 14px}.igk-stage .sub{font-size:11.5px;color:var(--k-sub)}
+.igk-me{width:96px;height:96px;border-radius:50%;margin:0 auto 6px;overflow:hidden;box-shadow:0 0 0 8px #5f8b6e33,0 0 0 17px #5f8b6e18;background:#f3d9c8}.igk-me img{width:100%;height:100%;object-fit:cover}
+.igk-stage .wave{display:flex;gap:2px;justify-content:center;align-items:center;height:18px;margin:10px 0 4px}.igk-stage .wave i{width:3px;background:var(--k-ac);border-radius:2px}
+.igk-lis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;padding:8px 18px}.igk-lis span{aspect-ratio:1;border-radius:50%}
+.igk-said{margin:4px 14px 6px;font-size:12.5px;color:var(--k-sub);text-align:center}
+.igk-hand{margin:5px 14px;background:var(--k-card);border:1px solid var(--k-line);border-radius:10px;padding:7px 9px;font-size:12.5px;display:flex;gap:6px}.igk-hand i{font-style:normal}
+.igk-zoom{padding:46px 14px 6px;text-align:center}.igk-zoom .fr{display:inline-block;width:210px;height:210px;padding:8px;border:8px solid #8a6a4a;background:#fff}
+.igk-zoom b{display:block;margin-top:12px;font-size:14px}.igk-zoom span{font-size:12px;color:var(--k-sub)}
+.igk-notes{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px}
+.igk-notes .note{width:calc(50% - 3px);background:#fff8c4;color:#333;border-radius:3px;padding:7px 8px;font-size:12px;box-shadow:0 2px 3px #0002;transform:rotate(-1.5deg)}
+.igk-notes .note:nth-child(2n){background:#d9f2ff;transform:rotate(1.5deg)}.igk-notes .note b{display:block;font-size:11px;opacity:.7}
+.igk-paper{margin:46px 14px 10px;background:var(--k-card);border:1px solid var(--k-line);padding:16px 16px 12px;box-shadow:0 2px 6px #0000000d;overflow:hidden}
+.igk-paper .dt{font-size:11px;color:var(--k-sub)}.igk-paper h4{margin:4px 0 10px;font-size:17px}.igk-paper p{margin:0 0 8px;font-size:13px;line-height:1.7}
+.igk-paper .pola{float:right;width:106px;height:auto;background:#fff;padding:4px 4px 16px;margin:0 0 6px 10px;box-shadow:0 2px 5px #0003;transform:rotate(3deg)}
+.igk-paper .pola .igk-im{aspect-ratio:1;height:auto}.igk-paper .pola small{display:block;text-align:center;font-size:10px;margin-top:2px;color:#666}
+.igk-paper .sign{text-align:right;font-size:13px;clear:both}
+.igk-rep{margin:0 14px 6px;font-size:12.5px;border-left:3px solid #b3362b;padding:4px 9px;background:var(--k-card)}
+.igk-intro{margin:auto 14px 14px;background:#fff;color:#111;border-radius:18px;padding:16px;box-shadow:0 -6px 20px #0006;font-family:-apple-system,system-ui,"Noto Sans KR",sans-serif;width:100%}
+.igk-intro .h{font-size:17px;font-weight:900}.igk-intro .sub{font-size:12px;color:#666;margin-top:2px}
+.igk-intro ol{margin:10px 0;padding-left:20px;font-size:13px}.igk-intro .g{font-size:12px;color:#1a7f37;margin-top:4px}.igk-intro .b{font-size:12px;color:#b3362b;margin-top:4px}
+.igk-intro .k{font-size:12px;color:#555;background:#f3f3f0;border-radius:8px;padding:6px 8px;margin-top:8px}
+.igk-intro button{display:block;width:100%;margin-top:10px;border:0;background:#111;color:#fff;border-radius:10px;padding:10px;font-weight:800;font-size:14px}`;
+  document.head.appendChild(st);
+}
 // 시험 주소 #auto18-ig_post(_<주제>)(_<톤>)(_feed|_res|_old): 그 컨셉으로 피드 9칸을 채우고 첫 칸을 크게 연다.
 // _feed 는 피드만 · _res 는 실제로 한 번 올려 '게시 완료' 알림 · _old 는 번호 없는 예전 칸(그 자리에서 채운다)
 export function postDemo(ctx, topic, tone, mode) {
   X = ctx; const s = ctx.S, i = INS.ens(s), T = INS.TOPICS[topic] ? topic : "food", N = INS.TONES[tone] ? tone : "film";
   if (!i.cc) INS.setConcept(s, { topic: T, tone: N, fmt: "photo", face: "hand" }); i.cc.topic = T; i.cc.tone = N; i.f = Math.max(i.f, 3200);
-  const kinds = [["on", "photo", 40], ["on", "reels", 90], ["drift", "photo", 30], ["ad", "photo", 0], ["on", "photo", 55], ["off", "photo", 12], ["on", "vlog", 70], ["on", "photo", 1500, 1], ["on", "photo", 60]];
+  const kinds = mode === "reel" ? [["on", "photo", 40], ["on", "reels", 80], ["on", "photo", 50], ["on", "vlog", 55], ["on", "reels", 1500, 1], ["drift", "reels", 30], ["on", "photo", 60], ["on", "vlog", 70], ["on", "reels", 90]] // 12-10 _reel: 릴스·브이로그 칸 위주(같은 주제 릴스 5칸 ≤ 그림 6장이라 모두 릴스 첫 장면)
+    : [["on", "photo", 40], ["on", "reels", 90], ["drift", "photo", 30], ["ad", "photo", 0], ["on", "photo", 55], ["off", "photo", 12], ["on", "vlog", 70], ["on", "photo", 1500, 1], ["on", "photo", 60]];
   i.feed = [];
   kinds.forEach(([k, fm, g, hit], j) => { i.posts = (i.posts || 0) + 1; const pal = INS.TONES[N].col; const it = { k, col: k === "ad" ? "#ffd166" : k === "off" ? "#4a90e2" : pal[j % pal.length], ic: k === "ad" ? "AD" : INS.TOPICS[T].ic, fmt: fm, g, hit: !!hit, t: s.t - (kinds.length - j) }; Object.assign(it, IGP.pick(s, i, k, fm) || {}); i.feed.unshift(it); });
   if (mode === "old") for (const f of i.feed) { delete f.p; delete f.c; delete f.tn; delete f.x; }
+  if (mode === "lv") { const id = IGP.demoLvId(); if (id) { Object.assign(i.feed[0], { x: "lover", lv: `${id}_date` }); Object.assign(i.feed[4], { x: "spouse", lv: `${id}_wed` }); } } // 12-10 연애 컷 글 시험
+  { const pm = location.hash.match(/_plat(\d+)/); if (pm) { const P = i.pf || (INS.ens(s), i.pf); const n = +pm[1]; P.era = P.at = n; P.holdT = null; P.mvT = s.t; P.mvFT = s.t; P.mvF = [Math.round(i.f / 0.42), i.f]; P.newM = 2; P.seen = /_intro/.test(location.hash) ? -1 : n; } } // 12-10 플랫폼 화면 시험
   s.ap = Math.max(s.ap, 6); s.mgT = { ...(s.mgT || {}), insta: s.t };
   openInsta(ctx, "feed");
   if (mode === "res") { act("in_post", "on"); return; }
