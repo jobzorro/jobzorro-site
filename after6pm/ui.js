@@ -435,7 +435,7 @@ function hobbyPick() {
 function pickFor(id) {
   const a = D.ACTIONS[id];
   if (a.pick === "stat") {
-    openWin(`<h2>${esc(a.n)} <button class="x" data-close>✕</button></h2><p class="muted small">공부형은 100%, 경험형은 30%만 올라요. 매력·체력은 몸과 생활로.</p><div class="pick">${D.STAT_KEYS.filter((k) => D.STAT_KIND_N[D.STAT_KIND[k]].study > 0).map((k) => `<button data-pick="${k}"><b>${D.STATS[k]} <span class="kindtag ${D.STAT_KIND[k]}">${D.STAT_KIND_N[D.STAT_KIND[k]].n}${D.STAT_KIND[k] === "exp" ? " 30%" : ""}</span></b><span class="muted">지금 ${Math.round(S.st[k])} · ${E.statZone(S.st[k]).n}${E.brkOn(S, k) ? " · 돌파 중" : ""}</span><span class="tiny muted">${STAT_USE[k]}</span></button>`).join("")}</div>`, (el) => el.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { closeWin(); doAct(id, b.dataset.pick); }));
+    openWin(`<h2>${esc(a.n)} <button class="x" data-close>✕</button></h2><p class="muted small">공부형은 100%, 경험형은 30%만 올라요. 매력·체력은 몸과 생활로.</p><div class="pick">${D.STAT_KEYS.filter((k) => D.STAT_KIND_N[D.STAT_KIND[k]].study > 0).map((k) => `<button data-pick="${k}"><b>${D.STATS[k]} <span class="kindtag ${D.STAT_KIND[k]}">${D.STAT_KIND_N[D.STAT_KIND[k]].n}${D.STAT_KIND[k] === "exp" ? " 30%" : ""}</span></b><span class="muted">지금 ${Math.round(S.st[k])} · ${E.statZone(S.st[k]).n}${E.brkOn(S, k) ? " · 돌파 중" : ""}${E.statRoom(S, k) < 0.05 ? ' · <b class="bad">이번 달은 다 올랐어요</b>' : ""}</span><span class="tiny muted">${STAT_USE[k]}</span></button>`).join("")}</div>`, (el) => el.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { closeWin(); doAct(id, b.dataset.pick); }));
   } else if (a.pick === "beauty") {
     openWin(`<h2>꾸미기 · 매력 관리 <button class="x" data-close>✕</button></h2><div class="acts" style="padding:0">${D.BEAUTY.map((b) => `<button class="actrow" data-pick="${b.k}"><div class="ic">${ic("spark")}</div><div class="grow"><div class="t">${b.n} <span class="gold small">${won(-b.cash)}</span></div><div class="d">${b.desc}</div><div class="chips"><span class="p">매력 +${b.charm}</span>${b.talk ? `<span class="p">말빨 +${b.talk}</span>` : ""}</div></div><span class="ap">⚡1</span></button>`).join("")}</div><p class="muted small">지금 매력 ${Math.round(S.st.charm)} · 행동력 ${S.ap}/${S.apMax} · 현금 ${won(S.cash)}</p>`, (el) => el.querySelectorAll("[data-pick]").forEach((b) => b.onclick = () => { closeWin(); doAct(id, b.dataset.pick); }));
   } else if (a.pick === "bar") barWin(id); // 12-09 한잔하기 → 어디로 갈까
@@ -1731,7 +1731,7 @@ function loveWin(id) {
   // 12-02 결혼 전 긴장: 신호(연인 전)·냉각·관문. 엔진 함수가 없으면 sg=null, cool=0, cp=null → 지금 규칙(8개월·호감 85)
   const sg = st === "crush" ? sigOf(id) : null, cool = sg ? +lvtCall("confessCool", id) || 0 : 0, cp = x.lover ? lvtCall("canPropose", id) : null;
   const propOk = x.lover && (cp !== null && typeof cp !== "undefined" ? !!cp : months >= 8 && x.aff >= 85);
-  const hideN = !!sg && !loveNum(), fog = love && blurLover(id);
+  const hideN = !!sg && !loveNum(), fog = love && blurLover(id), DI = E.dashInfo(S, id);
   const acts = far ? [
     b("ping", "연락하기", "⚡0 · 한 달 1번", done("pingT")),
     VI ? b("hlvisit", VI.n, `⚡${VI.ap} · ${VI.cash}만`, VI.done, true) : "",
@@ -1749,13 +1749,14 @@ function loveWin(id) {
     love && S.sj.active.length ? b("showwork", "내 일 보여 주기", "⚡1 · 투잡 +30%", done("workT")) : "",
     love ? b("trip", "여행", "⚡3 · 80만") : "",
     x.anv && x.anv.t <= S.t ? b("anniv", `${x.anv.n} 챙기기`, `⚡1 · ${x.anv.n === "100일" ? LK.anniv.cash[0] : LK.anniv.cash[1]}만`, false, true) : "",
+    DI ? (DI.lock ? `<div class="a6lv-b lock"><b>따로 보자고 하기</b><span>${esc(DI.lock)}</span></div>` : b("dash", "따로 보자고 하기", DI.ok ? "⚡1" : esc(DI.why), !DI.ok, true)) : // 12-13 QA: ♥가 된 사수는 이 창으로 열리는데 세 번째 말을 꺼낼 단추가 없었다
     st === "crush" && (sg ? true : x.aff >= 70) && !S.fam.spouse ? (RD.loveOpen(S) ? (cool > 0 ? b("confess", "고백하기", `${cool}달 뒤에 다시 · 아직은 친구로…`, true) : b("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", "⚡1", x.cfBack != null, true)) : `<div class="a6lv-b lock"><b>고백</b><span>${RD.r1Name(S)} 결산 뒤에 열려요</span></div>`) : "", // 12-02 신호가 보이는 사람은 고백 단추가 늘 있다(때는 내가 정한다). 진짜 거절 뒤 냉각이면 이유
     propOk ? ((W) => b("propose", W?.label || "프러포즈", W?.sub || "⚡2 · 반지 300만", !!W?.dis, true))(WED.propInfo(S, id)) : "", // 11-25 신중·비혼은 버튼 글이 다르다(wed.js propInfo) · 12-02 관문 셋을 지나야 열린다(canPropose)
     hs ? b("helper", x.helper ? "조력 그만 부탁" : "투잡 도와 달라고", "⚡0") : "",
     x.lover ? b("breakup", "헤어지기", "") : "",
   ].join("");
   const top = love && Q ? Q.label : st === "crush" ? "두근두근" : LVX.STAGE_N[st];
-  const anv = x.anv ? `<b class="bad">${x.anv.t <= S.t ? `이번 달이 ${x.anv.n}이에요` : `다음 달이 ${x.anv.n}이에요`}</b>` : love && Q ? `다음 기념일 ${Q.nextN} · ${Q.left}개월 뒤` : st === "crush" ? (sg ? "" : x.aff >= 70 ? "마음이 닿은 것 같다" : `호감 70이면 고백할 수 있어요`) : ""; // 12-02 신호가 보이면 "호감 70이면 고백" 안내를 뺀다
+  const anv = x.anv ? `<b class="bad">${x.anv.t <= S.t ? `이번 달이 ${x.anv.n}이에요` : `다음 달이 ${x.anv.n}이에요`}</b>` : love && Q ? `다음 기념일 ${Q.nextN} · ${Q.left}개월 뒤` : st === "crush" ? (sg || DI ? "" : x.aff >= 70 ? "마음이 닿은 것 같다" : `호감 70이면 고백할 수 있어요`) : ""; // 12-02 신호가 보이면 "호감 70이면 고백" 안내를 뺀다
   openWin(`<div class="a6lv"><button class="x a6lv-x" data-close>✕</button>
     <div class="a6lv-st">${stageWho(id, exprFor(id), "full", bgUrl(charSpot(id)) || bgUrl("street") || bgUrl("alley"), undefined, true) || `<div class="sstage full">${img(faceSrc(id, exprFor(id)), "body", "")}</div>`}
       <span class="a6lv-tag ${love ? "love" : ""}">${esc(top)}</span><div class="a6lv-say">${esc(E.helloOf(c, x, S) || "왔어요?")}</div>
@@ -1794,8 +1795,8 @@ function charWin(id) {
       ${here ? btn("talk", "말 걸기", 1) : ""}${x.aff >= 15 ? btn("meetup", "약속 잡기(4만)", 1) : ""}
       ${btn("giftpick", "선물 고르기", 0)}${x.aff >= LVX.LV.drink.min ? btn("drink", `술 한잔(${LVX.LV.drink.cash}만)`, 1) : ""}
       ${x.lover || x.spouse || x.affair ? btn("date", x.affair ? "몰래 만나기(10만)" : "데이트(10만)", 1) + btn("trip", x.affair ? "몰래 여행(80만)" : "여행(80만)", 3) : ""}
-      ${romance && !x.lover && !x.spouse && x.aff >= 70 && !S.fam.spouse ? (RD.loveOpen(S) ? btn("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", 1) : `<span class="tiny muted" style="align-self:center">고백은 ${RD.r1Name(S)} 결산 뒤에 열려요</span>`) : ""}
-      ${DI?.ok ? btn("dash", "따로 보자고 하기", 1) : DI?.lock ? `<span class="tiny muted" style="align-self:center">${esc(DI.lock)}</span>` : ""}
+      ${romance && !x.lover && !x.spouse && x.aff >= 70 && !S.fam.spouse && !E.viaDash(S, id) ? (RD.loveOpen(S) ? btn("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", 1) : `<span class="tiny muted" style="align-self:center">고백은 ${RD.r1Name(S)} 결산 뒤에 열려요</span>`) : ""}
+      ${DI?.ok ? btn("dash", "따로 보자고 하기", 1) : DI?.lock ? `<span class="tiny muted" style="align-self:center">${esc(DI.lock)}</span>` : DI && x.aff >= 30 ? `<span class="tiny muted" style="align-self:center">따로 보자고 하기: ${esc(DI.why)}</span>` : ""}
       ${x.lover && months >= 8 && x.aff >= 85 ? btn("propose", "프러포즈(반지 300만)", 2) : ""}
       ${hs ? btn("helper", x.helper ? "조력 그만 부탁" : "투잡 도와 달라고 부탁", 0) : ""}
       ${x.lover ? btn("breakup", "헤어지기", 0) : ""}

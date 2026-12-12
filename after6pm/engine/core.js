@@ -107,6 +107,7 @@ export function investOpenScene(s) { return story("투자가 열렸다", `통장
 export const investOpen = (s) => !!s.flags?.invOpen || s.invest > 0 || (!s.rd && s.t >= INV_OPEN.t);
 export const START_BOND = { army: 35, club: 30, univ: 32 }; // 시작 인맥의 첫 호감
 export const BOND_N = { army: "군대 동기", club: "동아리 친구", univ: "대학 친구" };
+export const SASU_HARD = { from: 60, x: 0.5 }; // 12-12 대표 지시: 사수는 호감 60을 넘으면 다른 사람보다 두 배 어렵게(오르는 폭 절반). 60에 걸친 몫은 넘은 만큼만 깎는다
 export const SASU_AFF = 20; // 11-24 사수는 첫날부터 아는 사이(시작 인맥보다 낮게)
 // 11-26 갈림길: 이어 간다. 결산으로 멈춘 판을 다시 굴리고 잠긴 것을 연다(회차 수는 그대로)
 export function forkContinue(s, traitId) { if (!RD.atFork(s)) return false; s.r5 = { grade: s.grade, nw: Math.round(netWorth(s)), t: s.t }; delete s.grade; s.ended = null; s.rdCont = true; delete s.fkT; log(s, "이 인생을 이어 가기로 했다. 잠겨 있던 것들이 열렸다.", "good"); if (traitId) addTrait(s, traitId); monthStart(s); /* 11-26 버그: 결산 달에는 달 시작을 건너뛰어, 이어 간 첫 달이 지난달 행동력·장부 그대로였다 */ return true; }
@@ -501,7 +502,7 @@ const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에�
 export function addMoney(s, side, k, v) { const m = s.month[side]; m[k] = (m[k] || 0) + v; if (side === "exp" && CAP_OUT.has(k)) s.capY = (s.capY || 0) + v; else if (side === "inc" && CAP_IN.has(k)) s.capY = (s.capY || 0) - v; }
 
 export const GAIN_MIN = { side: 0.1, etc: 0.3 }; if (typeof process !== "undefined" && process.env?.GFB) GAIN_MIN.side = +process.env.GFB; // 아무 역량도 안 오른 행동에 주는 최소 성장(투잡 행동은 작게: 밸런스)
-const GAIN_FALLBACK = [[/^pr_/, "num"], [/^cs_/, "write"], [/^in_/, "mkt"], [/^ab_/, "lang"], [/^uc_/, "num"], [/^tr_/, "talk"], [/^wn_/, "write"], [/^tu_/, "talk"], [/^ch_/, "hands"], [/^vb_/, "num"], [/^cl_/, "talk"], [/^(sj_|bg_|grad_)/, "career"], [/^hb_/, "charm"]];
+const GAIN_FALLBACK = [[/^by_/, "num"], [/^ps_/, "talk"], [/^cw_/, "hands"], [/^(workout|pt|rest)$/, "body"], [/^beauty$/, "charm"], [/^(rejob|apply_job)$/, "career"], [/^fp_/, "mkt"], /* 12-12 감각으로 새던 행동들 */ [/^pr_/, "num"], [/^cs_/, "write"], [/^in_/, "mkt"], [/^ab_/, "lang"], [/^uc_/, "num"], [/^tr_/, "talk"], [/^wn_/, "write"], [/^tu_/, "talk"], [/^ch_/, "hands"], [/^vb_/, "num"], [/^cl_/, "talk"], [/^(sj_|bg_|grad_)/, "career"], [/^hb_/, "charm"]];
 export function act(s, id, arg) {
   const why = canAct(s, id, arg); if (why) return { ok: false, msg: why };
   const a = (id === "drink" && BARX.actDef(arg)) || D.ACTIONS[id], r = R(s); curSrc = id; // 12-09 한잔 장소마다 값(동네 포차·인자 없음은 그대로)
@@ -548,7 +549,10 @@ export function act(s, id, arg) {
   { // 11-24 어떤 행동이든 역량 하나는 오른다 + 오른 만큼 숫자로 한 줄
     const diff = () => Object.keys(D.STATS).map((k) => [k, Math.round(((s.st[k] || 0) - (st0[k] || 0)) * 10) / 10]).filter(([, v]) => v >= 0.1);
     let up = diff();
-    if (!up.length && (a.ap || 0) >= 1) { const k = GAIN_FALLBACK.find(([re]) => re.test(id))?.[1] || (a.track === "사람" ? "talk" : "sense"); gainStat(s, k, SIDE_ACTS.test(id) ? GAIN_MIN.side : GAIN_MIN.etc, id); up = diff(); }
+    // 12-12 대표 보고: 글쓰기를 공부했는데 감각이 올랐다. 그달 상한에 닿아 안 오르면 기본값(감각)을 올리던 탓 → 고른(또는 그 행동의) 능력치로만 채우고, 상한이면 다른 것을 올리지 않고 그대로 알려 준다
+    const own = a.pick === "stat" && D.STATS[arg] ? arg : Object.entries(a.stat || {}).filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1])[0]?.[0];
+    if (!up.length && (a.ap || 0) >= 1 && own) { gainStat(s, own, SIDE_ACTS.test(id) ? GAIN_MIN.side : GAIN_MIN.etc, id); up = diff(); if (!up.length && a.track === "능력치") { res.lines = (res.lines || []).filter((l) => !/\+0\.0$/.test(String(l).trim())); res.lines.push(`이번 달 ${jo(D.STATS[own], "은", "는")} 더 안 올라요. 다음 달에 다시 해요`); } }
+    else if (!up.length && (a.ap || 0) >= 1) { const k = GAIN_FALLBACK.find(([re]) => re.test(id))?.[1] || (a.track === "사람" ? "talk" : "sense"); gainStat(s, k, SIDE_ACTS.test(id) ? GAIN_MIN.side : GAIN_MIN.etc, id); up = diff(); }
     if (up.length) { const names = Object.values(D.STATS).join("|"), re = new RegExp(`^(${names}) \\+[\\d.]*$`); res.lines = (res.lines || []).filter((l) => !re.test(String(l).trim())); res.lines.push(`역량 ↑ ${up.map(([k, v]) => `${D.STATS[k]} +${v.toFixed(1)}`).join(" · ")}`); res.statUp = Object.fromEntries(up); s.gainMemo = s.gainMemo || {}; s.gainMemo[id] = Object.fromEntries(up.slice(0, 3)); }
   }
   curSrc = null;
@@ -559,6 +563,7 @@ export function act(s, id, arg) {
 // v4.28 능력치 성장: 구간 곡선(defs STAT_CURVE) × 돌파 계기(s.brk) × 같은 길 반복(STAT_REP). src = 행동 id·출처 태그(없으면 지금 행동/장면)
 let curSrc = null;
 export const statZone = (v) => D.STAT_CURVE.find((z) => v < z.to) || D.STAT_CURVE[D.STAT_CURVE.length - 1];
+export const statRoom = (s, k) => { const z = statZone(s.st[k]), zi = D.STAT_CURVE.indexOf(z), cap = (D.STAT_MCAP?.[zi] ?? 99) * (brkOn(s, k) ? 2 : 1) * D.NG_GROW_T[Math.min(D.NG_GROW_T.length, s.ng?.n || 1) - 1]; return Math.max(0, cap - (s.stM && s.stM.t === s.t ? s.stM[k] || 0 : 0)); }; // 12-12 이번 달 더 오를 수 있는 양(공부 고르는 창)
 export const brkOn = (s, k) => (s.brk?.[k] ?? -1) >= s.t;
 export function giveBrk(s, k, why = "") { if (!D.STATS[k]) return ""; s.brk = s.brk || {}; s.brk[k] = Math.max(s.brk[k] ?? -1, s.t + D.STAT_BRK.months); return `${D.STATS[k]} 돌파 중 ${D.STAT_BRK.months}달${why ? ` (${why})` : ""}`; }
 function repMult(s, k, src) {
@@ -742,7 +747,7 @@ export function relOf(s, id) { return s.rel[id] || null; }
 export function addAff(s, id, v) {
   const rel = s.rel[id]; if (!rel) return 0;
   let g = v;
-  if (v > 0) { g *= mod(s, "affMult", 1); if (isRomanceable(s, CHAR[id])) g *= mod(s, "romanceMult", 1) * (D.MAJORS[s.me.major]?.rom || 1); if (D.LOVE_TENSION_ON) g *= LOVE.preMult(s, id); g *= CT.affMul(s, id); } // 12-06 새 회사 텃세 // 12-02 연인 전 50 넘은 뒤에는 천천히(긴장 묶음)
+  if (v > 0) { g *= mod(s, "affMult", 1); if (isRomanceable(s, CHAR[id])) g *= mod(s, "romanceMult", 1) * (D.MAJORS[s.me.major]?.rom || 1); if (D.LOVE_TENSION_ON) g *= LOVE.preMult(s, id); g *= CT.affMul(s, id); if (id === sasuOf(s) && !rel.lover && !rel.spouse) { const lo = Math.min(g, Math.max(0, SASU_HARD.from - rel.aff)); g = lo + (g - lo) * SASU_HARD.x; } } // 12-06 새 회사 텃세 // 12-02 연인 전 50 넘은 뒤에는 천천히(긴장 묶음)
   const a0 = rel.aff; rel.aff = clamp(rel.aff + g, 0, 100); const dA = rel.aff - a0; // 12-10 QA: 실제로 오른 양으로
   if (dA >= 1 && !(s.co.quit || s.co.fired) && !s.seat?.lead && !H40.waiting(s) && id === CT.bossOf(s)) { const b = bossUp(s, dA * 0.5); s.co.boss = clamp(s.co.boss + b, 0, 100); toast(s, `회사 ${SEAT.bossN(s)} 호감 +${b} · ${jo(CHAR[id].name, "과", "와")} 가까워졌다`); } // 12-09 대표 보고: 팀장 인물과 친해져도 회사 팀장 호감(co.boss)이 안 오르던 것. 오른 만큼의 절반을 회사 호감에도
   return Math.round(g * 10) / 10;
@@ -1070,9 +1075,9 @@ export function personAct(s, id, kind, arg) {
     const hit = likeHit(); const g = addAff(s, id, 5 + (hit ? 4 : 0) + s.st.talk / 30);
     s.mental = clamp(s.mental + 2, 0, 100);
     pvCount(s, id); { const tr = turnScene(s, id, "meetup"); if (tr) return { ok: true, scene: openScene(s, tr), lines: [`호감 +${g}`, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup")], msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` }; } // 11-24 약속 뒤에 문턱을 넘었으면 전환 장면
-    if (!RD.loveOpen(s) && heartOpen(s, id) && rel.aff >= 70 && !rel.tz && !s.fam.spouse) { rel.tz = s.t; const T = TEASE[(Number(String(id).replace(/\D/g, "")) || 0) % TEASE.length](c.name); return { ok: true, lines: [`호감 +${g}`, "고백은 2회차부터 열려요"], msg: T }; }
+    if (!RD.loveOpen(s) && heartOpen(s, id) && !viaDash(s, id) && rel.aff >= 70 && !rel.tz && !s.fam.spouse) { rel.tz = s.t; const T = TEASE[(Number(String(id).replace(/\D/g, "")) || 0) % TEASE.length](c.name); return { ok: true, lines: [`호감 +${g}`, "고백은 2회차부터 열려요"], msg: T }; }
     if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = LOVE.talkLine(s, id); return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || c.lines?.date || "오늘 재밌었어요."}"` }; } // 12-02 긴장 묶음: "고백할 수 있어요" 안내 없음 · 좋아하는 것을 알게 됨 · 인물별 대사
-    const cfHint = heartOpen(s, id) && !rel.lover && !rel.spouse && !s.fam.spouse && rel.aff >= 70 ? (RD.loveOpen(s) ? "마음이 닿은 것 같다 · 이제 고백할 수 있어요" : "마음이 닿은 것 같다 · 고백은 2회차부터 열려요") : "";
+    const cfHint = heartOpen(s, id) && !rel.lover && !rel.spouse && !s.fam.spouse && rel.aff >= 70 && !viaDash(s, id) ? (RD.loveOpen(s) ? "마음이 닿은 것 같다 · 이제 고백할 수 있어요" : "마음이 닿은 것 같다 · 고백은 2회차부터 열려요") : "";
     return { ok: true, lines: [`호감 +${g}`, cfHint, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), hit ? `좋아하는 ${r.pick(c.likes)} 이야기로 신났다` : ""].filter(Boolean), msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` };
   }
   if (kind === "gift") {
@@ -1096,6 +1101,7 @@ export function personAct(s, id, kind, arg) {
     const cut12 = D.LOVE_TENSION_ON && kind === "date" && rel.lover ? LOVE.cutFor(s, id, "date") : null; // 12-02 개인 컷: 연인이 된 뒤 첫 데이트
     return { ok: true, ...(cut12 ? { lvCut: cut12 } : {}), lines: [`호감 +${g}`, rel.spouse ? "가족 행복 +" : "", ...(kind === "trip" ? [stL(s, "lang", 1, "trip"), stL(s, "sense", 0.6, "trip")] : [stL(s, "charm", 0.4, "date")]), sus].filter(Boolean), msg: kind === "trip" ? `둘이 2박 3일 여행을 다녀왔다. ${line}` : line };
   }
+  if (kind === "confess" && viaDash(s, id)) return { ok: false, msg: "사수에게는 '따로 보자고 하기'로 마음을 전해요" };
   if (kind === "confess" && D.LOVE_TENSION_ON) return confessT(s, r, id); // 12-02 긴장 묶음: 숨은 문턱·진짜 거절·냉각
   if (kind === "propose" && D.LOVE_TENSION_ON) return proposeT(s, r, id); // 12-02 긴장 묶음: 관문 셋 뒤에만
   if (kind === "confess") {
@@ -1146,12 +1152,14 @@ function becomeLover(s, id, out) {
   log(s, `${jo(CHAR[id].name, "과", "와")} 사귀기 시작했다.`, "love");
 }
 // ── 11-24 사수의 세 번: 따로 보자고 하기(행동력 1). 두 번 거절당하고 세 번째에 넘어온다(data/wall.json dash).
+// 12-12 대표 지시: 처음엔 ◆(네모). 두 번째 말을 꺼내면 ♥로 바뀌고(거절은 거절이다), 세 번째에 연인이 된다. 그 사이에는 일반 고백 대신 세 번째 말로만 이어진다(viaDash).
 // 조건: 단계별 호감·이야기 단계, 대시 사이 3개월. 세 번째는 호감 70 + 팀이 갈린 뒤(이야기 3단계를 봤거나 내가 회사를 나옴) + 연애가 열린 회차(2회차부터).
 // 넘어오면 그 자리에서 ♥로 바뀌고 연인이 된다(고백 장면을 거치지 않는다). 그 뒤 confess.json 의 '다음 날' 장면을 효과 없이 한 번 보여 준다.
-export const DASH_GAP = 3;
+export const DASH_GAP = 3, DASH_HEART = 2;
+export function viaDash(s, id) { const x = s.rel?.[id]; return !!x && id === sasuOf(s) && !!WALL.dash?.[id] && !x.lover && !x.spouse && !x.affair && !x.cfDone && x.cfBack == null && x.cfTry == null /* 예전 규칙으로 고백해 본 저장은 고백 길 그대로 */ && x.exT == null && (x.dash || 0) < WALL.dash[id].length; } // 사수와의 사이가 아직 '세 번의 말' 안에 있나
 export function dashInfo(s, id) { // 인물 창 버튼용. null = 해당 없음 · { n, ok, why, lock }
   const c = CHAR[id], x = s.rel?.[id], L = WALL.dash?.[id];
-  if (!c || !x || !L || id !== sasuOf(s) || !isRomanceable(s, c) || x.heart != null || x.lover || x.spouse) return null;
+  if (!c || !x || !L || id !== sasuOf(s) || !isRomanceable(s, c) || !viaDash(s, id)) return null;
   const n = (x.dash || 0) + 1, st = L[n - 1]; if (!st) return null;
   const out = !!(s.co.quit || s.co.fired || (s.co.cid || "first") !== "first"), split = (x.stage || 0) >= 3 || out; // 팀이 갈렸다(12-06 ③: 다른 회사로 옮긴 것도 '나옴' · 세 번째 말은 퇴사 글 textQuit)
   let why = "";
@@ -1170,7 +1178,8 @@ function dashAct(s, id) {
   if (s.ap < 1) return { ok: false, msg: "행동력이 부족해요" };
   const st = WALL.dash[id][I.n - 1];
   s.ap -= 1; x.last = s.t; x.dash = I.n; x.dashT = s.t;
-  const text = fillMe(s, st.win && I.quit && st.textQuit ? st.textQuit : st.text);
+  const turn = I.n >= DASH_HEART && x.heart == null && !st.win; if (turn) { x.heart = s.t; log(s, `${jo(c.name, "과", "와")} 업무 밖 이야기를 하는 사이가 됐다.`, "love"); }
+  const text = fillMe(s, st.win && I.quit && st.textQuit ? st.textQuit : st.text) + (turn ? " 이름 옆의 표시가 바뀌었다." : "");
   return { ok: true, lines: [], scene: openScene(s, { kind: "event", who: id, expr: st.win ? "blush" : "neutral", tag: st.win ? "고백" : "따로 보자고 하기", title: `${c.name} · ${["첫", "두", "세"][I.n - 1]} 번째 말`, text, onChoose: "lv_dash", dashN: I.n,
     choices: [{ t: st.win ? "고개를 끄덕인다" : I.n === 1 ? "알겠다고 하고 돌아선다" : "오늘은 여기까지 듣는다", eff: st.win ? {} : { ...st.eff }, text: "" }] }) };
 }
@@ -1511,7 +1520,7 @@ const SCENE_FN = {
   pr_crisis(s, r, i, ok) { return PR.crisisChoose(s, i, ok); },
   pr_furn(s, r, i) { return PR.furnChoose(s, i); },
   pr_want(s, r, i) { return PR.wantChoose(s, i); }, // 11-25 부동산에 원하는 조건 말하기
-  full_ev(s, r, i) { if (i !== 0) return []; const job = s._fullJob; const ready = quitReady(s); if (!ready.ok && mod(s, "quitLock", false)) return ["선퇴사 금지! 환승 조건을 먼저 채우세요"]; return AL.startFull(s, job); }, // 12-06 본잡 전환도 인수인계 한 달 + 송별(alum.js). 퇴사는 다음 달 말
+  full_ev(s, r, i, ok, sc) { if (i !== 0) return []; const job = sc?.fullJob || s._fullJob; const ready = quitReady(s); if (!ready.ok && mod(s, "quitLock", false)) return ["선퇴사 금지! 환승 조건을 먼저 채우세요"]; return AL.startFull(s, job); }, // 12-06 본잡 전환도 인수인계 한 달 + 송별(alum.js). 퇴사는 다음 달 말
   ab_raid(s, r, i, ok) { return AB.raidChoose(s, i, ok); },
   inv_ev(s, r, i) { const e = D.INV_EV.find((x) => x.id === s.pending.ev); const c = e?.choices[i]; return c ? invChoose(s, r, c) : []; },
   tax_ev(s, r, i, ok) { if (i === 0) { s.taxPro = true; log(s, "세무사에게 투잡 세금을 맡겼다.", "money"); return ["세무사 고용: 세금 −15%, 월 기장료 15만"]; } if (i === 1 && !ok) { s.taxPen = 0.1; return ["가산세 +10%"]; } if (i === 2) { s.taxDodge = s.year; return ["…"]; } return []; },
@@ -2471,6 +2480,7 @@ function fillState(s) {
   try { CT.ensureCos(s); } catch (e) { console.warn(e); } // 12-06 회사 이력·벌·이직 횟수(예전에 두 번 넘게 옮긴 판은 더 못 옮김)
   for (const c of CHARS) if (c.arche && !s.cast.includes(c.id) && (!c.only || c.only === s.me?.gender)) s.cast.push(c.id); // 12-02 옛 저장에도 원형 인물(윤세아·김윤후·태하진)을 넣는다
   // 친분 마크(한 번만): 이미 하트였던 회사 사람이 ◆로 돌아가지 않게 rel.heart 를 채운다. 연인·배우자·고백 기록이 있거나, 연애 가능한 사람과 호감 50 이상. 사수는 대시로만 넘어오니 호감만으로는 안 채운다
+  { const sid = s.flags.sasu, x = s.rel?.[sid]; if (x && viaDash(s, sid)) { if ((x.dash || 0) >= DASH_HEART) x.heart = x.heart ?? s.t; else if (x.heart != null && x.cfTry == null) delete x.heart; } } // 12-12 사수: 두 번 말을 꺼내기 전에는 ◆, 꺼낸 뒤에는 ♥(예전 저장 맞추기)
   if (s.flags.rel2 === undefined) {
     for (const [id, x] of Object.entries(s.rel || {})) { const c = CHAR[id]; if (!c?.rank || x.heart != null) continue;
       if (x.lover || x.spouse || x.affair || x.cfDone || x.cfBack != null || x.cfTry != null || (id !== s.flags.sasu && x.aff >= 50 && isRomanceable(s, c))) x.heart = x.loverSince ?? s.t; }

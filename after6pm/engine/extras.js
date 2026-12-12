@@ -6,6 +6,7 @@
 import * as GEN from "../gen/data.js";
 const XD = GEN.EXTRAS;
 import { CHAR, jo, won, syncSta, calAt, addMoney } from "./core.js";
+import { obxJob, obxOf } from "./obx.js"; // 12-12 갈림길 이야기 14개
 import * as CS from "./cs.js";
 import * as RD from "./round.js";
 import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력(시험용 demo)
@@ -190,15 +191,16 @@ export const OBX = { crossFrom: 10, crossTo: 11, jugFrom: 13, jugTo: 23, jugAp: 
 const obImg = (s, k) => `img/story/${k}${s.me?.gender === "F" ? "_f" : ""}.webp`;
 const JUG = { co: "회사", home: "집", sj: "투잡", ppl: "사람", body: "몸" }, JUG_T = { co: "회사: 시키는 일만 한다", home: "집: 집안일·본가 연락을 미룬다", sj: "투잡: 손님을 덜 받는다", ppl: "사람: 약속을 다 미룬다", body: "몸: 운동을 끊는다" };
 export function obCrossScene(s) {
-  return { kind: "event", tag: "포기를 배우다", title: "세 갈래 길", obImg: obImg(s, "tr_1_cross"), onChoose: "sj_obx", obk: "cross", once: "big", pace: "keep", stem: "etc", emp: 1, // 12-05 pace keep: 붐비는 달에는 다음 달로 미루되 버리지 않는다(core.js paceScenes) · emp: 회사에 다닐 때만
-    text: "6시. 회사에 남으면 팀장이 본다. 가게로 가면 손님이 기다린다. 본가로 가면 아버지 생신이다.\n\n길은 셋인데, 오늘 밤 나는 하나다.",
-    choices: [{ t: "회사에 남는다", eff: {}, text: "" }, { t: "투잡으로 간다", eff: {}, text: "" }, { t: "본가로 간다", eff: {}, text: "" }] };
+  const jk = obxJob(s), J = obxOf(s, jk); // 12-12 투잡 14개마다 다른 이야기(obx.js)
+  return { kind: "event", tag: "포기를 배우다", title: "세 갈래 길", obImg: obImg(s, "tr_1_cross"), onChoose: "sj_obx", obk: "cross", obJob: jk, once: "big", pace: "keep", stem: "etc", emp: 1, // 12-05 pace keep: 붐비는 달에는 다음 달로 미루되 버리지 않는다(core.js paceScenes) · emp: 회사에 다닐 때만
+    text: `6시. 회사에 남으면 팀장이 본다. ${J.way}. 본가로 가면 아버지 생신이다.\n\n${J.night}\n\n길은 셋인데, 오늘 밤 나는 하나다.`,
+    choices: [{ t: "회사에 남는다", eff: {}, text: "" }, { t: J.t, eff: {}, text: "" }, { t: "본가로 간다", eff: {}, text: "" }] };
 }
 export function obJugScene(s) {
   const out = !!(s.co?.quit || s.co?.fired), ks = Object.keys(JUG).filter((k) => !(out && k === "co")); // 12-05 퇴사한 판에는 회사 공이 없다(선택지 차례는 jk 로 싣는다)
   return { kind: "event", tag: "포기를 배우다", title: "저글링", obImg: obImg(s, "tr_2_juggle"), onChoose: "sj_obx", obk: "jug", once: "big", pace: "keep", stem: "etc", jk: ks,
     text: `공 ${out ? "네" : "다섯"} 개를 쥐고 있었다. ${out ? "" : "회사, "}집, 투잡, 사람, 그리고 몸. 하나가 손에서 미끄러졌다.\n\n석 달만 하나를 내려놓으면 숨이 트인다. 무엇을 내려놓을까?`,
-    choices: [...ks.map((k) => ({ t: `${JUG_T[k]} (석 달)`, eff: {}, text: "" })), { t: "다 쥐고 버틴다", eff: {}, text: "" }] };
+    choices: [...ks.map((k) => ({ t: `${k === "sj" ? obxOf(s, obxJob(s)).jug : JUG_T[k]} (석 달)`, eff: {}, text: "" })), { t: "다 쥐고 버틴다", eff: {}, text: "" }] };
 }
 const cl = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 12-03 QA: 투잡 수입 ±n% 는 시장 충격 목록(s.mk.list)을 빌리지 않고, 지난달 투잡 이익(lastSide) 기준 금액을 그달 가계부에 바로 넣는다(시장 사건을 막지 않고 겹치지 않는다).
@@ -207,13 +209,14 @@ function jobCash(s, v, n) { const base = Math.max(0, Math.round(s.lastSide || 0)
 export function obChoose(s, r, i, sc) {
   const V = st(s), out = [], act = (s.sj?.active || []).length > 0, emp = !(s.co?.quit || s.co?.fired);
   const co = (v) => { if (!emp) return; s.co.boss = cl(s.co.boss + v, 0, 100); s.co.perf = cl(s.co.perf + v, 0, 100); out.push(`팀장 호감·회사 성과 ${v > 0 ? "+" : ""}${v}`); };
-  const sj = (v) => { if (!act) return; const a = jobCash(s, v, v > 0 ? "투잡에 집중한 저녁" : "비운 저녁(투잡 손님 놓침)"); if (a) out.push(`투잡 수입 ${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}%(${a > 0 ? "+" : "−"}${won(Math.abs(a))})`); };
+  const jk = sc?.obJob && act && s.sj.active.includes(sc.obJob) ? sc.obJob : obxJob(s), J = obxOf(s, jk);
+  const sj = (v) => { if (!act) return; const a = jobCash(s, v, v > 0 ? J.on : J.off); if (a) out.push(`투잡 수입 ${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}%(${a > 0 ? "+" : "−"}${won(Math.abs(a))})`); };
   const home = (v) => { s.mental = cl(s.mental + v, 0, 100); if (v > 0) { s.hp = cl(s.hp + 6, 0, s.hpMax); s.fam.parents = cl((s.fam.parents ?? 100) + 4, 0, 100); s.fam.lastVisit = s.t; out.push(`멘탈 +${v}`, "스태미너 +6", "부모님 건강 +4"); } else out.push(`멘탈 ${v}`); };
   if (sc?.obk === "cross") {
     if (i === 0) { co(8); sj(-0.1); home(-3); }
     else if (i === 1) { sj(0.25); co(-4); home(-3); }
     else { home(8); co(-4); sj(-0.1); }
-    s._sceneText = `${["회사에 남았다. 팀장이 내 이름을 한 번 더 불렀다.", "가게로 갔다. 기다리던 손님이 웃었다.", "본가로 갔다. 아버지가 케이크 초를 두 번 껐다."][i] || ""}\n\n다 가지려는 사람은 다 놓친다. 무엇을 내려놓을지 고르는 것도 실력이다.`;
+    s._sceneText = `${["회사에 남았다. 팀장이 내 이름을 한 번 더 불렀다.", J.go, "본가로 갔다. 아버지가 케이크 초를 두 번 껐다."][i] || ""}${i !== 1 && act ? ` ${J.miss}` : ""}\n\n다 가지려는 사람은 다 놓친다. 무엇을 내려놓을지 고르는 것도 실력이다.`;
     return out;
   }
   if (sc?.obk === "jug") {
@@ -232,7 +235,7 @@ function obMonth(s, notes, scenes) {
   if (V.jug?.n > 0) { const k = V.jug.k; V.jug.n--; s.apNext = (s.apNext || 0) + OBX.jugAp;
     const L = { co: () => { if (s.co?.quit || s.co?.fired) return ""; s.co.perf = cl(s.co.perf - 4, 0, 100); s.co.boss = cl(s.co.boss - 2, 0, 100); return "회사 성과 −4 · 팀장 호감 −2"; },
       home: () => { if (s.fam?.spouse) { s.fam.happy = cl(s.fam.happy - 4, 0, 100); return "가족 행복 −4"; } s.mental = cl(s.mental - 2, 0, 100); return "멘탈 −2"; },
-      sj: () => { const a = jobCash(s, -0.12, "내려놓은 투잡(손님 덜 받음)"); return a ? `투잡 수입 −12%(−${won(-a)})` : ""; },
+      sj: () => { const a = jobCash(s, -0.12, `내려놓은 투잡(${obxOf(s, obxJob(s)).jugOff})`); return a ? `투잡 수입 −12%(−${won(-a)})` : ""; },
       ppl: () => { let n = 0; for (const x of Object.values(s.rel || {})) if (!x.spouse && (x.aff || 0) > 10) { x.aff = Math.max(10, x.aff - 1.5); n++; } return n ? `인연 ${n}명 호감 −1.5` : ""; },
       body: () => { s.st.body = cl((s.st.body || 0) - 1.5, 1, 999); syncSta(s); return "체력 −1.5"; } }[k];
     const l = L ? L() : ""; notes.push(`${jo(JUG[k], "을", "를")} 내려놓은 달: 다음 달 행동력 +${OBX.jugAp}${l ? ` · ${l}` : ""}${V.jug.n ? ` (${V.jug.n}달 더)` : " (이번 달까지)"}`);

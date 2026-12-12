@@ -7,7 +7,7 @@ import * as GEN from "../gen/data.js";
 import * as SJ from "./sj.js";
 import * as RD from "./round.js";
 import * as HL from "./heroine.js"; // 11-25 까톡의 인생 조건·인생 단계 인사말
-import { CHAR, addAff, addMoney, isRomanceable, heartOpen, creditRoom, gainStat, log, jo, won, debt, salary } from "./core.js";
+import { CHAR, addAff, addMoney, isRomanceable, heartOpen, viaDash, creditRoom, gainStat, log, jo, won, debt, salary } from "./core.js";
 import { hashStr } from "./rng.js"; // 12-02 연애 1차: 긴장 묶음은 엔진 난수 대신 씨앗 해시를 쓴다(스위치를 꺼도 켜도 다른 사건의 난수 흐름을 건드리지 않게)
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -137,7 +137,7 @@ function chatMonth(s, r, scenes, B) {
   const ids = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && x.aff >= LV.crush && !x.affair).sort((a, b) => ((b[1].lover || b[1].spouse) ? 1 : 0) - ((a[1].lover || a[1].spouse) ? 1 : 0) || b[1].aff - a[1].aff);
   for (const [id, x] of ids) {
     if (n >= K.max) break; const c = CHAR[id], st = stageOf(s, id), love = st === "lover" || st === "spouse";
-    const dashed = !love && st !== "crush" && (x.dash || 0) >= 1 && x.heart == null && isRomanceable(s, c); // 11-24 사수는 ◆에서 바로 연인이 돼 두근두근 구간이 없다. 대시를 한 번이라도 했고 호감 50 이상이면 두근두근 까톡이 온다
+    const dashed = false; // 12-12 사수도 두 번째 말 뒤에는 ♥라 두근두근 구간(st crush)이 생겼다. ◆인 동안에는 두근두근 까톡이 오지 않는다
     if (love || st === "crush" || dashed) {
       const sp = st === "spouse" && chatsOf(id).some((ch) => ch.when === "spouse"); // 12-02 배우자 까톡이 있는 사람은 결혼 뒤 그것(과 인생 사건 까톡)만, 없는 사람은 전처럼 연인 까톡
       const wOk = (ch) => sp ? ch.when === "spouse" || ch.when === "any" || (ch.when !== "crush" && !!(ch.hl || HL.DEF[id]?.chatHl?.[ch.k])) /* 12-02 QA3: 인생 사건 까톡(chats.json 의 chatHl 포함)은 결혼 뒤에도, 두근두근 까톡은 빼고 */ : love ? ch.when !== "crush" && ch.when !== "spouse" : ch.when !== "lover" && ch.when !== "spouse";
@@ -258,12 +258,12 @@ const lvOf = (a) => LVT.cut.filter((c) => a >= c).length;
 export function isTaken(s, id) { if (!lvtOn()) return false; const x = s.rel?.[id]; if (!x?.tn?.lost || x.lover || x.spouse) return false; return !(HL.DEF[id] && s.hl?.[id]?.exRe != null); } // 놓친 사람(히로인은 재회 장면을 본 뒤 다시 열린다)
 const romOk = (s, id) => { const c = CHAR[id], x = s.rel?.[id]; return !!c && !!x && isRomanceable(s, c) && !x.lover && !x.spouse && !x.affair; };
 // 연인 전 호감이 오르는 폭(core.addAff 가 부른다). 꺼져 있으면 1
-export function preMult(s, id) { if (!lvtOn()) return 1; const x = s.rel?.[id]; if (!x || x.lover || x.spouse || x.affair || !heartOpen(s, id) || x.aff < LVT.pre.cut) return 1; return x.aff >= (LVT.pre.cut2 ?? 999) ? LVT.pre.x2 ?? LVT.pre.x : LVT.pre.x; }
+export function preMult(s, id) { if (!lvtOn()) return 1; const x = s.rel?.[id]; if (!x || x.lover || x.spouse || x.affair || (!heartOpen(s, id) && !(id === s.flags?.sasu && isRomanceable(s, CHAR[id]))) || x.aff < LVT.pre.cut) return 1; /* 12-12 ◆인 사수도 다른 연애 상대처럼 천천히 오른다(전에는 안 걸려 몇 배 빨랐다) */ return x.aff >= (LVT.pre.cut2 ?? 999) ? LVT.pre.x2 ?? LVT.pre.x : LVT.pre.x; }
 const SIG0 = [["답장이 하루 뒤에 왔다. 읽음 표시는 금방 떴는데.", "인사만 하고 지나갔다."], ["답장은 오는데 짧다. \"네 ㅎㅎ\"", "물어보는 말에만 답한다."], ["가끔 질문이 돌아온다. \"그건 어땠어요?\"", "지난번 한 얘기를 기억하고 있었다."], ["답장이 금방 온다. 이모티콘이 하나씩 붙는다.", "주말 얘기를 슬쩍 물어본다."], ["먼저 \"뭐 해요?\"가 온다.", "헤어질 때 한 번 더 뒤돌아본다."], ["잘 자라는 까톡이 먼저 온다.", "내 일정을 나보다 잘 안다."]];
 function sigLines(s, id, lv) { const P = LPd(id)?.sig?.[lv], T = LT().sig?.[lv]; return arrOk(P) ? P : arrOk(T) ? T : SIG0[lv]; }
 // ── 화면 약속(엔진 → 화면). 꺼져 있거나 해당 없으면 null
 export function sigOf(s, id) {
-  if (!lvtOn()) return null; const x = s.rel?.[id]; if (!romOk(s, id) || isTaken(s, id)) return null;
+  if (!lvtOn()) return null; const x = s.rel?.[id]; if (!romOk(s, id) || isTaken(s, id) || !heartOpen(s, id)) return null; // 12-12 ◆인 회사 사람(사수 포함)은 마음 신호가 없다(전에는 처음부터 연애 상대처럼 신호가 떴다)
   const a = x.aff, lv = lvOf(a), N = LVT.sigN;
   let alt = null; for (const c of LVT.cut) if (Math.abs(a - c) <= LVT.blur) { const o = a >= c ? LVT.cut.indexOf(c) : LVT.cut.indexOf(c) + 1; alt = N[o]; break; }
   const blur = !!alt && alt !== N[lv];
@@ -475,7 +475,7 @@ function tensionMonth(s, r, notes, scenes) {
   // 연인 전: 늦음 · 거절 확인 · 경쟁자 등장
   const hasLover = lovers.length > 0;
   for (const [id, x] of Object.entries(s.rel || {})) {
-    if (!romOk(s, id) || !heartOpen(s, id)) continue; const T = tnOf(x);
+    if (!romOk(s, id) || !heartOpen(s, id) || viaDash(s, id)) continue; const T = tnOf(x);
     if (T.rj && s.t >= T.rj.t) { const tp = T.rj.tp; delete T.rj; const L = LT().rejectFake?.[tp]; const g = addAff(s, id, LVT.real); notes.push(`${CHAR[id].name}: ${lvtFill(s, id, hpick(s, L, "rf", id, s.t) || (tp === "late" ? "한 달이 지나도 먼저 오는 연락은 없었다. 그날 그 얼굴은 정말 거절이었다." : "다시 만났을 때 그 사람은 조금 멀어져 있었다. 그날 거절은 진심이었다."))}`); }
     if (isTaken(s, id)) continue;
     if (x.aff >= LVT.rival.aff) { if (T.s50 == null) T.s50 = s.t; } else if (x.aff < LVT.rival.aff - 5) delete T.s50;
