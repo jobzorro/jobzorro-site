@@ -850,7 +850,7 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
         f"- [연봉 연구소]({abs_url(base, 'salary/')}): 회사별 신입·사원~부장 직급 추정 연봉(국민연금·사업보고서 기반), 업계 순위, 이직 연봉 계산기",
         f"- [연봉 놀이터]({abs_url(base, 'play/')}): 연봉 자료로 하는 매일 게임과 오늘의 순위",
         f"- [1분 직무 진단]({abs_url(base, 'fit/')}): 학력·전공·성향으로 맞는 직무 추천",
-        f"- [면접 질문]({abs_url(base, 'interview/')}): 공통 빈출 TOP 20과 직무별 단골 질문",
+        f"- [면접 질문]({abs_url(base, 'interview/')}): 공통 빈출 질문, 경력 이직 질문, 직무별 단골 질문(질문마다 면접관 의도)",
         f"- [산업별 직무 지도]({abs_url(base, 'industry/')}): 산업마다 어떤 직무가 있고 같은 직무가 산업에 따라 어떻게 다른지",
         "",
         "## 직무 페이지",
@@ -1080,7 +1080,7 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
     opts = "".join(f'<optgroup label="{e(g["name"])}">' + "".join(f'<option value="j-{e(j["id"])}">{e(j["name"])}</option>' for j in by_g[g["id"]]) + '</optgroup>' for g in groups if by_g.get(g["id"]))
     gchips = "".join(f'<a href="#g-{e(g["id"])}">{e(g["name"])}</a>' for g in groups if by_g.get(g["id"]))
     h.append('<nav class="iq-bar" aria-label="질문 이동"><div class="iq-bar-in">'
-             '<a class="top" href="#common">공통 TOP 20</a>'
+             '<a class="top" href="#common">공통 질문</a>'   # 2026-12-12 공통 50개로 늘어 숫자 뺌
              + ('<a class="top alt" href="#career">경력 이직</a>' if career else '') +
              f'<select id="iqJob" aria-label="직무 선택"><option value="">직무를 고르면 바로 이동</option>{opts}</select>'
              f'<div class="iq-gw"><button class="iq-prev" type="button" aria-label="직군 이전">‹</button><div class="iq-g">{gchips}</div><button class="iq-next" type="button" aria-label="직군 더 보기">›</button></div></div></nav>')

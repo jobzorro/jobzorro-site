@@ -1286,7 +1286,8 @@ def build(out_dir: Path, with_news: bool) -> None:
         # 2026-10-28 사용자: 비교·진단·면접·개인정보도 전용 그림 (전엔 직무사전 기본 그림 공유)
         seo.og_image(share / "og-compare.png", "두 직무를\n나란히 비교", "연봉대·필요 역량·들어가는 길·커리어 패스를\n한 화면에서", "직무 사전 · 직무 비교", "고민되는 두 직무,", art="compare")
         seo.og_image(share / "og-fit.png", "1분 직무 진단", f"학력·전공·성향으로 직무 {len(data['jobs'])}개 중\n지금 갈 수 있는 직무 3개", "직무 사전 · 직무 진단", "내 전공으로 갈 수 있는", art="fit")
-        seo.og_image(share / "og-interview.png", "면접 질문\n모음", f"공통 빈출 TOP 20 + 직무 {len(data['jobs'])}개 단골 질문\n면접관이 확인하려는 의도까지", "직무 사전 · 면접 질문", "이 질문, 꼭 나와요", art="interview")
+        _icd = json.loads((BASE / "data" / "interview_common.json").read_text(encoding="utf-8")); _n_icq = len(_icd["top"]) + len(_icd.get("more", []))   # 2026-12-12 공통 질문 수(예전 TOP 20 고정 문구)
+        seo.og_image(share / "og-interview.png", "면접 질문\n모음", f"공통 빈출 {_n_icq}개 + 직무 {len(data['jobs'])}개 단골 질문\n경력 이직 질문과 면접관 의도까지", "직무 사전 · 면접 질문", "이 질문, 꼭 나와요", art="interview")
         seo.og_image(share / "og-privacy.png", "개인정보\n처리방침", "수집 항목 · 목적 · 보유 기간 · 위탁\n커리어프로젝트 주식회사(취업조로)", "개인정보처리방침", "투명하게 알려 드려요", art="privacy")
         seo.og_image(share / "og-apply.png", "무료 상담 신청", "취업조로 컨설턴트가 내 상황에 맞는 길을 1:1로 정리해 드립니다", "무료 상담 · 취업조로", "취업·이직 고민, 혼자 하지 마세요")
         # 산업별 직무 지도: 목록 1장 + 산업마다 1장
