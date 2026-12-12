@@ -474,7 +474,7 @@ export default {
     if (paidN) star(B, clamp((0.05 - retN / paidN) * 0.3, -0.03, 0.015));
     if (lateN) { B.late += 1; star(B, -0.08); notes.push(`구매대행: 환불 준비금이 모자라 ${lateN}건의 환불이 늦었어요. 신고가 들어왔어요.`); }
     if (csLack) { star(B, -0.05 * csLack); notes.push("구매대행: 배송 문의에 답을 못 했어요. 반품이 늘고 별점이 내려갔어요."); }
-    if (noBook) { B.unbk++; if (paidN) notes.push(`구매대행: 정산을 안 맞춰 봤어요. 수수료 ${won(Math.round(paidFee * A.leak / (1 - A.leak)))}쯤이 샜어요.`); }
+    if (noBook) { B.unbk++; if (paidN && Math.round(paidFee * A.leak / (1 - A.leak)) >= 1) /* 12-12 0만이면 줄을 안 낸다 */ notes.push(`구매대행: 정산을 안 맞춰 봤어요. 수수료 ${won(Math.round(paidFee * A.leak / (1 - A.leak)))}쯤이 샜어요.`); }
     // 3) 재고 판매(직접 매입 · 몰래 들인 재고)
     let ship = shipCap(B), soldM = 0, stockRev = 0;
     if (!(B.haltT > s.t)) for (const it of B.items) { if (!(it.stock > 0)) continue; const n = Math.min(it.stock, ship, Math.round(demandOf(s, it) * conv(s, it) * (it.gray ? A.smug.mult : A.m3.mult) * (1 + 0.15 * r.normal()))); if (n <= 0) continue; ship -= n; it.stock -= n; soldM += n;

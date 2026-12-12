@@ -64,7 +64,7 @@ export function addInt(s, job, v, holdAt) {
   if (holdAt && after >= holdAt) after = Math.min(after, 99);
   sj.int[job] = after;
   if (after >= 100) { found(s, job); return `${D.SIDEJOBS[job].n} 발견!`; }
-  return `${D.SIDEJOBS[job].n} 이해도 +${Math.round(after - before)}%`;
+  return Math.round(after - before) ? `${D.SIDEJOBS[job].n} 이해도 +${Math.round(after - before)}%` : null;
 }
 export function found(s, job, how) {
   const sj = s.sj; if (isFound(s, job)) return;
@@ -220,7 +220,7 @@ export function stop(s, job) {
   if (job === "ucafe" && s.uc?.stores?.length) return { ok: false, msg: "매장을 모두 양도해야 접을 수 있어요" }; // 12-02 QA: 매장을 가진 채 접으면 매장 값·대행 수입이 계속 잡혔다
   if (job === "airbnb" && s.ab?.units?.length) return { ok: false, msg: "숙소 계약을 모두 정리해야 접을 수 있어요" };
   const P = REG.get(job); if (P?.stopWhy) { const why = P.stopWhy(s); if (why) return { ok: false, msg: why }; }
-  s.sj.active = s.sj.active.filter((x) => x !== job);
+  s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; // 12-12 전업으로 하던 투잡을 접으면 전업 표시도 지운다(다른 투잡을 접을 때는 그대로)
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
   const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
   log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
@@ -378,7 +378,7 @@ export function todos(s) {
   const ready = Object.keys(s.sj.found).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k));
   if (ready.length && s.sj.active.length < (s.ob ? slots(s) : D.SJ_SLOTS)) t.push(pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj" } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
   if (!s.sj.active.length && !ready.length && s.t >= 2) t.push({ lv: 0, text: s.ob && s.t >= OB.visit ? "투잡 탐색: 너튜브·리포트, 지도의 투잡 장소에서 찾아보기" : "투잡 탐색: 너튜브·리포트·취미에서 찾아보기", go: "sj" });
-  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직(회비 ${D.HOBBIES[id].fee}만)`, go: "hobby" });
+  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${D.HOBBIES[id].fee ? `(회비 ${D.HOBBIES[id].fee}만)` : ""}`, go: "hobby" });
   if (!s.hb.joined.length && s.t >= (s.ob ? 2 : 1)) t.push({ lv: 0, text: "취미가 없다. 인연도 투잡도 취미에서 온다", go: "hobby" });
   if (!s.sj.coachOff) {
     for (const job of s.sj.active) { const p = s.sj.rp?.[job]; if (p?.tip && p.done === undefined) t.push({ lv: 1, text: `코치 · ${D.SIDEJOBS[job].n}: ${p.tip}`, go: job }); }

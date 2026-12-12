@@ -424,21 +424,23 @@ const avgP = (st) => { const h = st.hist.slice(-6); return h.length ? h.reduce((
 export function sellPrice(s, st, f = 1) { const ap = Math.max(0, avgP(st)); return Math.round((st.dep + Math.min(ap * 14, st.invested * 0.9) + st.equip * Math.max(0, 1 - st.months / 60) * 0.3) * f / 10) * 10; }
 export function closeCost(s, st) { const pen = st.months < 60 ? Math.round(st.invested * 0.15) : 0; return { pen, back: Math.round(st.dep - 500 * pi(s) - pen) }; }
 function payLoan(s, st, out) { const C = s.chicken; const p = Math.min(st.loan || 0, C.loan); if (p > 0) { const l = s.loans.find((x) => x.n === "창업대출"); s.cash -= p; C.loan -= p; if (l) { l.amt -= p; if (l.amt <= 1) s.loans = s.loans.filter((x) => x !== l); } out.push(`창업대출 ${won(p)} 일시 상환`); } }
+// 12-12 점장이 있던 마지막 매장을 넘기거나 닫으면 투잡 칸이 준다. 막지는 않고 알린다(하던 투잡은 그대로)
+const slotDown = (s, n0, out) => { const n = SJ.slots(s), k = s.sj?.active?.length || 0; if (n < n0) out.push(`점장이 빠져 투잡 칸이 ${n}개로 줄었어요${k > n ? `. 하던 투잡 ${k}개는 그대로 이어 가요` : ""}`); };
 export function sellStore(s, id, f = 1) {
-  const C = s.chicken, st = C.stores.find((x) => x.id === id); if (!st) return ["매장이 없어요"];
+  const C = s.chicken, st = C.stores.find((x) => x.id === id), n0 = SJ.slots(s); if (!st) return ["매장이 없어요"];
   const price = sellPrice(s, st, f), out = [`${st.name} 영업양수도 +${won(price)}`];
   s.cash += price; addMoney(s, "inc", "치킨 양수도", price); payLoan(s, st, out);
   if (st.cum + price >= st.invested) { C.exitGood = (C.exitGood || 0) + 1; out.push("투자금 이상 회수"); } else out.push(`투자금 대비 ${won(st.cum + price - st.invested)}`);
-  C.recovered += price; C.stores = C.stores.filter((x) => x !== st); log(s, `${st.name} 양수도 ${won(price)}`, "work"); famSettle(s, out);
+  C.recovered += price; C.stores = C.stores.filter((x) => x !== st); log(s, `${st.name} 양수도 ${won(price)}`, "work"); famSettle(s, out); slotDown(s, n0, out);
   return out;
 }
 function sellAll(s, total) { const C = s.chicken, out = []; const sum = C.stores.reduce((a, st) => a + sellPrice(s, st), 0) || 1; for (const st of [...C.stores]) out.push(...sellStore(s, st.id, total / sum)); C.exited = s.t; return out; }
 export function closeStore(s, id) {
-  const C = s.chicken, st = C.stores.find((x) => x.id === id); if (!st) return ["매장이 없어요"];
+  const C = s.chicken, st = C.stores.find((x) => x.id === id), n0 = SJ.slots(s); if (!st) return ["매장이 없어요"];
   const { pen, back } = closeCost(s, st), out = [`${st.name} 폐점`, ...(pen ? [`가맹 위약금 −${won(pen)}`] : []), `보증금 회수 ${won(back)}`];
   s.cash += back; addMoney(s, back >= 0 ? "inc" : "exp", "치킨 폐점 정산", Math.abs(back)); payLoan(s, st, out);
   if (st.cum + back < st.invested) { C.hqWin = (C.hqWin || 0) + 1; out.push(`투자금 대비 ${won(st.cum + back - st.invested)}`); }
-  C.stores = C.stores.filter((x) => x !== st); log(s, `${st.name} 폐점. 위약금 ${won(pen)}`, "work"); famSettle(s, out);
+  C.stores = C.stores.filter((x) => x !== st); log(s, `${st.name} 폐점. 위약금 ${won(pen)}`, "work"); famSettle(s, out); slotDown(s, n0, out);
   return out;
 }
 export function setPrice(s, id, d) { const st = s.chicken.stores.find((x) => x.id === id); if (st) st.price = clamp(Math.round((st.price + d) * 100) / 100, 0.88, 1.2); }

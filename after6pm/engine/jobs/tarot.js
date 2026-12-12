@@ -91,11 +91,12 @@ const feeRate = (T) => (T.brand ? 0.1 : 0.18) * (T.room === "lease" ? 0.5 : 1); 
 function priceDemand(s, T) { const p = priceIx(s), X = TR_UND.deep; return p === 0 ? 1.3 : p === 2 ? clamp(0.45 + T.rep / 180, 0.45, 1) : p === 3 ? clamp(X.lo + T.rep / X.per, X.lo, X.hi) : 1; }
 
 // 다음 단계 조건 목록
+export const autoOf = (s) => { const T = s.tarot || {}; return (T.last?.kit || 0) + Math.round((T.subs || 0) * 3.5 * SYN.pi(s)); }; // 12-12 보드의 "저절로 들어오는 돈" = 리딩 키트·챗봇(지난달) + 구독(전에는 구독이 빠졌다)
 export function nextNeed(s) {
   const T = s.tarot;
   if (T.lv === 1) return [{ n: "연습 노트", cur: T.notes, goal: 20 }];
   if (T.lv === 2) return [{ n: "무료 리딩", cur: T.free, goal: 10 }, { n: "후기", cur: Math.floor(T.reviews), goal: 10 }];
-  if (T.lv === 3) return [{ n: "유료 리딩 누적", cur: T.paid, goal: 100 }, { n: "재구매율 %", cur: T.rebuy, goal: 20 }];
+  if (T.lv === 3) return [{ n: "유료 리딩 누적", cur: T.paid, goal: 100 }, { n: "재구매율", cur: T.rebuy, goal: 20, u: "%" }];
   if (T.lv === 4) return [{ n: "한 달 매출(만)", cur: Math.round(T.peak), goal: 150 /* 12-05 단계 속도(측정 담당 추천·대표 승인): 100 → 150 */ }, { n: "전문 분야", cur: T.niche ? 1 : 0, goal: 1 }];
   if (!T.brand) return [{ n: "예약 대기 5명 이상 연속(달)", cur: T.waitM, goal: 3 }, { n: "팔로워", cur: Math.round(T.follow), goal: 10000 }];
   return [];
@@ -139,7 +140,7 @@ export function stageTick(s, notes, scenes) { // 달이 넘어갈 때: 오른 �
 export function stageSeen(s, k) { const G = s.tarot?.stg; if (G?.nw?.[k]) { delete G.nw[k]; if (!Object.keys(G.nw).length) delete G.nw; } } // '새로' 표시를 누르면 지운다
 export function stageNext(s) { // 다음 단계까지: 채울 것(지금/기준)과 열릴 칸 이름
   const T = s.tarot, g = stageOf(s), nn = g < 5 ? nextNeed(s) : [];
-  const N = g < 5 ? { name: STG_N[g + 1], items: nn.map((x) => ({ n: x.n, now: Math.floor(x.cur), need: x.goal, ok: x.cur >= x.goal })), locks: STG_U[g + 1].L.map((x) => x[0]) } : null;
+  const N = g < 5 ? { name: STG_N[g + 1], items: nn.map((x) => ({ n: x.n, u: x.u || "", now: Math.floor(x.cur), need: x.goal, ok: x.cur >= x.goal })), locks: STG_U[g + 1].L.map((x) => x[0]) } : null;
   const pct = N && N.items.length ? Math.round(N.items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / N.items.length * 100) : 100;
   return { g, name: STG_N[g], next: N, pct, nw: { ...(T.stg?.nw || {}) } };
 }

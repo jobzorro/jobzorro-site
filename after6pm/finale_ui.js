@@ -20,6 +20,14 @@ function css() {
 @keyframes a6fIn{from{opacity:0}to{opacity:1}}
 .a6f-img{position:absolute;inset:-4%;background-size:cover;background-position:center;animation:a6fKen 14s ease-out both}
 @keyframes a6fKen{from{transform:scale(1.02)}to{transform:scale(1.12)}}
+.a6f-pic{display:none}
+/* 12-12 세로 화면(휴대폰): 가로 그림을 가운데만 잘라 쓰면 주인공이 밖으로 나간다 → 그림 전체를 보이고, 위아래는 같은 그림을 흐리게 키운 바탕 */
+@media (max-aspect-ratio:1/1){
+.a6f-img{inset:-10%;filter:blur(20px) brightness(.5);animation:none}
+.a6f-pic{display:block;position:absolute;left:0;width:100%;height:auto;max-height:46%;object-fit:contain;top:41%;transform:translateY(-50%);filter:drop-shadow(0 10px 28px rgba(0,0,0,.6));animation:a6fIn 1.2s ease both}
+.a6f-pic.big{top:33%;max-height:38%}
+.a6f-st .a6f-big{top:54%}
+}
 .a6f-sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.15) 30%,rgba(0,0,0,.82))}
 .a6f-bar{position:absolute;left:0;right:0;height:8%;background:#000}.a6f-bar.t{top:0}.a6f-bar.b{bottom:0}
 .a6f-tag{position:absolute;top:calc(8% + 12px);right:14px;font-size:12px;border:1px solid rgba(255,255,255,.45);border-radius:99px;padding:2px 10px;background:rgba(0,0,0,.25)}
@@ -123,8 +131,8 @@ export function beats(c, short) {
     const img = (c.cutList(S.fam.spouse) || []).includes("wed") ? c.cutSrc(S.fam.spouse, "wed") : imgOf(c, "wedding", albRun);
     out.push({ img, when: S.fam.marriedT != null ? `${ageAt(c, S.fam.marriedT)}세` : "", title: kids ? "우리" : "둘이서", line: fill(pick(B.spouse, sd), { p: sp.name }) + (kids ? fill(pick(B.kids, sd), { n: kids }) : "") });
   } else {
-    const lv = Object.entries(S.rel || {}).find(([, x]) => x.lover) || Object.entries(S.rel || {}).filter(([, x]) => x.exLover || x.ex).slice(-1)[0];
-    if (lv && c.E.CHAR[lv[0]]) out.push({ img: imgOf(c, "lover", albRun), when: "", title: "그 계절", line: fill(pick(B.lover, sd), { p: c.E.CHAR[lv[0]].name }) });
+    const now = Object.entries(S.rel || {}).find(([, x]) => x.lover), lv = now || Object.entries(S.rel || {}).filter(([id, x]) => x.exT != null && c.E.CHAR[id]).sort((a, b) => a[1].exT - b[1].exT).slice(-1)[0]; // 12-12 헤어진 달은 rel.exT(전에는 없는 칸 exLover 를 찾아 헤어진 연인이 늘 빠졌다). 가장 나중에 헤어진 사람
+    if (lv && c.E.CHAR[lv[0]]) out.push({ img: imgOf(c, "lover", albRun), when: "", title: now ? "이 계절" : "그 계절", line: fill(pick(now ? B.loverNow || B.lover : B.lover, sd), { p: c.E.CHAR[lv[0]].name }) });
     else out.push({ img: c.bgUrl("pub") || c.bgUrl("street"), when: "", title: "오래 볼 사람들", line: pick(B.alone, sd) }); // 12-11 QA: 짧은 피날레도 3컷
   }
   if (!short) {
@@ -138,6 +146,7 @@ export function beats(c, short) {
   return short ? out.slice(0, 3) : out.slice(0, 7);
 }
 
+const NTH = ["첫째", "둘째", "셋째", "넷째", "다섯째"];
 function creditsHtml(c, short) {
   const S = c.S, esc = c.esc, f = c.fi, B = F().beats || {}, startY = (S.year || 2027) - Math.floor(((S.t || 0) + ((S.cal0 ?? 3) - 1)) / 12);
   const rows = (L) => L.filter(Boolean).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><span>${esc(b)}</span></div>`).join("");
@@ -145,19 +154,20 @@ function creditsHtml(c, short) {
   const tl = [[ageAt(c, 0), `${S.co?.name || "회사"} 입사`]];
   for (const j of c.jobs) { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; if (t0 != null) tl.push([ageAt(c, t0), `${c.D.SIDEJOBS[j]?.n || j} 시작`]); }
   if (S.fam?.marriedT != null) tl.push([ageAt(c, S.fam.marriedT), `${S.fam.spouse && c.E.CHAR[S.fam.spouse] ? TT.josa(c.E.CHAR[S.fam.spouse].name, "과", "와") + " " : ""}결혼`]);
-  (S.fam?.kids || []).forEach((k, i) => { if (k.born != null) tl.push([ageAt(c, k.born), `${i + 1}째 아이`]); });
+  (S.fam?.kids || []).forEach((k, i) => { if (k.born != null) tl.push([ageAt(c, k.born), `${NTH[i] || `${i + 1}째`} 아이`]); });
   if (S.moments?.house != null) tl.push([ageAt(c, S.moments.house), "내 집 마련"]);
   if (S.moments?.quit != null) tl.push([ageAt(c, S.moments.quit), "사직서"]);
   if (S.fireAt) tl.push([S.fireAt, "파이어"]);
   tl.sort((a, b) => a[0] - b[0]);
+  while (tl.length > 14) { let k = -1; tl.forEach((x, i) => { if (/ 시작$/.test(x[1])) k = i; }); if (k < 0) break; tl.splice(k, 1); } // 12-12 앞에서부터 10줄만 남겨 마지막 "파이어"가 빠지던 것: 다 적고, 아주 길 때만 투잡 시작 줄을 뒤에서부터 뺀다
   const nums = [["마지막 순자산", c.wonS(f.nw)], ["산 날", `${Math.floor((S.t || 0) / 12)}년 ${(S.t || 0) % 12}달`], ["해 본 투잡", `${c.jobs.length}개`], ["만난 인연", `${Object.keys(S.rel || {}).length}명`], c.albumRun ? ["이번 생의 화보", `${c.albumRun}장`] : null, (c.jobEnds || []).length ? ["투잡 결말", `${c.jobEnds.length}개`] : null];
-  const jobsR = c.jobs.map((j) => { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; const e = (c.jobEnds || []).find((x) => x.job === j); return [`${c.END_JOB[j]?.n || c.D.SIDEJOBS[j]?.n || j}${t0 != null ? ` · ${ageAt(c, t0)}세~` : ""}`, e ? e.title : (c.END_JOB[j]?.kv?.() || "")]; });
+  const jobsR = c.jobs.map((j) => { const t0 = S.sj?.rp?.[j]?.t0 ?? S.sj?.tipT?.[j]; const JE = (c.jobEnds || []).filter((x) => x.job === j), e = JE.filter((x) => x.kind !== "bad").slice(-1)[0] || JE[0]; /* 12-12 좋은 결말이 있으면 그것(가장 나중에 받은 것), 없을 때만 쓴맛 */ return [`${c.END_JOB[j]?.n || c.D.SIDEJOBS[j]?.n || j}${t0 != null ? ` · ${ageAt(c, t0)}세~` : ""}`, e ? e.title : (c.END_JOB[j]?.kv?.() || "")]; });
   const ppl = Object.entries(S.rel || {}).filter(([id]) => c.E.CHAR[id]).sort((a, b) => (b[1].spouse ? 9999 : b[1].lover ? 999 : b[1].aff || 0) - (a[1].spouse ? 9999 : a[1].lover ? 999 : a[1].aff || 0)).slice(0, short ? 5 : 12)
     .map(([id, x]) => [x.spouse ? "배우자" : x.lover ? "연인" : (c.E.CHAR[id].role || c.E.CHAR[id].job || "인연"), c.E.CHAR[id].name]);
-  const kidsR = (S.fam?.kids || []).map((k, i) => [`${i + 1}째`, k.name || "우리 아이"]);
+  const kidsR = (S.fam?.kids || []).map((k, i) => [NTH[i] || `${i + 1}째`, k.name || "우리 아이"]);
   const ttl = c.ttlText ? `<div class="sub" style="color:#e0b44c;margin-top:6px">${esc(c.ttlText)}</div>` : "";
   return `<div class="a6f-roll"><div class="sub">${short ? "1부 끝" : "THE END"}</div><div class="who">퇴근 후의 ${esc(S.me.name)}</div><div class="sub">${startY} – ${S.year || ""} · ${esc(c.E.nthLife(S.ng?.n || 1))} 인생</div>${ttl}
-    <h3>인생 연표</h3>${rows(tl.slice(0, 10).map(([a, b]) => [`${a}세`, b]))}
+    <h3>인생 연표</h3>${rows(tl.map(([a, b]) => [`${a}세`, b]))}
     <h3>숫자로 본 인생</h3>${rows(nums)}
     ${jobsR.length ? `<h3>퇴근 후의 직업들</h3>${rows(jobsR)}` : ""}
     ${ppl.length ? `<h3>함께한 사람들</h3>${rows(ppl)}` : ""}${kidsR.length ? rows(kidsR) : ""}
@@ -176,7 +186,7 @@ export function play(c, opt = {}) {
   // 다시 보기(인생 앨범)는 그때 만든 조각(snap)을 그대로 쓴다. 처음 볼 때 조각을 만들어 opt.onSnap 으로 넘긴다
   let snap = opt.snap;
   if (!snap) {
-    const e = short ? F().r1 || {} : (F().ends || []).find((x) => x.k === c.mainEnd) || {};
+    const e = short ? F().r1 || {} : ((x) => (x.kid && (S.fam?.kids || []).length ? { ...x, ...x.kid } : x))((F().ends || []).find((x) => x.k === c.mainEnd) || {}); // kid: 아이가 있는 판의 이름·글
     // 12-11 대표: 가족 화보는 내 가족 모양에 맞는 그림 — 아이 1~3명 <img>_k1·k2·k3, 결혼했고 아이 없음 _k0, 미혼 _s. 없으면 원래 그림 → 가까운 것
     const nk = (S.fam?.kids || []).length, fk = nk ? `k${Math.min(3, nk)}` : S.fam?.spouse ? "k0" : "s";
     const ik = [`${e.img}_${fk}`, e.img, ...["k2", "k1", "k3", "k0", "s"].map((x) => `${e.img}_${x}`)].find((k) => (c.CG[k] || []).length) || e.img;
@@ -196,10 +206,10 @@ export function play(c, opt = {}) {
     const st = steps[at]; lock = true; setTimeout(() => (lock = false), st.k === "big" ? 1800 : 600);
     const skip = st.k !== "ttl" && st.k !== "next" ? `<button class="a6f-skip" data-fskip>건너뛰기</button>` : "";
     let h = "";
-    if (st.k === "cut") { const b = st.b; h = `<div class="a6f-img" style="background-image:url(${b.img})"></div><div class="a6f-sh"></div><div class="a6f-bar t"></div><div class="a6f-bar b"></div><div class="a6f-tag">${short ? "3년" : "마지막 장"} · ${st.i + 1}/${st.n}</div><div class="a6f-cap">${b.when ? `<small>${c.esc(b.when)}</small>` : ""}<b>${c.esc(b.title)}</b><p>${c.esc(b.line)}</p></div><div class="a6f-tap">눌러서 계속</div>`; }
+    if (st.k === "cut") { const b = st.b; h = `<div class="a6f-img" style="background-image:url(${b.img})"></div><div class="a6f-sh"></div><img class="a6f-pic" src="${b.img}" alt=""><div class="a6f-bar t"></div><div class="a6f-bar b"></div><div class="a6f-tag">${short ? "3년" : "마지막 장"} · ${st.i + 1}/${st.n}</div><div class="a6f-cap">${b.when ? `<small>${c.esc(b.when)}</small>` : ""}<b>${c.esc(b.title)}</b><p>${c.esc(b.line)}</p></div><div class="a6f-tap">눌러서 계속</div>`; }
     if (st.k === "big") {
       const e = snap.big, img = e.img;
-      h = `<div class="a6f-img" style="background-image:url(${img});animation-duration:18s"></div><div class="a6f-sh" style="background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.05) 45%,rgba(0,0,0,.7))"></div><div class="a6f-big"><div class="k">${short ? "1부 끝" : "ENDING"}</div><b>${c.esc(e.name || "")}</b><div class="s">${c.esc(e.sub)}</div><p>${c.esc(e.line || "")}</p></div><div class="a6f-tap">눌러서 계속</div>`;
+      h = `<div class="a6f-img" style="background-image:url(${img});animation-duration:18s"></div><div class="a6f-sh" style="background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.05) 45%,rgba(0,0,0,.7))"></div><img class="a6f-pic big" src="${img}" alt=""><div class="a6f-big"><div class="k">${short ? "1부 끝" : "ENDING"}</div><b>${c.esc(e.name || "")}</b><div class="s">${c.esc(e.sub)}</div><p>${c.esc(e.line || "")}</p></div><div class="a6f-tap">눌러서 계속</div>`;
       try { c.fx(short ? "ok" : "win"); } catch (x) {}
     }
     if (st.k === "cred") h = `<div class="a6f-cr">${snap.cred}</div><div class="a6f-tap">누르면 빨리</div>`;

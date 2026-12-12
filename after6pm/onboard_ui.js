@@ -112,6 +112,8 @@ export function firstCard(c, amt) {
 // 끝낸 퀘스트가 있으면 적고 돌려준다(화면이 알림을 띄운다)
 export function questTick(S, E) { const q = questNow(S, E); if (!q || !q.ok) return null; q0(S).done[q.n] = T(S); return q; }
 // 홈 맨 위 한 줄: "① 첫 월급까지 — 성과 내기 2/3"
+// 12-12 대표: 투잡 너튜브 단추는 "너튜브 보기" 퀘스트가 켜져 있고 아직 덜 채운 동안만 홈에 나온다(그 뒤엔 투잡 탭에서만)
+export function ytDue(S, E) { try { return obOn(S) && !!questNow(S, E)?.G.some(([n, v, need]) => n === "투잡 너튜브 보기" && v < need); } catch (e) { return false; } }
 export function questLine(S, E, esc) {
   const q = questNow(S, E); if (!q) return "";
   const g = q.G.find(([, v, need]) => v < need) || q.G[0], money = /만|현금/.test(g[0]) && g[2] >= 100;

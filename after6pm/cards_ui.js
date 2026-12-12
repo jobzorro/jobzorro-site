@@ -131,6 +131,7 @@ export function bagWin(ctx, tab0) {
       <div class="bag-tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" class="${tab === k ? "on" : ""}">${n} ${cnt(k)}/${all(k)}</button>`).join("")}</div>${body}`;
   };
   const bind = (w) => {
+    { const t = w.querySelector(".bag-tabs .on"), p = t?.parentNode; if (p) { const a = t.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollLeft += a.left - b.left - (b.width - a.width) / 2; } } // 12-12 고른 탭이 화면 안에
     w.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { closeWin(); ctx.render?.(); });
     w.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; re(w); });
     { const d = w.querySelector(".tjx-bagmore"); if (d) d.addEventListener("toggle", () => { otherOpen = d.open; }); }

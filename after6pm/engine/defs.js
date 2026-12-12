@@ -241,6 +241,7 @@ export const ACTIONS = {
   ab_photo: { n: "사진·소개 다듬기", track: "일", ap: 1, hp: 2, desc: "사진·설명 품질 +(감각)" },
   ab_host: { n: "게스트 응대", track: "일", ap: 1, hp: 2, stat: { charm: 0.2 }, desc: "외국어로 응대. 성공하면 별점 +, 외국어 +" },
   ab_reply: { n: "후기 답글 달기", track: "일", ap: 1, hp: 1, desc: "밀린 후기에 답글. 별점 +(슈퍼호스트 조건)" },
+  ab_team: { n: "팀에 부르기", track: "사람", ap: 1, hp: 2, desc: "가까운 사람에게 숙소 일을 같이 하자고 해요(호감·말빨)" },
   ab_ask: { n: "명의 부탁하기", track: "사람", ap: 1, hp: 2, mental: -2, desc: "동료·친구에게 숙소 명의를 빌려 달라고 설득해요(호감·말빨)" },
   ab_cohost: { n: "코호스트 고용/해지", track: "일", ap: 0, hp: 0, desc: "매출 20%를 주고 청소·응대를 맡겨요(투잡 칸 +1)" },
   // 무인카페
@@ -440,6 +441,9 @@ MOMENTS.push(
   ME("airbnb", "ab_end_guest", "손님 5,000팀", "good", (s) => s.ab.units.reduce((a, u) => a + (u.stays || 0), 0) >= 5000,
     ["체크인 5,000번째 팀. 방명록이 스무 권째다.", "열여섯 개 나라 말로 '와이파이 비밀번호'를 말할 수 있게 됐다."],
     "에어씨앤씨 손님은 5,000팀을 넘었다. 방명록 스무 권은 아직 책장에 있다."),
+  ME("airbnb", "ab_end_team", "열쇠를 나눠 가진 사람들", "good", (s) => s.ab.units.length > 0 && s.ab.tm?.t0 != null && (s.ab.tm.ids || []).length >= 2 && s.t - s.ab.tm.t0 >= 120,
+    ["같이 한 지 10년. 당번표는 열 번 넘게 새로 그렸고, 단톡방 이름은 아직 그대로다.", "누군가 이불 한쪽을 잡으면 다른 누군가가 말없이 반대쪽을 잡는다."],
+    "숙소는 언젠가 닫아도 사람은 남는다. 우리는 지금도 서로의 집 비밀번호를 안다."),
   ME("airbnb", "ab_end_raid", "단속반이 두 번 왔다", "bad", (s) => (s.ab.raidN || 0) >= 2,
     ["구청 단속반이 또 왔다. 이웃은 이번에도 떡을 받지 않았다.", "과태료 고지서가 두 장. 등록을 미룬 값은 생각보다 비쌌다."],
     "단속반이 두 번 다녀갔다. 그 뒤로는 서류부터 챙겼다."),
@@ -694,6 +698,7 @@ export const PR_STAGE_ON = _sw("PRSTG", "prstg"); // 12-01 파티룸 보드 단�
 export const PR_EASE = ((typeof process !== "undefined" && process.env?.PR_EASE) || (typeof location !== "undefined" && (/-prease-(off|[abc,]+)/i.exec(location.hash || "") || [])[1]) || "c").toLowerCase(); // 12-01 대표 결정: C안(회사로 돌아가기) 기본 켬. 끄기: 봇 PR_EASE=off · 주소 -prease-off
 export const CB_STAGE_ON = _sw("CBSTG", "cbstg"); // 12-01 취미 모임 보드 단계화(소모임 → 정기 모임 → 유료 커뮤니티 → 동네 브랜드). 기본 켬. 끄기: CBSTG=0 · 주소 -cbstgoff
 export const AB_STAGE_ON = _sw("ABSTG", "abstg"); // 12-01 에어씨앤씨 보드 단계화(대표 "오케이"). 기본 켬. 끄기: ABSTG=0 · 주소 -abstgoff
+export const AB_TEAM_ON = _sw("ABTEAM", "abteam"); // 12-12 에어씨앤씨 같이 하는 사람들(jobs/abnb_team.js). 기본 켬. 봇 견주기: ABTEAM=0
 export const TR_STAGE_ON = _sw("TRSTG", "trstg"); // 12-01 타로 보드 단계화(친구 봐주기 → 온라인 무료 상담 → 단골 상담가 → 전문 상담가 → 상담실). 기본 켬. 끄기: TRSTG=0 · 주소 -trstgoff
 export const PS_STAGE_ON = _sw("PSSTG", "psstg"); // 12-01 펫시팅 보드 단계화(대표 "오케이"). 기본 켬. 끄기: PSSTG=0 · 주소 -psstgoff
 export const LOVE_TENSION_ON = _sw("LVT", "lvt"); // 12-02 연애 1차 "결혼 전 긴장 묶음"(마음 가리기 · 고백 타이밍 · 경쟁자 · 위기·서운함 · 프러포즈 관문). 기본 켬. 끄기: 봇 LVT=0 · 주소 -lvtoff. 내용은 engine/love.js LVT
@@ -821,7 +826,7 @@ export const MACRO = [
 // churn: 투잡 없이 회사만 다니면 남는 시간·불안이 계좌로 간다(잦은 매매·수수료·세금, 월 −0.45%p = 연 −5.4%p).
 //   투자 습관(s.invHabit 0.3~1.5, 처음 1)을 곱한다: 이벤트에서 차분한 선택 −0.06, 조금 무리 +0.08, 무리 +0.25
 // busy: 투잡을 하면 바빠서 투자 앱을 덜 연다(유혹 이벤트만 ×busy, mkt 시장 사건은 누구에게나). chance·cool: 이벤트 확률·쉬는 달
-export const INV = { mu: 0.0053, sd: 0.044, churn: 0.0045, cool: 6, chance: 0.15, busy: 0.7, minT: 6, habit: { calm: -0.06, mid: 0.08, rash: 0.25 } };
+export const INV = { mu: 0.0053, sd: 0.022 /* 12-12 대표: 흔들림 절반(전 0.044) */, churn: 0.0045, cool: 6, chance: 0.15, busy: 0.7, minT: 6, habit: { calm: -0.06, mid: 0.08, rash: 0.25 } };
 // 투자 이벤트. pre: 이벤트가 뜨는 순간 시장이 먼저 움직인다(inv: 투자 계좌, house: 집값).
 // 선택지 style: calm(차분, 시장 평균) · mid(조금 무리) · rash(무리). 봇·시험용 표시이고 화면엔 안 나온다.
 // stake: 위험에 거는 돈 { inv: 투자금 비율, cash: 여유 현금 비율(생활비 6달 치 남김), amt: 정액(현금), loan: 대출 비율(신용 한도·집값) }
@@ -1177,7 +1182,8 @@ export const CS_LECT = { rev: 10, p: 0.2, fee: 50, perSkill: 0.6, perFame: 0.8, 
 // v4.25b 파이어율 조정 마지막 수단: 모든 투잡의 이번 달 이익(라이벌·시장 반영 뒤)에서 이 비율만큼 '투잡 부대비용'(교통·소모품·장비·잡비)으로 뺀다. 계산은 engine/market.js
 export const SIDE_CUT = 0.15;
 // v4.27 투잡별 부대비용(음수면 보너스). 없으면 SIDE_CUT. CRUISE: 같은 투잡 7년 차부터 줄어 10년 차에 v만큼 덜 뗀다(단골·입소문으로 순항)
-export const SIDE_ADJ = { pr: -0.12, cs: 0.48, cs_career: 0.76, airbnb: -0.95, ucafe: -0.46, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
+// 12-12 대표 "파티룸이 저렇게 높은 건 말도 안 됨": pr −0.12(보너스) → 0.20. 2회차 400판 파이어 48.8 → 35.5%(파산 1.2)
+export const SIDE_ADJ = { pr: 0.2, cs: 0.48, cs_career: 0.76, airbnb: -0.95, ucafe: -0.46, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
 export const CRUISE = { from: 7, full: 10, v: 0.25 };
 // v4.27 투자 국면: 보통 → 하락장(b) → 회복장(r). 하락장은 평균 66달에 한 번, 9~16달 동안 월 −3%, 회복장 18~30달 동안 월 +1.2%
 export const INV_PH = { p: 1 / 66, bear: [9, 16], bearMu: -0.03, rec: [18, 30], recMu: 0.012, sideChurn: 0.5 };

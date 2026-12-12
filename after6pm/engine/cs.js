@@ -258,9 +258,9 @@ export function setAgency(s, id) {
 export const agLine = (a, s) => `${a.n} · 월 ${s ? won(Math.round(a.fee * SYN.pi(s))) : a.fee + "만"} · 취업 ${a.job} · 이직 ${a.move}`; // 12-05 전체 점검 ②-8: s 를 넘기면 실제 청구액(물가 반영, agFee 와 같은 식)으로 쓴다. 안 넘기면 예전처럼 기준 값
 export function agencyScene(s) {
   const L = Object.entries(CS_AGENCY.list);
-  return { kind: "event", tag: "투잡", title: "마케팅 대행사를 고를 때", onChoose: "cs_ag", ag: "pick", bg: "cowork", best: [],
-    text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${agLine(a, s)}: ${a.d}`).join("\n")}`,
-    choices: [...L.map(([k, a]) => ({ t: `${jo(a.n, "과", "와")} 계약한다 (월 ${won(Math.round(a.fee * SYN.pi(s)))})`, eff: {}, text: `${jo(a.n, "과", "와")} 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
+  return { kind: "event", tag: "투잡", title: "마케팅 대행사를 고를 때", onChoose: "cs_ag", ag: "pick", bg: "cowork", best: [], noLead: true /* 12-12 글의 "헤드헌터 고객"을 사람으로 읽어 무대에 세우던 것 */,
+    text: `${D.CSDESK_ON ? "이름이 알려지자 문의가 같은 급의 다른 코치들 쪽으로 흩어진다." : "가격을 표준으로 올리자 문의가 같은 값의 다른 코치들 쪽으로 흩어진다."} 혼자 블로그 하나로는 검색 첫 장에 못 남는다. 대행사 다섯 곳에서 제안서가 왔다. 모두 SEO와 블로그·인별을 주 ${CS_AGENCY.per}회 올려 준다. 다른 건 취업과 이직을 얼마나 아느냐다.\n\n${L.map(([, a]) => `· ${a.n}: ${a.d}`).join("\n")}`,
+    choices: [...L.map(([k, a]) => ({ t: agLine(a, s) /* 12-12 견줄 것(월 값·취업·이직 등급)을 선택지에 */, eff: {}, text: `${jo(a.n, "과", "와")} 계약했다. 다음 달부터 글이 올라간다.` })), { t: "아직은 직접 한다", eff: { mental: -1 }, text: D.CSDESK_ON ? "밤마다 블로그를 붙잡기로 했다. 이 단계에서는 문의가 반쯤 줄 것이다." : "밤마다 블로그를 붙잡기로 했다. 표준 가격에서는 문의가 반쯤 줄 것이다." }] };
 }
 // 서다인(커리어노트 마케팅 브랜드 마케터) 사건 셋: 계약 다음 달 첫 미팅 · 4달째 제목 다툼 · 9달째 이직 고민
 const MK_EV = [
@@ -432,7 +432,7 @@ export function act(s, r, id, arg, boost = 1) {
     cs.refer += 1; cs.lectN = (cs.lectN || 0) + 1; applyEff(s, { eye: 3 });
     return { lines: [`강의료 +${won(fee)}`, "신뢰 +, 소개 +", giveBrk(s, "talk", "강의 섭외")], msg: "대학 커리어센터 2시간 특강. 학생 80명." };
   }
-  if (id === "cs_template") { cs.template = Math.min(3, cs.template + 0.5); return { lines: [`템플릿 ${cs.template.toFixed(1)}/3 · 고객 처리 용량 +${Math.floor(cs.template)}`], msg: "자주 쓰는 첨삭 코멘트 40개를 정리했다." }; }
+  if (id === "cs_template") { cs.template = Math.min(3, cs.template + 0.5); return { lines: [`템플릿 ${cs.template.toFixed(1)}/3${Math.floor(cs.template) ? ` · 고객 처리 용량 +${Math.floor(cs.template)}` : ""}`], msg: "자주 쓰는 첨삭 코멘트 40개를 정리했다." }; }
   if (id === "cs_group") return grpOpen(s, r); // 12-10 기수제: 석 달에 한 번 모집 판정
   if (id === "cs_vod") {
     cs.vod.prog += 25 * mod(s, "vodMult", 1) * boost; s.mental = clamp(s.mental + mod(s, "vodMental", 0), 0, 100);
@@ -593,7 +593,7 @@ export function month(s, r, notes, scenes) {
   if (cs.open && cs.agency) { agCost = agFee(s) + (cs.agency === "cn" && cs.agStay ? Math.round(10 * SYN.pi(s)) : 0); s.cash -= agCost; addMoney(s, "exp", "마케팅 대행", agCost); }
   if (cs.open && agNeed(s) && !cs.agency && cs.agAsk == null) { cs.agAsk = s.t; scenes.push(agencyScene(s)); }
   else if (cs.open && agNeed(s) && !cs.agency && s.t % 3 === 0) notes.push(D.CSDESK_ON ? "컨설팅: 마케팅 대행이 없어 문의가 반쯤 줄었어요(보드의 고객 모으기에서 대행사를 고를 수 있어요)" : "컨설팅: 마케팅 대행이 없어 표준 가격 문의가 반쯤 줄었어요(보드에서 대행사를 고를 수 있어요)");
-  if (cs.open && cs.agency === "cn" && !cs.agGone && !scenes.length) { const k = cs.agMk || 0, e = MK_EV[k]; if (e && s.t - (cs.agT ?? s.t) >= e.at) { cs.agMk = k + 1; scenes.push({ kind: "event", tag: "투잡", title: e.title, text: e.text, onChoose: "cs_ag", ag: "mk", agK: k, bg: "cowork", best: [], choices: e.choices.map((c) => ({ t: c.t, eff: c.eff, text: c.text })) }); } }
+  if (cs.open && cs.agency === "cn" && !cs.agGone && !scenes.length) { const k = cs.agMk || 0, e = MK_EV[k]; if (e && s.t - (cs.agT ?? s.t) >= e.at) { cs.agMk = k + 1; scenes.push({ kind: "event", tag: "투잡", title: e.title, text: e.text, onChoose: "cs_ag", ag: "mk", agK: k, bg: "cowork", best: [], choices: e.choices.map((c) => ({ t: c.t, eff: c.eff, text: String(c.text || "").replace("월 10만 원", `월 ${won(Math.round(10 * SYN.pi(s)))}`) /* 12-12 실제 청구액(물가 반영) */ })) }); } }
   const AGX = agOf(s); if (cs.open && AGX?.oops && !scenes.length && r.chance(AGX.oops)) scenes.push({ kind: "event", tag: "투잡", title: "엉뚱한 글이 올라갔다", onChoose: "cs_ag", ag: "oops", bg: "cowork", best: [], text: `${AGX.n}가 올린 이번 주 글 제목은 '취업 잘 되는 MBTI 순위 TOP 5'. 내 이름이 박혀 있다. 댓글에 '컨설턴트가 이런 글을?'이 달렸다.`, choices: [{ t: "당장 내리고 대행사에 항의한다", eff: { mental: -2 }, text: "글은 내려갔다. 다음 달 문의는 조금 빠질 것이다." }, { t: "그냥 둔다, 조회수는 조회수다", eff: {}, text: "조회수는 올랐다. 문의 전환은 안 됐다." }] });
   const profM = cs.monthRev - (cs.ads || 0) - (D.CSDESK_ON ? adFeeOf(s) : 0) - agCost; if (D.CS2_ON) c2Ease(s, profM, notes); // 11-28 넘어온 저장 완충(예전 단골 정리 수입)은 컨설팅 수입 기록(hist.cs)에 넣지 않는다 → 본업 신호 판정에 안 들어간다
   return profM;
@@ -608,7 +608,7 @@ export function agChoose(s, sc, i) {
     if (m.rev) { cs.reviews = Math.max(0, cs.reviews + m.rev); out.push(`후기 ${m.rev > 0 ? "+" : ""}${m.rev}`); }
     if (m.leave) { cs.agGone = 1; out.push("서다인이 떠났다: 커리어노트 마케팅 취업 등급 A → B"); }
     if (m.refer) { cs.refer = (cs.refer || 0) + m.refer; out.push(`소개 +${m.refer}`); }
-    if (m.stay) { cs.agStay = 1; out.push("서다인이 남았다: 대행비 월 +10만"); }
+    if (m.stay) { cs.agStay = 1; out.push(`서다인이 남았다: 대행비 월 +${won(Math.round(10 * SYN.pi(s)))}`); }
     return out; }
   return [];
 }
@@ -1075,7 +1075,7 @@ function c2New(s, r, f, tier, opt = {}) {
   const cs = s.cs, c2 = c2of(s), pub = f === "public", mini = tier === "mini";
   const pool = Object.keys(C2D.PEOPLE).filter((k) => C2D.PEOPLE[k].f.includes(mini ? "mini" : f)), pk = r.pick(pool), P = C2D.PEOPLE[pk];
   const spec = Math.round((r.range(P.spec[0], P.spec[1]) + (tier === "top" ? 0.3 : 0)) * 2) / 2;
-  const co = pub ? r.pick(Object.keys(C2D.ORGS)) : r.pick(P.co), job = pub ? null : r.pick(Object.keys(C2D.JOBS));
+  const co = pub ? r.pick(Object.keys(C2D.ORGS)) : r.pick(P.co), job = pub ? null : r.pick(Object.keys(C2D.JOBS).filter((k) => !C2D.COS[co].no?.includes(k)));
   let cand = (pub ? C2D.PUB_BL : P.bl).filter((k) => !mini || ["int", "both"].includes(C2D.BLOCKS[k].at));
   if (mini && cand.length < 2) cand = ["intent", "blank", "mute"];
   const nb = tier === "std" || mini ? 2 : 3, ks = [];
@@ -1142,7 +1142,7 @@ export function c2Target(c, assume) {
   const g = (c.plan.goal || []).map((id) => C2CARD[id]).find((x) => x && x.to), res = c.per ?? assume ?? "ok";
   if (!g || res === "fail") return { co: c.co, job: c.job, mix: 0 };
   let co = c.co, job = c.job;
-  if (g.to === "down") co = (c.f === "public" ? C2D.ORGS : C2D.COS)[c.co].down; else if (g.to === "aff") co = c.co === "hq" ? "aff" : c.co; else if (g.to === "job") job = C2D.JOBS[c.job].comp > 0 ? "buy" : "sales";
+  if (g.to === "down") co = (c.f === "public" ? C2D.ORGS : C2D.COS)[c.co].down; else if (g.to === "aff") co = c.co === "hq" ? "aff" : c.co; else if (g.to === "job") { job = C2D.JOBS[c.job].comp > 0 ? "buy" : "sales"; if (C2D.COS[co]?.no?.includes(job)) job = "sales"; }
   return { co, job, mix: res === "half" ? 1 : 0 };
 }
 const c2NoteKey = (c, T) => (c.f === "public" ? "org:" + T.co : c.tier === "mini" ? "mini:" + c.co : T.co + ":" + T.job);

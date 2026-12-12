@@ -437,7 +437,7 @@ function resolveInbox(s, r, picks) {
   I.fan = clamp(I.fan + fan, 0, 100); I.ctrv = clamp(I.ctrv + ctrv, 0, 100); I.eng = clamp(I.eng + eng / 1000, 0.02, 0.16); I.pile = 0; I.inbN = (I.inbN || 0) + 1;
   B.done = true; B.res = res; B.sum = { fan, ctrv, eng };
   const good = res.filter((x) => x.good > 0).length;
-  lines.push(`댓글 ${res.length}개 중 잘 고른 것 ${good}개`, `팬심 ${fan >= 0 ? "+" : ""}${fan}`, `논란 ${ctrv >= 0 ? "+" : ""}${ctrv}`);
+  lines.push(`댓글 ${res.length}개 중 잘 고른 것 ${good}개`, `팬심 ${fan >= 0 ? "+" : ""}${fan}`, ...(ctrv ? [`논란 ${ctrv > 0 ? "+" : ""}${ctrv}`] : []));
   if (res.some((x) => x.note === "박제됐다" || x.note === "악플을 고정해 박제됐다")) lines.push("박제 주의!");
   return lines;
 }

@@ -97,7 +97,7 @@ function revRow(s, y) {
   const L = [...HD.revCand(s).map((x) => ({ sys: 1, ...x })), ...H2.h2RevCand(s).map((x) => ({ sys: 2, ...x }))];
   const x = pickH(s, "rev" + y, L); if (!x) return null;
   const v = V[(used + hashN(`${s.seed || ""}|revl`)) % V.length]; // 글 다섯 벌을 차례로(한 판에 같은 글 두 번 없음)
-  const text = String(v.text || "").replace("{path}", x.n).replace("{cond}", x.t);
+  const text = String(v.text || "").replace("'{path}'라고", jo(`'${x.n}'`, "이라고", "라고")).replace("{path}", x.n) /* 12-12 받침 조사 */.replace("{cond}", x.t);
   return ok("rev", mk(s, y, { kind: "event", tag: "히든 길", title: v.title, text, bg: "home", onChoose: "yc_ev", ycK: "rev", ycS: x.sys, ycP: x.k, choices: [{ t: T.b || "수첩에 옮겨 적는다", eff: {}, text: "" }] }, "sj"));
 }
 // 판 변화(8·9·16·17년 차): 그해에 판 변화 예고·판 변화가 있었으면 nat(16년 차는 42세 나이 장면도). 없으면 열 번째 달에 낌새·조건 공개로 메운다

@@ -256,6 +256,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   const H = s.cos.hist, last = H[H.length - 1]; if (last && last.to == null) last.to = s.t;
   const cid = to.cid === "first" ? "first" : cidOf(to.type, to.set); // 12-06 QA: 첫 회사로 돌아가면 cid "first"(set 이 없어 big:null 이 되던 것)
   H.push({ cid, type: to.type, set: to.set, name: to.name, from: s.t, to: null, why });
+  s.fullJob = null; // 12-12 회사에 다시 다니면 전업이 아니다(전업 혜택·'투잡 전업' 표시가 그대로 남던 것)
   if (typeof opt.onLeave === "function") { try { opt.onLeave(s, oldCid, mates); } catch (e) { console.warn(e); } }
   // A-4 인정 규칙
   const oldType = co.type;

@@ -622,7 +622,7 @@ export default {
       if (b.night > 0) b.night--;
     }
     for (const b of C.bases) if (b.hold > 0) { b.hold--; if (!b.hold) notes.push(`출장 세차: ${b.n} 작업이 다시 풀렸어요.`); }
-    const back = backAll(C); if (back || gone) notes.push(`출장 세차: 못 돈 회차 ${back}건이 다음 달로 밀렸어요${wet >= 2 ? `(비·결빙 ${wet}주)` : ""}.${gone ? ` 기다리다 지친 정기 고객 ${gone}명이 끊었어요.` : ""}`);
+    const back = backAll(C); if (back || gone) notes.push(`출장 세차: ${[back ? `못 돈 회차 ${back}건이 다음 달로 밀렸어요${wet >= 2 ? `(비·결빙 ${wet}주)` : ""}.` : "", gone ? `기다리다 지친 정기 고객 ${gone}명이 끊었어요.` : ""].filter(Boolean).join(" ")}`);
     if (goneP) notes.push(`출장 세차: 값이 부담스럽다며 정기 고객 ${goneP}명이 끊었어요. 지금 값이 시세보다 많이 높아요.`);
     if (!C.gift && (s.sj?.rp?.carwash?.sen || 0) >= 3) { // 선배(봉하준)를 세 번 찾아가면 자기 거점의 한 층을 넘겨준다(한 번)
       const gb = C.bases.find((q) => !q.tier && !q.hold && roomOf(C, q) > 0);

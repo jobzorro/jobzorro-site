@@ -380,7 +380,7 @@ export function afterMonth(s, scenes) {
   const M = meta(s); if (s.t - M.evT < AL.gap.ev) return;
   const first = cidName(s, "first");
   if (!M.used.lec && (s.fame || 0) >= AL.lecture.fame) { const T = pickH(s, `lec|${s.t}`, A().after?.lecture); const fw = teller(s, "first") || CT.bossOf({ ...s, co: { ...s.co, cid: "first" } }); const x = sc(s, T, { co: first, n: CHAR[fw]?.name || "옛 팀장" }, { onChoose: "al_lec", tag: "옛 회사", alCid: "first", ...(CHAR[fw] ? { who: fw } : {}) }); if (x) { scenes.push(x); M.used.lec = s.t; M.evT = s.t; return; } }
-  if (!M.used.corp && (s.sj?.active || []).some((j) => ["vibe", "buying", "carwash"].includes(j))) { const T = pickH(s, `corp|${s.t}`, A().after?.corp); const x = sc(s, T, { co: first }, { onChoose: "al_x", tag: "옛 회사", alJob: (s.sj.active || []).find((j) => ["vibe", "buying", "carwash"].includes(j)) }); if (x) { scenes.push(x); M.used.corp = s.t; M.evT = s.t; } }
+  if (!M.used.corp && (s.sj?.active || []).some((j) => ["vibe", "buying", "carwash"].includes(j))) { const T = pickH(s, `corp|${s.t}`, A().after?.corp); const bw = teller(s, "first"); /* 12-12 담당자 이름({n})을 넘긴다 */ const x = sc(s, T, { co: first, n: CHAR[bw]?.name || "옛 동료" }, { ...(CHAR[bw] ? { who: bw } : {}), onChoose: "al_x", tag: "옛 회사", alJob: (s.sj.active || []).find((j) => ["vibe", "buying", "carwash"].includes(j)) }); if (x) { scenes.push(x); M.used.corp = s.t; M.evT = s.t; } }
 }
 export function chooseLecture(s) { const c = Math.round(AL.lecture.fee[0] + u01(s, `lf|${s.t}`) * (AL.lecture.fee[1] - AL.lecture.fee[0])); return applyEff(s, { cash: c, cashAs: "강연료", fame: 1 }); }
 // 연말 결산 "올해 옛 동료" 한 줄(올해 사건이 있던 옛 동료가 있을 때)
