@@ -90,7 +90,9 @@ const JOB_ORDER = Object.keys(D.SIDEJOBS);
 export const ENDS = D.MOMENTS.filter((m) => m.end && D.SIDEJOBS[m.job]).map((m) => ({ key: m.key, title: endTitle(m.title), job: m.job, kind: m.kind || "good", epi: m.epi || "" }))
   .sort((a, b) => JOB_ORDER.indexOf(a.job) - JOB_ORDER.indexOf(b.job));
 // 이번 판에서 받은 투잡 엔딩(받은 순서)
-export function endsOf(s) { const mo = s?.moments || {}; return ENDS.filter((e) => mo[e.key] !== undefined).sort((a, b) => mo[a.key] - mo[b.key]); }
+// 12-12 혼자 10년 결말(xx_end_solo)을 받은 뒤 회사로 키운 판(xx_end_co): "회사로 키우지는 않았다"와 "회사는 지금도"가 나란히 나오지 않게 혼자 결말은 뺀다
+const soloOld = (e, mo) => /_end_solo$/.test(e.key) && mo[e.key.replace(/_solo$/, "_co")] !== undefined;
+export function endsOf(s) { const mo = s?.moments || {}; return ENDS.filter((e) => mo[e.key] !== undefined && !soloOld(e, mo)).sort((a, b) => mo[a.key] - mo[b.key]); }
 
 // 한 달 투잡 이익: money 이름표가 있으면 장부(s.month)에서, 없으면 month()가 돌려준 값
 export function sideOf(P, M, ret) {

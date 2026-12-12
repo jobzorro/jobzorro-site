@@ -5,6 +5,8 @@ import { loanText, bigAsk, needAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈 
 import * as UNDC from "../engine/und.js"; // 11-28 업의 이해도: 등급 · 업계 상위 % 는 공통 계산을 쓴다
 import { undCard as undCardC } from "../und_ui.js"; // 11-28 업의 이해도 공통 카드
 import { CW_BAL, lvName, gateDone, man1, GATES, WX_N, wxOf, dryWeeks, season, isCo, gateStep, gateOpen, custAll, owedAll, backAll, careNeed, staffCap, baseMax, corpMax, carCap, runCap, perRun, needWaste, talkP, bidP, bldHelp, gating, ageK } from "../engine/jobs/carwash.js";
+// 12-12 보험·처리업체 단추 설명: 들 때와 끊을 때를 나눠 쓴다(전에는 둘 다, 들고 끊을 때 모두 같은 글)
+const dealD = (k, on) => (k === "ins" ? (on ? "보험료가 안 나가요. 대신 사고가 나면 물어낼 돈을 내가 다 내요" : "사고가 나면 물어낼 돈이 줄어요. 달마다 보험료가 나가요") : on ? "처리비가 안 나가요. 배수 시설이 없는 거점의 폐수는 다시 내가 치워야 해요" : "배수 시설이 없는 거점의 폐수를 맡겨요. 달마다 처리비가 나가요");
 
 function css() {
   if (document.getElementById("cw-css")) return;
@@ -269,7 +271,7 @@ export default {
       const nw = (k) => (N.nw[k] ? ` <span class="cw-new">새로</span>` : ""), at = (k) => (N.nw[k] ? ` data-cwnew="${k}"` : "");
       const more = (sum, body) => (body ? `<details class="more"><summary>${sum} ▾</summary><div class="more-b tiny muted">${body}</div></details>` : "");
       const lockOf = (id, arg) => { try { return c.E.canAct({ ...S, ap: 999, hp: 9999, cash: 1e15, pending: null, sceneQ: [] }, id, arg); } catch (e) { return null; } }; // 행동력·돈 · 장면 대기 같은 '지금만' 이유는 뺀 잠금 이유(11-30 QA: sceneQ)
-      const A = (id, arg, label) => { const why = lockOf(id, arg); return why ? `<div class="cw-one">${esc(label || c.D.ACTIONS[id].n)}: ${esc(String(why))}</div>` : actRow(id, arg, label); }; // 잠긴 행동은 흐린 버튼 대신 한 줄
+      const A = (id, arg, label, desc) => { const why = lockOf(id, arg); return why ? `<div class="cw-one">${esc(label || c.D.ACTIONS[id].n)}: ${esc(String(why))}</div>` : actRow(id, arg, label, desc); }; // 잠긴 행동은 흐린 버튼 대신 한 줄
       const mapS = `<div class="cw-map"><span class="cw-road"></span><span class="cw-road v"></span><span class="cw-road v2"></span><span class="cw-ring"></span><span class="cw-ringn">내 동선(집 ↔ 회사)</span>${C.leads.map(lflag).join("")}${C.bases.map(flag).join("")}</div>`;
       const mapHow = `🚩 내 거점(정기 고객 수) · 🏢 봐 둔 건물. 점선 안은 한 번에 ${B.perRun}대, 밖은 ${B.perRunOut}대를 닦아요. 같은 건물에 세 대가 모이면 행동력 1에 세 대예요.`;
       const leadsS = `<div class="cw-list">${C.leads.map(lead).join("") || `<div class="cw-one">봐 둔 건물이 없어요. 거점 찾기로 건물을 돌아봐요.</div>`}</div><div class="acts">${A("cw_scout")}${top ? A("cw_scout", "hi", `고급 거점 찾기(${X.TIERS[top].short || X.TIERS[top].n}까지)`) : ""}</div>`;
@@ -324,7 +326,7 @@ export default {
       const gearS = g >= 1 || C.ins || C.waste || C.dump || C.photo ? `<div class="card cw-stg" style="margin-top:10px"${at("gear")}><h3>장비와 계약${nw("gear")}</h3>
           <div class="row"><span class="tiny muted">약품·타월 상태 ${Math.round(C.gear)}</span><div class="grow">${meter(C.gear, 100, C.gear < B.gear.low ? "var(--red)" : "var(--green)")}</div></div>
           <div style="margin-top:4px"><span class="cw-tg ${C.photo ? "g" : ""}">작업 전 사진 ${C.photo ? "찍는 중" : "안 찍음"}</span><span class="cw-tg ${C.ins ? "g" : ""}">배상 보험 ${C.ins === 2 ? "한도 올림" : C.ins ? `가입 · 월 ${won(Math.round(B.ins[1] * P))}` : "없음"}</span>${wasteOn ? `<span class="cw-tg ${C.waste ? "g" : needWaste(C) ? "r" : ""}">처리업체 ${C.waste ? `계약 · 월 ${won(Math.round(B.waste * P))}` : needWaste(C) ? "없음(물 회수 거점 있음)" : "없음"}</span>` : ""}${C.dump && !C.waste ? '<span class="cw-tg r">집에서 버리는 중</span>' : ""}</div>
-          <div class="acts">${C.gear >= 90 ? "" : A("cw_gear")}${A("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : A("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기")}${!wasteOn || (C.g.site && C.waste) ? "" : A("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약")}</div></div>` : "";
+          <div class="acts">${C.gear >= 90 ? "" : A("cw_gear")}${A("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : A("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기", dealD("ins", C.ins))}${!wasteOn || (C.g.site && C.waste) ? "" : A("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약", dealD("waste", C.waste))}</div></div>` : "";
       // 9) 다음 단계까지(맨 아래 고정)
       const nextS = `<div class="card cw-stg" style="margin-top:10px"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
           ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="cw-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="cw-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="cw-one">열 수 있는 것은 다 열었어요.</div>`}</div>`;
@@ -345,7 +347,7 @@ export default {
     <div class="card" style="margin-top:10px"><h3>장비와 계약</h3>
       <div class="row"><span class="tiny muted">약품·타월 상태 ${Math.round(C.gear)}</span><div class="grow">${meter(C.gear, 100, C.gear < B.gear.low ? "var(--red)" : "var(--green)")}</div></div>
       <div style="margin-top:4px"><span class="cw-tg ${C.photo ? "g" : ""}">작업 전 사진 ${C.photo ? "찍는 중" : "안 찍음"}</span><span class="cw-tg ${C.ins ? "g" : ""}">배상 보험 ${C.ins === 2 ? "한도 올림" : C.ins ? `가입 · 월 ${won(Math.round(B.ins[1] * P))}` : "없음"}</span><span class="cw-tg ${C.waste ? "g" : needWaste(C) ? "r" : ""}">처리업체 ${C.waste ? `계약 · 월 ${won(Math.round(B.waste * P))}` : needWaste(C) ? "없음(물 회수 거점 있음)" : "없음"}</span>${C.dump && !C.waste ? '<span class="cw-tg r">집에서 버리는 중</span>' : ""}</div>
-      <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gear")}${actRow("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : actRow("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기")}${C.g.site && C.waste ? "" : actRow("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약")}</div></div>
+      <div class="acts" style="padding:0;margin-top:6px">${actRow("cw_gear")}${actRow("cw_photo", undefined, C.photo ? "작업 전 사진 그만 찍기" : "작업 전 사진 찍기")}${C.ins === 2 ? "" : actRow("cw_deal", "ins", C.ins ? "배상 보험 해지" : "배상 보험 들기", dealD("ins", C.ins))}${C.g.site && C.waste ? "" : actRow("cw_deal", "waste", C.waste ? "처리업체 계약 해지" : "처리업체 계약", dealD("waste", C.waste))}</div></div>
     ${crew}${gates}${corp}`;
   },
   // 12-05 2차 확인 창 규칙(ask_ui.js · ui.js doAct 가 행동 전에 부른다): 사업장·차량·채용처럼 100만 이상이 한 번에 나가는 일과, 직원을 내보내는 일(되돌릴 수 없음). 금액은 엔진 act 와 같은 식(모자라면 사업자대출)

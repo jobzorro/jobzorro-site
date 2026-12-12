@@ -8,7 +8,7 @@
 // 엔진 난수는 r.chance 한 번(torn 일 때)만 쓴다. 상태는 s.fam.sp(없으면 만들어 쓴다. 옛 저장도 그대로 돈다).
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
-import { CHAR, charAge, log, jo } from "./core.js";
+import { CHAR, charAge, log, jo, won, addMoney, addAff } from "./core.js";
 
 const P = GEN.SPOUSE_PAY?.who || {}, AGES = GEN.SPOUSE_PAY?.ages || [24, 55];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,9 +23,11 @@ export const SP = {
   quit: { family: 10, kidCut: 0.85, ap: 1 }, // 그만두면: 가족 행복 · 아이 비용 배율(돌봄 비용이 준다) · 보태는 행동력
   stay: { never: 0, torn: -5, likely: -9 }, // 계속 다니자고 했을 때 가족 행복
   back: { kidAge: 7, cut: 0.85, family: 6 }, // 다시 일하기: 막내 나이 · 급여 배율(경력 단절) · 가족 행복
+  bonus: { at: [[10, 20], [84, 108]], x: [20, 60] /* 봇 700판씩(투자 흔들림 절반, 결혼·집 판): 없음 22.9% · 6/18 20.0% · 12/36 26.7% · 20/60 30.0% */, trip: 0.2 }, // 12-12 성과급 사건(대표 "배우자의 성과급 이벤트 1, 2번"): 결혼 뒤 몇 달(첫 번째 · 첫 번째 뒤 두 번째) · 월급의 몇 달 치 · 여행에 쓰는 몫
   old: [270, 330, 120], // 표에 없는 사람: 35세 이하 · 그 위 · 학생·준비생
   RANK: ["사원", "대리", "과장", "차장", "부장"],
 };
+if (typeof process !== "undefined" && process.env?.SPB) SP.bonus.x = JSON.parse(process.env.SPB); // 봇 시험용(0 이면 사건 없음)
 const envX = () => { const v = typeof process !== "undefined" ? process.env?.SPX : undefined; return v !== undefined && v !== "" ? +v : SP.x; };
 const youngest = (s) => (s.fam.kids || []).reduce((m, k) => Math.min(m, s.t - k.born), 1e9);
 // 배우자 기록. 배우자가 바뀌면 새로 만든다. base = 내 회사 사람의 급여 눈금(결혼할 때 내 회사 종류)
@@ -87,9 +89,40 @@ export function backScene(s) {
     { t: "서두르지 말라고 한다", eff: { family: 2 }, text: `${jo(n, "은", "는")} 노트북을 덮었다. 이력서는 지우지 않고 저장해 뒀다.` },
   ]);
 }
+// 12-12 성과급: 결혼 생활에 두 번. 회사원(큰 회사·금융·테크) · 공무원·병원·교사 · 프리랜서·자영업마다 글이 다르다
+// corp 회사원 · pub 교사·공무원 · own 집안 사업·건물 · studio 제 이름으로 일을 따는 사람 · any 그 밖(강사·요리·병원·전문직 …)
+const B_STUDIO = ["c008", "c079", "c010", "c013", "c059", "c065", "c071", "c015", "c028", "c072", "c093", "c005", "c062", "c038"];
+export const bonusKind = (id) => { const o = P[id] || {}, n = o.trackN || ""; return id === "c133" || /건물/.test(n) ? "own" : B_STUDIO.includes(id) ? "studio" : /공무원|호봉/.test(n) ? "pub" : (o.leave || "emp") === "emp" && id !== "c055" && /중견|대기업|스타트업|금융|개발|내 회사|공기업|PB/.test(n) ? "corp" : "any"; };
+const BONUS = {
+  corp: [
+    ["성과급 문자", (n, v) => `저녁을 먹는데 ${n}의 휴대폰이 울렸다. 문자를 읽고는 말없이 화면을 내 쪽으로 돌렸다. 입금 ${v}. "우리 팀이 올해 1등이래. 3년 치가 한꺼번에 나왔어. 떨어질 줄 알고 말 안 했지."`],
+    ["오래 묵힌 주식", (n, v) => `${jo(n, "이", "가")} 서랍에서 오래된 봉투를 꺼냈다. 입사 초에 떠밀려 받은 회사 주식 확인서였다. "이거 팔 수 있게 됐대. 세금 떼고 ${v}." 둘이 동그라미 개수를 세 번 세었다.`]],
+  pub: [
+    ["성과상여금", (n, v) => `${jo(n, "이", "가")} 케이크를 사 들고 들어왔다. "올해 최고 등급 나왔어. 상여금에, 그동안 공제회에 부은 돈 중간 정산까지 해서 ${v}." 한 번도 못 받아 본 등급이라고 했다.`],
+    ["만기가 된 통장", (n, v) => `${jo(n, "이", "가")} 식탁에 통장 하나를 올려놓았다. 첫 월급부터 매달 빠져나가게 해 둔 공제회 통장이었다. "나도 잊고 있었는데 오늘 만기래. 이자가 이자를 낳았나 봐." 마지막 줄에 ${v}이 찍혀 있었다.`]],
+  own: [
+    ["올해의 몫", (n, v) => `집안 일이 올해 유난히 잘 풀렸다. ${jo(n, "이", "가")} 두툼한 봉투를 식탁에 올려놓고 웃었다. "올해는 내가 제일 고생했대. ${v}이래." 봉투보다 그 말이 더 좋은 눈치였다.`],
+    ["팔린 땅", (n, v) => `집안에서 오래 들고만 있던 땅이 팔렸다. 어른들이 그동안 궂은일을 맡아 온 값이라며 ${n}의 몫을 떼어 주었다. ${v}. "나 그냥 심부름한 줄 알았는데, 다 세고 계셨나 봐."`]],
+  studio: [
+    ["큰 계약", (n, v) => `${jo(n, "이", "가")} 신발도 안 벗고 현관에서 외쳤다. "됐어! 그 계약 됐어!" 석 달 동안 열한 번 고쳐 보낸 견적이었다. 계약금만 ${v}. 둘이 거실에서 한참 뛰었다.`],
+    ["이름값", (n, v) => `${n}의 이름을 보고 먼저 연락이 왔다. 그동안 쌓은 일감과 이름을 통째로 사고, 일은 그대로 맡기고 싶다는 제안이었다. 도장을 찍고 나온 ${jo(n, "이", "가")} 계약서를 건넸다. ${v}. "나 이제 좀 잘하는 사람 같지?"`]],
+  any: [
+    ["붙잡는 돈", (n, v) => `다른 곳에서 ${jo(n, "을", "를")} 모셔 가겠다는 전화가 왔다. 소문이 돌자 지금 일하는 곳에서 먼저 봉투를 내밀었다. 몇 해만 더 같이하자는 조건으로 ${v}. "나 몸값이라는 게 있었네?"`],
+    ["잊고 있던 통장", (n, v) => `${jo(n, "이", "가")} 식탁에 통장 하나를 올려놓았다. 첫 월급부터 매달 조금씩 사 모은 펀드였다. "힘들 때마다 깰까 하다가 그냥 잊어버렸거든." 마지막 줄에 ${v}이 찍혀 있었다.`]],
+};
+export function bonusScene(s, k) {
+  const id = s.fam.spouse, n = N(s), v = Math.round(fullPay(s) * SP.bonus.x[k] / 10) * 10, [t, tx] = BONUS[bonusKind(id)][["c026", "c055", "c056"].includes(id) ? 1 : k] /* 지망생·휴학생은 '붙잡는 돈'이 안 맞는다 */, tr = Math.min(500, Math.round(v * SP.bonus.trip / 10) * 10);
+  return { ...sc(s, "bonus", t, tx(n, won(v)), [
+    { t: "저축해 두자고 한다", eff: {}, text: `${jo(n, "이", "가")} 고개를 끄덕였다. 그래도 오늘 저녁은 치킨으로 하기로 했다.` },
+    { t: "바로 투자 계좌로 옮기자고 한다", eff: {}, text: `둘이 나란히 앉아 이체 버튼을 같이 눌렀다. "떨어져도 서로 탓하기 없기다."` },
+    { t: `${won(tr)}은 여행에 쓰자고 한다`, eff: {}, text: `${jo(n, "은", "는")} 벌써 숙소를 찾고 있었다. 바닷가 방에서 이틀 동안 아무 계산도 하지 않았다.` },
+  ]), expr: "smile", spV: v, spTr: tr };
+}
 // 달 마감: 승진 알림 · 복직 알림 · "그만둘까" · "다시 일해 볼까"
 export function spMonth(s, r, notes, scenes) {
   const B = box(s); if (!B) return; const n = CHAR[B.id].name, K = s.fam.kids || [];
+  { const Q = (s.fam.spB = s.fam.spB || { n: 0 }); // 12-12 성과급 사건: 한 인생에 두 번까지(재혼해도 이어서 센다). 쉬는 중·그만둔 동안은 미룬다
+    if (Q.id !== B.id) { Q.id = B.id; Q.at = null; } /* 재혼하면 날짜를 새로 잡는다 */ if (Q.n < 2 && SP.bonus.x[Q.n] > 0) { if (Q.at == null) Q.at = s.t + r.int(SP.bonus.at[Q.n][0], SP.bonus.at[Q.n][1]); else if (s.t >= Q.at && !B.quit && !onLeave(s) && fullPay(s) >= 150) { scenes.push(bonusScene(s, Q.n)); Q.n++; Q.at = null; } } }
   if (!B.quit && B.leaveTo != null && s.t + 1 === B.leaveTo) notes.push(`${jo(n, "이", "가")} 다음 달에 일터로 돌아간다. 월급이 다시 들어온다(${fullPay(s)}만)`);
   if (!B.quit && !onLeave(s)) { const rk = rankOf(s); if (rk >= 0) {
     if (B.rank != null && rk > B.rank) { const what = rk >= 5 ? "임원이 됐다" : `${jo(SP.RANK[rk], "으로", "로")} 승진했다`; notes.push(`${jo(n, "이", "가")} ${what}. 월급 ${fullPay(s)}만`); s.fam.happy = clamp((s.fam.happy || 0) + 3, 0, 100); log(s, `${jo(n, "이", "가")} ${what}.`, "life"); }
@@ -102,6 +135,12 @@ export function spMonth(s, r, notes, scenes) {
 }
 export function choose(s, r, i, okv, scn) {
   const B = box(s); if (!B) return []; const k = scn?.sp, n = CHAR[B.id].name, fam = (v) => { s.fam.happy = clamp((s.fam.happy || 0) + v, 0, 100); return v ? `가족 ${v > 0 ? "+" : ""}${v}` : ""; };
+  if (k === "bonus") {
+    const v = scn.spV || 0; s.cash += v; addMoney(s, "inc", "배우자 성과급", v); log(s, `${n}에게 성과급 ${won(v)}이 들어왔다.`, "life");
+    if (i === 1) { const x = Math.min(v, Math.max(0, s.cash)); s.cash -= x; s.invest += x; return [`배우자 성과급 +${won(v)}`, `투자 +${won(x)}`, fam(2)].filter(Boolean); }
+    if (i === 2) { const t = scn.spTr || 0; s.cash -= t; addMoney(s, "exp", "가족 여행", t); const g = addAff(s, B.id, 5); return [`배우자 성과급 +${won(v)}`, `여행 −${won(t)}`, fam(9), g ? `${n} 호감 +${Math.round(g)}` : ""].filter(Boolean); }
+    return [`배우자 성과급 +${won(v)}`, fam(3)].filter(Boolean);
+  }
   if (k === "ask") {
     if (i === 0) return [fam(SP.stay[stanceOf(B.id)] ?? -5), "계속 맞벌이로 간다"].filter(Boolean);
     if (i === 1) { B.quit = true; B.quitT = s.t; B.leaveTo = null; log(s, `${jo(n, "이", "가")} 일을 그만뒀다.`, "life"); return [fam(SP.quit.family), "배우자 수입이 끊긴다", `아이 비용 −${Math.round((1 - SP.quit.kidCut) * 100)}% · 배우자가 손을 보탠다(행동력 +${SP.quit.ap})`]; }

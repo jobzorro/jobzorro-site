@@ -3,6 +3,7 @@
 // 예전 저장에서 이미 쓰는 것(성수기 가격을 고름 · 후기 이벤트 · 광고 단계를 정함 · 코호스트)은 단계와 상관없이 보인다.
 // 전용 클래스는 a6ab- 로 시작(사이트 공통과 겹치지 않게)
 import * as ABS from "../engine/jobs/abnb_stage.js";
+import * as ABT from "../engine/jobs/abnb_team.js"; // 12-12 같이 하는 사람들
 
 const CSS = `
 .a6ab-new{font-size:12px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--gold);color:#1a1208;margin-left:6px;vertical-align:middle;white-space:nowrap}
@@ -13,6 +14,13 @@ const CSS = `
 .a6ab-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .a6ab-h > span{flex:1;min-width:0}
 .a6ab-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:baseline;font-size:12.5px;padding:5px 8px;border-radius:8px;background:var(--panel2);margin-top:4px}
+.a6ab-tf{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.a6ab-tf .p{all:unset;box-sizing:border-box;cursor:pointer;width:54px;text-align:center;font-size:11.5px;line-height:1.3;color:var(--text)}
+.a6ab-tf .p .f{display:block;width:44px;height:44px;margin:0 auto 3px;border-radius:50%;overflow:hidden;background:var(--panel2);border:2px solid var(--line)}
+.a6ab-tf .p .f img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.a6ab-tf .p.ok .f{border-color:var(--gold)}.a6ab-tf .p.dim{color:var(--muted)}.a6ab-tf .p.dim .f{opacity:.5}
+.a6ab-tf .p span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a6ab-tf .e .f{border-style:dashed}
 .a6ab-row > span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 `;
 function css() { if (typeof document === "undefined" || document.getElementById("a6ab-css")) return; const st = document.createElement("style"); st.id = "a6ab-css"; st.textContent = CSS; document.head.appendChild(st); }
@@ -34,6 +42,29 @@ export function deckCard(c) {
   return `<div class="card"><div class="a6ab-h"><span><b>숙소 성적표</b>${nw(S, "deck")}</span><span class="tiny muted" style="flex:0 1 auto">지난달 합계 <b class="${sum >= 0 ? "good" : "bad"}">${won(sum)}</b></span></div>${rows}<div class="a6ab-one">예약률 · 별점 · 지난달 순익. ${A.cohost ? `코호스트가 굴린 최근 6달 평균 ${won(Math.round(passiveOf(A)))}.` : ""}</div></div>`;
 }
 const passiveOf = (A) => { const h = A.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }; // abnb.js passive() 와 같은 셈
+// 12-12 같이 하는 사람들: 사장님 말을 들은 뒤부터 보인다. 팀이 되기 전 = 가까운 사람 n/3 · 된 뒤 = 팀원 얼굴과 지금 덕 보는 것
+export function teamCard(c) {
+  const { S, esc, face } = c, A = S.ab, M = ABT.T(S); if (!ABT.on() || !M || (M.hint == null && M.t0 == null)) return ""; css();
+  const P = (id, cls, sub) => `<button class="p ${cls}" data-char="${esc(id)}"><span class="f">${face(id)}</span><span>${esc(c.E.CHAR[id]?.name || "")}</span><span class="tiny muted">${sub}</span></button>`, aff = (id) => `호감 ${Math.round(S.rel[id]?.aff || 0)}`;
+  const n = ABT.size(S), ok = ABT.cands(S), K = ABT.TM;
+  if (n) {
+    const why = ABT.can(S), w = Math.round((1 - ABT.workF(S)) * 100), o = Math.round((ABT.occF(S) - 1) * 100), cl = Math.round((1 - ABT.cleanF(S)) * 100);
+    return `<div class="card"><div class="a6ab-h"><span><b>같이 하는 사람들</b></span><span class="tiny muted" style="flex:0 1 auto">나까지 ${n + 1}명 · ${ABT.months(S)}달째</span></div>
+      <div class="a6ab-tf">${ABT.ids(S).map((id) => P(id, "ok", aff(id))).join("")}</div>
+      <div class="a6ab-items">${A.cohost ? "" : `<span>청소할 일 <b class="ok">−${w}%</b></span>`}${o ? `<span>예약 <b class="ok">+${o}%</b></span>` : ""}${cl ? `<span>청소비 <b class="ok">−${cl}%</b></span>` : ""}<span>명의 용돈 <b class="ok">덜 받음</b></span><span>모임 밥값 <b class="bad">월 ${c.won(ABT.mealCost(S))}</b></span></div>
+      <div class="row" style="margin-top:8px"><span class="grow tiny muted">${n >= K.max ? `${K.max}명이 꽉 찼어요` : why ? esc(why) : `${esc(c.E.CHAR[ok[0]].name)}에게 물어본다 · 성공 ${Math.round(ABT.joinP(S, ok[0]) * 100)}%`}</span>${n < K.max ? `<button class="btn sm" data-act="ab_team"${ok[0] ? ` data-arg="${esc(ok[0])}"` : ""} ${why || S.ap < 1 ? "disabled" : ""}>팀에 부르기 ⚡1</button>` : ""}</div></div>`;
+  }
+  const L = ok.slice(0, K.need), N2 = ABT.near(S).slice(0, Math.max(0, 4 - L.length));
+  return `<div class="card"><div class="a6ab-h"><span><b>부탁해도 안 미안한 사이</b></span><span class="tiny muted" style="flex:0 1 auto">${Math.min(K.need, ok.length)}/${K.need}명</span></div>${c.meter(Math.min(K.need, ok.length), K.need, "var(--gold)")}
+    ${L.length || N2.length ? `<div class="a6ab-tf">${L.map((id) => P(id, "ok", aff(id))).join("")}${N2.map((id) => P(id, "dim", aff(id))).join("")}</div>` : ""}
+    <div class="a6ab-one">혼자보다 여럿이 하면 서로 도와서 더 낫다고 한다. 호감 ${K.aff}이 넘으면 이런 부탁도 안 미안하다.${ok.length < K.need ? " 동네와 회사에서 자주 보고 이야기하면 가까워진다." : ""}</div></div>`;
+}
+// 시험 주소: #auto18-abnb-airbnb-abtm0~8 (0 사장님 · 1 결성 · 2 팀 보드 · 3~8 사건) · -abtm9 가까운 사람 모으는 중
+export function teamDemo(S, k, E, mk) {
+  if (!S.ab?.units.length) mk?.("hongdae"); if (!S.ab?.units.length) return null; const add = (id) => E.ensureRel(S, id);
+  if (k === 9) { ABT.demo(S, 2, add); const L = S.ab.tm.ids; S.ab.tm = { hint: S.t }; L.forEach((id, i) => { S.rel[id].aff = [48, 31, 22][i]; }); for (const id in S.rel) if (!L.includes(id)) S.rel[id].aff = Math.min(S.rel[id].aff, 12); return null; }
+  return ABT.demo(S, k, add);
+}
 // 맨 아래 "다음 단계까지"
 export function nextCard(c) {
   if (!ABS.on()) return ""; const { S, esc, meter } = c, X = ABS.next(S), N = X.next;

@@ -8,6 +8,7 @@ import * as DF from "./decofx.js"; // 방 꾸미기 감성 점수 효과(사진 
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
+import * as ABT from "./jobs/abnb_team.js"; // 12-12 같이 하는 사람들(AB_TEAM_ON)
 import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -140,12 +141,13 @@ export function contract(s, id, reg) {
 export function close(s, id) { const A = s.ab, u = A.units.find((x) => x.id === id); if (!u) return { ok: false }; if (u.trap && u.trapDone && u.regT != null) u.dep = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); /* 11-24 등록이 막힌 채 정리하면 계약을 깬 것과 같다 */ s.cash += u.dep; addMoney(s, "inc", "보증금 회수", u.dep); A.units = A.units.filter((x) => x !== u); log(s, `${u.name} 정리`, "work"); return { ok: true, msg: `${u.name} 정리, 보증금 ${won(u.dep)} 회수` }; }
 export function setAdr(s, id, v) { const u = s.ab.units.find((x) => x.id === id); if (u) u.adr = clamp(Math.round(v), 3, 80); }
 
-export const needAp = (s, u) => { const A = s.ab, far = D.AB_REGIONS[u.rk].far * 0.5, m = A.clean || "self"; if (A.cohost) return 0.25; if (m !== "self") return Math.max(0.5, Math.round((far + AB_F30.clean[m].ap) * 2) / 2); return Math.max(0.5, Math.round(((u.last?.shortStays ?? u.last?.stays ?? 8) / 4 + far) * 2) / 2); }; // v4.29 청소 방식
+export const needAp = (s, u) => { const A = s.ab, far = D.AB_REGIONS[u.rk].far * 0.5, m = A.clean || "self"; if (A.cohost) return 0.25; const tw = ABT.workF(s); if (m !== "self") return Math.max(0.5, Math.round((far + AB_F30.clean[m].ap) * tw * 2) / 2); return Math.max(0.5, Math.round(((u.last?.shortStays ?? u.last?.stays ?? 8) / 4 + far) * tw * 2) / 2); }; // v4.29 청소 방식
 export function can(s, id, arg) {
   const A = s.ab;
   if (id === "ab_search") return arg && !D.AB_REGIONS[arg] ? "없는 지역이에요" : null;
   if (!A.units.length) return "숙소가 없어요";
   if (id === "ab_cohost") { if (A.cohost) { const why = SJ.slotLock(s, () => { A.cohost = false; return () => { A.cohost = true; }; }); if (why) return why; } return A.units.length < 2 ? "숙소 2채부터" : null; }
+  if (id === "ab_team") return ABT.can(s, arg);
   if (id === "ab_reply") return A.units.some((u) => (u.unrep || 0) >= 1) ? null : "답글 달 후기가 없어요";
   if (id === "ab_ask") { if (!A.law || A.law.phase < 1) return "법이 바뀐다는 소식이 오면 필요해요"; if (legalSlots(s) > A.units.length) return "명의가 이미 넉넉해요(숙소보다 많음)"; const C = askCands(s); if (!C.length) return "부탁할 사람이 없어요"; if (arg && !C.find((c) => c.id === arg)) return "이 사람은 지금 부탁할 수 없어요"; return null; }
   return null;
@@ -154,6 +156,7 @@ export function act(s, r, id, arg, boost = 1) {
   const A = s.ab; fillA(A);
   if (id === "ab_search") { const ls = search(s, r, arg || "hongdae"); return { lines: [`${D.AB_REGIONS[arg || "hongdae"].n} 매물 ${ls.length}개`], msg: D.AB_REGIONS[arg || "hongdae"].tip }; }
   if (id === "ab_cohost") { A.cohost = !A.cohost; return { lines: [A.cohost ? "코호스트 고용: 매출의 20%, 청소·응대를 맡겨요" : "코호스트 해지"], msg: A.cohost ? "\"체크인 안내는 제가 4개 국어로 할게요.\"" : "다시 내가 다 한다." }; }
+  if (id === "ab_team") return ABT.call(s, r, arg);
   if (id === "ab_ask") { const c = askCands(s).find((x) => x.id === arg) || askCands(s)[0]; const out = askTry(s, r, c, false); return { lines: out.lines, msg: out.msg }; }
   const u = A.units.find((x) => x.id === arg) || (id === "ab_reply" ? [...A.units].sort((a, b) => b.unrep - a.unrep)[0] : A.units[0]);
   if (id === "ab_reply") { const n = Math.min(u.unrep || 0, Math.round(15 + (s.st.lang || 0) / 4 + (s.st.write || 0) / 5)); u.unrep = Math.max(0, u.unrep - n); u.replyT = s.t; gainStat(s, "lang", 0.3); return { lines: [`${u.name} 답글 ${Math.round(n)}개 · 남은 것 ${Math.round(u.unrep)}`, "이번 달 별점 +"], msg: r.pick(["\"Thank you for staying! Come back for cherry blossoms!\"", "일본어 후기엔 일본어로. 번역기 반, 정성 반.", "\"다음엔 루프탑 비밀번호도 알려 드릴게요.\" 답글이 또 예약이 됐다."]) }; }
@@ -198,6 +201,7 @@ export function month(s, r, notes, scenes) {
     occ *= RVW.reviewMult("ab", u) * (1 + (RK.ev[A.revEv]?.rebook || 0)) * (1 + Math.min(0.2, (u.buzz || 0) / 300)); // v4.28 후기 수·상위 노출·단골·입소문
     if (u.months === 0) occ *= 0.6;
     occ *= boomF(u); if (u.half && !booming(u)) { u.half = false; notes.push(`${u.name}: 후기 ${AB_ENTRY.boom.n}개를 채웠어요. 반값 행사를 끝내고 정상 노출돼요`); } // 11-24 첫 후기 5개 전에는 검색에 잘 안 보인다
+    occ *= ABT.occF(s); // 12-12 팀: 꽉 찬 방의 손님을 서로 넘겨준다
     occ *= SJ.ramp(s, "airbnb"); // 첫 숙소 초반 고생(sj.js ENTRY)
     const q = A.cohost ? 1 : clamp(u.ap / needAp(s, u), 0, 1); occ *= 0.8 + 0.2 * q;
     const adLv = A.ad ?? 2, AD = D.PR_AD[adLv] || D.PR_AD[2]; occ *= adLv === 0 && (u.photoT === s.t || A.promoT === s.t) ? D.PR_AD_SELF : AD.occ; // 11-25 마케팅비(숙소마다): 안 쓰면 손님이 준다
@@ -211,7 +215,7 @@ export function month(s, r, notes, scenes) {
     const gross = Math.round((nS * pEff + nL * pEff * 엘쥐.price) * (A.super ? 1.08 : 1)), RM = RVW.reviewMonth("ab", A, stays, gross, u), rev = gross - RM.disc;
     const winter = [12, 1, 2].includes(s.cal), summer = [7, 8].includes(s.cal);
     const util = Math.round((UK.base * T.rentF + (D.UTIL_K.season[s.cal] || 0) * 0.7 * T.rentF /* 11-25 여름·겨울 한철 냉난방 */ + nights * (UK.per + (winter ? UK.heat : summer ? UK.ac : 0))) * pi * (0.6 + 0.4 * sf)); // v4.28 숙박일만큼 전기·수도·난방
-    const clean = (A.cohost ? 3.5 : AB_F30.clean[A.clean || "self"].per) * stays * pi * sf, fee = rev * 0.035, cohost = A.cohost ? rev * 0.2 : 0;
+    const clean = (A.cohost ? 3.5 : AB_F30.clean[A.clean || "self"].per) * stays * pi * sf * ABT.cleanF(s), fee = rev * 0.035, cohost = A.cohost ? rev * 0.2 : 0;
     const adFee = Math.round(AD.fee * pi), costOther = Math.round(u.rent + clean + fee + cohost + stays * 0.8 * pi) + adFee; // 11-25 마케팅비
     const cost = costOther + util + Math.round(RM.pay);
     // 별점: 청결(관리)·응대(외국어)·사진 + v4.28 답글
@@ -247,6 +251,7 @@ export function month(s, r, notes, scenes) {
   if (sup && !A.super) { notes.push("슈퍼호스트 배지 획득! 노출 +12%, 요금 +8%"); log(s, "에어씨앤씨 슈퍼호스트가 됐다.", "work"); }
   if (!sup && A.super) notes.push("슈퍼호스트 배지를 잃었다(별점 4.8·후기 10개)");
   A.super = !!sup; A.superM = A.super ? (A.superM || 0) + 1 : 0; // 엔딩용: 슈퍼호스트 연속 달
+  total += ABT.tick(s, r, notes, scenes, n0); // 12-12 같이 하는 사람들(밥값도 이번 달 이익에서 뺀다)
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
   ABS.tick(s, notes, scenes); // 12-01 단계 해금 장면(돈·확률은 안 건드린다)
   return total;
@@ -270,7 +275,7 @@ const KN = () => D.AB_NAME.kinds;
 const lawNeed = (s) => Math.max(0, s.ab.units.length - legalSlots(s)); // 지금 숙소를 다 합법으로 하려면 더 필요한 명의
 const holderName = (h) => (CHAR[h.id] ? CHAR[h.id].name : "") + (h.kind === "mateParent" ? "의 부모님" : "") || KN()[h.kind].n;
 export const nameLabel = (h) => (h.kind === "parents" ? h.label || "부모님 주소" : h.kind === "broker" ? "명의 브로커" : h.kind === "spouse" ? `배우자${CHAR[h.id] ? " " + CHAR[h.id].name : ""}` : holderName(h));
-export function feeOf(s, h) { return Math.round(KN()[h.kind].fee * (h.mult || 1) * SYN.pi(s)); }
+export function feeOf(s, h) { return Math.round(KN()[h.kind].fee * (h.mult || 1) * ABT.feeF(s, h.id) * SYN.pi(s)); }
 export const feeTotal = (s) => (s.ab.names || []).reduce((a, h) => a + feeOf(s, h), 0);
 // 부탁할 수 있는 사람: 배우자 → 호감 높은 동료·친구(최근 3달 안에 거절한 사람 빼고) → 없으면 명의 브로커
 export function askCands(s) {
@@ -281,7 +286,7 @@ export function askCands(s) {
   const L = out.slice(0, 5); if (!L.length && !used.has("broker")) L.push({ id: "broker", kind: "broker", aff: 0 });
   return L;
 }
-export const askP = (s, c, plus) => (c.kind === "broker" ? 1 : c.kind === "spouse" ? 0.85 : clamp(D.AB_NAME.ask.base + c.aff * D.AB_NAME.ask.aff + (s.st.talk || 0) * D.AB_NAME.ask.talk + (plus ? D.AB_NAME.ask.plus : 0), 0.05, 0.92));
+export const askP = (s, c, plus) => (c.kind === "broker" ? 1 : c.kind === "spouse" ? 0.85 : clamp(D.AB_NAME.ask.base + c.aff * D.AB_NAME.ask.aff + (s.st.talk || 0) * D.AB_NAME.ask.talk + (plus ? D.AB_NAME.ask.plus : 0) + ABT.askAdd(s, c.id), 0.05, 0.95));
 function askTry(s, r, c, plus) {
   const A = s.ab, K = D.AB_NAME; if (!c) return { lines: ["부탁할 사람이 없어요"], msg: "" };
   const nm = CHAR[c.id]?.name || KN()[c.kind].n;
@@ -318,7 +323,7 @@ function lawMonth(s, r, notes, scenes, n0 = 0) {
   if (L && L.phase >= 1) {
     if (askNow && lawNeed(s) > 0 && scenes.length === n0) {
       const c = askCands(s)[0];
-      if (c) { s._abAsk = { id: c.id, kind: c.kind, aff: c.aff }; const nm = CHAR[c.id]?.name || KN()[c.kind].n, p = Math.round(askP(s, c, false) * 100), p2 = Math.round(askP(s, c, true) * 100), fee = Math.round(KN()[c.kind === "mate" ? "mate" : c.kind].fee * SYN.pi(s));
+      if (c) { s._abAsk = { id: c.id, kind: c.kind, aff: c.aff }; const nm = CHAR[c.id]?.name || KN()[c.kind].n, p = Math.round(askP(s, c, false) * 100), p2 = Math.round(askP(s, c, true) * 100), fee = Math.round(KN()[c.kind === "mate" ? "mate" : c.kind].fee * ABT.feeF(s, c.id) * SYN.pi(s));
         scenes.push({ kind: "event", tag: "에어씨앤씨", title: `명의 모으기 ${legalSlots(s)}/${A.units.length}`, onChoose: "ab_ask", who: CHAR[c.id] ? c.id : undefined, text: `${L.phase === 1 ? `법 시행까지 ${L.deadline - s.t}달.` : `합법 ${legalCount(s)}채 · 명의 ${legalSlots(s)}개. 미등록 숙소는 단속 ×${K.holdRaid}.`} ${c.kind === "broker" ? "아는 사람이 없다. 부동산 사장님이 '명의 브로커' 번호를 줬다." : `${nm}에게 숙소 명의를 부탁해 볼까? (호감 ${Math.round(c.aff)})`} 빌리면 매달 용돈 약 ${won(fee)}.`, choices: [{ t: `부탁한다 (성공 ${p}%)`, eff: {}, text: "" }, { t: `용돈을 얹어 부탁한다 (${p2}%, 용돈 ×${K.ask.plusFee})`, eff: {}, text: "" }, { t: "이번 달은 넘긴다", eff: {}, text: "말을 꺼내지 못했다." }] }); }
     }
     if (L.phase === 1 && s.t >= L.deadline) enforce(s, notes);
@@ -352,7 +357,7 @@ function feeMonth(s, r, notes, scenes, n0 = 0) {
   for (const h of [...A.names]) {
     const k = KN()[h.kind];
     // 해마다 인상(남의 명의만)
-    if (k.raise && s.t > h.t0 && (s.t - h.t0) % 12 === 0) { h.mult = (h.mult || 1) * (1 + k.raise); notes.push(`${nameLabel(h)}: "물가가 올랐잖아." 명의 용돈 +${Math.round(k.raise * 100)}% (월 ${won(feeOf(s, h))})`); }
+    if (k.raise && s.t > h.t0 && (s.t - h.t0) % 12 === 0) { const up = k.raise * ABT.raiseF(s, h.id); /* 12-12 팀원은 덜 올린다 */ h.mult = (h.mult || 1) * (1 + up); notes.push(`${nameLabel(h)}: "물가가 올랐잖아." 명의 용돈 +${Math.round(up * 100)}% (월 ${won(feeOf(s, h))})`); }
     const fee = feeOf(s, h);
     if (A.feeAuto && s.cash >= fee + h.debt) { const v = fee + h.debt; s.cash -= v; addMoney(s, "exp", "명의 용돈", v); h.debt = 0; h.owed = 0; }
     else { h.debt += fee; h.owed++; if (CHAR[h.id] && k.lateAff) addAff(s, h.id, k.lateAff); if (h.kind === "parents" && h.owed >= 3 && h.owed % 3 === 0) applyEff(s, { family: -2 }); notes.push(`${nameLabel(h)} 용돈 ${h.owed}달 밀림(${won(h.debt)})${CHAR[h.id] && k.lateAff ? ` · 호감 ${k.lateAff}` : ""}`); }
@@ -362,8 +367,9 @@ function feeMonth(s, r, notes, scenes, n0 = 0) {
   for (const h of A.names) {
     const k = KN()[h.kind];
     if (h.owed >= k.recallLate) { scenes.push(recallScene(s, h, "late")); return; }
-    if (k.haggle && r.chance(k.haggle)) { scenes.push(haggleScene(s, r, h)); return; }
-    if (r.chance(k.recallP)) { scenes.push(recallScene(s, h, "sudden")); return; }
+    const tf = ABT.troubleF(s, h.id); // 12-12 팀원은 더 달라거나 갑자기 빼 달라는 일이 드물다
+    if (k.haggle && r.chance(k.haggle * tf)) { scenes.push(haggleScene(s, r, h)); return; }
+    if (r.chance(k.recallP * tf)) { scenes.push(recallScene(s, h, "sudden")); return; }
     if (lawOn(s) && r.chance(k.inspect)) { scenes.push(inspScene(s, r, h)); return; }
   }
 }
@@ -515,6 +521,7 @@ export const AB_CHOOSE = {
     const m = r.int(AB_ENTRY.waitMo[0], AB_ENTRY.waitMo[1]); u.regT = s.t + m; if (u.trap === "crowd") nbAdd(s, -10); return [`${m}개월쯤 걸려요`, "그동안 월세만 나가요", ...(u.trap === "crowd" ? ["이웃 인심 −10"] : [])];
   },
   ...F30_CHOOSE,
+  ab_tm(s, r, i, ok, sc) { return ABT.choose(s, r, i, ok, sc); }, // 12-12 같이 하는 사람들
   ab_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.ab.units); },
   ab_war(s, r, i) {
     const o = s._abWar; s._abWar = null; if (!o) return []; const L = s.ab.units.filter((u) => u.rk === o.rk), W = D.PRICE_K.war;

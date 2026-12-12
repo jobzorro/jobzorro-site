@@ -954,7 +954,7 @@ export default {
   },
   eff(s, eff, out) {
     const W = s.webnovel; if (!W) return; const w = W.work;
-    if (eff.wn_fans && w) { const d = Math.round(w.fans * eff.wn_fans / 100); w.fans = Math.max(0, w.fans + d); out.push(`웹소설 독자 ${d >= 0 ? "+" : ""}${d}명`); }
+    if (eff.wn_fans && w) { const d = Math.round(w.fans * eff.wn_fans / 100); w.fans = Math.max(0, w.fans + d); if (d) out.push(`웹소설 독자 ${d >= 0 ? "+" : ""}${d}명`); }
     if (eff.wn_bank) { W.bank = Math.max(0, W.bank + eff.wn_bank); out.push(`비축분 ${eff.wn_bank > 0 ? "+" : ""}${eff.wn_bank}화`); }
     if (eff.wn_ret && w) { w.retain = clamp(w.retain + eff.wn_ret / 100, 0.5, 0.98); out.push(`연독률 ${eff.wn_ret > 0 ? "+" : ""}${eff.wn_ret}%p`); }
     if (eff.wn_hit && w) { w.hit = R2(clamp(w.hit * (1 + eff.wn_hit / 100), 0.2, 9)); out.push(`작품 반응 ${eff.wn_hit > 0 ? "+" : ""}${eff.wn_hit}%`); }

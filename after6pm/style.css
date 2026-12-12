@@ -509,8 +509,8 @@ img.face,img.body{transition:filter .3s ease-out}
 .cine{position:fixed;inset:0;z-index:80;background:#000;overflow:hidden;cursor:pointer;animation:cin .45s ease-out}
 .cine .cimg{position:absolute;inset:0;background:center/cover no-repeat;animation:kb 7s ease-out forwards;filter:saturate(1.08)}
 .cine .cimg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0006,#0000 30%,#0000 50%,#000d)}
-.cine .cppl{position:absolute;left:0;right:0;bottom:12%;height:68%;display:flex;justify-content:center;align-items:flex-end;z-index:2}
-.cine .cppl img{height:100%;width:auto;max-width:62%;object-fit:contain;filter:drop-shadow(0 10px 24px #000b);animation:walkin .9s cubic-bezier(.2,.8,.2,1) both}
+.cine .cppl{position:absolute;left:0;right:0;bottom:10.5%;/* 12-12 아래 검은 띠(11%)에 발끝이 걸리게 */height:68%;display:flex;justify-content:center;align-items:flex-end;z-index:2}
+.cine .cppl img{height:100%;width:auto;max-width:62%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 10px 24px #000b);animation:walkin .9s cubic-bezier(.2,.8,.2,1) both}
 .cine .cppl.n2 img{max-width:48%;height:92%}
 .cine .cppl.n2 img:first-child{margin-right:-6%;animation-name:walkinL}
 .cine .cppl.n2 img:last-child{animation-delay:.15s}
@@ -904,6 +904,7 @@ select.btn{min-height:40px}
 .ending .halltabs button,.ending .halljobs button{min-height:40px}
 .tjx-fold.room[open]>summary .btn{display:none}
 .wiz select{min-height:40px}
+.gift .chips .chip:not(.on){background:var(--panel3);color:var(--ink,#eef0ff);border:1px solid #ffffff2e}.gift .chips button.chip{border:1px solid transparent;border-radius:10px;font:inherit;font-size:12.5px;cursor:pointer}/* 12-12 고르는 칸 모양 */
 .gift .chips .chip{min-height:40px;display:inline-flex;align-items:center;padding:0 12px}
 .tjx-s2 b,.tjx-s2 span{white-space:nowrap}
 .seg button,.todo button{min-height:40px}
@@ -1642,7 +1643,8 @@ body .a6und-rh>i{font-size:12px}
 .a6fold-l i{font-style:normal;font-size:11.5px;color:var(--gold);white-space:nowrap}
 .a6fold-l:disabled i{display:none}
 /* 12-06 단골 장부: 지도 핀 배지(◔◑◕●, 금테 = 이번 달 단골 부탁) · 장소 창 장부 줄 · 단골 부탁 카드(초록) · 우리 집 추억 벽 */
-.a6mp-pin .a6reg{position:absolute;left:-4px;bottom:-4px;font-style:normal;font-size:12px;line-height:18px;width:20px;height:20px;border-radius:50%;text-align:center;color:#fff;background:rgba(14,16,32,.92);border:1.5px solid rgba(95,224,160,.7);text-shadow:none}
+.a6mp-pin .a6reg{position:absolute;left:-14px;bottom:0;/* 12-12 이름 첫 글자를 가려 왼쪽 바깥으로 */font-style:normal;font-size:12px;line-height:18px;width:20px;height:20px;border-radius:50%;text-align:center;color:#fff;background:rgba(14,16,32,.92);border:1.5px solid rgba(95,224,160,.7);text-shadow:none}
+.a6mp-pin.lf .a6reg{left:auto;right:-14px}/* 왼쪽 끝 핀은 오른쪽에 */
 .a6mp-pin .a6reg.g3,.a6mp-pin .a6reg.g4{color:var(--green)}
 .a6mp-pin .a6reg.ask{border-color:var(--gold);box-shadow:0 0 0 2px rgba(245,192,78,.35)}
 .a6reg-n{color:var(--green)}
@@ -1723,5 +1725,10 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .os-sjph .ph b{font-size:10.5px;line-height:1.3;color:#2a2418;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .os-sjph .ph i{font-style:normal;font-size:9.5px;line-height:1.15;font-weight:700}
 .os-sjph .ph i.good{color:#1f7a45}.os-sjph .ph i.bad{color:#b23b2e}
+/* 12-12 투잡이 둘 이상이면 얼굴을 안 가리게 오른쪽 끝에 세로로(sm·xs 는 ui.js osFit 이 남은 높이를 보고 붙인다) */
+.os-sjph.col{flex-direction:column;align-items:flex-end;right:6px}
+.os-sjph.col.sm{gap:4px}.os-sjph.col.sm .ph{width:60px;padding:2px 2px 1px}.os-sjph.col.sm .im{width:56px;height:23px}.os-sjph.col.sm .ph b{font-size:10px;max-width:56px;line-height:1.25}
+.os-sjph.col.xs{gap:3px}.os-sjph.col.xs .ph{flex-direction:row;width:auto;max-width:76px;height:21px;padding:2px 5px 2px 2px;gap:4px;transform:none}.os-sjph.col.xs .im{width:17px;height:17px;flex:none}.os-sjph.col.xs .ph b{font-size:10px;max-width:50px}.os-sjph.col.xs .ph i{display:none}
+.os-stage:has(.os-sjph.col) .os-pan-hint{right:84px}
 .os-stage:has(.os-sjph) .side{max-width:calc(100% - 168px)}
 .os-stage:has(.os-sjph .ph:only-child) .side{max-width:calc(100% - 98px)}

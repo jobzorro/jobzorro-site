@@ -91,9 +91,9 @@ export function abPanels(c) {
 export function abLaw(c) { return c.S.ab.units.length ? lawCard(c) : ""; }
 // '운영 설정' 접힌 줄에 보이는 지금 값 한 줄
 const revN = (S, job) => D.PR_REVIEW.ev[(job === "pr" ? S.pr.revEv : S.ab.revEv) || "none"].n;
-const upN = (v) => (v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`);
-export function prOpsSum(c) { const S = c.S, P = S.pr; if (!P.rooms.some((x) => x.status === "open")) return `성수기 가격 <b>${upN(P.peak || 1)}</b> · 문을 열면 가격표·후기 관리가 생겨요`; return `성수기 가격 <b>${upN(P.peak || 1)}</b> · 후기 이벤트 <b>${c.esc(revN(S, "pr"))}</b>`; }
-export function abOpsSum(c) { const S = c.S, A = S.ab, K = AB.AB_F30, nb = AB.nbGet(S); return `성수기 1박 <b>${upN(A.peak || 1)}</b> · 청소 <b>${A.cohost ? "코호스트" : { self: "내가", gig: "건당 대행", team: "청소팀" }[A.clean || "self"]}</b> · 이웃 인심 <b class="${nb < K.nb.low ? "bad" : ""}">${nb}</b>`; }
+const upN = (v) => v == null ? "동네 시세 따라감" /* 12-12 안 골랐으면 엔진이 동네 시세만큼 올려 받는다 */ : (v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`);
+export function prOpsSum(c) { const S = c.S, P = S.pr; if (!P.rooms.some((x) => x.status === "open")) return `성수기 가격 <b>${upN(P.peak)}</b> · 문을 열면 가격표·후기 관리가 생겨요`; return `성수기 가격 <b>${upN(P.peak)}</b> · 후기 이벤트 <b>${c.esc(revN(S, "pr"))}</b>`; }
+export function abOpsSum(c) { const S = c.S, A = S.ab, K = AB.AB_F30, nb = AB.nbGet(S); return `성수기 1박 <b>${upN(AB.peakAuto(S) ? null : A.peak || 1)}</b> · 청소 <b>${A.cohost ? "코호스트" : { self: "내가", gig: "건당 대행", team: "청소팀" }[A.clean || "self"]}</b> · 이웃 인심 <b class="${nb < K.nb.low ? "bad" : ""}">${nb}</b>`; }
 export function ucOpsSum(c) { const U = c.S.uc, nt = U.stores.filter((x) => x.night === false).length; return `${nt ? (nt === U.stores.length ? "밤엔 닫기" : `밤엔 닫기 ${nt}곳`) : "24시간"} · 원두 재고 <b>${{ small: "조금씩", mid: "보통", bulk: "많이" }[U.stock || "mid"]}</b>`; }
 function lawCard(c) {
   const S = c.S, A = S.ab, L = A.law, K = D.AB_NAME;

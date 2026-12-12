@@ -209,7 +209,19 @@ function mapHtml() {
   const lines = Lr.nodes.map((n) => `<line x1="${cx}" y1="${cy}" x2="${n.x.toFixed(1)}" y2="${n.y.toFixed(1)}" stroke="${n.line.c}" stroke-width="${(n.line.w || 1 + n.aff / 24).toFixed(1)}" stroke-linecap="round" ${n.line.d ? `stroke-dasharray="${n.line.d}"` : ""} stroke-opacity="${n.line.o ?? 0.85}"/>`).join("");
   // 사람 사이: 배우자 ↔ 아이(얇은 선)
   const sp = Lr.nodes.find((n) => S.rel[n.id]?.spouse), fam = sp ? Lr.nodes.filter((n) => n.id.startsWith("kid")).map((k) => `<line x1="${sp.x.toFixed(1)}" y1="${sp.y.toFixed(1)}" x2="${k.x.toFixed(1)}" y2="${k.y.toFixed(1)}" stroke="#ff7eb6" stroke-width="1" stroke-opacity=".55"/>`).join("") : "";
-  const labels = Lr.dense ? "" : Lr.wedges.map((w) => { const t = (w.a0 + w.a1) / 2, G = GROUPS[w.k]; let x = cx + Math.cos(t) * RX * 1.17, y = cy + Math.sin(t) * RY * 1.13; x = Math.max(40, Math.min(W - 40, x)); y = Math.max(11, Math.min(H - 11, y)); return `<span class="pp-sl" style="left:${pct(x, W)};top:${pct(y, H)};--gc:${G.c}">${G.ic} ${esc(G.s)}</span>`; }).join("");
+  // 12-12 묶음 이름표: 얼굴·이름·다른 이름표와 가장 덜 겹치는 자리를 고른다(바깥 고리 → 안쪽, 가운데 각 → 옆)
+  const put = [];
+  const spot = (w, t0, G) => {
+    const hw = 16 + G.s.length * 5.5, over = (x, y, X0, X1, Y0, Y1) => Math.max(0, Math.min(x + hw, X1) - Math.max(x - hw, X0)) * Math.max(0, Math.min(y + 9, Y1) - Math.max(y - 9, Y0));
+    let best = null;
+    for (const r of [1.16, 1.28, 1.05, 0.92, 0.78, 0.62]) for (const k of [0, 0.25, -0.25, 0.45, -0.45, 0.62, -0.62]) {
+      const t = t0 + k * (w.a1 - w.a0), x = Math.max(hw + 3, Math.min(W - hw - 3, cx + Math.cos(t) * RX * r)), y = Math.max(11, Math.min(H - 11, cy + Math.sin(t) * RY * r));
+      let c = 0; for (const n of Lr.nodes) c += over(x, y, n.x - 25, n.x + 25, n.y - 20, n.y + 36); for (const p of put) c += over(x, y, p[0] - p[2], p[0] + p[2], p[1] - 9, p[1] + 9) * 2; c += over(x, y, cx - 28, cx + 28, cy - 30, cy + 44);
+      c += Math.abs(k) * 8 + Math.abs(r - 1.16) * 10; if (!best || c < best[0]) best = [c, x, y];
+    }
+    put.push([best[1], best[2], hw]); return [best[1], best[2]];
+  };
+  const labels = Lr.dense ? "" : Lr.wedges.map((w) => { const t = (w.a0 + w.a1) / 2, G = GROUPS[w.k]; const [x, y] = spot(w, t, G); return `<span class="pp-sl" style="left:${pct(x, W)};top:${pct(y, H)};--gc:${G.c}">${G.ic} ${esc(G.s)}</span>`; }).join("");
   // 화면 정리(v4.31): 사람이 20명을 넘으면 이름표는 가까운 20명만. 나머지는 얼굴을 누르면 아래 칸에 이름이 나온다.
   const nameOn = Lr.nodes.length > 20 ? new Set([...Lr.nodes].sort((p, q) => ((S.rel[q.id]?.spouse || S.rel[q.id]?.lover ? 1 : 0) - (S.rel[p.id]?.spouse || S.rel[p.id]?.lover ? 1 : 0)) || q.aff - p.aff).slice(0, 20).map((n) => n.id)) : null;
   const nd = Lr.nodes.map((n) => `<button class="pp-n${n.rival ? " rv" : ""}${V.info === n.id ? " on" : ""}" data-pn="${esc(n.id)}" style="left:${pct(n.x, W)};top:${pct(n.y, H)};--gc:${GROUPS[n.g].c}">${n.kf ? `<i class="pp-f" style="width:${FS}px;height:${FS}px;background:url(img/kid/${n.kf.key}.webp) no-repeat;background-size:210% 210%;background-position:${["2% 2%", "98% 2%", "2% 98%", "98% 98%"][n.kf.si] || "2% 2%"}"></i>` : n.emo ? `<i class="pp-f emo" style="width:${FS}px;height:${FS}px">${n.emo}</i>` : faceHtml(n.id, FS)}${n.ic ? `<em>${n.ic}</em>` : ""}${!nameOn || nameOn.has(n.id) || V.info === n.id ? `<b>${esc(n.name)}</b>` : ""}</button>`).join("");

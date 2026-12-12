@@ -93,12 +93,12 @@ export const TEMPERS = {
   know: { n: "다 아는 사람", d: "말로는 안 넘어와요. 통과율 숫자를 보여 줘야 해요", per: -0.18, want: "rate" },
 };
 
-// ── 회사 유형(도감) ── bar: 요구 스펙(1~5) · want: 알아주는 꼬리표 · roll: 수시 채용(결과가 빨리 나온다) · down: 눈높이를 한 칸 내리면 가는 곳
+// ── 회사 유형(도감) ── no: 그 업종에 없는 직무(12-12 "금융 MD" 같은 조합이 안 나오게) · bar: 요구 스펙(1~5) · want: 알아주는 꼬리표 · roll: 수시 채용(결과가 빨리 나온다) · down: 눈높이를 한 칸 내리면 가는 곳
 export const COS = {
   hq: { n: "대기업 본사", bar: 4.6, want: ["head", "fit111", "intent"], down: "aff", tip: "공채 시즌에 몰려요. 두괄식과 문항 맞춤이 기본기예요" },
   aff: { n: "대기업 계열사", bar: 3.8, want: ["motive", "fit111", "boss"], down: "midm", tip: "들어가면 사내 이동의 문이 있어요. 지원동기를 믿게 써야 해요" },
-  midm: { n: "중견 제조", bar: 2.9, want: ["fact", "number", "intent"], down: "startup", tip: "꾸미지 않은 사실과 숫자를 알아줘요" },
-  fin: { n: "금융(은행·캐피탈·증권)", bar: 4.2, want: ["number", "fact", "tail"], down: "midm", tip: "숫자와 자격을 봐요. 꼬리질문이 길어요" },
+  midm: { n: "중견 제조", bar: 2.9, no: ["md"], want: ["fact", "number", "intent"], down: "startup", tip: "꾸미지 않은 사실과 숫자를 알아줘요" },
+  fin: { n: "금융(은행·캐피탈·증권)", bar: 4.2, no: ["md", "buy"], want: ["number", "fact", "tail"], down: "midm", tip: "숫자와 자격을 봐요. 꼬리질문이 길어요" },
   foreign: { n: "외국계", bar: 3.9, want: ["number", "open", "script"], roll: true, down: "midm", tip: "수시 채용이에요. 이력서를 열어 두면 제안이 와요" },
   retail: { n: "유통·커머스", bar: 3.1, want: ["fact", "one", "boss"], down: "startup", tip: "현장 숫자와 한 가지 이야기를 좋아해요" },
   it: { n: "IT 플랫폼", bar: 4.0, want: ["task", "port", "boss"], roll: true, down: "startup", tip: "과제·포트폴리오 전형이 많아요. 수시로 뽑아요" },
