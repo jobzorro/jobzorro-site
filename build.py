@@ -102,7 +102,7 @@ NEWS_FOLD = ("<style>@media (max-width:640px){.news-grid.fold>.news-card:nth-chi
              "g.classList.add('fold');var b=document.createElement('button');b.type='button';b.className='nf-more';b.textContent='이 섹션 '+(k-3)+'건 더 보기';"
              "b.onclick=function(){g.classList.remove('fold');b.remove()};g.after(b)})}"
              "fold();new MutationObserver(fold).observe(document.body,{childList:true,subtree:true})})();</script>")
-APPLY = "apply/index.html"   # 무료 상담 신청 폼 (모든 "무료 상담 신청하기" 버튼이 여기로 간다)
+APPLY = "apply/"   # 2026-12-12 index.html 빼서 한 주소로 (전엔 apply/index.html)   # 무료 상담 신청 폼 (모든 "무료 상담 신청하기" 버튼이 여기로 간다)
 
 # 2026-11-03: 방문 분석(구글 애널리틱스 4) 측정 ID 자리 — 'G-XXXXXXXXXX' 를 넣으면 빌드 끝에 모든 페이지 <head> 에 태그가 붙는다.
 #   빈 값이면 아무것도 넣지 않는다 (지금은 꺼짐: 사장님이 ID 를 아직 안 주심). 관리자 화면(admin/)·이동용 빈 쪽에는 넣지 않는다.
@@ -306,10 +306,22 @@ def news_tag_map(data: dict) -> dict:
 
 
 def attach_news(data: dict, days: int = 45) -> None:
+    """2026-12-12 직무별로 기사 고르기 (전엔 직군 태그만 봐서 기사 조합이 13가지뿐, R&D·생산 32개 직무는 뉴스 칸이 없었다).
+    기사마다 직무 점수 = 직무 필수 용어(job_terms) 3점 + 직무 이름 낱말 2점 + 직군 태그 2점 + 직무 산업 키워드 1점(최대 2).
+    직무 고유 낱말(용어·이름)이 하나는 걸리고 3점 이상인 기사만 '이 직무 관련 최근 뉴스'. 같은 기사가 여러 직무에 몰리지 않게 이미 쓴 기사는 점수를 깎는다.
+    모자라면 직군 뉴스(태그) → 산업 뉴스(산업 키워드, 산업 4개 이하 직무만) → 채용·이직 뉴스('공통' 태그) 순서로 채우고 칸 제목을 그에 맞게 바꾼다."""
     import glob
     tag_map = news_tag_map(data)
+    tag_of = {}
+    for t, ids in tag_map.items():
+        for jid in ids:
+            tag_of.setdefault(jid, set()).add(t)
+    try:
+        inds = {i["id"]: i for i in json.loads((BASE / "data" / "industries.json").read_text(encoding="utf-8"))["industries"]}
+    except (OSError, ValueError, KeyError):
+        inds = {}
     arch = sorted(glob.glob(str(BASE / "news-collector" / "archive" / "*.json")))[-days:]
-    by_job = {}
+    arts, seen_url = [], set()
     for p in arch:
         try:
             d = json.loads(Path(p).read_text(encoding="utf-8"))
@@ -318,47 +330,106 @@ def attach_news(data: dict, days: int = 45) -> None:
         date = d.get("date", Path(p).stem)
         for sec in d.get("sections", []):
             for a in sec.get("articles", []):
-                tags = a.get("ai_tags") or []
-                ids = {jid for t in tags for jid in tag_map.get(t, [])}
-                if not ids:
+                u = a.get("url", "")
+                if not u or u in seen_url:
                     continue
-                item = {"date": date, "title": a.get("title", ""), "url": a.get("url", ""), "source": a.get("source", ""),
-                        "why": (a.get("ai_why") or a.get("ai_line") or "")[:140], "score": a.get("score", 0)}
-                for jid in ids:
-                    by_job.setdefault(jid, []).append(item)
+                seen_url.add(u)
+                txt = " ".join([a.get("title", ""), a.get("lead", ""), a.get("summary", ""), " ".join(a.get("keywords") or [])])
+                arts.append({"date": date, "title": a.get("title", ""), "url": u, "source": a.get("source", ""),
+                             "why": (a.get("ai_why") or a.get("ai_line") or "")[:140], "score": a.get("score", 0),
+                             "tags": set(a.get("ai_tags") or []), "txt": txt, "head": a.get("title", "") + " " + " ".join(a.get("keywords") or [])})
+    STOP = {"영업", "관리", "기획", "마케팅", "담당", "엔지니어", "개발", "운영", "지원", "사업", "직무", "전문", "업무", "기술", "설계", "분석", "디자인", "서비스", "제조", "생산", "품질", "연구", "구매", "재무", "회계", "인사", "총무", "행정", "경영", "전략", "대기업", "중소", "중견", "사무", "일반", "기업", "산업", "국내", "해외", "온라인", "오프라인", "고객", "현장", "시스템", "데이터", "소재", "제품", "공정", "장비"}
+    def words(j):
+        name = re.sub(r"[()·/,]", " ", j["name"] + " " + j.get("en", "")).split()
+        nm = {w for w in name if len(w) >= 2 and w not in STOP and (not re.fullmatch(r"[A-Za-z0-9&+.-]+", w) or re.fullmatch(r"[A-Z0-9&]{3,}|SaaS", w))}   # 영어는 약어(ESG·SCM·SaaS)만
+        terms = {re.sub(r"\s*\(.*?\)", "", t["t"]).strip() for t in (j.get("terms") or [])}
+        terms = {t for t in terms if t not in STOP and (len(t) >= 3 or re.fullmatch(r"[A-Za-z0-9&/+. -]+", t))}   # 두 글자 한국어 용어(화성·조회·영선)는 다른 뜻으로 걸려서 뺀다
+        ikw = [k for i in (j.get("ind") or [])[:4] for k in inds.get(i, {}).get("kw", []) if len(k) >= 2] if len(j.get("ind") or []) <= 4 else []   # 산업이 너무 많은 공통 직무는 산업으로 고르지 않는다
+        return nm, terms, ikw
+    def hit(w, txt):
+        if re.fullmatch(r"[A-Za-z0-9&/+. -]+", w):   # 영문 용어는 단어 단위로 (CR 이 CRM 에 걸리지 않게)
+            return re.search(r"(?<![A-Za-z0-9])" + re.escape(w) + r"(?![A-Za-z0-9])", txt) is not None
+        return w in txt
+    def fmt(it):
+        return {k: it[k] for k in ("date", "title", "url", "source", "why")}
+    cand = {}
+    for j in data["jobs"]:
+        nm, terms, ikw = words(j)
+        tg = tag_of.get(j["id"], set())
+        lst = []
+        for a in arts:
+            ws_ = terms | nm
+            spec = 3 * sum(1 for w in ws_ if hit(w, a["head"])) + sum(1 for w in ws_ if not hit(w, a["head"]) and hit(w, a["txt"]))
+            if spec < 2:   # 제목·키워드에 직무 낱말이 있거나 본문에 두 개 이상 있어야 '이 직무 뉴스'
+                continue
+            s = spec + (2 if tg & a["tags"] else 0) + min(2, sum(1 for k in ikw if hit(k, a["txt"])))
+            if s >= 3:
+                lst.append((s, a))
+        cand[j["id"]] = lst
+    uses = {}
+    n = 0
+    for j in sorted(data["jobs"], key=lambda x: len(cand[x["id"]])):   # 후보가 적은 직무부터 고른다
+        pool = sorted(cand[j["id"]], key=lambda sa: (sa[0] - 1.5 * uses.get(sa[1]["url"], 0), sa[1]["date"], sa[1]["score"]), reverse=True)
+        out = [a for _, a in pool[:3]]
+        if out:
+            for a in out:
+                uses[a["url"]] = uses.get(a["url"], 0) + 1
+            j["news"] = [fmt(a) for a in sorted(out, key=lambda a: a["date"], reverse=True)]; n += 1
+    # 채우기: 산업 → 직군 태그 → 채용·이직('공통')
+    ni = ng = nc = 0
+    gname = {g["id"]: g["name"] for g in data["meta"]["groups"]}
+    recent = sorted(arts, key=lambda a: (a["date"], a["score"]), reverse=True)
+    for j in data["jobs"]:
+        have = j.get("news") or []
+        if have:   # 직무 기사가 1~2건이면 그대로 둔다 (관계없는 기사로 3건을 채우지 않는다)
+            continue
+        got = set()
+        label = None
+        for kind in ("tag", "ind", "common"):
+            if len(have) >= 3:
+                break
+            if kind == "ind":
+                ikw = words(j)[2]
+                pick = [a for a in recent if a["url"] not in got and ikw and any(hit(k, a["head"]) for k in ikw)]   # 산업 낱말이 제목·키워드에 있는 기사만
+                lab = (inds.get((j.get("ind") or [""])[0], {}).get("name", "") + " 산업 최근 뉴스") if j.get("ind") else None
+            elif kind == "tag":
+                tg = tag_of.get(j["id"], set())
+                pick = [a for a in recent if a["url"] not in got and tg & a["tags"]]
+                lab = f"{gname.get(j['group'], '')} 직군 최근 뉴스"
+            else:
+                pick = [a for a in recent if a["url"] not in got and "공통" in a["tags"]]
+                lab = "채용·이직 최근 뉴스"
+            pick.sort(key=lambda a: (-uses.get(a["url"], 0), a["date"], a["score"]), reverse=True)
+            add = pick[:3 - len(have)]
+            if add:
+                if not have:
+                    label = lab
+                for a in add:
+                    uses[a["url"]] = uses.get(a["url"], 0) + 1; got.add(a["url"])
+                have = have + [fmt(a) for a in add]
+                if label == lab:
+                    ni += kind == "ind"; ng += kind == "tag"; nc += kind == "common"
+        if have:
+            j["news"] = have
+            if label:
+                j["newsLabel"] = label
+    left = sum(1 for j in data["jobs"] if not j.get("news"))
+    combos = len({tuple(x["url"] for x in j["news"]) for j in data["jobs"] if j.get("news")})
+    top = max(uses.values()) if uses else 0
+    print(f"관련 뉴스: 직무 {n}개에 직무 기사 · 산업 뉴스로 {ni}개 · 직군 뉴스로 {ng}개 · 채용 뉴스로 {nc}개 (뉴스 없음 {left}개, 서로 다른 조합 {combos}가지, 한 기사 최대 {top}개 직무)")
+
+
+def attach_iq_preview(data: dict) -> None:
+    """2026-12-12 직무 화면 '면접에서 꼭 묻는 것' 아래에 그 직무 단골 질문 3개(앞 2개 + 경력 질문 1개)를 j["iq3"] 로 붙인다."""
+    p = BASE / "data" / "interview_jobs.json"
+    iq = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     n = 0
     for j in data["jobs"]:
-        items = by_job.get(j["id"], [])
-        items.sort(key=lambda x: (x["date"], x["score"]), reverse=True)
-        seen, out = set(), []
-        for it in items:
-            if it["url"] in seen:
-                continue
-            seen.add(it["url"]); out.append({k: v for k, v in it.items() if k != "score"})
-            if len(out) == 3:
-                break
-        if out:
-            j["news"] = out; n += 1
-    # 2026-11-03: 태그가 맞는 기사가 없는 직무는 같은 직군 다른 직무들의 최근 기사로 채우고 '○○ 직군 최근 뉴스'로 보여 준다
-    by_group = {}
-    for j in data["jobs"]:
-        by_group.setdefault(j["group"], []).extend(by_job.get(j["id"], []))
-    ng = 0
-    for j in data["jobs"]:
-        if j.get("news"):
-            continue
-        items = sorted(by_group.get(j["group"], []), key=lambda x: (x["date"], x["score"]), reverse=True)
-        seen, out = set(), []
-        for it in items:
-            if it["url"] in seen:
-                continue
-            seen.add(it["url"]); out.append({k: v for k, v in it.items() if k != "score"})
-            if len(out) == 3:
-                break
-        if out:
-            j["news"] = out; j["newsGroup"] = True; ng += 1
-    left = sum(1 for j in data["jobs"] if not j.get("news"))
-    print(f"관련 뉴스: 직무 {n}개에 최근 {days}일 기사 연결 + 직군 뉴스로 보충 {ng}개 (뉴스 없음 {left}개)")
+        qs = iq.get(j["id"]) or []
+        pick = [q for q in qs if not q.get("career")][:2] + [q for q in qs if q.get("career")][:1]
+        if pick:
+            j["iq3"] = [{"q": q["q"], "i": q.get("i", []), "c": 1 if q.get("career") else 0} for q in pick]; n += 1
+    print(f"직무 화면 면접 질문 미리 보기: 직무 {n}개")
 
 
 def attach_client_salary(data: dict) -> None:
@@ -366,6 +437,16 @@ def attach_client_salary(data: dict) -> None:
     if not p.exists():
         return
     cs = json.loads(p.read_text(encoding="utf-8")); gname = {g["id"]: g["name"] for g in data["meta"]["groups"]}
+    # 2026-12-12 사용자: 표본이 작으면 25·75% 값이 사실상 개인 값 → 10명 미만 직군·연차 칸은 보여 주지 않는다 (만드는 쪽 salary-lab 은 5명 기준)
+    MIN_N = 10
+    for gid in list(cs["groups"]):
+        g = cs["groups"][gid]
+        if (g.get("n") or 0) < MIN_N:
+            del cs["groups"][gid]; continue
+        if isinstance(g.get("byYears"), list):
+            g["byYears"] = [r for r in g["byYears"] if (r.get("n") or 0) >= MIN_N]
+        elif isinstance(g.get("byYears"), dict):
+            g["byYears"] = {k: r for k, r in g["byYears"].items() if (r.get("n") or 0) >= MIN_N}
     n = 0
     for j in data["jobs"]:
         g = cs["groups"].get(j["group"])
@@ -967,7 +1048,7 @@ def footer_html(root: str, logo: str, note: str) -> str:
         # 2026-10-31 사용자: '취업조로 홈' 링크 삭제, 로고(CI) 바로 옆에 링크 2개(무료 상담 신청·개인정보처리방침)를 한 줄로
         f'<div class="zf-row"><a class="zf-logo" href="{c["home"]}" target="_blank" rel="noopener"><img src="{logo_src(logo, root)}" alt="취업조로"{img_wh(logo)} loading="lazy"></a>'
         f'<div class="zf-links"><a href="{root}{APPLY}">무료 상담 신청</a>'
-        f'<a href="{root}privacy/index.html">개인정보처리방침</a>'
+        f'<a href="{root}privacy/">개인정보처리방침</a>'
         # 2026-11-11: 회사 목록 쪽이 있을 때만 (연봉 묶음이 salary/list/, 회사 판단 묶음이 company/list/ 를 만든다)
         + (f'<a href="{root}salary/list/">연봉 회사 목록</a>' if seo.HAS_LIST["salary"] else "")
         + (f'<a href="{root}company/list/">회사 판단 목록</a>' if seo.HAS_LIST["company"] else "")
@@ -1176,8 +1257,54 @@ def audit_links(data: dict, share_dir: Path) -> None:
             warn.append(f"{jid}: 필수 용어 TOP5 없음 (data/job_terms.json)")
         if not (share_dir / "jobs" / f"{jid}.png").exists():
             warn.append(f"{jid}: 카톡 공유 이미지 없음 → 한글 글꼴이 있는 PC에서 python build.py 한 번 실행")
+    # 2026-12-12 점검 보강: 파일 사이 빠진 연결·남은 id, 면접 질문 규칙, 공개 자료 건수, 갱신일
+    ids = {j["id"] for j in data["jobs"]}
+    if not iqp.exists():
+        warn.append("면접 질문 파일(data/interview_jobs.json)이 없음")
+    for jid, qs in iq.items():
+        if jid not in ids:
+            continue
+        if not 8 <= len(qs) <= 10:
+            warn.append(f"{jid}: 면접 질문 {len(qs)}개 (8~10개여야 함)")
+        if not any(q.get("career") for q in qs):
+            warn.append(f"{jid}: 경력 이직 질문(career) 없음")
+        for q in qs:
+            ch = q.get("i", [])
+            if not 2 <= len(ch) <= 3 or any(not 2 <= len(c.replace(" ", "")) <= 8 for c in ch):
+                warn.append(f"{jid}: 의도 칩 규칙(2~3개, 2~8자) 위반 — {q.get('q', '')[:20]}…")
+    def _ids_of(fn, sub=None):
+        fp = BASE / "data" / fn
+        if not fp.exists():
+            warn.append(f"data/{fn} 없음"); return None
+        d = json.loads(fp.read_text(encoding="utf-8"))
+        d = d.get(sub, {}) if sub else d
+        return {k for k in d if not k.startswith("_")}
+    for fn, sub in (("interview_jobs.json", None), ("job_terms.json", None), ("cover.json", None), ("job_extra.json", None), ("job_dates.json", "dates")):
+        got = _ids_of(fn, sub)
+        if got is None:
+            continue
+        orphan = sorted(got - ids)
+        if orphan:
+            warn.append(f"data/{fn}: 없는 직무 id {orphan} (이름을 바꿨으면 같이 바꾸기)")
+        miss = sorted(ids - got)
+        if miss and fn != "job_dates.json":
+            warn.append(f"data/{fn}: 빠진 직무 {miss[:8]}{' 외' if len(miss) > 8 else ''}")
+    bad_tag = sorted({jid for v in NEWS_TAG_MAP.values() for jid in v} - ids)
+    if bad_tag:
+        warn.append(f"NEWS_TAG_MAP: 없는 직무 id {bad_tag}")
+    for j in data["jobs"]:
+        pub, nws = (j.get("sources") or {}).get("public", 0) or 0, len(j.get("webSources") or [])
+        if nws and pub != nws:
+            warn.append(f"{j['id']}: 공개 자료 건수 {pub} ≠ 출처 링크 {nws}")
+    try:
+        _dates = json.loads((BASE / "data" / "job_dates.json").read_text(encoding="utf-8")).get("dates", {})
+        _newest = max(_dates.values()) if _dates else ""
+        if _newest and data["meta"].get("updated", "") < _newest:
+            warn.append(f"jobs.json meta.updated({data['meta'].get('updated')})가 가장 최근 직무 게시일({_newest})보다 이름 → 직무를 고쳤으면 갱신일도 올리기")
+    except (OSError, ValueError):
+        pass
     if many:
-        print(f"참고: 현직자의 말이 8개를 넘는 직무(정리 후보): {', '.join(many)}")
+        print(f"참고: 현직자의 말이 8개를 넘는 직무(규칙상 줄이지 않음): {', '.join(many)}")
     if auto_news:
         print(f"뉴스 자동 연결(직군 기본 태그): {', '.join(auto_news)} — 더 맞는 태그가 있으면 build.py NEWS_TAG_MAP 에 추가")
     print(f"직무 연결 점검: 경고 {len(warn)}건" + ("" if not warn else "\n  - " + "\n  - ".join(warn)))
@@ -1215,11 +1342,12 @@ def build(out_dir: Path, with_news: bool) -> None:
     jt = BASE / "data" / "job_terms.json"
     attach_terms(data, GLOSS, picked=json.loads(jt.read_text(encoding="utf-8")) if jt.exists() else None)
     attach_client_salary(data)   # 취업조로 이직자 연봉(직군별 집계, 5명 이상만) — salary-lab/job_link_stats.py 가 만든다
+    attach_industries(data)   # 2026-12-12 뉴스가 산업 키워드를 쓰므로 먼저
     attach_news(data)
-    attach_industries(data)
     attach_co_links(data)   # 2026-11-11: 직무 → 회사 연봉 페이지 (자료가 없으면 건너뜀)
     attach_cover(data)      # 2026-11-17: 직무별 자소서 칸
     attach_extra(data)      # 2026-12-10: 회사 규모별 차이 · 경력 이직 가이드
+    attach_iq_preview(data)   # 2026-12-12: 직무 화면에 그 직무 면접 질문 3개 미리 보기
     try:   # 직무별 처음 올린 날 (구조화 데이터 datePublished)
         seo.JOB_DATES = json.loads((BASE / "data" / "job_dates.json").read_text(encoding="utf-8")).get("dates", {})
     except (OSError, ValueError):
@@ -1227,7 +1355,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     # 2026-11-03: 원문 주소에 공백 등이 그대로 있던 것(comento) → % 인코딩 (직무 페이지·홈 상세 모두)
     for j in data["jobs"]:
         for w in j.get("webSources") or []:
-            w["url"] = seo.safe_url(w["url"])
+            w["url"] = seo.safe_url(w["url"]) if w.get("url") else ""
     # 2026-11-03: 연봉 막대 오른쪽 끝을 자료의 최댓값(1,000만원 단위 올림)으로 — 18,000 고정이면 20,000짜리 막대가 넘친다
     _smax = max(r[1] for j in data["jobs"] for r in (j["salary"]["junior"], j["salary"]["mid"], j["salary"]["senior"]))
     seo.SAL_MAX = max(18000, -(-int(_smax) // 1000) * 1000)
@@ -1491,7 +1619,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     # 2026-11-03: 직무 133쪽·산업 19쪽·면접 쪽마다 박던 같은 CSS(약 62KB)를 assets/site.<해시>.css 하나로
     site_css = _hashed(out_dir / "assets", "site", ".css", css.encode("utf-8"))
     css_link = lambda root: f'<link rel="stylesheet" href="{root}assets/{site_css}">'
-    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7")]
+    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ("jobs/voice/", updated, "monthly", "0.4")]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
     for j in data["jobs"]:
         jid = j["id"]
         if seo.fonts_available():
@@ -1527,10 +1655,16 @@ def build(out_dir: Path, with_news: bool) -> None:
     import shutil as _sh2
     for d in (out_dir / "interview").iterdir():
         if d.is_dir(): _sh2.rmtree(d)
+    # 2026-12-12 직군별 질문 파일 (첫 직군 말고는 고를 때 불러온다)
+    _iqg = seo.interview_group_payload(iqj, data["jobs"], data["meta"]["groups"])
+    _iqv = hashlib.md5(json.dumps(_iqg, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:8]
+    (out_dir / "interview" / "g").mkdir(exist_ok=True)
+    for _gid, _rows in _iqg.items():
+        (out_dir / "interview" / "g" / f"{_gid}.json").write_text(json.dumps(_rows, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (out_dir / "interview" / "index.html").write_text(
         "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n"
         + ix + "\n" + fonts + css_link("../") + "<style>" + seo.INTERVIEW_ALL_CSS + "</style>\n</head>\n<body>\n" + nav_html(JOBS, "../", logo_nav)
-        + "<main class=\"iqpage jobpage\">" + seo.render_interview_all(ic, iqj, data["jobs"], data["meta"]["groups"]) + "</main>\n"
+        + "<main class=\"iqpage jobpage\">" + seo.render_interview_all(ic, iqj, data["jobs"], data["meta"]["groups"], lazy_ver=_iqv) + "</main>\n"
         + footer_html("../", logo, "") + seo.INTERVIEW_ALL_JS + "\n</body>\n</html>\n", encoding="utf-8")
     print(f"면접 질문 페이지: 공통 {len(ic['top']) + len(ic.get('more', []))}개 + 경력 {len(ic.get('career', []))}개 + 직무 {len(iqj)}개 -> {out_dir / 'interview' / 'index.html'}")
     entries.append(("interview/", updated, "weekly", "0.8"))

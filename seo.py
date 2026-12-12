@@ -343,7 +343,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
                      + f'</ol><div class="cov-two"><div><h4>지원동기</h4><p>{e(c["motive"]["view"])}</p><p>{e(c["motive"]["tip"])}</p></div>'
                      + '<div><h4>이건 피하세요</h4><ul>' + "".join(f"<li>{e(a)}</li>" for a in c["avoid"]) + '</ul></div></div>'
                      + ('' if ex.get("career") else f'<p class="cov-career"><b>경력 이직이라면</b> {e(c["career"])}</p>')
-                     + f'<a class="more" href="../../apply/index.html#{e(j["id"])}">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>',
+                     + f'<a class="more" href="../../apply/#{e(j["id"])}">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>',
                      "역량 하나 = 경험 하나 = 문항 하나"))
     if ex.get("career"):   # 2026-12-10 경력 이직 가이드 (template.html careerHtml 과 같은 모양)
         cr = ex["career"]
@@ -353,7 +353,11 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
                      '<div class="car-row"><span class="k">경력기술서 숫자</span><ul class="nums">' + "".join(f"<li>{e(n)}</li>" for n in cr.get("numbers", [])) + '</ul></div>'
                      + (f'<div class="car-row"><span class="k">한 줄 팁</span><p>{e(c["career"])}</p></div>' if c and c.get("career") else "")
                      + '<a class="more" href="../../interview/#career">경력 이직 면접 질문 보기 →</a>', "3~10년 차 환승 이직"))
-    h.append(sec("면접에서 꼭 묻는 것", li(j["interview"], "mark") + f'<a class="more" href="../../interview/#{e(j["id"])}">이 직무 단골 면접 질문 보기 →</a>'))
+    iq3 = ""
+    if j.get("iq3"):   # 2026-12-12 그 직무 단골 질문 3개 미리 보기 (질문마다 면접관 의도 칩)
+        iq3 = '<div class="iq3"><b class="iq3-h">이 직무 단골 질문</b><ol>' + "".join(
+            f'<li><p>{e(q["q"])}' + (' <span class="iq3-car">경력</span>' if q.get("c") else '') + '</p><ul class="iq3-i">' + "".join(f"<li>{e(c)}</li>" for c in q.get("i", [])) + '</ul></li>' for q in j["iq3"]) + '</ol></div>'
+    h.append(sec("면접에서 꼭 묻는 것", li(j["interview"], "mark") + iq3 + f'<a class="more" href="../../interview/#j-{e(j["id"])}">이 직무 단골 면접 질문 전체 보기 →</a>'))
     if j.get("prep"):
         h.append(sec("현직자가 권하는 준비", li(j["prep"])))
     h.append(sec("이런 분에게 맞습니다", li(j["fit"])))
@@ -371,7 +375,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
     ws = j.get("webSources") or []
     if j.get("news"):
         items = "".join(f'<li><a href="{e(n["url"])}" target="_blank" rel="noopener nofollow"><span class="d">{e(n["date"][5:].replace("-", "."))} · {e(n["source"])}</span><b>{e(n["title"])}</b>' + (f'<span class="w">{e(n["why"])}</span>' if n.get("why") else "") + '</a></li>' for n in j["news"])
-        h.append(sec("이 직무 관련 최근 뉴스" if not j.get("newsGroup") else f"{group_name} 직군 최근 뉴스", f'<ul class="newsbox">{items}</ul><a class="more" href="../../news/">커리어브리핑 전체 보기 →</a>', "취업조로 커리어브리핑"))
+        h.append(sec(j.get("newsLabel") or ("이 직무 관련 최근 뉴스" if not j.get("newsGroup") else f"{group_name} 직군 최근 뉴스"), f'<ul class="newsbox">{items}</ul><a class="more" href="../../news/">커리어브리핑 전체 보기 →</a>', "취업조로 커리어브리핑"))
     src = '<div class="src"><b>근거 자료</b> '
     if src_n:
         src += f'취업조로 현직자 직무 인터뷰 {src_n}건 ({e(j["sources"].get("years", "2020~2026"))})'
@@ -384,12 +388,12 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
     if inds:
         src += f'<br><b>인터뷰 현직자 업종</b> {e(", ".join(inds))}'
     if ws:
-        src += "<ul>" + "".join(f'<li><a href="{e(safe_url(w["url"]))}" target="_blank" rel="noopener nofollow">{e(w["title"])}</a></li>' for w in ws[:8]) + "</ul>"
+        src += "<ul>" + "".join((f'<li><a href="{e(safe_url(w["url"]))}" target="_blank" rel="noopener nofollow">{e(w["title"])}</a></li>' if w.get("url") else f'<li>{e(w["title"])}</li>') for w in ws[:8]) + "</ul>"   # 2026-12-12 회사명이 든 주소는 빼고 제목만
     src += f'<br><span class="upd">작성 취업조로(조현빈) · 최종 수정 {e(updated)}</span></div>'
     h.append(src)
     h.append(f'<a class="voice-ask{" draft" if j.get("draftOnly") else ""}" href="../voice/#{e(j["id"])}"><b>{"이 직무는 아직 현직자 말이 없어요. 현직자세요?" if j.get("draftOnly") else "이 직무 현직자세요?"}</b><span>3분만 남겨 주세요 · 익명 →</span></a>')   # 2026-11-17 현직자 3분 인터뷰
     h.append('<div class="cta"><h2>이 직무로 취업·이직을 고민 중이라면</h2><p>지금 경력에서 이 직무로 가는 가장 빠른 경로를 취업조로 컨설턴트가 1:1로 정리해 드립니다.</p>'
-             f'<div class="cta-row"><a class="btn ghost" href="../#{e(j["id"])}">직무 사전에서 다른 직무 보기</a><a class="btn primary" href="../../apply/index.html#{e(j["id"])}">무료 상담 신청하기 ⚡</a></div></div>')
+             f'<div class="cta-row"><a class="btn ghost" href="../#{e(j["id"])}">직무 사전에서 다른 직무 보기</a><a class="btn primary" href="../../apply/#{e(j["id"])}">무료 상담 신청하기 ⚡</a></div></div>')
     return "\n".join(h)
 
 
@@ -898,7 +902,7 @@ def render_interview_body(j: dict, by_id: dict, group_name: str, updated: str) -
     if trans:
         h.append('<section class="sec"><div class="sec-h"><h2>같이 보면 좋은 직무 면접</h2></div><div class="trans">' + "".join(f'<a class="btn-link" href="../{t}/">{e(by_id[t]["name"])} 면접 →</a>' for t in trans) + '</div></section>')
     h.append(f'<p class="src">작성 취업조로(조현빈) · 근거 현직자 인터뷰 {j["sources"].get("count", 0)}건 + 공개 자료 {j["sources"].get("public", 0)}건 · 최종 수정 {e(updated)} · <a href="../../jobs/{e(j["id"])}/">{e(j["name"])} 직무 설명 전체 보기 →</a></p>')
-    h.append(f'<div class="cta"><h2>면접 스크립트, 혼자 만들기 어렵다면</h2><p>지원 회사에 맞춘 면접 스크립트를 취업조로 컨설턴트가 1:1로 같이 만듭니다.</p><div class="cta-row"><a class="btn ghost" href="../../jobs/{e(j["id"])}/">직무 설명 보기</a><a class="btn primary" href="../../apply/index.html#{e(j["id"])}">무료 상담 신청하기 ⚡</a></div></div>')
+    h.append(f'<div class="cta"><h2>면접 스크립트, 혼자 만들기 어렵다면</h2><p>지원 회사에 맞춘 면접 스크립트를 취업조로 컨설턴트가 1:1로 같이 만듭니다.</p><div class="cta-row"><a class="btn ghost" href="../../jobs/{e(j["id"])}/">직무 설명 보기</a><a class="btn primary" href="../../apply/#{e(j["id"])}">무료 상담 신청하기 ⚡</a></div></div>')
     return "\n".join(h)
 
 
@@ -1059,8 +1063,9 @@ GLOSSARY_CSS = """
 """
 
 
-def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
-    """면접 질문 한 페이지: 공통 TOP 10(큰 카드) → 11~20(한 줄씩) → 직군별·직무별 단골 질문 5개. 질문마다 의도 칩."""
+def render_interview_all(common: dict, iq: dict, jobs, groups, lazy_ver: str = "") -> str:
+    """면접 질문 한 페이지: 공통 TOP 10(큰 카드) → 11~20(한 줄씩) → 직군별·직무별 단골 질문 5개. 질문마다 의도 칩.
+    2026-12-12 lazy_ver 를 주면 첫 직군만 그리고 나머지 직군은 빈 칸(data-lazy) — 고를 때 interview/g/<직군>.json 을 불러와 그린다 (페이지 404KB → 가볍게)."""
     def chips(arr):
         return '<ul class="intent">' + "".join(f"<li>{e(x)}</li>" for x in arr) + "</ul>"
     def stars(n):
@@ -1080,8 +1085,8 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
     opts = "".join(f'<optgroup label="{e(g["name"])}">' + "".join(f'<option value="j-{e(j["id"])}">{e(j["name"])}</option>' for j in by_g[g["id"]]) + '</optgroup>' for g in groups if by_g.get(g["id"]))
     gchips = "".join(f'<a href="#g-{e(g["id"])}">{e(g["name"])}</a>' for g in groups if by_g.get(g["id"]))
     h.append('<nav class="iq-bar" aria-label="질문 이동"><div class="iq-bar-in">'
-             '<a class="top" href="#common">공통 질문</a>'   # 2026-12-12 공통 50개로 늘어 숫자 뺌
-             + ('<a class="top alt" href="#career">경력 이직</a>' if career else '') +
+             '<a class="top" href="#common">공통<span class="lg"> 질문</span></a>'   # 2026-12-12 공통 50개로 늘어 숫자 뺌 · 폰은 '공통'만
+             + ('<a class="top alt" href="#career">경력<span class="lg"> 이직</span></a>' if career else '') +
              f'<select id="iqJob" aria-label="직무 선택"><option value="">직무를 고르면 바로 이동</option>{opts}</select>'
              f'<div class="iq-gw"><button class="iq-prev" type="button" aria-label="직군 이전">‹</button><div class="iq-g">{gchips}</div><button class="iq-next" type="button" aria-label="직군 더 보기">›</button></div></div></nav>')
     # 공통 TOP 10
@@ -1119,11 +1124,18 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
         h.append('</ol></section>')
         sec_no += 1
     # 직무별 — 2026-10-29: 한 번에 한 직군만 보인다 (직군 칩·직무 선택으로 바꿈, 처음엔 첫 직군)
-    h.append(f'<section class="iq-sec" id="jobs"><div class="iq-head"><span class="num">{sec_no:02d}</span><h2>직무별 <b>단골 질문</b></h2></div>')
+    jmap = {j["id"]: g["id"] for g in groups for j in by_g.get(g["id"], [])}
+    h.append(f'<section class="iq-sec" id="jobs" data-v="{e(lazy_ver)}" data-jmap="{e(json.dumps(jmap, ensure_ascii=False, separators=(",", ":")))}"><div class="iq-head"><span class="num">{sec_no:02d}</span><h2>직무별 <b>단골 질문</b></h2></div>')
+    first = True
     for g in groups:
         js = by_g.get(g["id"])
         if not js:
             continue
+        if lazy_ver and not first:   # 2026-12-12 나머지 직군은 고를 때 불러온다 (스크립트가 없으면 직무 페이지로 가는 링크)
+            links = "".join(f'<a href="../jobs/{e(j["id"])}/">{e(j["name"])}</a>' for j in js)
+            h.append(f'<div class="iq-group" id="g-{e(g["id"])}" data-lazy="{e(g["id"])}"><h3>{e(g["name"])}</h3><p class="iq-load">질문을 불러오는 중…</p><noscript><div class="iq-nojs">{links}</div></noscript></div>')
+            continue
+        first = False
         h.append(f'<div class="iq-group" id="g-{e(g["id"])}"><h3>{e(g["name"])}</h3>')
         for j in js:
             h.append(f'<article class="iq-job" id="j-{e(j["id"])}"><header><h4>{e(j["name"])}</h4><span class="en">{e(j.get("en", ""))}</span>'
@@ -1134,8 +1146,19 @@ def render_interview_all(common: dict, iq: dict, jobs, groups) -> str:
             h.append('</ol></article>')
         h.append('</div>')
     h.append('</section>')
-    h.append('<div class="cta"><h2>답변 스크립트, 혼자 만들기 어렵다면</h2><div class="cta-row"><a class="btn primary" href="../apply/index.html">무료 상담 신청하기 ⚡</a></div></div>')
+    h.append('<div class="cta"><h2>답변 스크립트, 혼자 만들기 어렵다면</h2><div class="cta-row"><a class="btn primary" href="../apply/">무료 상담 신청하기 ⚡</a></div></div>')
     return "\n".join(h)
+
+
+def interview_group_payload(iq: dict, jobs, groups) -> dict:
+    """2026-12-12 면접 페이지 직군별 질문 (interview/g/<직군>.json). 첫 직군도 포함한다(직무 선택으로 다시 열 때를 위해)."""
+    out = {}
+    for g in groups:
+        js = [j for j in jobs if j["group"] == g["id"] and iq.get(j["id"])]
+        if js:
+            out[g["id"]] = [{"id": j["id"], "name": j["name"], "en": j.get("en", ""),
+                             "q": [[q["q"], q.get("i", []), 1 if q.get("career") else 0] for q in iq[j["id"]]]} for j in js]
+    return out
 
 
 INTERVIEW_ALL_CSS = """
@@ -1161,7 +1184,9 @@ INTERVIEW_ALL_CSS = """
 .iq-g::-webkit-scrollbar { display: none; }
 .iq-g a { flex: none; display: inline-flex; align-items: center; min-height: 40px; font-size: 13px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink-soft); text-decoration: none; white-space: nowrap; }
 .iq-g a:hover { border-color: var(--ink); color: var(--ink); }
-.iq-sec, .iq-group, .iq-job { scroll-margin-top: 130px; }
+.iq-sec, .iq-group, .iq-job { scroll-margin-top: var(--iqoff, 130px); }   /* 2026-12-12 고정 메뉴 높이를 스크립트가 재서 넣는다 (폰에서 칸 제목이 메뉴에 가렸다) */
+.iq-load { padding: 18px 0; color: var(--muted); font-size: 14px; }
+.iq-nojs { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; } .iq-nojs a { font-size: 14px; color: var(--ink); }
 .iq-sec { padding-top: 56px; }
 .iq-head { display: grid; grid-template-columns: auto minmax(0,1fr); gap: 6px 20px; align-items: end; border-bottom: 1px solid var(--ink); padding-bottom: 14px; margin-bottom: 8px; }
 .iq-head .num { grid-row: span 2; font-family: var(--display); font-weight: 900; font-size: clamp(40px, 5vw, 72px); line-height: .9; color: transparent; -webkit-text-stroke: 1.5px var(--ink); }
@@ -1211,8 +1236,9 @@ INTERVIEW_ALL_CSS = """
   .iq-bar-in { gap: 8px; padding: 8px 0; }
   .iq-bar .top { font-size: 12px; padding: 9px 12px; }
   .iq-bar select { max-width: none; flex: 1 1 auto; min-width: 0; font-size: 13.5px; padding: 9px 12px; }
-  .iq-bar-in { flex-wrap: wrap; }
-  .iq-gw { flex-basis: 100%; }   /* 폰: 1줄 = TOP20 + 직무 선택, 2줄 = 직군 칩(좌우 화살표) */
+  .iq-bar-in { flex-wrap: nowrap; }
+  .iq-gw { display: none; }   /* 2026-12-12 폰: 한 줄 = 공통 · 경력 · 직무 선택 (직군 칩 줄은 뺐다. 직무 선택 상자가 직군별로 묶여 있다) */
+  .iq-bar .lg { display: none; }
   .iq-g a { font-size: 12.5px; padding: 7px 11px; }
   .iq-prev, .iq-next { width: 30px; height: 30px; font-size: 18px; }
 }
@@ -1225,8 +1251,33 @@ INTERVIEW_ALL_JS = """<script>
     var g = el && (el.classList.contains('iq-group') ? el : el.closest('.iq-group')); if (!g) return;
     document.querySelectorAll('.iq-group').forEach(function (x) { x.classList.toggle('show', x === g); });
   }
+  // 2026-12-12 직군 질문은 고를 때 불러온다 (interview/g/<직군>.json)
+  var jobs = [].slice.call(document.querySelectorAll('.iq-job'));
+  var secJ = document.getElementById('jobs'), VER = secJ.getAttribute('data-v') || '', JMAP = JSON.parse(secJ.getAttribute('data-jmap') || '{}'), loading = {};
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function load(gid) {
+    var g = document.getElementById('g-' + gid);
+    if (!g || !g.hasAttribute('data-lazy')) return Promise.resolve();
+    if (loading[gid]) return loading[gid];
+    return loading[gid] = fetch('g/' + gid + '.json?v=' + VER).then(function (r) { return r.json(); }).then(function (js) {
+      var h = '<h3>' + g.querySelector('h3').innerHTML + '</h3>';
+      js.forEach(function (j) {
+        h += '<article class="iq-job" id="j-' + esc(j.id) + '"><header><h4>' + esc(j.name) + '</h4><span class="en">' + esc(j.en) + '</span><a class="go" href="../jobs/' + esc(j.id) + '/">직무 설명 →</a></header><ol class="iq-list">';
+        j.q.forEach(function (q, k) {
+          h += '<li><span class="no">' + (k + 1) + '</span><div class="body"><p class="q">' + esc(q[0]) + '</p><ul class="intent">' + q[1].map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></div>' + (q[2] ? '<span class="tp car">경력</span>' : '') + '</li>';
+        });
+        h += '</ol></article>';
+      });
+      g.innerHTML = h; g.removeAttribute('data-lazy');
+      jobs = [].slice.call(document.querySelectorAll('.iq-job'));
+    }).catch(function () { delete loading[gid]; var p = g.querySelector('.iq-load'); if (p) p.textContent = '질문을 불러오지 못했어요. 새로고침해 주세요.'; });
+  }
   function go(id, smooth) {
-    var el = document.getElementById(id); if (!el) return;
+    var el = document.getElementById(id);
+    if (!el && id.indexOf('j-') === 0 && JMAP[id.slice(2)]) { load(JMAP[id.slice(2)]).then(function () { if (document.getElementById(id)) go(id, smooth); }); return; }
+    if (!el) return;
+    var lg = el.classList.contains('iq-group') ? el : el.closest('.iq-group');
+    if (lg && lg.hasAttribute('data-lazy')) { show(lg); load(lg.getAttribute('data-lazy')).then(function () { go(id, smooth); }); return; }
     show(el);
     var bar = document.querySelector('.iq-bar'), off = 54 + (bar ? bar.offsetHeight : 0) + 12;
     window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - off, behavior: smooth ? 'smooth' : 'auto' });
@@ -1241,7 +1292,10 @@ INTERVIEW_ALL_JS = """<script>
   gw.querySelector('.iq-next').addEventListener('click', function () { gs.scrollLeft += gs.clientWidth * .7; });
   gs.addEventListener('scroll', arrows, { passive: true }); window.addEventListener('resize', arrows); arrows();
   gs.addEventListener('click', function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); go(a.getAttribute('href').slice(1), true); });
-  var groups = [].slice.call(document.querySelectorAll('.iq-group')), jobs = [].slice.call(document.querySelectorAll('.iq-job')), curG = null, curJ = null, tk = false;
+  var groups = [].slice.call(document.querySelectorAll('.iq-group')), curG = null, curJ = null, tk = false;
+  // 고정 메뉴 높이만큼 칸 위 여백 (scroll-margin)
+  function setOff() { var b = document.querySelector('.iq-bar'); document.documentElement.style.setProperty('--iqoff', (54 + (b ? b.offsetHeight : 0) + 12) + 'px'); }
+  setOff(); window.addEventListener('resize', setOff);
   show(groups[0]);
   function spy() {
     tk = false;
@@ -1265,6 +1319,6 @@ INTERVIEW_ALL_JS = """<script>
   window.addEventListener('scroll', function () { if (!tk) { tk = true; requestAnimationFrame(spy); } }, { passive: true }); spy();
   // 직무사전에서 #직무id 로 들어오면 그 직무로
   var h = location.hash.slice(1);
-  if (h) { var id = document.getElementById('j-' + h) ? 'j-' + h : h; setTimeout(function () { go(id, false); if (id.indexOf('j-') === 0) sel.value = id; }, 60); }
+  if (h) { var id = (document.getElementById('j-' + h) || JMAP[h]) ? 'j-' + h : h; setTimeout(function () { go(id, false); if (id.indexOf('j-') === 0) sel.value = id; }, 60); }   // 2026-12-12 아직 안 불러온 직군의 직무도
 })();
 </script>"""

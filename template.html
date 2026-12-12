@@ -523,6 +523,14 @@ body.v2 .chips-wrap .controls::-webkit-scrollbar { display:none; }
 .chips-next { flex:none; width:34px; height:34px; margin-left:6px; border-radius:50%; border:1px solid var(--v-line-2); background:var(--v-bg); color:var(--v-ink); font-size:20px; line-height:1; display:grid; place-items:center; opacity:0; pointer-events:none; transition:opacity .2s; }
 .chips-wrap.more .chips-next { opacity:1; pointer-events:auto; }
 .chips-next:hover { background:var(--v-ink); color:var(--v-bg); border-color:var(--v-ink); }
+/* 2026-12-12 직무 화면 단골 면접 질문 3개 미리 보기 */
+.iq3 { margin:16px 0 4px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:var(--mist, transparent); }
+.iq3-h { display:block; font-size:13px; letter-spacing:.04em; color:var(--muted); margin-bottom:6px; }
+.iq3 ol { list-style:decimal; padding-left:20px; margin:0; display:grid; gap:12px; }
+.iq3 ol > li p { margin:0; font-weight:700; line-height:1.5; }
+.iq3-car { display:inline-block; font-size:11.5px; font-weight:700; padding:1px 8px; border:1px solid var(--line-strong, var(--line)); border-radius:999px; vertical-align:2px; }
+.iq3-i { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 0; padding:0; list-style:none; }
+.iq3-i li { font-size:12.5px; font-weight:600; padding:3px 10px; border-radius:999px; border:1px solid var(--line); color:var(--ink-soft, inherit); }
 /* 관련 뉴스 */
 .newsbox { display:grid; gap:0; border-top:1px solid var(--line); }
 .newsbox li { border-bottom:1px solid var(--line); }
@@ -1049,7 +1057,7 @@ function jzHome(DATA) {
       '<div class="cov-two"><div><h4>지원동기</h4><p>' + esc(c.motive.view) + '</p><p>' + esc(c.motive.tip) + '</p></div>' +
       '<div><h4>이건 피하세요</h4><ul>' + c.avoid.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div></div>' +
       (j.extra && j.extra.career ? '' : '<p class="cov-career"><b>경력 이직이라면</b> ' + esc(c.career) + '</p>') +
-      '<a class="more" href="/*__ROOT__*/apply/index.html#' + j.id + '">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>';
+      '<a class="more" href="/*__ROOT__*/apply/#' + j.id + '">내 경험을 이 역량에 맞추는 건 1:1 상담에서 →</a>';
   }
   // 2026-12-10 회사 규모별 차이 · 경력 이직 가이드 (seo.py size_html·career_html 과 같은 모양)
   var SIZE_KEYS = [['large', '대기업'], ['affiliate', '계열사'], ['mid', '중견·중소'], ['foreign', '외국계']];
@@ -1112,13 +1120,16 @@ function jzHome(DATA) {
     }).join('') + '</div>');
     if (j.cover) h += sec('fit', '이 직무 자소서 이렇게', coverHtml(j), '역량 하나 = 경험 하나 = 문항 하나');
     if (j.extra && j.extra.career) h += sec('trans', '경력 이직 가이드', careerHtml(j), '3~10년 차 환승 이직');
-    h += sec('interview', '면접에서 꼭 묻는 것', li(j.interview, 'mark') + '<a class="more" href="/*__ROOT__*/interview/#' + j.id + '">이 직무 단골 면접 질문 보기 →</a>');
+    var iq3 = (j.iq3 && j.iq3.length) ? '<div class="iq3"><b class="iq3-h">이 직무 단골 질문</b><ol>' + j.iq3.map(function (q) {   // 2026-12-12 단골 질문 3개 미리 보기
+      return '<li><p>' + esc(q.q) + (q.c ? ' <span class="iq3-car">경력</span>' : '') + '</p><ul class="iq3-i">' + (q.i || []).map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul></li>';
+    }).join('') + '</ol></div>' : '';
+    h += sec('interview', '면접에서 꼭 묻는 것', li(j.interview, 'mark') + iq3 + '<a class="more" href="/*__ROOT__*/interview/#j-' + j.id + '">이 직무 단골 면접 질문 전체 보기 →</a>');
     if (j.prep && j.prep.length) h += sec('certs', '현직자가 권하는 준비', li(j.prep));
     h += sec('fit', '이런 분에게 맞습니다', li(j.fit));
     h += sec('ai', 'AI가 이 직무를 바꾸는 방식', '<div class="ai-box"><span class="lvl l' + j.ai.level + '">' + AI_LABEL[j.ai.level] + '</span><p>' + esc(j.ai.note) + '</p></div>');
     h += sec('certs', '도움이 되는 자격·학습', tags(j.certs, 'big'));
     h += sec('salary', '이 직무, 회사로 보기', coLinks(j), j.coLinks && j.coLinks.length ? '회사별 평균 연봉' : '');
-    if (j.news && j.news.length) h += sec('interview', '이 직무 관련 최근 뉴스', '<ul class="newsbox">' + j.news.map(function (n) {
+    if (j.news && j.news.length) h += sec('interview', j.newsLabel || '이 직무 관련 최근 뉴스', '<ul class="newsbox">' + j.news.map(function (n) {
       return '<li><a href="' + esc(n.url) + '" target="_blank" rel="noopener"><span class="d">' + esc(n.date.slice(5).replace('-', '.')) + ' · ' + esc(n.source) + '</span><b>' + esc(n.title) + '</b>' + (n.why ? '<span class="w">' + esc(n.why) + '</span>' : '') + '</a></li>';
     }).join('') + '</ul><a class="more" href="/*__ROOT__*/news/">커리어브리핑 전체 보기 →</a>', '취업조로 커리어브리핑');
     var inds = (j.sources && j.sources.industries || []).slice(0, 12);
@@ -1128,11 +1139,11 @@ function jzHome(DATA) {
       (srcCount(j) && pubCount(j) ? ' + ' : '') + (pubCount(j) ? '공개 현직자 인터뷰·직무 자료 ' + pubCount(j) + '건' : '') +
       (!evidence(j) ? '현직자 자료 수집 전 초안입니다. 검수 후 보강 예정.' : '') +
       (inds.length ? '<br><b>인터뷰 현직자 업종</b> ' + esc(inds.join(', ')) : '') +
-      (ws.length ? '<ul>' + ws.slice(0, 8).map(function (w) { return '<li><a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.title) + '</a></li>'; }).join('') + '</ul>' : '') +
+      (ws.length ? '<ul>' + ws.slice(0, 8).map(function (w) { return w.url ? '<li><a href="' + esc(w.url) + '" target="_blank" rel="noopener">' + esc(w.title) + '</a></li>' : '<li>' + esc(w.title) + '</li>'; }).join('') + '</ul>' : '') +
       '</div>';
     h += '<a class="voice-ask' + (j.draftOnly ? ' draft' : '') + '" href="/*__ROOT__*/jobs/voice/#' + j.id + '"><b>' + (j.draftOnly ? '이 직무는 아직 현직자 말이 없어요. 현직자세요?' : '이 직무 현직자세요?') + '</b><span>3분만 남겨 주세요 · 익명 →</span></a>';
     h += '<div class="cta"><h3>이 직무로 취업·이직을 고민 중이라면</h3><p>지금 경력에서 이 직무로 가는 가장 빠른 경로를 취업조로 컨설턴트가 1:1로 정리해 드립니다.</p>' +
-      '<div class="cta-row"><a class="btn ghost" href="/*__ROOT__*/jobs/' + j.id + '/">이 직무 페이지 열기</a><button class="btn ghost" type="button" data-cmp="1">비교에 담기</button><button class="btn ghost fav-btn" type="button" data-fav="' + j.id + '">' + (favHas(j.id) ? '★ 저장됨' : '☆ 저장') + '</button><button class="btn ghost" type="button" data-copy="1">링크 복사</button><a class="btn primary" href="/*__ROOT__*/apply/index.html#' + j.id + '">무료 상담 신청하기 ⚡</a></div></div>';
+      '<div class="cta-row"><a class="btn ghost" href="/*__ROOT__*/jobs/' + j.id + '/">이 직무 페이지 열기</a><button class="btn ghost" type="button" data-cmp="1">비교에 담기</button><button class="btn ghost fav-btn" type="button" data-fav="' + j.id + '">' + (favHas(j.id) ? '★ 저장됨' : '☆ 저장') + '</button><button class="btn ghost" type="button" data-copy="1">링크 복사</button><a class="btn primary" href="/*__ROOT__*/apply/#' + j.id + '">무료 상담 신청하기 ⚡</a></div></div>';
     return h;
   }
 
