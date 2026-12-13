@@ -1,0 +1,552 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-14",
+  "generated_at": "2026-12-14 00:54",
+  "stats": {
+    "collected": 2173,
+    "deduped": 2014,
+    "recent": 780,
+    "fresh": 539,
+    "relevant": 62,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "\"일본은 신입 채용 선호\"…취업난에 눈돌리는 한국 청년들",
+          "lead": "(서울=연합뉴스) 이민영 양수연 기자 = \"한국에서 1년 7개월간 취업을 준비했지만 원하는 업계에 들어가지 못했는데, 일본에서는 5개월 만에 합...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261212046600004",
+          "source": "연합뉴스",
+          "published": "2026-12-13 07:15",
+          "score": 21,
+          "keywords": [
+            "신입 채용",
+            "채용",
+            "신입"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "국내 취업난에 막힌 청년들이 신입 채용을 선호하는 일본으로 눈을 돌리고 있다.",
+          "ai_why": "신입분들, 일본 취업은 도피처가 아니라 전략이어야 합니다. 언어 준비와 함께 귀국 후 커리어까지 이어지는 그림을 먼저 그려보세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "신입사원에서 IT·게임 CEO 오른 80년대생…‘세대교체’ 확산될까",
+          "lead": "국내 아이티(IT)·게임업계에 말단 사원으로 입사해 회사의 성장을 이끈 1980년대생이 최고경영자(CEO)에 오르는 사례가 잇따르고 있다.",
+          "summary": "주요 아이티 기업의 업력이 30년 안팎 쌓이면서 창업자나 외부 영입 인사가 중심이던 경영진 구성에도 변화가 나타나고 있다는 분석이",
+          "url": "https://www.hani.co.kr/arti/economy/it/1291806.html",
+          "source": "한겨레",
+          "published": "2026-12-14 00:54",
+          "score": 19,
+          "keywords": [
+            "신입사원",
+            "신입"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "IT·게임업계에 말단 사원으로 입사한 80년대생이 CEO에 오르는 사례가 잇따르고 있다.",
+          "ai_why": "회사가 직무보다 중요한 이유가 바로 이거거든요? 신입은 업력과 성장성이 있는 회사를 골라서 지원하세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "이스타항공 객실승무원 두 자릿수 채용 진행, \"부산 노선 확대 때문\"",
+          "lead": "",
+          "summary": "",
+          "url": "https://www.businesspost.co.kr/BP?command=article_view&num=454270",
+          "source": "비즈니스포스트",
+          "published": "2026-12-11 10:52",
+          "score": 0,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "이스타항공이 부산 노선 확대에 맞춰 객실승무원을 두 자릿수 규모로 뽑는다.",
+          "ai_why": "승무원 준비하시는 분들은 지원하세요. 노선을 늘리면서 하는 채용은 사업이 커진다는 신호거든요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "직장인 5명 중 1명 \"회사서 희망퇴직 추진\"…3명 중 1명 구조조정 우려",
+          "lead": "직장인 5명 중 1명은 현재 재직 중인 회사에서 희망퇴직이 계획되거나 추진되고 있다고 답했다.",
+          "summary": "",
+          "url": "https://www.asiae.co.kr/article/social-general/2026121316512472702",
+          "source": "아시아경제",
+          "published": "2026-12-13 16:58",
+          "score": 47,
+          "keywords": [
+            "희망퇴직",
+            "구조조정",
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "직장인 5명 중 1명 \"회사서 희망퇴직·권고사직 추진 중\"",
+              "source": "SBS 뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTE9QQVFBVWRpYlJTZXZyc1V1NENrd1c0WERNbHJ2WHppWmRNWGY2dGJLanJ5T2l3MlI1QnJUVVBVZ01vOHV0QW1ZUF8tcUlQeWJwQXFqVng5Y0JKNDV1c2VNdzd3UVI2VkhTRnc?oc=5"
+            },
+            {
+              "title": "월 500만원 받아도 불안…직장인 5명 중 1명, 희망퇴직 공포",
+              "source": "중앙일보",
+              "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9MZzltYXRhR3RNeFFSNjY0NVo5cFlhMm42bGpMbzQyNVdxbHR6Z013T21IRnZCQnZfLTE5U2kya0hvYV9CQ0x3ZHYwNHVvb2dvQjFzQ1lR?oc=5"
+            },
+            {
+              "title": "월급 500만원 넘어도 안심 못 한다…직장인 3명 중 1명 ‘구조조정 공포’",
+              "source": "매일경제",
+              "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTE1kemdab1N6VzNsV3pqdUwzVEszYXlhSHMzZWVyVkRJQmVJU3J4bkhfekg1OUJfTnRoUlBBY3NOQThNeWdVTkJZWDNheklibjJfQktCRg?oc=5"
+            }
+          ],
+          "ai_line": "직장인 5명 중 1명은 재직 중인 회사에서 희망퇴직이 계획되거나 추진되고 있다고 답했다.",
+          "ai_why": "재직자분들, 희망퇴직 공지가 뜬 뒤에 움직이면 늦습니다. 사표 말고 이력서부터 고쳐서 환승이직을 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "직장인은 불안하다…3명 중 1명 “1년내 구조조정 대상 될수도”",
+          "lead": "직장인 3명 중 1명은 향후 1년 내에 자신이 희망퇴직이나 권고사직, 정리해고 등 구조조정 대상이 될 수 있다고 생각하는 것으로 나타났다.13일 직장갑질119가 올해 9월 직장인 1000명을 대상으로 설문조사한 결과 응답자의 32.8%가 1년 이내에 자신이 구조조정 …",
+          "summary": "",
+          "url": "https://www.donga.com/news/Society/article/all/20261213/135190781/1",
+          "source": "동아일보",
+          "published": "2026-12-13 16:30",
+          "score": 35,
+          "keywords": [
+            "구조조정",
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "직장인 32.8％ \"1년 내 구조조정 대상 될 수도\"…20대서 최다",
+              "source": "한국경제",
+              "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTFBXNmp6TTJVSmZxS21QOXB0bXF3YURweHFncGFhWVRWODFPVmF1dzJfYTBCTVppdkF5T1hQWlZkRWU2cU9PbmFvZlBEdGJiQmxiOHZ2XzZvQS1lUQ?oc=5"
+            },
+            {
+              "title": "직장인 32.8% \"1년 안에 구조조정 대상 될 수도\"",
+              "source": "펜앤마이크",
+              "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1wUm1JWmJITWx4ZjNvREJUeUItd1N0eVpmV1U5YVUySXp1M1Z3VFRGb0FnMTZrTm9ISG1qUWYzU3BEU29hTnYzd18tNXlWUy1xaERSVWtCOW5LdVVobnphMjdYQ0JXN2dUdVMw0gFvQVVfeXFMT211aHNRdFdfQTUwTnI3aDJfRDVwUmE0ejAwdmJqYVFQaW90V3BRcHowU2t5a1FTSV81NWJISFpQcl9CQk9jSGxZaFdPcGswMkttNTZaV0ZvLTByMFJqLWVBdENiYUJmMHJiZGtxdDdB?oc=5"
+            },
+            {
+              "title": "직장인 32.8% \"1년 안에 나도 구조조정 대상 될 수도\"",
+              "source": "M이코노미뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE40MjlnakM1VjlkYjNOZmFJRjNpQUFvd0lVTnZUZWNiNDFyOVJTVlZvQTE4LUUyVWF2a1ZyNk5ZMVMxLVdUbF94UjM2bW04S1FYMk9GcW03bFJrNDhuSkx5QjUxdjQ2QnM?oc=5"
+            }
+          ],
+          "ai_line": "직장인 1000명 중 32.8%가 1년 안에 자신이 구조조정 대상이 될 수 있다고 봤다.",
+          "ai_why": "40대분들, 불안하다고 먼저 나오시면 협상력만 잃습니다. 회사 안에 계실 때 성과를 숫자로 정리해 두세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "직장인 32.8% \"1년 내 구조조정 가능성\"…대기업·고임금층도 희망퇴직 체감",
+          "lead": "매체 보도에 따르면 시민단체 직장갑질119가 여론조사기관 글로벌리서치에 의뢰해 지난 9월 1일부터 7일까지 전국 만 19세 이상 직장인 1천 명을 대상으로 실시한 구조조정 실태 및 인식 조사에서 응답자의 32.8%가 향후 1년 이내 자신이 구조조정 대상이 될 가능성이 있다고 답한 것으",
+          "summary": "",
+          "url": "https://www.specialtimes.co.kr/news/articleView.html?idxno=497766",
+          "source": "스페셜타임스",
+          "published": "2026-12-13 15:03",
+          "score": 34,
+          "keywords": [
+            "희망퇴직",
+            "구조조정",
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "직장인 32.8% “1년 내 구조조정 가능성”…대기업·고임금층도 희망퇴직 체감 뚜렷",
+              "source": "경기일보",
+              "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE93a0FxVnZMZFFFV204cHRzUldRLVVKUVJIY0trbHVVWWNTdEVsNi0ta2lKN0ttRTJPUk56YmRJcVRGTWJub0V2WVFkWHM5eVRlZ05ualZteUROMXc?oc=5"
+            },
+            {
+              "title": "규모 큰 사업장도 고용 불안..직장인 32.8% 구조조정 가능성 체감",
+              "source": "한국정경신문",
+              "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE8yRGNXLVVhNGJSYmI3ajFEeUNsZVZselpBNGZzNkI0bWN1UEFuV0JteTF4bmhxMmozNWY2elZhOGNUd19melFUbUVOeW9nVldoekE?oc=5"
+            }
+          ],
+          "ai_line": "대기업과 고임금 직장인 사이에서도 희망퇴직을 체감하는 분위기가 나타났다.",
+          "ai_why": "경력자분들, 큰 회사라서 안전하다는 공식은 깨졌습니다. 3월 시즌에 맞춰 지금부터 경력기술서를 다듬으세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "'네카라쿠배' 지고 '삼전닉스' 뜬다…직장인 이직 선호 역전",
+          "lead": "(서울=연합뉴스) 한상용 기자 = 국내 직장인들의 이직 관심이 네이버·카카오[035720] 등 '네카라쿠배'에서 삼성전자·SK하이닉스[00066...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261211134300017",
+          "source": "연합뉴스",
+          "published": "2026-12-13 07:00",
+          "score": 32,
+          "keywords": [
+            "이직",
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "직장인 이직 관심이 네카라쿠배에서 삼성전자·SK하이닉스 쪽으로 역전됐다.",
+          "ai_why": "이직 선호는 결국 실적을 따라갑니다. 경력자분들은 반도체 기업의 경력직 공고를 지금부터 챙기며 준비하세요.",
+          "ai_tags": [
+            "개발",
+            "기획"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "“나도 잘릴 수 있다”… 직장인 3명 중 1명이 느끼는 고용 불안",
+          "lead": "기업들의 인력 감축 움직임이 이어지는 가운데 직장인 3명 중 1명은 1년 안에 자신도 구조조정 대상이 될 수 있다고 우려하는 것으로 나타났다.",
+          "summary": "비교적 안정적인 일자리로 여겨지는 대규모 사업장과 고임금 직장인도 고용 불안에서 자유롭지 못했다. 13일 시민단체 직장갑질119가 공개한 '구조조정 실태 및 인식에 관한 설문조사' 결과에 따르면 전체 응답자의 32.8%가 향후 1년 이내에 자신이 구조조정 대상에 포함될 가능성이 있다고 답했다. 사업장 규",
+          "url": "https://www.etnews.com/20261213000104",
+          "source": "전자신문",
+          "published": "2026-12-13 16:55",
+          "score": 29,
+          "keywords": [
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "대규모 사업장과 고임금 직장인도 고용 불안에서 자유롭지 못한 것으로 조사됐다.",
+          "ai_why": "같은 설문이 매체마다 나온다는 건 그만큼 체감이 크다는 뜻이거든요? 재직자분들은 회사에 머문 채로 이직 시장을 미리 두드려 보세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "Spotify 구조조정, 400명 감원하고 네덜란드 사무실 폐쇄...조직 단순화 추진",
+          "lead": "[월간 믹싱] Spotify가 전체 직원의 약 5%인 400명가량을 감원한다.",
+          "summary": "",
+          "url": "https://mixing.co.kr/45294",
+          "source": "월간 믹싱",
+          "published": "2026-12-13 12:33",
+          "score": 20,
+          "keywords": [
+            "구조조정",
+            "감원"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "Spotify가 전체 직원의 약 5%인 400명가량을 감원하고 네덜란드 사무실을 닫는다.",
+          "ai_why": "외국계를 노리는 분들, 본사가 조직을 단순화하면 지사 채용도 영향을 받을 수 있습니다. 당분간은 지켜보며 기다리세요.",
+          "ai_tags": [
+            "마케팅"
+          ]
+        },
+        {
+          "rank": 7,
+          "title": "택배비 4천원 내려다 270만원 결제…금감원 스미싱 주의보",
+          "lead": "(서울=연합뉴스) 강수련 기자 = 택배 재배송비 4천원을 내려다",
+          "summary": "270만원이 결제되고, 교통 범칙금 1만5천원을 내려다 650만원의 피해를 보는...",
+          "url": "https://www.yna.co.kr/view/AKR20261212039900002",
+          "source": "연합뉴스",
+          "published": "2026-12-13 12:00",
+          "score": 17,
+          "keywords": [
+            "감원"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "택배비 4000원 냈더니 270만원 결제됐어요…연말 사기문자 판친다",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/economy/12232795"
+            }
+          ],
+          "ai_line": "택배 재배송비 4천원을 내려다 270만원이 결제되는 스미싱 피해가 발생했다.",
+          "ai_why": "이직과 취업 준비로 문자 확인이 잦은 시기일수록 더 조심하셔야 합니다. 출처가 불분명한 문자 속 링크는 누르지 마세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "실적 부진에 조급해진 오픈AI…IPO 추진·24일 만에 새 모델",
+          "lead": "인공지능 모델 '챗GPT' 개발사 오픈AI가 내년 상반기 기업공개를 추진하는 것으로 전해졌다.",
+          "summary": "오픈AI는 당초 연내 상장을 추진했지만 기업가치가 기대에 못 미치고 AI 안전성 논란까지 불거지자 일정을 내년으로 미뤘다. 샘 올트먼 오픈AI 최고경영자는 지난 9월 \"안전과 관련해 벌어지는 상황을 고려할 때 지금은 상장하기 적절치 않은 시기\"라고 했다.",
+          "url": "https://www.khan.co.kr/article/202612132017025/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-13 20:17",
+          "score": 33,
+          "keywords": [
+            "실적",
+            "IPO"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "IPO 미뤘다가 앤트로픽에 선수뺏겨…오픈AI, 내년초 상장 총력전",
+              "source": "머니투데이",
+              "url": "https://www.mt.co.kr/world/2026/12/13/2026121315052552926"
+            }
+          ],
+          "ai_line": "오픈AI가 기업가치 부진과 안전성 논란으로 상장을 내년 상반기로 미뤘다.",
+          "ai_why": "AI 회사도 실적 압박에서 자유롭지 않습니다. 이름값만 보고 지원하지 말고 수익 구조부터 확인하세요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "삼성 M&A 실탄 여전히 215조…AI 확장 넘어 바이오·로봇 겨냥",
+          "lead": "(서울=연합뉴스) 조성흠 기자 = 삼성전자가 미국 공조업체 모덱서스를 19조원에 인수하는 등 최근 2년간 인수·합병(M&A)에 25조원을...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261211146300003",
+          "source": "연합뉴스",
+          "published": "2026-12-13 06:03",
+          "score": 31,
+          "keywords": [
+            "M&A",
+            "바이오",
+            "삼성"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "알아서 실행 ‘에이전틱 AI’ 꺼낸 삼성… 로봇·공조·메드텍 육성",
+              "source": "서울신문",
+              "url": "https://www.seoul.co.kr/news/newsView.php?id=20261214031001"
+            }
+          ],
+          "ai_line": "삼성전자가 최근 2년간 M&A에 25조원을 쓰고도 215조원의 실탄을 남겨두고 있다.",
+          "ai_why": "기획·재무 경력자분들, M&A가 이어지면 통합 업무를 맡을 인력도 필요해집니다. 바이오·로봇 쪽 공고에 맞춰 준비해 두세요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "삼성전자, ‘에이전틱 AI’로 TV·가전 실적 반등 노린다",
+          "lead": "삼성전자는 오는 16일부터 글로벌 전략협의회를 열고 내년 사업 전략을 논의한다.",
+          "summary": "DX부문은 에이전틱 AI를 적용한 프리미엄 TV와 가전 판매를 늘려 수익성을 개선할 방침이다. 로봇, 공조, 메드텍 등 신성장 사업과 AI 데이터센터 냉각 시장 공략도 검토한다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261213500104",
+          "source": "서울신문",
+          "published": "2026-12-13 19:07",
+          "score": 26,
+          "keywords": [
+            "실적",
+            "삼성"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "삼성전자 DX부문이 에이전틱 AI를 적용한 프리미엄 가전으로 수익성 개선을 노린다.",
+          "ai_why": "16일 전략협의회 결과가 내년 사업 방향을 보여줍니다. 마케팅·상품기획 지망 신입은 발표 내용을 정리해 자소서에 녹이세요.",
+          "ai_tags": [
+            "마케팅",
+            "기획"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "IBK연금보험·KDB생명 합병설…관건은 '자본건전성'",
+          "lead": "IBK연금보험과 KDB생명 합병설이 화두로 떠오른 가운데 자본건전성이 변수가 될 전망이다.",
+          "summary": "양사의 합병을 가정할 경우 건전성 수치가 금융당국 규제 수준을 밑도는 것으로 나타났다. 13일 금융권에 따르면 IBK기업은행과 산업은행은 각각 자회사 IBK연금보험과 KDB생명을 합병하는 방안을 검토하고 있다. 산업은행은 지난 8월부터 KDB생명 매각 우선협상대상자인 한국투자금융지주와 석 달간 협상했지만 매각 조건에서 합의에 이르지 못했다. 산업은행은 K",
+          "url": "https://www.etnews.com/20261211000189",
+          "source": "전자신문",
+          "published": "2026-12-13 12:57",
+          "score": 25,
+          "keywords": [
+            "합병",
+            "보험"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "IBK연금보험과 KDB생명이 합병하면 건전성 수치가 규제 수준을 밑도는 것으로 나타났다.",
+          "ai_why": "보험사 지원자분들, 합병설이 도는 회사는 결론이 날 때까지 기다리세요. 조직 개편 전후로 자리가 크게 바뀔 수 있거든요.",
+          "ai_tags": [
+            "재무"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "美 이민 급감에 고용지표 '착시'…\"고용 줄어도 실업률 안 오른다\"",
+          "lead": "이민 유입이 급감하면서 미국에서 실업률을 안정적으로 유지하는 데 필요한 월간 고용 증가폭이 2024년 월 19만 명에서 2026년 월 1만5000~3만 명으로 줄어들 것이라는 분석이 나왔다.",
+          "summary": "",
+          "url": "https://www.mt.co.kr/world/2026/12/13/2026120810195115804",
+          "source": "머니투데이",
+          "published": "2026-12-13 06:00",
+          "score": 29,
+          "keywords": [
+            "실업률",
+            "고용지표",
+            "고용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "이민 급감으로 미국 실업률 유지에 필요한 월간 고용 증가폭이 크게 줄어들 전망이다.",
+          "ai_why": "지표 하나만 보면 착시에 빠지기 쉽습니다. 재무·기획 지망생은 이런 해석을 면접 시사 답변으로 준비하세요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "[오늘과내일] 정년연장과 청년고용, 대립을 넘어 삶의 가치를 지원해야",
+          "lead": "한쪽은 사회에 진입하지 못할까 불안하고, 다른 한쪽은 사회에서 밀려날까 불안하다.",
+          "summary": "청년은 사회 진입의 높은 문턱과 소외감으로 미래를 걱정하고, 장년은 평생 몸담았던 조직을 떠나 인..",
+          "url": "https://m.joongdo.co.kr/view.php?key=20261213010004306",
+          "source": "중도일보",
+          "published": "2026-12-13 16:31",
+          "score": 22,
+          "keywords": [
+            "청년고용",
+            "정년연장",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "정년연장과 청년고용을 대립이 아닌 삶의 가치 지원 관점에서 봐야 한다는 칼럼이다.",
+          "ai_why": "40대분들, 정년연장 논의만 믿고 버티는 건 전략이 아닙니다. 회사 밖에서도 통하는 경력 한 줄을 지금부터 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "기업 신규 워크아웃 막힐판…공기업 ‘3% 청년고용’도 일몰 위기",
+          "lead": "국민의힘이 인사청문회를 제외한 국회 의사일정 전면 보이콧을 선언하면서 12월 임시국회는 극히 일부 법안만 가까스로 처리하는 식물국회가 될 것으로 전망된다.",
+          "summary": "더불어민주당이 22일 본회의에 계류 법안 상당수를 상정하더라도 국민의힘이 필리버스터(무제한 토론)로 맞서면 24시",
+          "url": "https://www.sedaily.com/article/20126136",
+          "source": "서울경제",
+          "published": "2026-12-13 18:17",
+          "score": 19,
+          "keywords": [
+            "청년고용",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "국회 파행으로 기업 신규 워크아웃과 공기업 청년고용 3% 규정이 막힐 위기에 놓였다.",
+          "ai_why": "공기업 준비하시는 신입분들, 연말 국회에서 의무고용 규정이 연장되는지 확인하세요. 내년 채용 규모가 달라질 수 있거든요.",
+          "ai_tags": [
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "웹툰 'AI 작화'에 1020이 더 부정적…40대의 2.5배",
+          "lead": "웹툰 작화에 인공지능(AI)을 쓰는 데 대한 거부감이 10~20대에서 가장 큰 것으로 나타났다.",
+          "summary": "반면 번역과 배경 생성, AI 맞춤형 추천 등 보조 공정에서는 젊은 층도 긍정 응답이 더 많아 AI가 쓰이는 공정에 따라 반응이 갈렸다. 한국콘텐츠진흥원이 발간한 '2026 만화산업백서'에 따르면 만화·웹툰 이용자 3000명을 대상으로 제작 단계별 AI 활용 인식을 조사한 결과 작화에 AI를 쓰는 데 부정적이라는 응답은 10대 45.2%, 20대 4",
+          "url": "https://www.etnews.com/20261211000286",
+          "source": "전자신문",
+          "published": "2026-12-13 16:00",
+          "score": 20,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "웹툰 작화에 AI를 쓰는 데는 10~20대가 가장 부정적이지만 보조 공정은 달랐다.",
+          "ai_why": "AI는 보조 도구라는 게 소비자 반응에서도 드러납니다. 콘텐츠 기획 지망생은 AI를 어디에 쓰고 말지 구분하는 감각을 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "PM"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "IITP, '에이전틱AI' 도입...R&D 사업기획 보고서 등 자동 작성 지원",
+          "lead": "정보통신기획평가원(IITP·원장 홍진배)이 AI·ICT R&D 연구행정에 '에이전틱AI'를 도입한다고 밝혔다.",
+          "summary": "서식에 맞춘 초안 작성부터 서류 검토, 법령·규정 검색 등을 AI가 지원, 연구행정을 혁신한다. IITP는 R&D 지원 업무에 AI를 우선 적용해, 기존 업무시스템만으로 자동화하기 어려웠던 문서 작성·검토 등 수작업 중심의 연구행정 업무에 에이전틱AI를 적용한다. 적용 주요 분야는 △한글 양식 문서 작성 지원 △각종 서류 1차 검토 △",
+          "url": "https://www.etnews.com/20261213000111",
+          "source": "전자신문",
+          "published": "2026-12-13 17:42",
+          "score": 18,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "IITP가 에이전틱AI로 R&D 연구행정의 문서 작성과 서류 1차 검토를 지원한다.",
+          "ai_why": "문서 초안 쓰는 일은 AI가 가져갑니다. 40대 행정·기획 직군은 검토하고 판단하는 역할로 무게중심을 옮기세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "장애 찾던 AI, 이젠 직접 복구…네트워크 자율운영 확산",
+          "lead": "인공지능(AI)이 기업 네트워크 장애를 찾아내는 수준을 넘어 실제 설정 변경과 복구 작업까지 맡기 시작했다.",
+          "summary": "네트워크 운영자의 반복 업무를 AI 에이전트가 대신하면서 글로벌 장비업계의 경쟁도 하드웨어 성능에서 자율운영 능력으로 확대하고 있다. 13일 업계에 따르면 시스코는 최근 네트워크 자동화 도구 '에이전틱 워크플로' 생태계를 확대했다. 시스코 클라우드 컨트롤과 머라키 대시보드에서 AI가 네트워크 문제를 분석한 뒤 필요한 작업을 선택해 실제",
+          "url": "https://www.etnews.com/20261211000260",
+          "source": "전자신문",
+          "published": "2026-12-13 16:00",
+          "score": 16,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "AI가 네트워크 장애 탐지를 넘어 설정 변경과 복구 작업까지 맡기 시작했다.",
+          "ai_why": "반복 운영 업무만 해오신 분들은 긴장하셔야 합니다. AI 에이전트를 다루는 쪽으로 역량을 옮겨 재이직을 준비하세요.",
+          "ai_tags": [
+            "개발"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "직장인 3명 중 1명이 1년 안에 구조조정 대상이 될 수 있다고 본다는 설문이 여러 매체에 반복될 만큼, 대기업과 고임금층까지 고용 불안이 넓게 퍼져 있습니다.",
+    "에이전틱 AI가 삼성 가전부터 연구행정, 네트워크 운영까지 반복 업무를 가져가고 있거든요? 40대일수록 직접 처리하는 역할에서 검토하고 판단하는 역할로 옮겨가야 합니다.",
+    "불안하다고 먼저 퇴사하지 마시고, 오늘 저녁 경력기술서에 최근 1년 성과를 숫자로 세 줄만 업데이트해서 3월 채용 시즌을 준비하세요."
+  ]
+}
