@@ -229,10 +229,21 @@ function pgDeal() {
     ${hidCard()}
     ${O.length ? O.map((o) => { const w = X.E.canAct(s, "in_deal", o.id); const base = o.hid ? { ...o, mul: o.mul / (o.hid === 1 ? INS.F30.ad.mul : INS.F30.ad.softMul) } : o;
       return `<div class="igdeal ${o.fit ? "fit" : "nofit"}"><div><b>${esc(o.nm)}</b><span class="igtag">${o.fit ? "컨셉과 맞음" : o.cat === "any_bad" ? "평판 위험" : "컨셉과 안 맞음"}</span>${o.hid ? `<span class="igtag" style="color:#e0245e">· ${o.hid === 1 ? "광고 표시 빼기로 함" : "'제품 제공'만 작게"}</span>` : ""}</div><div class="igsub">${o.cat === "any_bad" ? "아무 계정에나 오는 광고" : esc(INS.TOPICS[o.cat]?.n || "")} · 예상 ${X.won(INS.offerPay(s, o))}</div>${o.hid ? `<div class="igacts" style="padding:0"><button class="igbtn" style="border-color:#f6c6d4" data-igdeal="${o.id}:hide" ${w ? `data-why="${esc(w)}"` : ""}>표시 없이 ⚡1<br><small style="font-size:12px;font-weight:600">${X.won(INS.offerPay(s, o))}</small></button><button class="igbtn pri" data-igdeal="${o.id}:lab" ${w ? `data-why="${esc(w)}"` : ""}>표시하고 ⚡1<br><small style="font-size:12px;font-weight:600">${X.won(INS.offerPay(s, base))}</small></button></div>` : `<button class="igbtn ${o.fit ? "pri" : ""}" data-igdeal="${o.id}" ${w ? `data-why="${esc(w)}"` : ""}>콘텐츠 만들기 ⚡1</button>`}</div>`; }).join("") : `<div class="igsub">아직 제안이 없어요. 팔로워 1천 명부터, 컨셉이 분명할수록 자주 와요.</div>`}
-    <div class="igcard"><b>공동구매</b><div class="igsub">팔로워 1만부터 석 달에 한 번. 팬심이 높을수록 잘 팔려요.</div><button class="igbtn" data-iggong ${why ? `data-why="${esc(why)}"` : ""}>공동구매 열기 ⚡2</button></div>
+    ${gongCard(why)}
     ${i.brand ? `<div class="igcard"><b>내 브랜드</b><div class="igsub">${S().t - i.brand.t0}달째 판매 중 · 매달 팬심과 참여율만큼 팔려요</div></div>` : ""}</div>`;
 }
 
+// 12-13 공동구매 고르기: 제안 3건(컨셉 맞음 · 회사 · 품질은 샘플을 써 봐야). 하나 골라 연다
+let gSel = -1;
+function gongCard(why) {
+  const s = S(), esc = X.esc, head = `<div class="igcard"><b>공동구매</b> <small>석 달에 한 번</small><div class="igsub">제안 중 하나를 골라 열어요. 컨셉과 맞는 상품이 잘 팔리고, 회사마다 남는 몫과 품질이 달라요.</div>`;
+  if (why) return `${head}<button class="igbtn" data-why="${esc(why)}">공동구매 열기 ⚡2</button><div class="igsub" style="margin-top:4px">${esc(why)}</div></div>`;
+  const L = INS.gongOffers(s), G = INS.GONG; if (gSel >= L.length) gSel = -1;
+  const card = (o, i) => `<button class="igdeal ${o.fit ? "fit" : "nofit"}" data-iggsel="${i}" style="display:block;width:100%;text-align:left;${i === gSel ? "outline:2px solid #e0245e;" : ""}"><div><b>${esc(o.item)}</b><span class="igtag">${o.fit ? "컨셉과 맞음" : "컨셉과 안 맞음"}</span>${o.fav ? '<span class="igtag" style="color:#1a7f4b">· 단골</span>' : ""}</div>
+    <div class="igsub">${esc(o.cn)} · ${esc(G.co[o.co].n)} · ${esc(G.co[o.co].d)}</div><div class="igsub">내 몫 예상 ${X.won(INS.gongEst(s, o))} 안팎 · ${o.seen ? `샘플 써 봄: 품질 <b style="color:${o.q === "bad" ? "#c0392b" : o.q === "good" ? "#1a7f4b" : "inherit"}">${INS.GONG_QN[o.q]}</b>` : "품질은 써 봐야 알아요"}</div></button>`;
+  const o = L[gSel], ws = o ? X.E.canAct(s, "in_gsample", gSel) : "먼저 제안을 하나 골라요";
+  return `${head}${L.map(card).join("")}<div class="igacts" style="padding:0"><button class="igbtn" data-iggsample ${ws ? `data-why="${esc(ws)}"` : ""}>샘플 써 보기 ⚡1</button><button class="igbtn pri" data-iggong ${o ? "" : 'data-why="먼저 제안을 하나 골라요"'}>이걸로 공구 열기 ⚡2</button></div></div>`;
+}
 // 숨긴 광고가 있을 때만: 몇 건, 언제까지 들킬 수 있는지(규칙은 접어 둔다)
 function hidCard() {
   const i = I(), s = S(), L = i.hidAds || [], A = INS.F30.ad; if (!L.length) return "";
@@ -281,7 +292,9 @@ function bind() {
   on("[data-igdm]", (b) => { const [id, k] = b.dataset.igdm.split(":").map(Number); const s = S(); if (s.pending) return X.afterRes({ ok: true, lines: [] }); const res = INS.dmAnswer(s, X.E.R(s), id, k); if (!res.ok) return X.toast([], res.msg); X.afterRes(res); setTimeout(draw, 30); });
   on("[data-iginsight]", () => { const r = INS.viewInsight(S()); X.toast([], r.msg); X.save(); draw(); });
   on("[data-igdeal]", (b) => act("in_deal", b.dataset.igdeal));
-  on("[data-iggong]", () => act("in_gong"));
+  on("[data-iggsel]", (b) => { gSel = +b.dataset.iggsel; draw(); });
+  on("[data-iggsample]", () => { if (gSel >= 0) act("in_gsample", String(gSel)); });
+  on("[data-iggong]", () => { if (gSel >= 0) { const k = gSel; gSel = -1; act("in_gong", String(k)); } });
 }
 
 // ───────── 시험(#auto6-instatest): 컨셉 → 올리기 → 댓글함 판 → DM → 이벤트 장면 전부 → 저장/불러오기 ─────────

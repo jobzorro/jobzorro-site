@@ -146,6 +146,10 @@ export function isNowMate(s, id) {
   if (cid !== "first") return false; // 첫 회사 사람(c.co · 회사에 나오는 'office' 사람)은 첫 회사에 다닐 때만
   return !!(c.co || (c.hangouts || []).includes("office"));
 }
+// 12-13 장소 대사: 그 사람이 속한 회사(cid)와, 내가 다닌 적이 있는지(QA: 안 다닌 회사 사람이 '옛 회사 사람'으로 나왔다)
+export function charCid(id) { const c = CHAR[id]; if (!c) return null; if (c.team) return cidOf(c.team, c.set); return c.co || (c.hangouts || []).includes("office") ? "first" : null; }
+export function sameCo(s, id) { const c = CHAR[id], k = charCid(id), now = nowCid(s); return !!k && k === now && !(c.hire && !(s.co.hired || []).includes(id)); } // 덜 마주치는 기간(avoidT)이어도 같은 회사면 true
+export function everMate(s, id) { const k = charCid(id); return !!k && (s.cos?.hist || []).some((h) => h.cid === k); }
 // 이번 회사 사람 목록(첫 회사면 지금 규칙 그대로)
 export function teamNow(s) {
   const cid = nowCid(s); if (!cid) return [];

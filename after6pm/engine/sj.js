@@ -6,6 +6,7 @@ import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, 
 import { DISC, SCENES } from "../gen/data.js";
 import * as GEN_ALL from "../gen/data.js";
 export const TIPS = GEN_ALL.SJ_TIPS || {}; // 11-25 투잡 진입 정보(data/sj_tips.json): 시작한 첫 달 창과 알림 종에서 본다
+import * as INS from "./insta.js"; // 12-13 취미 사진 → 인별(함수 안에서만 쓴다)
 import * as REG from "./reg.js"; // 새 투잡 플러그인(투잡 칸 +1·접기 조건)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -301,6 +302,8 @@ export function introChoose(s, i) {
 }
 
 // ───────── 취미 ─────────
+// 12-13 취미 등급 혜택: 고인물(2)부터 나온 사람 한 명씩 알게 · 운영진(3)부터 회비 면제와 운영진 일거리 · 모임장(4)은 나온 사람 모두 안다
+export const HB_KNOW1 = 2, HB_LEAD = 3, HB_KNOWALL = 4, HB_LEAD_P = 0.4;
 export function hbLv(s, id) { const c = s.hb.cnt[id] || 0; let lv = 0; D.HOBBY_LV.forEach((x, i) => { if (c >= x.need) lv = i; }); return lv; }
 export function hbMax(s) { return D.HOBBY_MAX + (Object.keys(D.HOBBIES).some((k) => s.hb.joined.includes(k) && hbLv(s, k) >= 4) ? 1 : 0); }
 export function hbJoin(s, id) {
@@ -350,6 +353,10 @@ function hbGo(s, r, id) {
   for (const [k, v] of Object.entries(h.stat)) lines.push(`${D.STATS[k]} +${gainStat(s, k, v * (1 + lv0 * 0.1), "hb_" + id).toFixed(1)}`);
   if (h.hpMax) lines.push(`체력 +${gainStat(s, "body", h.hpMax * 3, "hb_" + id).toFixed(1)}`);
   const lv = hbLv(s, id); if (lv > lv0) { lines.push(`${h.n} ${D.HOBBY_LV[lv].n}!`); log(s, `${h.n} ${D.HOBBY_LV[lv].n}이 됐다.`, "life"); }
+  // 12-13 대표 "고인물 되면 참가하는 사람 한 명씩 그냥 알게, 모임장 되면 참가하는 사람 전부 다": 모르는 얼굴(?)을 알게 된다
+  if (lv >= HB_KNOW1) { const nw = (s.spot["hb_" + id] || []).filter((cid) => CHAR[cid] && !s.rel[cid]), pick = lv >= HB_KNOWALL ? nw : nw.slice(0, 1);
+    for (const cid of pick) { ensureRel(s, cid); s.rel[cid].aff = Math.max(s.rel[cid].aff || 0, 5); }
+    if (pick.length) { const nm = jo(pick.map((c) => CHAR[c].name).join("·"), "을", "를"); lines.push(lv >= HB_KNOWALL ? `모임장이라 나온 사람을 다 안다 · ${nm} 알게 됐다` : `${nm} 알게 됐다`); log(s, `${h.n}에서 ${nm} 알게 됐다.`, "life"); } }
   // 투잡 발견: 취미에 딸린 투잡 관심이 오른다. 80을 넘으면 발견 장면
   let scene = null;
   for (const j of h.jobs) {
@@ -357,14 +364,18 @@ function hbGo(s, r, id) {
     const l = addInt(s, j, r.int(7, 13) * (1 + lv0 * 0.15), 100); if (l) lines.push(l);
     if (!scene && (s.sj.int[j] || 0) >= 80 && !s.sj.seen[`${id}_${j}`]) { s.sj.seen[`${id}_${j}`] = s.t; scene = openScene(s, discScene(s, id, j)); }
   }
+  // 12-13 대표 "운영진 이상부터 이벤트, 취미에도 메리트": 운영진·모임장만 보는 일거리(후원·강사료·연합 정모 등). 같은 장면은 6달 쉼
+  if (!scene && lv >= HB_LEAD && r.chance(HB_LEAD_P)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_lead" && (x.hbLv || HB_LEAD) <= lv && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 6));
+    if (c.length) { const x = r.pick(c), f = (v) => (typeof v === "string" ? v.replaceAll("{모임}", h.n) : v); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x, title: f(x.title), text: f(x.text) }); } }
   if (!scene && r.chance(0.25)) { s.hb.sceneT = s.hb.sceneT || {}; const c = SCENES.filter((x) => x.where === "hobby_" + id && sceneOk(s, x) && !((s.hb.sceneT[x.id] ?? -99) > s.t - 10)); if (c.length) { const x = r.pick(c); s.hb.sceneT[x.id] = s.t; scene = openScene(s, { ...x }); } }
-  return { lines, msg: h.desc, scene };
+  if (INS.upOn(s) && INS.upFits(s, "hobby:" + id)) INS.bragNote(s, "hobby:" + id); // 12-13 대표 "운동 인별는 운동, 다른 인별는 다른 취미": 컨셉과 맞는 취미 사진만 다음 인별 글이 된다
+  return { lines, msg: h.desc, scene, pic: INS.bragPic(s, "hobby:" + id) }; // 12-13 결과에 작은 화보
 }
 export function month(s, r, notes) {
   coachMonth(s, notes);
-  let fee = 0; for (const id of s.hb.joined) fee += D.HOBBIES[id].fee;
+  let fee = 0; for (const id of s.hb.joined) if (hbLv(s, id) < HB_LEAD) fee += D.HOBBIES[id].fee; // 12-13 운영진부터 회비 면제
   if (fee) { s.cash -= fee; addMoney(s, "exp", "취미 회비", fee); }
-  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t && (s.hb.since[id] ?? 0) < s.t) { notes.push(`${D.HOBBIES[id].n}: 이번 달 결석. 회비만 냈다`); }
+  for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t && (s.hb.since[id] ?? 0) < s.t) { if (hbLv(s, id) < HB_LEAD) notes.push(`${D.HOBBIES[id].n}: 이번 달 결석. 회비만 냈다`); } // 12-13 QA: 운영진은 회비가 없어 결석 줄도 안 남긴다
   // 모임장 보너스: 내가 이끄는 모임이 내 파티룸을 빌린다
   const lead = s.hb.joined.filter((id) => hbLv(s, id) >= 4 && D.HOBBIES[id].jobs.includes("pr"));
   const open = s.pr.rooms.filter((rm) => rm.status === "open");
@@ -745,7 +756,7 @@ export function candMonth(s, notes, scenes) {
 }
 
 // 곳곳에서 조금씩 듣는 투잡 정보(v4.25): 회사·사람·이벤트에서 이해도가 조금씩 오른다
-const WHO_JOB = [[/디자이너|인테리어|포토|사진|스타일/, ["insta", "pr", "airbnb"]], [/개발|엔지니어|데이터|프로그래/, ["vibe"]], [/수의|동물|펫|고양이|반려|시터/, ["petsit"]], [/작가|에디터|기자|웹툰|PD|편집/, ["webnovel", "insta"]], [/교사|강사|선생|과외|대학원|연구/, ["tutoring", "cs"]], [/사장|카페|바리스타|요리|셰프|자영업|가게/, ["ucafe", "chicken", "pr"]], [/부동산|중개|건축|공인/, ["airbnb", "pr"]], [/인사|HR|채용|컨설/, ["cs"]], [/타로|명리|상담|심리/, ["tarot"]], [/마케|MD|브랜드|광고/, ["insta", "vibe"]], ...(D.CARWASH_ON ? [[/건물주|관리사무소|세차|광택|폐수|수입차/, ["carwash"]]] : [])];
+const WHO_JOB = [[/디자이너|인테리어|포토|사진|스타일/, ["insta", "pr", "airbnb"]], [/개발|엔지니어|데이터|프로그래/, ["vibe"]], [/수의|동물|펫|고양이|반려|시터/, ["petsit"]], [/작가|에디터|기자|웹툰|PD|편집/, ["webnovel", "insta"]], [/교사|강사|선생|과외|대학원|연구/, ["tutoring", "cs"]], [/사장|카페|바리스타|요리|셰프|자영업|가게/, ["ucafe", "chicken", "pr"]], [/부동산|중개|건축|공인/, ["airbnb", "pr"]], [/인사|HR|채용|컨설/, ["cs"]], [/타로|명리|상담|심리/, ["tarot"]], [/마케|MD|브랜드|광고/, ["insta", "vibe"]], ...(D.CARWASH_ON ? [[/건물주|관리사무소|세차|광택|폐수|수입차/, ["carwash"]]] : []), ...(D.BUYING_ON ? [[/무역|구매|직구|수입|해외|물류|통관|셀러|쇼핑몰|승무원|유학/, ["buying"]]] : [])]; // 12-13 대표 "해외 구매대행은 단서를 찾을 수가 없다"
 export function hearInfo(s, r, src, who) {
   const QN = questOn(s) && s.t < QUEST.months && !(s.sj.active || []).length; // 초반 퀘스트 동안은 소문이 더 잘 들리고, 처음 듣는 투잡부터 들린다
   const P = ({ co: 0.3, people: 0.35, event: 0.18 }[src] || 0.2) * (QN ? QUEST.hearX : 1);

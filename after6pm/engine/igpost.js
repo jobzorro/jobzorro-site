@@ -59,6 +59,10 @@ function garCands(D, s, tp) {
 
 // 12-13 자랑 글: 자랑거리(item:<물건> · beauty:<종류> · drink_fancy · date · trip)를 3달 동안 적어 둔다. 자랑 사진(brag) 중 src 가 맞는 것이 있을 때만
 const BRAG = { keep: 3, rate: 75, rich: 3000, flex: 8 }; // keep 달 · rate 적어 둔 게 있을 때 자랑 글이 될 확률(%) · 현금 rich(만 원) 넘으면 맛집 플렉스 글 flex%
+// 12-13 바로 올리기(꾸미기·취미·한잔): 그 자랑거리의 사진 하나(없으면 null). 최근 8칸에 쓴 사진은 피한다
+export function bragOf(s, I, src) { const D = DATA(); if (!D?.brag) return null; const recent = new Set((I.feed || []).slice(0, 8).map((f) => f.p).filter(Boolean)); let c = D.brag.filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); if (!c.length) return null; const c2 = c.filter((b) => !recent.has(b.p)); if (c2.length) c = c2; const h = (x) => fnv(`${I.seed}:up:${s.t}:${(I.feed || []).length}:${x}`); return { p: c[h("p") % c.length].p, c: h("c") % 100000, tn: I.cc?.tone, bg: 1 }; }
+export const hasBrag = (src) => !!DATA()?.brag?.some((b) => (b.src || []).includes(src));
+export const bragPic = (s, src, salt = 0) => { const D = DATA(); const c = (D?.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); return c.length ? c[(fnv(`${s.seed}:pic:${src}:${s.t}:${salt}`) >>> 0) % c.length].p : null; };
 export function note(I, t, src) { const D = DATA(); if (!D?.brag?.some((b) => (b.src || []).includes(src))) return; const q = (I.bq = (I.bq || []).filter((b) => t - b.t <= BRAG.keep && b.k !== src)); q.push({ k: src, t }); if (q.length > 4) q.shift(); }
 function bragPick(D, s, I, h, recent) {
   const q = (I.bq || []).filter((b) => s.t - b.t <= BRAG.keep), ok = (src) => (D.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p) && !recent.has(b.p));

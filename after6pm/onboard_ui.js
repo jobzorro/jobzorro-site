@@ -14,7 +14,7 @@ const T = (S) => S?.t ?? 0;
 const PAGE_T = { people: 1, hobby: 2 };
 export function pageOk(S, k) { if (!obOn(S)) return true; if (k === "sj") return !!S.sj?.open && T(S) >= SJ.OB.open; return T(S) >= (PAGE_T[k] ?? 0); } // 투잡 화면은 4개월 차 전에는 없다(취미에서 먼저 발견해도)
 // 행동: 없는 것은 0(처음부터)
-const ACT_T = { workout: 1, pt: 1, run_crew: 1, co_lunch: 1, office_chat: 1, course: 1, hb_go: 2, beauty: 2, drink: 2, drink_fancy: 2, exhibit: 2, trend_walk: 2, book_club: 2, cafe_work: 2, network_lunch: 2,
+const ACT_T = { workout: 1, pt: 1, run_crew: 1, co_lunch: 1, office_chat: 1, course: 2, hb_go: 2, beauty: 2, drink: 2, drink_fancy: 2, exhibit: 2, trend_walk: 2, book_club: 2, cafe_work: 2, network_lunch: 2,
   visit_parents: 3, sj_youtube: 3, sj_report: 3, sj_visit: 4, univ_walk: 4, sj_interview: 5, sj_seminar: 5, sj_senior: 5, dating_app: 5, cowork: 5, sj_prep: 6, house_tour: 6, house_search: 6, co_project: 9, co_resume: 12 };
 export function actOk(S, id) { if (!obOn(S)) return true; if (/^sj_/.test(id) && !pageOk(S, "sj")) return false; return T(S) >= (ACT_T[id] ?? 0); }
 // 지도 핀(핀 이름 = map_data.js pins 의 키, 동네 장소는 loc)
@@ -29,7 +29,7 @@ export const firstMonth = (S) => obOn(S) && T(S) === 0;
 // "새로 열림" 카드(달마다 한 장). [이름, 한 줄, 아이콘]
 const UNLOCK = {
   1: [["운동", "헬스장에서 운동해요. 체력이 곧 다음 달 행동력이에요", "gym"], ["동료와 점심", "회사 사람과 인연을 쌓아요", "users"], ["사람 화면", "만난 사람들이 여기에 모여요", "users"]],
-  2: [["취미 모임", "지도의 호수 공원에서 하나 골라 가입해요", "music"], ["꾸미기 · 한잔", "매력과 멘탈을 챙겨요", "glass"]],
+  2: [["취미 모임", "지도의 호수 공원에서 하나 골라 가입해요", "music"], ["꾸미기 · 한잔", "매력과 멘탈을 챙겨요", "glass"], ["유료 강의", "돈을 내고 능력치를 빨리 올려요. 홈의 '기타' 칸에 있어요", "book"]],
   3: [["투잡 탐색", "너튜브·리포트로 어떤 투잡이 있는지 알아봐요", "search"], ["본가", "지도 아래 '지도 밖'의 '본가' 단추로 다녀올 수 있어요", "home"]],
   4: [["지도의 투잡 장소", "지도 '투잡 골목'에서 직접 가 보면 그 투잡 이해도가 올라요", "pin"]],
   5: [["선배·인터뷰·세미나", "해 본 사람에게 묻고, 선배를 찾아가 100%까지 파고들어요", "msg"], ["소개팅 앱", "썸까지는 갈 수 있어요", "heart"]],

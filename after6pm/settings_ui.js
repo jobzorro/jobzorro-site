@@ -67,7 +67,7 @@ export function settingsWin(ctx, slots) {
       ${S ? row("🧭", "투잡 코치", "초반 고생 구간의 코치 한마디·할 일 안내", tg(!S.sj?.coachOff), 'data-st="coach"') : ""}
       ${ctx.lvtOn ? row("💗", "연애 숫자 보기", "끄면 연인 전엔 마음 신호로만, 연인 뒤엔 흐린 막대로", tg(ctx.loveNum()), 'data-st="lovenum"') : ""}
       ${row("⏩", "이야기 자동 넘김", "이야기 장면을 3초마다 넘겨요", tg(storyAutoOn()), 'data-st="storyauto"')}
-      ${ctx.mainActs ? row("🧩", "메인 행동 설정", "홈 바로 하기 칸에 둘 행동 · 기타는 3개까지", (ctx.mainActs.get() ? pill("내 설정", "gr") : pill("자동", "dim")) + chev, 'data-st="mainacts"') : ""}
+      ${ctx.mainActs ? row("🧩", "메인 행동 설정", "메인 1~7 · 기타 1~3 순서와 켜고 끄기", (ctx.mainActs.get() ? pill("내 설정", "gr") : pill("자동", "dim")) + chev, 'data-st="mainacts"') : ""}
       ${row("📊", "홈 능력치 간략히", "육각형을 작은 아이콘으로 접어 홈을 한 화면에", tg(LS("a6_stat_mini") === "1"), 'data-st="statmini"')}
     </div>
     <div class="st-sec">계정</div><div class="st-grp">
@@ -110,24 +110,26 @@ export function settingsWin(ctx, slots) {
   });
 }
 
-// 12-13 대표 "설정 편집에서 메인에 넣을 수 있는 할 일들 설정, 기타엔 세 개까지": 메인 7칸 · 기타 3칸을 고른다(이 기기에 저장, ui.js mainCfg)
-//   고르지 않은 칸은 예전 순서대로 자동으로 채운다. 그 달에 할 수 없는 행동(회사 밖의 동료 점심 등)은 빠진다
+// 12-13 대표 "설정 편집에서 메인에 넣을 수 있는 할 일들 설정, 기타엔 세 개까지" → "우리가 주는 걸 기본으로 놔두고, 하나 끄고 하나 켤 수 있게, 순서도 메인 1 2 3…·기타 1 2 3"
+//   창은 지금 설정(없으면 기본 배치 MA.def)에서 시작한다. 줄마다 ▲▼(순서) · 끄기, 아래 '꺼 둔 행동'에서 메인·기타로 켠다. 이 기기에 저장(ui.js mainCfg)
+//   그 달에 할 수 없는 행동(회사 밖의 동료 점심 등)은 빠지고, 빈 칸은 남은 행동으로 자동으로 채운다
 function mainActsWin(ctx) {
-  const MA = ctx.mainActs, c0 = MA.get() || { m: [], x: [] }, st = { m: c0.m.slice(), x: c0.x.slice() }, esc = ctx.esc;
-  const body = () => `<div class="tiny muted" style="margin-bottom:8px">홈 바로 하기는 <b>메인 7칸 + 기타 1칸</b>이에요. 기타를 누르면 3개까지 골라서 해요. 고르지 않은 칸은 자동으로 채워요.</div>
-    <div class="ma-l">${MA.keys.map(([k, n, d]) => { const im = st.m.indexOf(k), ix = st.x.indexOf(k); return `<div class="ma-r"><span class="ma-t"><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span><button class="btn sm${im >= 0 ? " gold" : ""}" data-ma="m:${k}">${im >= 0 ? `메인 ${im + 1}` : "메인"}</button><button class="btn sm${ix >= 0 ? " gold" : ""}" data-ma="x:${k}">${ix >= 0 ? `기타 ${ix + 1}` : "기타"}</button></div>`; }).join("")}</div>
-    <div class="tiny muted" style="margin:8px 0">메인 ${st.m.length}/7 · 기타 ${st.x.length}/3</div>
-    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" data-ma-reset>자동으로 되돌리기</button><button class="btn gold" style="flex:1" data-ma-save>저장</button></div>`;
-  ctx.openWin(`<h2>메인 행동 설정 <button class="x" data-close>✕</button></h2><style>.ma-r{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.ma-t{flex:1;min-width:0}.ma-t small{display:block;opacity:.65;font-size:11px}.ma-r .btn{min-width:62px}</style><div data-ma-body>${body()}</div>`, (w) => {
+  const MA = ctx.mainActs, K = Object.fromEntries(MA.keys.map((x) => [x[0], x])), c0 = MA.get() || (MA.def ? MA.def() : { m: [], x: [] }), st = { m: c0.m.filter((k) => K[k]), x: c0.x.filter((k) => K[k]) }, esc = ctx.esc;
+  const nm = (k) => `<span class="ma-t"><b>${esc(K[k][1])}</b>${K[k][2] ? `<small>${esc(K[k][2])}</small>` : ""}</span>`;
+  const rowOn = (g, k, i, n) => `<div class="ma-r"><em class="ma-n">${g === "m" ? "메인" : "기타"} ${i + 1}</em>${nm(k)}<button class="btn sm" data-mv="${g}:${i}:-1" ${i ? "" : "disabled"}>▲</button><button class="btn sm" data-mv="${g}:${i}:1" ${i < n - 1 ? "" : "disabled"}>▼</button><button class="btn sm" data-off="${g}:${k}">끄기</button></div>`;
+  const off = () => MA.keys.map((x) => x[0]).filter((k) => !st.m.includes(k) && !st.x.includes(k));
+  const body = () => `<div class="tiny muted" style="margin-bottom:8px">홈 바로 하기는 <b>메인 7칸 + 기타 1칸</b>이에요. 기타를 누르면 3개까지 나와요. ▲▼로 순서를 바꾸고, 끄고 켤 수 있어요.</div>
+    <div class="ma-h">메인 ${st.m.length}/7</div><div class="ma-l">${st.m.map((k, i) => rowOn("m", k, i, st.m.length)).join("") || '<div class="tiny muted">비어 있어요</div>'}</div>
+    <div class="ma-h">기타 ${st.x.length}/3</div><div class="ma-l">${st.x.map((k, i) => rowOn("x", k, i, st.x.length)).join("") || '<div class="tiny muted">비어 있어요</div>'}</div>
+    <div class="ma-h">꺼 둔 행동</div><div class="ma-l">${off().map((k) => `<div class="ma-r off">${nm(k)}<button class="btn sm" data-on="m:${k}" ${st.m.length >= 7 ? "disabled" : ""}>메인에</button><button class="btn sm" data-on="x:${k}" ${st.x.length >= 3 ? "disabled" : ""}>기타에</button></div>`).join("") || '<div class="tiny muted">모두 켜져 있어요</div>'}</div>
+    <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" data-ma-reset>기본으로 되돌리기</button><button class="btn gold" style="flex:1" data-ma-save>저장</button></div>`;
+  ctx.openWin(`<h2>메인 행동 설정 <button class="x" data-close>✕</button></h2><style>.ma-h{font-weight:800;font-size:13px;margin:10px 0 2px}.ma-r{display:flex;align-items:center;gap:5px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.ma-r.off{opacity:.8}.ma-n{font-style:normal;font-size:11px;font-weight:800;min-width:38px;color:var(--gold,#f5c451)}.ma-t{flex:1;min-width:0}.ma-t small{display:block;opacity:.65;font-size:11px}.ma-r .btn{min-width:38px;padding-left:6px;padding-right:6px}</style><div data-ma-body>${body()}</div>`, (w) => {
     const draw = () => { w.querySelector("[data-ma-body]").innerHTML = body(); bind(); };
     const bind = () => {
-      w.querySelectorAll("[data-ma]").forEach((b) => b.onclick = () => {
-        const [g, k] = b.dataset.ma.split(":"), L = st[g], O = st[g === "m" ? "x" : "m"], max = g === "m" ? 7 : 3;
-        if (L.includes(k)) L.splice(L.indexOf(k), 1);
-        else { if (L.length >= max) return ctx.toast([], g === "m" ? "메인은 7칸까지예요" : "기타는 3개까지예요"); L.push(k); if (O.includes(k)) O.splice(O.indexOf(k), 1); }
-        draw();
-      });
-      w.querySelector("[data-ma-reset]").onclick = () => { MA.set(null); ctx.toast([], "자동으로 되돌렸어요"); ctx.closeWin(); ctx.render(); };
+      w.querySelectorAll("[data-mv]").forEach((b) => b.onclick = () => { const [g, i0, d] = b.dataset.mv.split(":"), L = st[g], i = +i0, j = i + +d; if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; draw(); });
+      w.querySelectorAll("[data-off]").forEach((b) => b.onclick = () => { const [g, k] = b.dataset.off.split(":"); st[g] = st[g].filter((x) => x !== k); draw(); });
+      w.querySelectorAll("[data-on]").forEach((b) => b.onclick = () => { const [g, k] = b.dataset.on.split(":"), max = g === "m" ? 7 : 3; if (st[g].length >= max) return ctx.toast([], g === "m" ? "메인은 7칸까지예요. 하나를 먼저 꺼요" : "기타는 3개까지예요. 하나를 먼저 꺼요"); st[g].push(k); draw(); });
+      w.querySelector("[data-ma-reset]").onclick = () => { MA.set(null); ctx.toast([], "기본 배치로 되돌렸어요"); ctx.closeWin(); ctx.render(); };
       w.querySelector("[data-ma-save]").onclick = () => { MA.set(st.m.length || st.x.length ? st : null); ctx.toast([], "메인 행동을 저장했어요"); ctx.closeWin(); ctx.render(); };
     };
     bind();

@@ -1305,7 +1305,7 @@ select.btn{min-height:40px}
 .ob-pl .btn{flex:none;min-height:38px}
 .ob-sjt{margin-top:8px;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:6px;line-height:1.5}
 .ob-sjt b{color:var(--gold)}
-.a6mp-pin.ob-sjpin b{background:rgba(245,192,78,.92);color:#2a1a00}
+.a6mp-pin.ob-sjpin b{background:rgba(14,16,32,.86);color:#ffd77a;border:1px solid rgba(245,192,78,.85);text-shadow:none} .a6mp-pin.ob-sjpin b::before{content:"🏪";margin-right:4px;font-size:11px} /* 12-13 대표 "투잡 골목 글씨가 이질감": 노란 바탕+검은 그림자 → 다른 장소 핀과 같은 꼴, 금색 글씨·테두리로만 구분 */
 .ob-rk{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;margin-top:6px;font-size:12.5px}
 .ob-rk .meter{margin:0}.ob-rk b{font-size:12px;white-space:nowrap}
 
@@ -1736,3 +1736,15 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .os-stage:has(.os-sjph.col) .os-pan-hint{right:84px}
 .os-stage:has(.os-sjph) .side{max-width:calc(100% - 168px)}
 .os-stage:has(.os-sjph .ph:only-child) .side{max-width:calc(100% - 98px)}
+
+/* 12-13 호수 공원 핀: 내 취미 한 줄 */
+.a6mp-pin b .a6mp-hb{display:block;font-size:10.5px;font-weight:700;opacity:.85;margin-top:1px}
+.a6mp-pin b .a6mp-hb.on{color:#ffd1e3;opacity:1}
+/* 12-13 작은 화보: 한잔·취미 결과 알림과 '올릴까?' 장면 */
+.tjt.a6pic .a6pic-t{display:block;width:100%;max-width:220px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin:0 auto 8px;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.a6pic-sc{display:block;width:62%;max-width:240px;aspect-ratio:1;object-fit:cover;border-radius:14px;margin:6px auto 10px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+/* 12-13 대표 "요약에 얼굴이 쪼끔만 나온다": 나·돈 요약 사진은 몸 그림 위쪽을 잘라 쓰던 것 → 칸을 키우고 머리부터 어깨까지 다 보이게 */
+.os-meh{height:132px}
+.os-meh>img{top:4px;height:200%;right:4%}
+.os-meh>img.face{height:124px;top:4px}
+.prefx .a6pic-t{display:block;width:100%;max-width:200px;aspect-ratio:1;object-fit:cover;border-radius:12px;margin:0 auto 8px} /* 12-13 QA: 장면이 먼저 떠도 한잔·취미 사진 */

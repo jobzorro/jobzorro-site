@@ -235,6 +235,7 @@ export const ACTIONS = {
   in_engage: { n: "댓글함 30초 판", track: "일", ap: 1, hp: 1, desc: "한 달에 한 번. 답글·고정·숨김·차단으로 팬심과 논란을 다스려요" },
   in_deal: { n: "협찬 콘텐츠 만들기", sn: "협찬 촬영", track: "일", ap: 1, hp: 3, desc: "협찬함의 제안 하나. 컨셉과 맞으면 단가↑, 안 맞으면 일관성↓" },
   in_gong: { n: "공동구매 열기", track: "일", ap: 2, hp: 5, mental: -3, desc: "팔로워 1만부터. 한 번에 큰돈, 대신 문의 폭탄" },
+  in_gsample: { n: "공구 샘플 써 보기", track: "일", ap: 1, hp: 1, desc: "제안받은 상품의 품질을 미리 본다" }, // 12-13 공동구매 고르기
   // 에어씨앤씨
   ab_search: { n: "에어씨앤씨 매물 보기", track: "일", ap: 1, hp: 3, pick: "abregion", desc: "지역을 골라 숙소 매물 3개를 봐요" },
   ab_clean: { n: "청소·턴오버", sn: "청소", track: "일", ap: 1, hp: 5, stat: { body: 0.2 }, desc: "체크아웃 뒤 청소·침구. 못 채우면 별점 하락" },
@@ -264,11 +265,11 @@ export const ACTIONS = {
 export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
 
 export const BEAUTY = [
-  { k: "hair", n: "헤어샵", cash: -7, charm: 2.0, desc: "커트·펌으로 인상을 바꾼다" },
-  { k: "style", n: "스타일링 상담", cash: -17, charm: 3.0, desc: "코디로 센스를 끌어올린다" },
-  { k: "skin", n: "피부과", cash: -43, charm: 4.0, desc: "화사한 피부" },
-  { k: "clothes", n: "옷 쇼핑", cash: -86, charm: 5.0, desc: "옷이 날개" },
-  { k: "manner", n: "스피치·매너 레슨", cash: -36, charm: 2.5, talk: 2.5, desc: "말투와 매너(말빨도 오름)" },
+  { k: "hair", n: "헤어샵", sh: "헤어샵", cash: -7, charm: 2.0, desc: "커트·펌으로 인상을 바꾼다" },
+  { k: "style", n: "스타일링 상담", sh: "스타일링 숍", cash: -17, charm: 3.0, desc: "코디로 센스를 끌어올린다" },
+  { k: "skin", n: "피부과", sh: "피부과", cash: -43, charm: 4.0, desc: "화사한 피부" },
+  { k: "clothes", n: "옷 쇼핑", sh: "옷 가게", cash: -86, charm: 5.0, desc: "옷이 날개" },
+  { k: "manner", n: "스피치·매너 레슨", sh: "스피치 학원", cash: -36, charm: 2.5, talk: 2.5, desc: "말투와 매너(말빨도 오름)" },
 ];
 
 // ───────── 회사 ─────────
@@ -746,15 +747,15 @@ export const HOBBIES = {
   wine: { n: "와인 모임", like: ["와인"], fee: 15, hp: 4, mental: 5, stat: { charm: 0.8, talk: 0.4 }, jobs: ["pr", "tarot"], desc: "모임 장소는 늘 파티룸" },
   board: { n: "보드게임 모임", like: ["게임"], fee: 3, hp: 3, mental: 5, stat: { num: 1.0 }, jobs: ["pr", "vibe"], desc: "한 판만 더가 새벽 2시" },
   cook: { n: "홈카페·쿠킹 클래스", like: ["카페", "맛집"], fee: 10, hp: 3, mental: 4, stat: { hands: 1.0, sense: 0.4 }, jobs: ["ucafe", "chicken", "insta"], desc: "라테 아트 하트가 아직 감자" },
-  camp: { n: "캠핑 동호회", like: ["캠핑"], fee: 8, hp: 6, mental: 6, stat: { hands: 0.8 }, jobs: ["airbnb", "ucafe"], desc: "장비는 늘고 통장은 준다" },
+  camp: { n: "캠핑 동호회", like: ["캠핑"], fee: 8, hp: 6, mental: 6, stat: { hands: 0.8 }, jobs: ["airbnb", "ucafe", "carwash"], desc: "장비는 늘고 통장은 준다" },
   band: { n: "직장인 밴드", like: ["음악"], fee: 6, hp: 5, mental: 6, stat: { sense: 0.8, charm: 0.5 }, jobs: ["pr", "vibe"], desc: "합주실 대관비가 제일 무섭다" },
-  travel: { n: "여행 모임", like: ["여행"], fee: 10, hp: 5, mental: 6, stat: { sense: 0.5, mkt: 0.5, lang: 0.6 }, jobs: ["airbnb", "vibe", "webnovel"], desc: "숙소 고르는 눈이 생긴다" },
+  travel: { n: "여행 모임", like: ["여행"], fee: 10, hp: 5, mental: 6, stat: { sense: 0.5, mkt: 0.5, lang: 0.6 }, jobs: ["airbnb", "vibe", "webnovel", "buying"], desc: "숙소 고르는 눈이 생긴다" },
   tarot: { n: "타로 원데이 클래스", like: ["영화", "쇼핑"], fee: 8, hp: 3, mental: 3, stat: { talk: 1.0 }, jobs: ["tarot", "insta"], desc: "카드 78장, 사람 고민은 무한" },
   flower: { n: "플라워 클래스", like: ["쇼핑", "전시"], fee: 12, hp: 3, mental: 4, stat: { sense: 1.0 }, jobs: ["ucafe", "airbnb"], desc: "꽃값이 생각보다 비싸다" },
-  soccer: { n: "축구 관람 모임", like: ["운동", "맛집"], fee: 6, hp: 3, mental: 6, stat: { talk: 0.6, charm: 0.4 }, jobs: ["chicken", "pr"], desc: "주말 밤 큰 화면 앞. 골이 들어가면 모르는 사람과 껴안는다" },
+  soccer: { n: "축구 관람 모임", like: ["운동", "맛집"], fee: 6, hp: 3, mental: 6, stat: { talk: 0.6, charm: 0.4 }, jobs: ["chicken", "pr", "carwash"], desc: "주말 밤 큰 화면 앞. 골이 들어가면 모르는 사람과 껴안는다" },
   code: { n: "코딩 스터디", like: ["게임"], fee: 3, hp: 4, mental: 1, stat: { num: 1.0, mkt: 0.3 }, jobs: ["vibe", "tutoring", "webnovel"], desc: "AI한테 시키는 법을 배운다" },
   write: { n: "글쓰기 모임", like: ["책", "영화"], fee: 3, hp: 3, mental: 2, stat: { write: 1.3 }, jobs: ["webnovel", "tutoring", "tarot", "cs"], desc: "합평은 아프고 글은 는다" },
-  lingo: { n: "언어 교환 모임", like: ["여행", "카페"], fee: 4, hp: 3, mental: 4, stat: { lang: 1.3, talk: 0.3 }, jobs: ["airbnb", "tutoring"], desc: "영어 반, 손짓 반. 외국인 친구가 생긴다" }, // v4.28 외국어 길
+  lingo: { n: "언어 교환 모임", like: ["여행", "카페"], fee: 4, hp: 3, mental: 4, stat: { lang: 1.3, talk: 0.3 }, jobs: ["airbnb", "tutoring", "buying"], desc: "영어 반, 손짓 반. 외국인 친구가 생긴다" }, // v4.28 외국어 길
 };
 export const HOBBY_LV = [
   { n: "새내기", need: 0 }, { n: "단골", need: 3 }, { n: "고인물", need: 8 }, { n: "운영진", need: 15 }, { n: "모임장", need: 25 },

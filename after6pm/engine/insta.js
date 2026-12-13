@@ -11,6 +11,7 @@ import { hashStr, makeRng } from "./rng.js";
 import * as IGP from "./igpost.js"; // 12-09 게시물 그림·글(번호만 저장, 엔진 난수 안 씀)
 import * as GEN from "../gen/data.js"; // 12-10 플랫폼 화면·유리한 점(IG_PLAT)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
+import * as GG from "./iggong.js"; // 12-13 공동구매 고르기(제안 3건 · 회사 · 숨은 품질)
 import * as CREW from "./igcrew.js"; // 12-13 인플루언서 이야기(찾아오는 사람·합방·싸우는 컨셉·모임)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -448,12 +449,24 @@ const BRANDS = [
   ["비건 스킨케어 브랜드", "fashion"], ["홈트 밴드 스타트업", "fit"], ["동네 로스터리", "food"], ["가구 편집숍", "space"], ["온라인 강의 앱", "career"], ["캠핑 장비 브랜드", "travel"],
   ["펫푸드 브랜드", "pet"], ["디자이너 의류 브랜드", "fashion"], ["밀키트 회사", "food"], ["여행 가방 브랜드", "travel"], ["단백질 음료", "fit"], ["조명 가게", "space"], ["다이어리 문구점", "daily"],
   ["향초 공방", "daily"], ["러닝화 편집숍", "fit"], ["노트북 거치대 회사", "career"], ["고양이 모래 브랜드", "pet"], ["호텔 뷔페", "food"], ["대출 비교 앱", "any_bad"], ["다이어트 보조제", "any_bad"],
+  // 12-13 대표 "자꾸 홈트 밴드 스타트업만 들어온다, 변경이 많아야": 주제마다 6~7곳으로(사진은 brand 이름으로 data/insta_posts.json ad)
+  ["실버 액세서리 공방", "fashion"], ["스니커즈 편집숍", "fashion"], ["니치 향수 브랜드", "fashion"], ["비건 가죽 가방 브랜드", "fashion"],
+  ["요가 매트 브랜드", "fit"], ["필라테스 스튜디오", "fit"], ["스마트 줄넘기 회사", "fit"], ["저당 그래놀라 브랜드", "fit"], ["폼롤러 회사", "fit"],
+  ["동네 베이커리", "food"], ["수제 맥주 양조장", "food"], ["전통 디저트 가게", "food"], ["비건 레스토랑", "food"],
+  ["러그 공방", "space"], ["식물 가게", "space"], ["수납 용품 브랜드", "space"], ["벽 선반 공방", "space"],
+  ["기계식 키보드 브랜드", "career"], ["독서 앱", "career"], ["자격증 인강 회사", "career"], ["데스크 조명 회사", "career"],
+  ["게스트하우스", "travel"], ["캠핑카 대여 회사", "travel"], ["트래블 파우치 브랜드", "travel"], ["지역 관광 협회", "travel"],
+  ["반려견 수제 간식 가게", "pet"], ["펫 유모차 브랜드", "pet"], ["캣타워 공방", "pet"], ["반려동물 미용실", "pet"],
+  ["텀블러 브랜드", "daily"], ["잠옷 브랜드", "daily"], ["필름 카메라 가게", "daily"], ["꽃 정기 구독", "daily"],
+  ["고수익 부업 강의", "any_bad"],
 ];
+const OFF_RECENT = 8; // 최근에 온 협찬 이 수만큼은 다시 안 온다(후보가 남아 있을 때)
 function addOffer(s, r, fromCm = false) {
   const I = s.ins; if ((I.offers || []).length >= 4) return null;
   const mine = I.cc?.topic, fitP = 0.5 + (I.cons - 50) / 200 + (fromCm ? 0.1 : 0);
   const cands = r.chance(fitP) ? BRANDS.filter((b) => b[1] === mine) : BRANDS.filter((b) => b[1] !== mine);
-  const b = r.pick(cands.length ? cands : BRANDS);
+  const hist = I.offHist || [], pool0 = cands.length ? cands : BRANDS, fresh = pool0.filter((x) => !hist.includes(x[0]) && !(I.offers || []).some((o) => o.nm === x[0]));
+  const b = r.pick(fresh.length ? fresh : pool0); I.offHist = [b[0], ...hist].slice(0, OFF_RECENT);
   const fit = b[1] === mine, mul = fit ? 1.3 : b[1] === "any_bad" ? 1.1 : 0.75;
   const o = { id: ++I.offSeq, nm: b[0], cat: b[1], fit, mul, t: s.t };
   I.offers.push(o); I.deals = I.offers.length; return o;
@@ -532,7 +545,7 @@ export function dmAnswer(s, r, id, i) {
 }
 
 // ───────── 행동 ─────────
-export function can(s, id) {
+export function can(s, id, arg) {
   const I = ens(s);
   if (!I.cc) return "인별 앱에서 컨셉부터 정하세요";
   if (banned(s)) return `계정 정지 중이에요(${I.ban.left}달 남음)`;
@@ -540,6 +553,7 @@ export function can(s, id) {
   if (id === "in_engage") { if (!I.inbox || I.inbox.t !== s.t) return "아직 쌓인 댓글이 없어요(다음 달부터)"; if (I.inbox.done) return "이번 달 댓글함은 정리했어요"; }
   if (id === "in_gong" && I.f < 10000) return "팔로워 1만부터";
   if (id === "in_gong" && s.t - I.gongT < 3) return "공동구매는 3달에 한 번";
+  if (id === "in_gsample") { if (I.f < 10000) return "팔로워 1만부터"; if (s.t - I.gongT < 3) return "공동구매는 3달에 한 번"; const o = GG.offers(s, I)[+arg]; if (!o) return "고를 제안이 없어요"; if (o.seen) return "이미 써 봤어요"; }
   return null;
 }
 // 12-13 대표 "뭐 사면 자랑질, 맛있는 거 먹으러 갔다고 자랑질": 자랑거리를 적어 두면 다음 인별 글 하나가 자랑 글이 된다(igpost.pick · 그림·글만, 숫자는 그대로)
@@ -614,15 +628,68 @@ export function act(s, r, id, arg, boost = 1) {
     if (hid) return { lines, msg: r.pick(["'#광고'가 없는 광고. 댓글에 \"어디 거예요?\"가 달릴 때마다 뜨끔하다.", "피드엔 평소 글처럼 섞였다. 통장엔 평소보다 두둑한 단가가 찍혔다."]) };
     return { lines, msg: o.fit ? r.pick(["내 피드 톤 그대로 담았다. 광고인데 저장이 많다.", "\"#광고\" 표시는 꼭 붙였다."]) : r.pick(["피드에 어울리지 않는 제품. 돈은 좋다.", "브랜드 담당자와 수정만 세 번."]) };
   }
-  if (id === "in_gong") {
+  if (id === "in_gsample") { const o = GG.offers(s, I)[+arg]; o.seen = 1; return { lines: [`${o.item} 샘플 · 품질 ${GG.QN[o.q]}`], msg: o.q === "bad" ? "포장을 뜯자마자 알았다. 이건 아니다." : o.q === "good" ? "한 주 내내 써 봤다. 내가 먼저 사고 싶다." : "나쁘진 않다. 딱 값만큼이다." }; }
+  if (id === "in_gong") { // 12-13 공동구매 고르기: 제안 3건 중 하나(arg = 번호). 인자가 없으면(봇) 컨셉 맞는 오래된 회사부터
+    const L = GG.offers(s, I), k = arg != null && L[+arg] ? +arg : GG.defaultIdx(L), o = L[k];
     I.gongT = s.t; I.gongN = (I.gongN || 0) + 1;
-    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1));
-    s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; I.eng = clamp(I.eng - 0.01, 0.02, 0.16); I.cons = clamp(I.cons - 3, 0, 100);
-    return { lines: [`공구 수익 +${won(rev)}`, "참여율 −1%p", "일관성 −3", "멘탈 −3"], msg: "배송 문의 DM 400개. 택배사 전화번호를 외웠다." };
+    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o));
+    s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; I.eng = clamp(I.eng - 0.01, 0.02, 0.16);
+    const G = GG.GONG, dc = o.fit ? G.fitCons : G.nofitCons, df = o.fit ? G.fitFan : G.nofitFan; I.cons = clamp(I.cons + dc, 0, 100); I.fan = clamp(I.fan + df, 0, 100);
+    I.gongRes = { t: s.t, q: o.q, co: o.co, cn: o.cn, item: o.item, rev, fit: o.fit ? 1 : 0 }; I.gq = null;
+    if (o.fav && I.gongFav) I.gongFav.n = (I.gongFav.n || 1) + 1;
+    log(s, `공동구매: ${o.item}(${o.cn}) +${won(rev)}`, "work");
+    return { lines: [`공구 수익 +${won(rev)}`, o.fit ? `컨셉과 맞는 상품: 일관성 +${dc}, 팬심 +${df}` : `컨셉과 안 맞는 상품: 일관성 −${Math.abs(dc)}, 팬심 −${Math.abs(df)}`, "참여율 −1%p", "멘탈 −3"], msg: o.fit ? "내 피드 톤 그대로 담았다. 주문 알림이 멈추지 않는다." : "\"이 계정 이런 것도 팔아요?\" 댓글이 먼저 달렸다." };
   }
   return null;
 }
 
+// 12-13 바로 올리기(대표 "꾸미기 같은 건 인별에 올리는 거 선택할 수 있게", "러닝크루 이벤트에서 인별에 올린다 했는데 반영이 안 된다, 운동 인별는 운동, 다른 인별는 다른 취미", "아주 가끔 떡상하면 그 꾸민 곳에서 협찬이나 감사 인사")
+//   src: beauty:<종류> · hobby:<취미> · drink:<장소>. 행동력은 안 쓰고 업로드 1회로 센다. 컨셉과 맞으면(운동 계정 × 러닝 등) 일관성 +1 · 팬심 +1, 안 맞으면 살짝 벗어난 글(일관성 −4).
+//   아주 가끔(UP.boomP) 떡상: 팔로워가 뛰고, 다음 달에 그 가게·모임에서 협찬 제안이나 감사 인사가 온다.
+export const UP = { boomP: 0.04, fitBoom: 1.5, fitCons: 1, offCons: -4, fan: 1, boom: { fp: 6, fcap: 4000, fan: 3 } };
+const HB_FIT = { run: ["fit"], climb: ["fit"], soccer: ["fit"], cook: ["food"], wine: ["food"], travel: ["travel"], camp: ["travel"], lingo: ["travel"], photo: ["fashion", "space"], flower: ["space"], board: ["space"], book: ["career"], write: ["career"], code: ["career"], mentor: ["career"], band: [], tarot: [] };
+export function upFits(s, src) { const I = s.ins, tp = I?.cc?.topic; if (!tp) return false; if (tp === "daily") return true; const [k, v] = String(src).split(":"); if (k === "hobby") return (HB_FIT[v] || []).includes(tp) || (TOPICS[tp]?.hobby || []).includes(v); if (k === "beauty") return tp === "fashion"; if (k === "drink") return tp === "food"; return false; }
+export const bragPic = (s, src) => IGP.bragPic(s, src); // 결과 창 작은 화보
+export const upOn = (s) => !!(s.ins?.cc && (s.sj?.active || []).includes("insta") && !banned(s));
+// 올릴까? 작은 장면(행동 결과 뒤에 뜬다). where = 가게·모임 이름(떡상 이벤트에 쓴다)
+export function upScene(s, src, where, title, text) { if (!upOn(s) || !IGP.hasBrag(src)) return null; const fit = upFits(s, src);
+  return { kind: "event", tag: "인별그램", title, text, onChoose: "ig_up", src, where, pic: IGP.bragPic(s, src), choices: [{ t: `인별에 올린다${fit ? " (컨셉과 맞음)" : ""}`, eff: {}, text: "" }, { t: "올리지 않고 나만 본다", eff: {}, text: "사진첩에만 남겼다. 이런 날도 있어야지." }], rec: 0 }; }
+export function quickPost(s, r, src, where) {
+  const I = ens(s); if (!upOn(s)) return [];
+  const fit = upFits(s, src), out = [], ig = IGP.bragOf(s, I, src);
+  countUp(s); I.postT = s.t; I.posts++; feedPush(s, fit ? "on" : "drift", 1, false); if (ig) Object.assign(I.feed[0], ig);
+  if (fit) { I.cons = clamp(I.cons + UP.fitCons, 0, 100); I.fan = clamp(I.fan + UP.fan, 0, 100); out.push(`인별에 올렸다 · 컨셉과 맞음: 일관성 +${UP.fitCons}, 팬심 +${UP.fan}`); }
+  else { I.cons = clamp(I.cons + UP.offCons, 0, 100); out.push(`인별에 올렸다 · 결이 조금 다른 글: 일관성 −${Math.abs(UP.offCons)}`); }
+  if (r.chance(UP.boomP * (fit ? UP.fitBoom : 1))) { applyIg(s, r, UP.boom, {}, out); I.upBoom = { t: s.t, src, where: where || "" }; out.push("이 글이 떡상했다!"); log(s, `인별: ${where || "그날"} 사진이 떡상했다`, "work"); }
+  return out;
+}
+// 떡상 다음 달: 그 가게·모임에서 협찬 제안이나 감사 인사
+function upBoomScene(s, r) {
+  const I = s.ins, b = I.upBoom; if (!b || b.t >= s.t) return null; I.upBoom = null;
+  const [k] = String(b.src).split(":"), w = b.where || (k === "hobby" ? "모임" : "그 가게"), shop = k !== "hobby", tp = k === "beauty" ? "fashion" : k === "drink" ? "food" : I.cc?.topic;
+  if (shop && r.chance(0.5)) return EV("upboom", `${w}에서 온 DM`, `떡상한 그 사진을 본 ${w}에서 DM이 왔다. "저희 가게 태그해 주신 거 봤어요! 정식으로 협찬 한번 해 보실래요?"`, [
+    { t: "조건을 받아 본다(협찬함에 추가)", eff: {}, ig: { upOffer: { nm: w, cat: tp } }, text: "계약서가 메일로 왔다. 내 사진이 그 가게 대문에 걸렸다." },
+    C("정중히 사양한다", { fan: 2 }, "\"그냥 좋아서 올린 거예요.\" 그 말이 또 캡처돼 돌았다.")]);
+  return EV("upboom", `${w}의 감사 인사`, shop ? `${w} 사장님이 직접 연락해 왔다. "사진 덕분에 손님이 늘었어요. 다음에 오시면 서비스로 모실게요!"` : `${w} 공식 계정이 내 사진을 퍼 갔다. 모임 단톡방에 "덕분에 가입 문의가 폭주예요!"가 올라왔다.`, [
+    C("고맙다고 답하고 다시 들른다", shop ? { fan: 2, mental: 5 } : { fan: 3, mental: 4 }, shop ? "다음 방문, 사장님이 문 앞까지 나와 인사했다." : "다음 정모에 모르는 사람들이 내 아이디를 불렀다."),
+    C("감사 인사를 스토리에 올린다", { fan: 3, fp: 2, fcap: 1500 }, "\"사장님 감동이에요\" 스토리에 하트가 쏟아졌다.")]);
+}
+// 12-13 공동구매 화면: 제안 3건 · 내 몫 예상(난수 빼고)
+export const gongOffers = (s) => GG.offers(s, ens(s));
+export const GONG = GG.GONG, GONG_QN = GG.QN;
+export function gongEst(s, o) { const I = ens(s); return Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o)); }
+// 12-13 공동구매 다음 달: 좋음 = 재구매 요청(팬심 +5, 그 회사가 단골로 다시 온다) · 보통 = 무난 · 나쁨 = 불량 문의 장면(도매상이면 환불·논란이 먼저 붙는다)
+function gongAfter(s, r, notes, scenes) {
+  const I = s.ins, g = I.gongRes; if (!g || g.t >= s.t) return; I.gongRes = null;
+  if (g.q === "good") { I.fan = clamp(I.fan + 5, 0, 100); I.gongFav = { cn: g.cn, co: g.co, n: I.gongFav?.cn === g.cn ? I.gongFav.n || 1 : 1 }; notes.push(`인별 공구 후기: "${g.item} 재구매 열어 주세요" 댓글 · 팬심 +5 · ${g.cn}와 다음에도 같이 하기로 했다`); return; }
+  if (g.q === "mid") { notes.push(`인별 공구 후기: ${g.item}, 무난하게 지나갔다`); return; }
+  if (g.co === "cheap") { const v = Math.round(g.rev * GG.GONG.refund); s.cash -= v; addMoney(s, "exp", "인별 공구 환불", v); I.ctrv = clamp(I.ctrv + 15, 0, 100); I.fan = clamp(I.fan - 10, 0, 100); notes.push(`인별 공구 사고: ${g.item} 환불 −${won(v)} · 논란 +15 · 팬심 −10`); }
+  if (I.gongFav?.cn === g.cn) I.gongFav = null;
+  scenes.push(EV("gongbad", "공구 불량 문의", `${g.item}에서 불량이 나왔다는 DM이 하루 40개.${g.co === "cheap" ? " \"이거 도매 사이트에서 3분의 1 가격이던데요?\" 캡처까지 돈다." : " 샘플은 멀쩡했는데, 두 번째 물량이 문제였다."} 댓글창이 먼저 끓는다.`, [
+    C("고정 공지로 교환·환불을 직접 안내한다", { hp: -6, fan: 4, ctrv: -4 }, "주말 내내 DM에 답했다. \"끝까지 책임지네\" 후기가 남았다."),
+    C("\"회사에 문의하세요\"만 남긴다", { fan: -5, ctrv: 4, eng: -0.5 }, "틀린 말은 아니다. 다만 사람들은 내 얼굴을 보고 샀다."),
+  ]));
+}
 // ───────── 장면(onChoose "ig_ev": 선택지의 ig 효과를 여기서 적용) ─────────
 // ig 효과 키: cons fan ctrv(더하기) · fp(팔로워 %, 늘 때 포화) · fcap · fadd · eng(%p) · cash(인별 수익) · cost · plan · face · twist · switch · keep · algo · tired · brand · meet(인물 id) · aff · cine(뒤에 화보 장면) · offer · era
 function applyIg(s, r, ig, sc, out) {
@@ -646,6 +713,8 @@ function applyIg(s, r, ig, sc, out) {
   if (ig.fmtTo) { I.cc.fmt = ig.fmtTo; I.ccAge = Math.min(I.ccAge, 5); out.push(`포맷을 ${jo(FMTS[ig.fmtTo].n, "으로")}`); }
   if (ig.algo) { I.algoHit = { fmt: I.cc.fmt, until: s.t + 7 }; out.push(`${FMTS[I.cc.fmt].n} 노출 반토막(반년)`); }
   if (ig.age !== undefined) I.ccAge = ig.age;
+  if (ig.upOffer && (I.offers || []).length >= 4) { const old = I.offers.shift(); out.push(`협찬함이 꽉 차서 오래된 제안(${old.nm})을 정리했다`); } // 12-13 QA: 꽉 차 있으면 조용히 안 들어가던 것
+  if (ig.upOffer && (I.offers || []).length < 4) { const fit = ig.upOffer.cat === I.cc?.topic; I.offers.push({ id: ++I.offSeq, nm: ig.upOffer.nm, cat: ig.upOffer.cat || "daily", fit, mul: fit ? 1.35 : 0.95, t: s.t }); I.deals = I.offers.length; out.push(`협찬함 +1(${ig.upOffer.nm}${fit ? " · 컨셉과 맞음" : ""})`); }
   if (ig.offer) for (let k = 0; k < ig.offer; k++) { const o = addOffer(s, r); if (o) out.push(`협찬함 +1(${o.nm})`); }
   if (ig.brand) { I.brand = { t0: s.t, lv: 1 }; out.push("내 브랜드 런칭!"); log(s, `인별 브랜드를 런칭했다(팔로워 ${fmt(I.f)})`, "work"); }
   if (ig.meet) { const w = ig.meet; ensureRel(s, w); if (!s.cast.includes(w)) s.cast.push(w); I.met[w] = s.t; const g = addAff(s, w, ig.aff ?? 6); if (g) out.push(`${CHAR[w]?.name || ""} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`); }
@@ -708,6 +777,7 @@ function fanMeet(s, r, size, sc) {
 }
 function cineStory(s, key, title, text, who) { return { kind: "story", tag: "인별그램", ...(key ? { cine: key } : {}), title, text, ...(who ? { who } : {}), choices: [{ t: "계속", eff: {}, text: "" }] }; }
 export const CHOOSE = {
+  ig_up(s, r, i, ok, sc) { return i === 0 ? quickPost(s, r, sc.src, sc.where) : []; }, // 12-13 바로 올리기
   ig_ev(s, r, i, ok, sc) {
     const I = ens(s), out = [], ch = sc.choices[i] || {};
     const ig = ch.check ? (ok ? ch.ok?.ig : ch.ng?.ig) : ch.ig;
@@ -729,6 +799,7 @@ export const crewList = (s) => (ens(s), CREW.ON() ? CREW.list(s) : []);
 export const crewHi = (s, id) => CREW.hi(s, id);
 export const crewAsk = (s, r, id) => (banned(s) ? { ok: false, msg: "계정 정지 중이에요" } : CREW.ask(s, r, id, (ig, out) => applyIg(s, r, ig, {}, out)));
 export { CREW };
+export const __addOffer = (s, r) => addOffer(s, r); // 시험용
 
 function collabScene(s, r, who) {
   const c = CHAR[who], I = s.ins, u = Math.round(dealPay(s) * 0.4);
@@ -842,7 +913,7 @@ function trendScene(s) {
   const rec = mine ? 0 : st.i >= 3 ? 2 : st.i >= 2 ? 1 : 0;
   return EV("trend", "새 물결", `요즘 탐색 탭이 온통 '${hot}'이다. 내 컨셉(${ccName(I.cc)})은 지금 '${st.n}' 단계. ${mine ? "물이 들어온다. 노를 저을 때다." : "지킬까, 비틀까, 갈아탈까."}`, mine ? [
     C("내 컨셉 그대로, 더 진하게 간다", { cons: 6, fan: 3 }, "피드가 한층 단단해졌다."),
-    C(`포맷만 ${jo(FMTS[T.fmt].n, "으로")} 맞춘다`, { twist: 1, cons: -4 }, "같은 주제, 새 그릇."),
+    I.cc.fmt !== T.fmt ? C(`포맷만 ${jo(FMTS[T.fmt].n, "으로")} 맞춘다`, { twist: 1, cons: -4 }, "같은 주제, 새 그릇.") : C("톤만 살짝 바꿔 새로움을 준다", { twist: 1, cons: -4 }, "같은 그릇, 새 맛."), // 12-13 대표 "릴스를 하는데 포맷을 릴스로가 뜬다": 이미 같은 포맷이면 톤 비틀기(twist 처리도 같은 포맷이면 톤을 바꾼다)
   ] : [
     C("지킨다: 내 색은 내가 정한다", { cons: 5, fan: 3 }, "뚝심 있는 계정이라는 댓글이 달렸다."),
     C(`살짝 비튼다: ${I.cc.fmt !== T.fmt ? `포맷을 ${jo(FMTS[T.fmt].n, "으로")}` : "톤을 바꿔"}`, { twist: 1, cons: -8, fp: -3 }, "익숙한데 새롭다는 반응."),
@@ -965,6 +1036,8 @@ export function month(s, r, notes, scenes = []) {
   if (banned(s)) return banMonth(s, r, notes);
   if (I.ban && !(I.ban.left > 0)) { I.ban = null; notes.push("인별: 계정이 복구됐다! 다시 올릴 수 있어요"); }
   if (I.angry > 0) I.angry--;
+  gongAfter(s, r, notes, scenes); // 12-13 지난 공구의 품질이 드러난다
+  { const ub = upBoomScene(s, r); if (ub) scenes.push(ub); } // 12-13 바로 올리기 떡상 다음 달
   // 1) 업로드 약속
   const n = upsThisMonth(s), need = needOf(s), P = PLANS[I.plan] || PLANS[3];
   if (n >= need) { I.streak++; I.bestStreak = Math.max(I.bestStreak || 0, I.streak); I.miss = 0; if (P.mental) s.mental = clamp(s.mental + P.mental, 0, 100); I.tired += P.tire; }

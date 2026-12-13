@@ -282,12 +282,12 @@ function toastHit(L) {
 }
 // 12-05 QA 뒤 손질: 창이 떠 있을 때 알림(위 82px)이 긴 창의 머리줄(✕)을 덮으면 머리줄 바로 아래로 내린다. 창이 없을 때 자리(화면 62%)는 그대로
 function placeToast() { $toast.style.top = ""; const h = $modal.innerHTML ? $modal.querySelector(".win h2, h2") : null; if (!h) return; const hb = h.getBoundingClientRect(), tb = $toast.getBoundingClientRect(); if (hb.height > 0 && hb.bottom > tb.top - 4 && hb.top < tb.bottom + 4) $toast.style.top = Math.round(hb.bottom + 8) + "px"; }
-function toast(lines, msg) {
+function toast(lines, msg, pic) { // pic: 12-13 작은 화보(한잔·취미 모임·러닝크루 결과에 img/ig 사진 한 장)
   const L = (lines || []).filter(Boolean).map(String); if (!msg && !L.length) return;
-  const d = document.createElement("div"); d.className = "tjt";
-  d.innerHTML = (msg ? `<div class="tjt-m">${esc(msg)}</div>` : "") + (L.length ? `<div class="tjt-c">${L.map((x) => `<span class="${toastKind(x)}">${esc(x)}</span>`).join("")}</div>` : "");
+  const d = document.createElement("div"); d.className = "tjt" + (pic ? " a6pic" : "");
+  d.innerHTML = (pic ? `<img class="a6pic-t" src="img/ig/${esc(pic)}.webp" alt="">` : "") + (msg ? `<div class="tjt-m">${esc(msg)}</div>` : "") + (L.length ? `<div class="tjt-c">${L.map((x) => `<span class="${toastKind(x)}">${esc(x)}</span>`).join("")}</div>` : "");
   const close = () => { if (d.isConnected) { d.classList.add("out"); setTimeout(() => d.remove(), 300); } };
-  d.onclick = (e) => { e.stopPropagation(); close(); }; d._t0 = Date.now(); $toast.appendChild(d); placeToast(); setTimeout(close, Math.min(4000, Math.max(1800, 900 + ((msg || "").length + L.join("").length * 0.6) * 65 + L.length * 150))); // 12-05 대표 지시: 누르면 그 한 장만 바로 닫힘(style.css 에서 상자만 누름을 받는다) · 자동 꺼짐은 글 길이에 비례하되 1.8~4초(전에는 2.2~7초)
+  d.onclick = (e) => { e.stopPropagation(); close(); }; d._t0 = Date.now(); $toast.appendChild(d); placeToast(); setTimeout(close, (pic ? 1200 : 0) + Math.min(4000, Math.max(1800, 900 + ((msg || "").length + L.join("").length * 0.6) * 65 + L.length * 150))); // 12-05 대표 지시: 누르면 그 한 장만 바로 닫힘(style.css 에서 상자만 누름을 받는다) · 자동 꺼짐은 글 길이에 비례하되 1.8~4초(전에는 2.2~7초)
   while ($toast.children.length > 2) { const f = $toast.firstChild; if (f._t0 && Date.now() - f._t0 < 1200 && $toast.children.length <= 3) { setTimeout(() => f.isConnected && f.remove(), 1200 - (Date.now() - f._t0)); break; } f.remove(); } // 최대 두 장(방금 뜬 것은 1.2초는 보여 준다)
   toastHit(L);
 }
@@ -317,7 +317,9 @@ function doAct(id, arg) {
   OBU.note(S, id, arg, E); // 12-03 메인 퀘스트 횟수
   afterRes(res);
 }
-function talkTo(id) { const r = E.talkTo(S, id); if (r?.ok) OBU.note(S, "talk", id, E); return r; } // 12-03 퀘스트 ① 사수와 점심
+function talkTo(id) { const at = (ui.talkAt?.id === id ? ui.talkAt.sp : null) || E.PL.spotOfPerson(S, id); if (at) ui.lastSpot = atBg(at); const r = E.talkTo(S, id, at); if (r?.ok) OBU.note(S, "talk", id, E); return r; }
+// 12-13 사람을 누른 칸 → 장면 배경(취미 모임은 HOBBY_BG). 전에는 마지막에 한 행동의 장소를 써서 취미 모임에서 말을 걸어도 '내 자리'가 떴다
+const atBg = (sp) => (String(sp).startsWith("hb_") ? HOBBY_BG[sp.slice(3)] || "cafe" : sp); // 12-03 퀘스트 ① 사수와 점심
 // ── 12-03 온보딩 C: 이야기 대기열 · 새로 열림 카드 · 첫 달 안내 ──
 // 이야기(story_ui.js, 이야기 담당)는 열 때 받는다. 파일이 없거나 실패하면 조용히 넘어간다(이번 세션에는 다시 안 부른다)
 async function playStoryQ() {
@@ -419,7 +421,7 @@ function mgOffer(id, arg) {
 function deskOpenWin() { DESKU.deskWin(S, { openWin, closeWin, save, render, toast }); } // 11-28 첨삭 책상 창
 function afterRes(res) {
   if (res.desk && D.CSDESK_ON) { save(); render(); if (S.pending) showScene(); else deskOpenWin(); return; } // 첨삭 버튼 → 책상(장면이 먼저 뜨면 보드의 '이어 보기'로 연다)
-  if (res.lines?.length || res.msg) { if (S.pending) ui.preFx = { lines: res.lines || [], msg: res.msg }; else toast(res.lines, res.msg); }
+  if (res.lines?.length || res.msg) { if (S.pending) ui.preFx = { lines: res.lines || [], msg: res.msg, pic: res.pic }; else toast(res.lines, res.msg, res.pic); }
   if (res.open?.startsWith("listings:")) { ui.page = "pr"; ui.prFlow = { step: "list", dk: res.open.split(":")[1] }; }
   save(); render();
   if (res.lvCut && lvCutPlay(res.lvCut, () => { if (S.pending) showScene(); })) return; // 12-02 개인 컷(엔진이 res.lvCut 으로 준다): 컷을 먼저, 그다음 장면
@@ -431,7 +433,7 @@ function hobbyPick() {
   if (!J.length) { toast([], "가입한 취미가 없어요. 취미 화면에서 먼저 가입해요"); return go("hobby"); }
   if (J.length === 1) return doAct("hb_go", J[0]);
   const left = J.filter((h) => S.hb.lastT[h] !== S.t).length;
-  openWin(`<h2>어느 모임에 갈까요? <button class="x" data-close>✕</button></h2><div class="pick">${J.map((h) => { const H = D.HOBBIES[h], done = S.hb.lastT[h] === S.t; return `<button data-hb="${h}" ${done ? "disabled" : ""}><b>${esc(H.n)}</b><span class="tiny muted">${done ? "이번 달 모임은 다녀왔어요" : "⚡1 · 회비 " + won(H.fee || 0)}</span></button>`; }).join("")}</div>${left ? "" : `<div class="small muted" style="margin-top:8px">이번 달 모임은 다 다녀왔어요.</div>`}`, (w) => w.querySelectorAll("[data-hb]").forEach((b) => b.onclick = () => { closeWin(); doAct("hb_go", b.dataset.hb); }));
+  openWin(`<h2>어느 모임에 갈까요? <button class="x" data-close>✕</button></h2><div class="pick">${J.map((h) => { const H = D.HOBBIES[h], done = S.hb.lastT[h] === S.t; return `<button data-hb="${h}" ${done ? "disabled" : ""}><b>${esc(H.n)}</b><span class="tiny muted">${done ? "이번 달 모임은 다녀왔어요" : "⚡1 · " + (SJ.hbLv(S, h) >= SJ.HB_LEAD ? "운영진이라 회비 없음" : "회비 " + won(H.fee || 0))}</span></button>`; }).join("")}</div>${left ? "" : `<div class="small muted" style="margin-top:8px">이번 달 모임은 다 다녀왔어요.</div>`}`, (w) => w.querySelectorAll("[data-hb]").forEach((b) => b.onclick = () => { closeWin(); doAct("hb_go", b.dataset.hb); }));
 }
 function pickFor(id) {
   const a = D.ACTIONS[id];
@@ -863,7 +865,9 @@ function pgHome() {
   ui.osTodo = td;
   const tile = (id) => {
     if (id === "@etc") { const L2 = ui.qEtc || [], no = L2.every((x) => tileWhy(x)); return `<button data-qgrp="etc" class="${no ? "qno" : ""}" title="기타">${icB("grid")}<span class="os-an">기타</span><em class="os-ap">${L2.length}개</em></button>`; }
-    if (id === "work_hard" && !m1) { const why = tileWhy("work_hard") && tileWhy("overtime"); return `<button data-qgrp="work" class="${why ? "qno" : ""}" title="회사 일">${icB(ACT_IC.work_hard)}<span class="os-an">${esc(actSN("work_hard"))} ▾</span>${why ? "" : `<em class="os-ap">⚡${D.ACTIONS.work_hard.ap}</em>`}</button>`; }
+    if (id === "work_hard" && !m1) { const why = workIds().every((x) => tileWhy(x)); return `<button data-qgrp="work" class="${why ? "qno" : ""}" title="회사 업무">${icB(ACT_IC.work_hard)}<span class="os-an">회사 업무 ▾</span><em class="os-ap">${workIds().length}개</em></button>`; } // 12-13 대표 "성과 내기에 TF 지원도 추가, 이름도 회사 업무로"
+    if (id === "@pplgrp") { const L3 = pplIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="ppl" class="${no ? "qno" : ""}" title="인맥 활동">${icB(ACT_IC.drink || "glass")}<span class="os-an">인맥 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; } // 12-13 대표 "인맥 활동으로 엮어서 동료 점심·한잔하기·소개팅 앱"
+    if (id === "@sjgrp") { const L3 = sjIds(), no = L3.every((x) => tileWhy(x)); return `<button data-qgrp="sj" class="${no ? "qno" : ""}" title="투잡 활동">${icB("spark")}<span class="os-an">투잡 활동 ▾</span><em class="os-ap">${L3.length}개</em></button>`; } // 12-13 대표 "투잡 바로 하기를 투잡 활동으로, 누르면 2~3개"
     const a = D.ACTIONS[id]; const why = a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id)); return `<button data-act="${id}" class="${why ? "qno" : ""}" ${why ? `data-why="${esc(why)}"` : ""} title="${esc(a.n)}">${icB(ACT_IC[id])}<span class="os-an">${esc(actSN(id))}</span>${why ? "" : `<em class="os-ap">⚡${a.ap}</em>`}</button>`; };
   const lk = quick.length + locked.length <= 8 ? locked : [];
   const t0 = td[0];
@@ -956,29 +960,22 @@ try { document.fonts?.ready?.then(() => osFit()); } catch (e) {}
 function quickActs() {
   const quit = S.co.quit || S.co.fired, nRel = Object.keys(S.rel).length;
   if (OBU.firstMonth(S)) return { quick: OBU.FIRST_ACTS.slice(), locked: [] }; // 12-03 첫 달: 성과 내기·야근·공부·쉬기
+  // 12-13 대표 "기타 3개는 내가 고르게, 꾸미기와 다른 거 3개는 메인으로": 기본 메인 = 회사 업무 · 투잡 활동 · 인맥 활동 · 꾸미기 · 푹 쉬기 · 공부 · 운동, 그다음부터 '기타'(설정에서 바꿈)
   const L = [
-    [quit ? "rejob" : "work_hard", () => true, ""], ["rest", () => true, ""], ["study", () => true, ""],
-    [quit && !E.canAct(S, "fp_act") ? "fp_act" : null, () => true, ""], [S.fam.spouse && !E.canAct(S, "ls_skill") ? "ls_skill" : null, () => true, ""], // 12-06 평일 수요 대책 · 배우자 필살기(쓸 수 있을 때만)
-    ["workout", () => S.t >= 1, "2달째부터"],
-    [SJ.isActive(S, "pr") ? (S.pr.rooms.some((r) => r.status === "open") ? "pr_manage" : "pr_search") : null, () => true, ""],
-    [SJ.isActive(S, "cs") ? (S.cs.queue.length ? "cs_work" : S.cs.open ? "cs_blog" : "cs_friend") : null, () => true, ""],
-    [SJ.isActive(S, "insta") ? (S.ins.deals ? "in_deal" : "in_post") : null, () => true, ""],
-    [S.grad && !S.grad.done ? "grad_class" : null, () => true, ""],
-    [SJ.isActive(S, "airbnb") && S.ab.units.length && !S.ab.cohost ? "ab_clean" : null, () => true, ""],
-    [SJ.isActive(S, "ucafe") && S.uc.stores.length && !S.uc.agent ? "uc_check" : null, () => true, ""],
-    ...REG.JOBS.filter((P) => UJ[P.key]?.quick && SJ.isActive(S, P.key)).map((P) => { let id = null; try { id = UJ[P.key].quick(S); } catch (e) {} return [id && D.ACTIONS[id] ? id : null, () => true, ""]; }),
-    ["hb_go", () => S.hb.joined.length > 0, "취미에 가입하면"],
-    ["co_lunch", () => !quit && S.t >= 1, "2달째부터"],
-    [OBU.ytDue(S, E) ? "sj_youtube" : null, () => true, ""],
-    // 12-12 대표: 투잡 너튜브는 초반 "너튜브 보기" 퀘스트 동안만(그 뒤엔 투잡 탭에서만). 그 자리에 한잔하기(사람 사귀기 — 인연·명의·에어씨앤씨 팀·멘탈에 두루 쓰인다). 연인이 있으면 소개팅 앱 대신 한잔하기가 먼저 나온다
-    [S.fam.spouse || S.fam.kids.length ? "family_time" : Object.values(S.rel).some((x) => x.lover) ? null : "dating_app", () => S.fam.spouse || S.t >= 3 || nRel >= 3, "인연 3명 또는 4달째"],
-    ["drink", () => S.t >= 2, "3달째부터"],
+    [quit ? "rejob" : "work_hard", () => true, ""],
+    [sjIds().length ? "@sjgrp" : null, () => true, ""], // 12-13 투잡 활동 묶음(하는 투잡마다 2~3개)
+    [pplIds().length ? "@pplgrp" : null, () => true, ""], // 12-13 인맥 활동 묶음
     ["beauty", () => S.t >= 2, "3달째부터"],
-    ["co_project", () => !quit && (S.co.rank >= 1 || S.t >= (S.ob ? 9 : 6)), S.ob ? "10달째부터" : "7달째부터"], // 12-03 새 규칙 판: TF 는 10개월 차부터
+    ["rest", () => true, ""], ["study", () => true, ""],
+    ["workout", () => S.t >= 1, "2달째부터"],
+    [quit && !E.canAct(S, "fp_act") ? "fp_act" : null, () => true, ""], [S.fam.spouse && !E.canAct(S, "ls_skill") ? "ls_skill" : null, () => true, ""], // 12-06 평일 수요 대책 · 배우자 필살기(쓸 수 있을 때만)
+    [S.grad && !S.grad.done ? "grad_class" : null, () => true, ""],
+    ["hb_go", () => S.hb.joined.length > 0, "취미에 가입하면"],
+    [OBU.ytDue(S, E) ? "sj_youtube" : null, () => true, ""], // 12-12 대표: 투잡 너튜브는 초반 "너튜브 보기" 퀘스트 동안만
     ["cafe_work", () => S.sj.active.length > 0, "투잡을 시작하면"],
     ["co_resume", () => !quit && S.t >= 12, "1년이 지나면"],
     ["course", () => S.t >= 2, "3달째부터"], // 12-12 QA: 여덟 칸이 안 찰 때 채우는 칸
-  ].filter(([id]) => id).filter(([id]) => OBU.actOk(S, id)); // 12-03 새 규칙 판: 아직 안 열린 행동은 숨긴다
+  ].filter(([id]) => id).filter(([id]) => id.startsWith("@") || OBU.actOk(S, id)); // 12-03 새 규칙 판: 아직 안 열린 행동은 숨긴다
   const quick = [], locked = [], okL = [];
   for (const [id, ok, why] of L) { if (ok()) okL.push(id); else if (locked.length < 1 && Math.min(8, okL.length) + locked.length < 10) locked.push([id, why]); /* 정리(v4.27): 다음에 열리는 것 1개만 */ }
   const { main, etc } = mainSplit(okL); // 12-13 대표: 앞 7칸 + 마지막 '기타'(3개까지) · 설정 '메인 행동 설정'
@@ -988,21 +985,50 @@ function quickActs() {
 }
 // 12-13 대표 "메인에 넣을 때 취미모임 2개 할 때처럼 선택지를 줘서 제일 뒤 기타 하나, 성과내기도 누르면 성과내기·야근 두 개, 설정에서 메인 행동 설정, 기타는 세 개까지"
 //   설정은 이 기기에만(a6_main_acts = { m: 메인 키 7개까지, x: 기타 키 3개까지 }). 고른 행동 중 그 달에 없는 것은 빠지고, 빈 칸은 예전 순서대로 자동으로 채운다
-const MAIN_KEYS = [["work", "회사 일", "성과 내기·자진 야근(회사 밖이면 재취업 면접)"], ["rest", "푹 쉬기"], ["study", "스터디카페 공부"], ["workout", "운동"], ["@sj", "투잡 일", "하고 있는 투잡의 바로 하기"], ["hb_go", "취미 모임 가기"], ["co_lunch", "동료와 점심"], ["love", "소개팅 앱", "결혼하면 가족과 시간"], ["drink", "한잔하기"], ["beauty", "꾸미기"], ["co_project", "TF 프로젝트 지원"], ["cafe_work", "카페에서 작업"], ["co_resume", "경력기술서 업데이트"], ["course", "유료 강의 듣기"]];
-function mainCfg() { try { const v = JSON.parse(localStorage.getItem("a6_main_acts") || "null"); if (!v || !Array.isArray(v.m)) return null; const K = new Set(MAIN_KEYS.map((k) => k[0])), m = [...new Set(v.m)].filter((k) => K.has(k)).slice(0, 7), x = [...new Set(Array.isArray(v.x) ? v.x : [])].filter((k) => K.has(k) && !m.includes(k)).slice(0, 3); return { m, x }; } catch (e) { return null; } } // 12-13 QA: 모르는 키·겹친 키는 버린다
+const MAIN_KEYS = [["work", "회사 업무", "성과 내기·자진 야근·TF 지원(회사 밖이면 재취업 면접)"], ["rest", "푹 쉬기"], ["study", "스터디카페 공부"], ["workout", "운동"], ["@sj", "투잡 활동", "하고 있는 투잡마다 2~3개"], ["hb_go", "취미 모임 가기"], ["@ppl", "인맥 활동", "동료와 점심·한잔하기·소개팅 앱(결혼하면 가족과 시간)"], ["beauty", "꾸미기"], ["cafe_work", "카페에서 작업"], ["co_resume", "경력기술서 업데이트"], ["course", "유료 강의 듣기"]];
+// 12-13 대표 "우리가 주는 걸 기본으로(메인·기타에 배치), 내가 하나 끄고 하나 켤 수 있게, 순서도 메인 1~·기타 1~3": 설정 창이 이 기본 배치에서 시작한다
+const MAIN_DEF = { m: ["work", "@sj", "@ppl", "hb_go", "beauty", "rest", "workout"], x: ["study", "cafe_work", "co_resume"] }; // 12-13 대표 "취미 모임은 메인으로, 기타 1번은 아니야" → 메인 7칸이 차서 공부를 기타 1번으로
+const MAIN_OLD = { co_lunch: "@ppl", love: "@ppl", drink: "@ppl", co_project: "work" }; // 12-13 QA: v4.75.0 설정의 예전 키 → 지금 묶음
+function mainCfg() { try { const v = JSON.parse(localStorage.getItem("a6_main_acts") || "null"); if (!v || !Array.isArray(v.m)) return null; v.m = v.m.map((k) => MAIN_OLD[k] || k); if (Array.isArray(v.x)) v.x = v.x.map((k) => MAIN_OLD[k] || k); const K = new Set(MAIN_KEYS.map((k) => k[0])), m = [...new Set(v.m)].filter((k) => K.has(k)).slice(0, 7), x = [...new Set(Array.isArray(v.x) ? v.x : [])].filter((k) => K.has(k) && !m.includes(k)).slice(0, 3); return { m, x }; } catch (e) { return null; } } // 12-13 QA: 모르는 키·겹친 키는 버린다
 function mainCfgSet(v) { try { if (v) localStorage.setItem("a6_main_acts", JSON.stringify({ m: v.m.slice(0, 7), x: v.x.slice(0, 3) })); else localStorage.removeItem("a6_main_acts"); } catch (e) {} }
-const qKey = (id) => (id === "work_hard" || id === "rejob" ? "work" : id === "dating_app" || id === "family_time" ? "love" : REG.byAct(id) || /^(pr|cs|in|ab|uc)_/.test(id) ? "@sj" : id);
+const qKey = (id) => (id === "work_hard" || id === "rejob" ? "work" : id === "@sjgrp" ? "@sj" : id === "@pplgrp" ? "@ppl" : id === "dating_app" || id === "family_time" ? "love" : REG.byAct(id) || /^(pr|cs|in|ab|uc)_/.test(id) ? "@sj" : id);
 function mainSplit(okL) {
   const cfg = mainCfg(), used = new Set(), main = [], etc = [];
-  const take = (keys, n, out) => { for (const k of keys || []) for (const id of okL) if (out.length < n && !used.has(id) && qKey(id) === k) { out.push(id); used.add(id); } };
-  if (cfg) { take(cfg.m, 7, main); take(cfg.x, 3, etc); }
-  for (const id of okL) if (main.length < 7 && !used.has(id)) { main.push(id); used.add(id); }
-  for (const id of okL) if (etc.length < 3 && !used.has(id)) { etc.push(id); used.add(id); }
+  // 12-13 대표 "투잡 칸이 열리기 전엔 그 자리에 유료 강의·너튜브가 있다가, 투잡 칸이 열리면 그때 투잡 활동": '@sj' 자리에 맞는 게 없으면 너튜브 보기 → 유료 강의
+  const SJ_STAND = ["sj_youtube", "course"];
+  const take = (keys, n, out) => { for (const k of keys || []) { const n0 = out.length; for (const id of okL) if (out.length < n && !used.has(id) && qKey(id) === k) { out.push(id); used.add(id); }
+    if (k === "@sj" && out.length === n0 && out.length < n) { const id = SJ_STAND.find((x) => okL.includes(x) && !used.has(x)); if (id) { out.push(id); used.add(id); } } } };
+  const C = cfg || MAIN_DEF; take(C.m, 7, main); take(C.x, 3, etc); // 12-13 설정이 없으면 기본 배치(MAIN_DEF)
+  const KS = new Set(MAIN_KEYS.map((k) => k[0])), offK = (id) => cfg && KS.has(qKey(id)), mainFill = (id) => !KS.has(qKey(id)); // 메인 빈 칸은 설정 목록 밖의 특별 칸(배우자 필살기·대학원 등)만 채운다 — 12-13 대표 "3개월에 유료 강의가 메인에 튀어나온다" // 12-13 설정에서 끈 행동은 빈 칸을 채울 때도 안 쓴다(설정 목록에 없는 특별 칸 — 배우자 필살기 등 — 만 채운다)
+  for (const id of okL) if (main.length < 7 && !used.has(id) && mainFill(id)) { main.push(id); used.add(id); }
+  // 12-13 대표 "취미가 왜 안 나오지? 5개월인데": 메인 칸이 비면(투잡 전 등) 기타 순서대로 끌어올린다(유료 강의는 기타에만)
+  for (const id of etc.slice()) if (main.length < 7 && id !== "course") { main.push(id); etc.splice(etc.indexOf(id), 1); }
+  for (const id of okL) if (etc.length < 3 && !used.has(id) && !offK(id)) { etc.push(id); used.add(id); }
   return { main, etc };
 }
 const tileWhy = (id) => { const a = D.ACTIONS[id]; return a ? (a.pick ? E.canActBase(S, id) : E.canAct(S, id, defaultArg(id))) : "없는 행동"; };
 // 묶음 칸 창: work 회사 일(성과 내기·자진 야근) · etc 기타
-function qGrpWin(k) { return actPickWin(k === "work" ? "회사 일" : "기타", k === "work" ? ["work_hard", "overtime"] : (ui.qEtc || []).flatMap((id) => (id === "work_hard" ? ["work_hard", "overtime"] : [id])) /* 12-13 QA: 회사 일을 기타로 보내도 자진 야근 */, k === "etc" ? "설정 › 메인 행동 설정에서 바꿀 수 있어요" : ""); }
+// 12-13 회사 업무 묶음: 성과 내기 · 자진 야근 · TF 지원(열린 뒤에만)
+const tfOk = () => !(S.co.quit || S.co.fired) && (S.co.rank >= 1 || S.t >= (S.ob ? 9 : 6)) && OBU.actOk(S, "co_project");
+function workIds() { return ["work_hard", "overtime", ...(tfOk() ? ["co_project"] : [])]; }
+// 12-13 투잡 활동 묶음: 하는 투잡마다 그 달에 할 만한 행동 2~3개(맨 앞은 예전 '바로 하기' 칸)
+const SJ_ACTS = { pr: () => (S.pr.rooms.some((r) => r.status === "open") ? ["pr_manage", "pr_promo", "pr_review"] : ["pr_search"]), cs: () => [S.cs.queue.length ? "cs_work" : S.cs.open ? "cs_blog" : "cs_friend", ...(S.cs.open ? ["cs_kmong", "cs_insta"] : [])], insta: () => ["in_post", "in_reel", ...(S.ins.deals ? ["in_deal"] : [])], airbnb: () => (S.ab.units.length ? [S.ab.cohost ? null : "ab_clean", "ab_photo", "ab_reply"] : []), ucafe: () => (S.uc.stores.length ? [S.uc.agent ? null : "uc_check", "uc_promo", "uc_search"] : []) };
+function sjIds() {
+  const out = [];
+  for (const k of S.sj?.active || []) {
+    let L = [];
+    if (SJ_ACTS[k]) { try { L = SJ_ACTS[k](); } catch (e) { L = []; } }
+    else { const P = REG.get(k), U = UJ[k]; let q = null; try { q = U?.quick ? U.quick(S) : null; } catch (e) {} if (q) L.push(q); if (P) for (const id of Object.keys(D.ACTIONS)) { if (L.length >= 3) break; if (!id.startsWith(P.prefix) || L.includes(id) || D.ACTIONS[id].pick || D.ACTIONS[id].hide) continue; { const w = E.canAct(S, id, defaultArg(id)); if (!w || /행동력|스태미너/.test(w)) L.push(id); } } }
+    L = L.filter((id) => id && D.ACTIONS[id] && OBU.actOk(S, id)); L = L.filter((id, i) => { if (i === 0) return true; const w = E.canAct(S, id, defaultArg(id)); return !w || /행동력|스태미너|이번 달|장면/.test(w); }).slice(0, 3); out.push(...L); // 맨 앞(예전 바로 하기)만 막혀도 보이고, 나머지는 지금 할 수 있는 것만
+  }
+  return out;
+}
+// 12-13 인맥 활동 묶음: 동료와 점심 · 한잔하기 · 소개팅 앱(결혼하면 가족과 시간, 연인이 있으면 빠짐)
+function pplIds() {
+  const quit = S.co.quit || S.co.fired, nRel = Object.keys(S.rel).length, love = S.fam.spouse || S.fam.kids.length ? "family_time" : Object.values(S.rel).some((x) => x.lover) ? null : "dating_app";
+  return [!quit && S.t >= 1 ? "co_lunch" : null, S.t >= 2 ? "drink" : null, love && (S.fam.spouse || S.t >= 3 || nRel >= 3) ? love : null].filter((id) => id && D.ACTIONS[id] && OBU.actOk(S, id));
+}
+function qGrpWin(k) { if (k === "ppl") return actPickWin("인맥 활동", pplIds()); if (k === "sj") return actPickWin("투잡 활동", sjIds(), "투잡마다 이번 달에 할 만한 것 2~3개예요. 나머지는 투잡 화면에서 할 수 있어요"); return actPickWin(k === "work" ? "회사 업무" : "기타", k === "work" ? workIds() : (ui.qEtc || []).flatMap((id) => (id === "work_hard" ? workIds() : id === "@sjgrp" ? sjIds() : id === "@pplgrp" ? pplIds() : [id])) /* 12-13 QA: 회사 일을 기타로 보내도 자진 야근 */, k === "etc" ? "설정 › 메인 행동 설정에서 바꿀 수 있어요" : ""); }
 function actPickWin(title, ids, note = "") {
   openWin(`<h2>${esc(title)} <button class="x" data-close>✕</button></h2><div class="pick">${ids.map((id) => { const a = D.ACTIONS[id], why = tileWhy(id); return `<button data-qg="${id}"${why ? ` data-why="${esc(why)}"` : ""}><b>${esc(a.n)}</b><span class="tiny muted">${why ? esc(why) : `⚡${a.ap}${a.desc ? " · " + esc(a.desc) : ""}`}</span></button>`; }).join("")}</div>${note ? `<div class="tiny muted" style="margin-top:8px">${esc(note)}</div>` : ""}`,
     (w) => w.querySelectorAll("[data-qg]").forEach((b) => b.onclick = () => { if (b.dataset.why) return toast([], b.dataset.why); closeWin(); doAct(b.dataset.qg); }));
@@ -1037,13 +1063,21 @@ function pgParty() {
   return `<div class="row"><button class="btn sm" data-region="">‹ 지도</button><b style="font-size:17px">회사 앞 · 회식</b><span class="tiny muted" style="margin-left:6px">이번 달에만 열려요</span></div>
   <div class="spot pl" data-spotbox="dinner">${placeStage("dinner", "회사 앞 · 회식", ppl, on ? esc(S.co.party.title) : "자리가 파했다")}${on ? bangCards(bangsAt((q, b) => b.party)) : `<div class="tiny muted" style="padding:10px 12px">이번 달 회식은 끝났어요. 사람들은 사무실로 돌아갔어요.</div>`}</div>`;
 }
+// 12-13 대표 "호수공원 취미 모임에 내 취미가 뜨게, 클릭하고 싶은 마음이 더 들게": 가입한 취미(아이콘·이름)와 이번 달 다녀왔는지를 핀 아래 한 줄로
+const HB_IC = { lingo: "🗣", run: "🏃", climb: "🧗", book: "📚", mentor: "🤝", photo: "📷", wine: "🍷", board: "🎲", cook: "☕", camp: "⛺", band: "🎸", travel: "✈️", tarot: "🔮", flower: "💐", soccer: "⚽", code: "💻", write: "✍️" };
+function hbPinSub() {
+  const J = (S.hb?.joined || []).filter((h) => D.HOBBIES[h]); if (!J.length) return `<small class="a6mp-hb">가입할 모임 보러 가기 ›</small>`;
+  const left = J.filter((h) => S.hb.lastT?.[h] !== S.t), nm = (h) => `${HB_IC[h] || "•"} ${esc(D.HOBBIES[h].n)}`;
+  const L = left.length ? left : J, shown = nm(L[0]) + (L.length > 1 ? " " + L.slice(1, 4).map((h) => HB_IC[h] || "•").join("") : ""); // 모바일 폭: 첫 취미만 이름, 나머지는 아이콘
+  return `<small class="a6mp-hb ${left.length ? "on" : ""}">${shown}${left.length ? " · 이번 달 아직" : " · 다녀옴 ✓"}</small>`;
+}
 function cityMap() {
   const P = MAPD.pins || {}, file = MAPD.files?.[mapSeason()] || MAPD.files?.fall;
   const town = D.REGIONS.find((r) => r.id === "town"), nt = D.REGIONS.find((r) => r.id === "newtown"), ntLock = nt?.unlock && !nt.unlock(S);
   const facesAt = (ids) => ids.flatMap((sid) => S.spot[sid] || []);
   const face = (id) => (S.rel[id] ? img(faceSrc(id, exprFor(id)), shownAff(id) >= 70 ? (markDia(id) ? "face lv a6dmf" : "face lv") : "face") : `<u>?</u>`); // 11-25 호감 70 이상은 분홍 테
-  const pin = (key, label, attr, spotIds, bangs, lock, cls = "") => { const xy = Array.isArray(key) ? key : P[key]; if (!xy) return ""; const ppl = lock ? [] : facesAt(spotIds), n = lock ? 0 : bangs.length;
-    return `<button class="a6mp-pin ${xy[0] < 16 ? "lf " : ""}${lock ? "lock" : ""} ${n ? "has" : ""} ${cls}" style="left:${xy[0]}%;top:${xy[1]}%" ${attr} ${lock ? "disabled" : ""}>${n ? `<i class="bang">!${n > 1 ? `<small>${n}</small>` : ""}</i>` : ""}<span class="fc">${ppl.slice(0, 3).map(face).join("")}</span><b>${esc(label)}</b>${lock ? "" : regBadge(spotIds)}</button>`; }; // 12-06 단골 장부 배지(◔ 아는 얼굴 · ◑ 단골 · ◕ 터줏대감 · ● 오랜 단골, 금테 = 이번 달 부탁 가능)
+  const pin = (key, label, attr, spotIds, bangs, lock, cls = "", sub = "") => { const xy = Array.isArray(key) ? key : P[key]; if (!xy) return ""; const ppl = lock ? [] : facesAt(spotIds), n = lock ? 0 : bangs.length;
+    return `<button class="a6mp-pin ${xy[0] < 16 ? "lf " : ""}${lock ? "lock" : ""} ${n ? "has" : ""} ${cls}" style="left:${xy[0]}%;top:${xy[1]}%" ${attr} ${lock ? "disabled" : ""}>${n ? `<i class="bang">!${n > 1 ? `<small>${n}</small>` : ""}</i>` : ""}<span class="fc">${ppl.slice(0, 3).map(face).join("")}</span><b>${esc(label)}${sub}</b>${lock ? "" : regBadge(spotIds)}</button>`; }; // 12-06 단골 장부 배지(◔ 아는 얼굴 · ◑ 단골 · ◕ 터줏대감 · ● 오랜 단골, 금테 = 이번 달 부탁 가능)
   // 11-25 회사 핀: 회사 종류마다 자리가 다르다(이직하면 옮겨 간다). 퇴사·해고 뒤에는 불 꺼진 핀으로 남고, 하는 투잡이 있으면 '내 가게·작업실' 핀이 생긴다. 회식이 뜬 달에는 회사 앞에 사람이 모인다
   const coOut = S.co.quit || S.co.fired, coXY = MAPD.coPins?.[S.co.type] || P.office, shopK = coOut ? (S.sj?.active || []).find((k) => unlocked(k)) : null;
   const ptyXY = !coOut && E.partyOn(S) ? MAPD.partySpots?.[S.co.type] || MAPD.partySpot : null;
@@ -1054,7 +1088,7 @@ function cityMap() {
     shopK && MAPD.myShop ? pin(MAPD.myShop, D.SJ_SPACE.includes(shopK) ? "내 가게" : "내 작업실", `data-go="${shopK}"`, [], [], false, "shop") : "",
     ...["officest", "univ", "hot"].filter((rid) => OBU.pinOk(S, rid === "hot" ? "hotplace" : rid)).map((rid) => { const rg = D.REGIONS.find((r) => r.id === rid); return rg ? pin(rid === "hot" ? "hotplace" : rid, rg.n, `data-region="${rid}"`, rg.spots.map((x) => x.id), bangsAt((q) => q.rg === rid)) : ""; }),
     nt && !(S.ob && ntLock) ? pin("newtown", ntLock ? `${nt.n} · 31세부터` : nt.n, `data-region="newtown"`, nt.spots.map((x) => x.id), bangsAt((q) => q.rg === "newtown"), ntLock) : "",
-    S.hb?.joined?.length || unlocked("hobby") ? pin("hobby", "호수 공원 · 취미 모임", `data-go="hobby"`, [], []) : "",
+    S.hb?.joined?.length || unlocked("hobby") ? pin("hobby", "호수 공원 · 취미 모임", `data-go="hobby"`, [], [], false, "", hbPinSub()) : "",
     S.ob && OBU.pinOk(S, "sjst") && P.sjst ? pin("sjst", "투잡 골목", `data-region="sjst"`, [], [], false, "ob-sjpin") : "", // 12-03 지도의 투잡 장소(5개월 차부터)
   ].join("");
   const all = bangsAt(() => true).length, can = Math.floor(S.ap / E.BANG.ap);
@@ -1638,16 +1672,16 @@ function pgGrad() {
   ${G.done ? "" : `<div class="acts" style="padding:0">${actRow("grad_class")}</div>`}`;
 }
 // 취미
-const HOBBY_BG = { run: "apt", climb: "gym", book: "library", mentor: "center", photo: "popup", wine: "rooftop", board: "cafe", cook: "home", camp: "apt", band: "pub", travel: "airbnb", tarot: "gallery", flower: "gallery", code: "cowork", write: "cafe" };
+const HOBBY_BG = { run: "riverside", climb: "gym", book: "library", mentor: "center", photo: "popup", wine: "rooftop", board: "cafe", cook: "home", camp: "camp", band: "pub", travel: "airbnb", tarot: "gallery", flower: "gallery", soccer: "pub", code: "cowork", write: "cafe", lingo: "cafe" }; // 12-13 러닝=강변·캠핑=캠핑장·축구·언어 교환 추가
 function pgHobby() {
   const hb = S.hb, max = SJ.hbMax(S);
   const mine = hb.joined.map((id) => {
     const h = D.HOBBIES[id], lv = SJ.hbLv(S, id), nx = D.HOBBY_LV[lv + 1], ppl = S.spot["hb_" + id] || [], went = hb.lastT[id] === S.t;
     const jobs = h.jobs.map((j) => SJ.isFound(S, j) ? `<b class="good">${esc(D.SIDEJOBS[j].n)}✓</b>` : `${esc(D.SIDEJOBS[j].n)} ${Math.round(S.sj.int[j] || 0)}%`).join(", ");
-    return `<div class="spot pl">${placeStage(HOBBY_BG[id] || "cafe", `${esc(h.n)} <span class="tag gold">${D.HOBBY_LV[lv].n}</span>`, ppl, `출석 ${hb.cnt[id] || 0}${nx ? `/${nx.need}` : ""}${ppl.length ? ` · ${ppl.length}명 나옴` : ""}`, "short")}
-      <div class="tiny muted">${esc(h.desc)} · 회비 월 ${h.fee}만</div><div class="tiny">발견할 수 있는 투잡: ${jobs}</div>
+    return `<div class="spot pl" data-spotbox="hb_${id}">${placeStage(HOBBY_BG[id] || "cafe", `${esc(h.n)} <span class="tag gold">${D.HOBBY_LV[lv].n}</span>`, ppl, `출석 ${hb.cnt[id] || 0}${nx ? `/${nx.need}` : ""}${ppl.length ? ` · ${ppl.length}명 나옴` : ""}`, "short")}
+      <div class="tiny muted">${esc(h.desc)} · ${lv >= SJ.HB_LEAD ? "운영진이라 회비 없음" : `회비 월 ${h.fee}만`}</div><div class="tiny">발견할 수 있는 투잡: ${jobs}</div>
 
-      <div class="acts">${went ? '<div class="tiny good">이번 달 모임 다녀옴</div>' : actRow("hb_go", id, /모임$/.test(h.n) ? `${h.n} 가기` : `${h.n} 모임 가기`)}<div class="row"><span class="grow tiny muted">출석이 쌓이면 단골 → 고인물 → 운영진 → 모임장. 모임장이 되면 취미를 하나 더 할 수 있어요.${h.jobs.includes("pr") ? " 모임장이 되면 모임이 내 파티룸을 빌려요." : ""}</span><button class="btn sm danger" data-hbleave="${id}">탈퇴</button></div></div></div>`;
+      <div class="acts">${went ? '<div class="tiny good">이번 달 모임 다녀옴</div>' : actRow("hb_go", id, /모임$/.test(h.n) ? `${h.n} 가기` : `${h.n} 모임 가기`)}<div class="row"><span class="grow tiny muted">출석이 쌓이면 단골 → 고인물 → 운영진 → 모임장. 고인물은 모임에 나온 사람을 한 명씩 알게 되고, 운영진은 회비가 없고 운영진 일을 맡아요. 모임장은 나온 사람을 다 알고, 취미를 하나 더 할 수 있어요.${h.jobs.includes("pr") ? " 모임장이 되면 모임이 내 파티룸을 빌려요." : ""}</span><button class="btn sm danger" data-hbleave="${id}">탈퇴</button></div></div></div>`;
   }).join("");
   const others = Object.entries(D.HOBBIES).filter(([k]) => !hb.joined.includes(k));
   return `<div class="card"><h3>취미 <small>${hb.joined.length}/${max}개</small></h3><div class="small muted">취미에서 인연을 만나고, <b class="gold">투잡을 발견</b>하기도 해요. 갈 때마다 멘탈과 능력치가 오르고, 운동 계열은 체력이 붙어요. 회비는 안 가도 나가요.</div></div>
@@ -1808,7 +1842,8 @@ function loveWin(id) {
       <div class="tiny muted" style="margin-top:6px">${st === "luke" ? "오래 말을 안 해서 까톡이 뜸해졌어요. 만나거나 연락을 이어 가면 다시 풀려요. " : "까톡은 찾아가지 않아도 와요(행동력 0). "}${love && far ? "멀리 있어요. 석 달 넘게 연락도 찾아가기도 없으면 서운해해요." : love && lvtOn() && !x.spouse ? "한 달 못 만나면 서운해하고, 두 달이면 위기가 와요. 연락하기는 데이트로 치지 않아요." : love ? "두 달 넘게 못 만나면 서운해해요. 바쁜 달엔 연락하기라도." : RD.loveOpen(S) ? "" : `연애는 ${RD.r1Name(S)} 결산 뒤에 열려요. 지금은 두근두근까지.`}</div></div></div>`,
     (el) => (lvAlbumBind(el, id), el.querySelectorAll("[data-pa]")).forEach((bt) => bt.onclick = () => { const k = bt.dataset.pa; if (S.pending) { closeWin(); return showScene(); } const res = k === "talk" ? talkTo(id) : E.personAct(S, id, k); if (!res.ok) return toast([], res.msg); res.lines = lvFuzz(res.lines, id); closeWin(); afterRes(res); }), false, true);
 }
-function charWin(id) {
+function charWin(id, at) {
+  ui.talkAt = { id, sp: at || null }; // 12-13 어느 칸에서 눌렀는지(말 걸기 대사·배경)
   const c = E.CHAR[id], x = S.rel[id];
   if (!x) { const res = talkTo(id); if (!res.ok) return toast([], res.msg); return afterRes(res); }
   if (LVX.isBig(S, id) && !x.affair) return loveWin(id);
@@ -1819,9 +1854,9 @@ function charWin(id) {
   const K = knowLv(id), hs = c.helper && c.helper.effect !== "none" && (K.v >= 50 || !!x.helper); // 투잡에 도움이 되는지는 호감 50부터 보인다
   const st = c.stats || {}, sg = !x.lover && !x.spouse && !x.affair ? sigOf(id) : null, hideN = !!sg && !loveNum(); // 12-02 연인 전 상대: 신호로만
   openWin(`<h2>${esc(c.name)} <button class="x" data-close>✕</button></h2>
-    <div class="scene">${stageWho(id, exprFor(id), "half", bgUrl(charSpot(id)) || bgUrl("street") || bgUrl("alley")) || ""}<div class="who"><div class="pic" ${BODY[id] ? 'style="display:none"' : ""}>${img(faceSrc(id, exprFor(id)))}</div><div class="grow"><div><b>${esc(E.HL.jobOf(S, id))}</b> · ${ageTxt(c, K)}</div><div class="tagline">${K.at(10) ? esc(c.tagline || "") : "아직 잘 모르는 사이"}</div>
+    <div class="scene">${stageWho(id, exprFor(id), "half", (at && bgUrl(coBg(SPOT_BG[atBg(at)] || atBg(at)))) || bgUrl(charSpot(id)) || bgUrl("street") || bgUrl("alley")) || ""}<div class="who"><div class="pic" ${BODY[id] ? 'style="display:none"' : ""}>${img(faceSrc(id, exprFor(id)))}</div><div class="grow"><div><b>${esc(E.HL.jobOf(S, id))}</b> · ${ageTxt(c, K)}</div><div class="tagline">${K.at(10) ? esc(c.tagline || "") : "아직 잘 모르는 사이"}</div>
     <div class="row wrap" style="margin-top:4px">${persTags(c, K)}${E.HL.bondLabel(S, id) ? `<span class="tag">${esc(E.HL.bondLabel(S, id))}</span>` : ""}${romance && K.v >= 50 ? `<span class="tag pink">연애 가능</span>` : ""}${hs ? `<span class="tag green">${esc(c.helper.role)}</span>` : ""}${c.customer && K.v >= 50 ? `<span class="tag blue">${c.customer.board === "partyroom" ? "파티룸 손님" : "컨설팅 손님"}</span>` : ""}${x.affair ? `<span class="tag red">비밀 관계 · 의심 ${Math.round(S.fam.affair?.sus || 0)}</span>` : x.spouse ? `<span class="tag pink">배우자</span>` : x.lover ? `<span class="tag pink">연인 ${months}개월</span>` : ""}${x.helper ? `<span class="tag gold">조력 중</span>` : ""}</div>
-    ${(sg && knownLikes(id, c)) || likeTxt(c, K)}${romance && wedKnown(id) ? wedLine(id, K) : ""}${E.HL.nowOf(S, id) && K.at(10) ? `<div class="tiny" style="margin-top:4px"><b>요즘</b> ${esc(E.HL.nowOf(S, id))}</div>` : ""}</div></div>
+    ${(sg && knownLikes(id, c)) || likeTxt(c, K)}${romance && wedKnown(id) ? wedLine(id, K) : ""}${E.HL.nowOf(S, id) && K.at(10) ? `<div class="tiny" style="margin-top:4px"><b>요즘</b> ${esc(E.HL.nowOf(S, id))}</div>` : ""}${x.pm && E.ptName(x.pm) ? `<div class="tiny" style="margin-top:4px"><b>만난 곳</b> ${esc(E.ptName(x.pm))}</div>` : ""}</div></div>
     ${hideN ? `<div class="small">마음 신호${here ? " · 지금 지도에 있음" : ""}</div>${sigChip(sg)}` : `<div class="small">${dia ? "친분" : "호감도"} <b>${Math.round(x.aff)}</b> ${relMark(id, x.aff)} ${here ? "· 지금 지도에 있음" : ""}</div>${meter(x.aff, 100, dia ? "var(--a6dm)" : "var(--pink)")}${sg ? sigChip(sg) : ""}`}
     <div class="tiny muted" style="margin:2px 0 8px">친해질수록 이 사람을 더 알게 돼요 · 20 친해짐 · 45 속이야기 · ${sg ? "마음은 표정과 답장으로만 보여요" : `50 ${!dia && romance && K.v >= 50 ? "두근두근 · 70 고백 가능" : "더 깊은 사이 · 70 평생 친구"}`}</div>
     ${id === E.bossNow(S) && !(S.co.quit || S.co.fired) && !S.seat?.lead && !((S.co.waitPost ?? -1) > S.t) ? `<div class="tiny" style="margin:-4px 0 8px">회사 ${E.SEAT.bossN(S)} 호감 <b>${Math.round(S.co.boss)}</b> · 평가·승진에 쓰여요. 이 사람과 가까워지면 같이 올라요</div>` : ""}
@@ -2201,11 +2236,11 @@ function showScene() {
   let lead = sc.who; try { lead = sc.obImg ? null : XR.leadOf(S, sc, segs) || sc.who; } catch (e) {} // 12-03 포기 장면은 그림을 이미 봤으니 무대에 사람을 세우지 않는다
   const who = lead && XR.who(lead);
   const pf = ui.preFx; ui.preFx = null;
-  const pre = pf && (pf.msg || pf.lines.length) ? `<div class="prefx tjp">${pf.msg ? `<div class="tjt-m">${esc(pf.msg)}</div>` : ""}${pf.lines.filter(Boolean).length ? `<div class="tjt-c">${pf.lines.filter(Boolean).map((l) => `<span class="${toastKind(String(l))}">${esc(l)}</span>`).join("")}</div>` : ""}</div>` : ""; // 11-27 방금 한 행동의 결과: 알림 카드와 같은 모양으로, 그림 아래·선택지 위에 둔다
+  const pre = pf && (pf.msg || pf.lines.length) ? `<div class="prefx tjp">${pf.pic ? `<img class="a6pic-t" src="img/ig/${esc(pf.pic)}.webp" alt="">` : ""}${pf.msg ? `<div class="tjt-m">${esc(pf.msg)}</div>` : ""}${pf.lines.filter(Boolean).length ? `<div class="tjt-c">${pf.lines.filter(Boolean).map((l) => `<span class="${toastKind(String(l))}">${esc(l)}</span>`).join("")}</div>` : ""}</div>` : ""; // 11-27 방금 한 행동의 결과: 알림 카드와 같은 모양으로, 그림 아래·선택지 위에 둔다
   const expr = sc.expr || (sc.kind === "meet" ? "neutral" : sc.kind === "wedding" ? "blush" : sc.kind === "arc" ? (sc.stage === 3 ? "blush" : "smile") : "neutral");
   openWin(`<div class="scene"${sc.unl ? ' style="word-break:keep-all"' : "" /* 11-30 세 투잡 해금 장면: 375폭에서 제목 · 열린 칸 글이 낱말 중간에서 줄이 바뀌지 않게 */}><h2>${esc(String(sc.title).replace(/^선배 찾아가기 · (.+?) (\d+\/\d+)(?: · (질문 \d+\/\d+))?$/,(m, j, a, b) => `${j} 선배 ${a}${b ? ` · ${b}` : ""}`))}${sc.tag ? ` <span class="tag gold">${esc(sc.tag)}</span>` : ""}</h2>
     ${who ? stageWho(lead, expr, "full", sceneBg(sc, lead), `<b>${esc(who.name)}</b><span>${esc(XR.EXTRA[lead] ? XR.EXTRA[lead].role || who.job : who.job)}</span>`) ?? `<div class="who${sc.mentor ? " big" : ""}"><div class="pic">${img(faceSrc(lead, expr))}</div><div><b>${esc(who.name)}</b><div class="tagline">${esc(who.job)} · ${esc(who.tagline || "")}</div></div></div>` : ""}
-    ${KU.sceneHead(S, sc)}${talk ? dlgHtml(segs, expr) : `<div class="txt">${esc(XR.plain(sc.text))}</div>`}
+    ${KU.sceneHead(S, sc)}${sc.pic ? `<img class="a6pic-sc" src="img/ig/${esc(sc.pic)}.webp" alt="">` : ""}${talk ? dlgHtml(segs, expr) : `<div class="txt">${esc(XR.plain(sc.text))}</div>`}
     ${pre}${KU.nameBox(sc)}<div class="choices">${((H) => sc.choices.map((c, i) => { const short = (x) => x.cost > 0 && S.cash < x.cost, lock = !!c.lock && sc.choices.some((x, j) => j !== i && !x.lock && !short(x)) /* 12-05 2차: 엔진이 lock 을 붙인 선택지(치킨 '통장 경보'의 가족에게 세 번째)는 흐리게 + 안 눌리게. 틀은 아래 '현금이 모자라요'와 같다. 다른 선택지가 하나도 안 눌리는 장면이면 잠그지 않는다(막히지 않게) */, poor = short(c) || lock; /* 11-30 돈이 드는 선택지(구매대행 돈 들여 차별화): 현금이 모자라면 흐리게 + 이유 한 줄 */ return `<button data-ch="${i}" class="${H[i] && !poor ? "a6rec" : ""}" ${poor ? "disabled" : ""}><span>${H[i] && !poor ? `<i class="a6rec-t ${/모 아니면 도/.test(H[i]) ? "g" : ""}">${H[i]}</i>` : ""}${esc(XR.plain(c.t))}${lock ? `<br><small class="muted">${typeof c.lock === "string" ? esc(c.lock) : "지금은 고를 수 없어요"}</small>` : poor ? `<br><small class="bad">현금이 모자라요 · 지금 ${won(Math.max(0, Math.floor(S.cash)))}</small>` : ""}</span>${c.pct != null ? `<span class="pct">${D.STATS[c.check.stat]} ${c.pct}%</span>` : ""}</button>`; }).join(""))(hintsOf(sc))}</div>${S.t < E.HINT_T && hintsOf(sc).some(Boolean) ? `<div class="tiny muted" style="margin-top:4px;text-align:center">처음 2년 동안은 좋은 선택지에 추천 표시가 붙어요</div>` : ""}</div>`, (el) => el.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
     if (b.disabled) return; // 12-05 2차: 잠긴·돈 모자란 선택지는 어떤 경로로 눌려도 넘어가지 않는다
     if (sc.kidName && sc.choices[+b.dataset.ch]?.custom) { const v = (el.querySelector("[data-a6kname]")?.value || "").trim(); if (!KU.nameOk(v)) return toast([], "이름은 한글 1~4자로 써 주세요"); if (S.fam.kids.some((k) => k.name === v && k.id !== sc.kidName.id)) return toast([], "형제와 다른 이름으로 지어 주세요"); S._kidName = v; } // 12-08 아이 이름 직접 짓기
@@ -2393,7 +2428,7 @@ function stx(slots) {
   return { S, SLOT, FX, BGM, ST, E, esc, toast, openWin, closeWin, save, render: () => { if (S) render(); }, renderTitle, startWizard,
     shop: () => bmShopWin(), newLife: () => newLifeAsk(), toSlots: () => { closeWin(); save(true); S = null; renderTitle(); }, login: () => SHOP.loginWin(shx()),
     loadCode: (n, s) => { SLOT = n; S = s; closeWin(); save(true); artPreload([S.me.avatar, ...Object.keys(S.rel), ...(S.cast || [])].filter(Boolean)); toast([], `${n}번 칸으로 불러왔어요`); render(); },
-    mainActs: { keys: MAIN_KEYS, get: mainCfg, set: mainCfgSet }, // 12-13 메인 행동 설정
+    mainActs: { keys: MAIN_KEYS, get: mainCfg, set: mainCfgSet, def: () => ({ m: MAIN_DEF.m.slice(), x: MAIN_DEF.x.slice() }) }, // 12-13 메인 행동 설정
     lvtOn: lvtOn(), loveNum, version: GAME_VER, round: S ? RD.roundOf(S) : 1, coName: S ? D.COMPANY_TYPES[S.co?.type]?.n || "" : "", page: ui.page, owned: BMX.owned, qa: BMX.qaOn() };
 }
 STU.bindSettings(() => stx()); // 오류 신고 모드 🐞 단추가 창을 열 때
@@ -2465,7 +2500,7 @@ function bind() {
   q("[data-region]", (el) => { ui.region = el.dataset.region || null; ui.spot = el.dataset.spot || null; render(); window.scrollTo(0, 0); });
   q("[data-bang]", (el) => { const res = E.doBang(S, el.dataset.bang); if (!res.ok) return toast([], res.msg); afterRes(res); });
   q("[data-regask]", (el) => { const res = E.regAsk(S, el.dataset.regask); if (!res.ok) return toast([], res.msg); afterRes(res); }); // 12-06 단골 부탁
-  q("[data-char]", (el) => charWin(el.dataset.char));
+  q("[data-char]", (el) => charWin(el.dataset.char, el.closest("[data-spotbox]")?.dataset.spotbox));
   q("[data-ppl]", (el) => pplOpen(el.dataset.ppl));
   q("[data-todo]", (el) => todoGo(el.dataset.todo));
   q("[data-ostodo]", () => todoWin()); // 12-04 홈 할 일 한 줄 → 목록 창
@@ -3193,6 +3228,7 @@ function autoTest(n) {
   if (location.hash.includes("scene")) { const id = S.cast[0]; E.openScene(S, E.meetScene(S, id)); showScene(); }
   if (location.hash.includes("char")) { const id = Object.keys(S.rel)[0]; if (id) charWin(id); }
   if (location.hash.includes("hbpick")) { doAct("hb_go"); }
+  if (location.hash.includes("pttest")) { /* 12-13 장소 맞춤 대사 시험: 러닝크루 모임장 · 옆 팀 차장이 나와 있고 마지막 행동은 내 자리 */ if (!S.hb.joined.includes("run")) S.hb.joined.push("run"); S.hb.cnt.run = 25; const id = "c091"; if (!S.cast.includes(id)) S.cast.push(id); E.ensureRel(S, id); S.rel[id].aff = 30; S.rel[id].stage = 99; S.spot.hb_run = [id, ...(S.spot.hb_run || []).filter((x) => x !== id)].slice(0, 3); ui.lastSpot = "desk"; save(); go("hobby"); }
   if (location.hash.includes("stdemo")) { Object.assign(S.st, { write: 162, num: 118, career: 84, talk: 47, lang: 185, mkt: 102, sense: 70, hands: 33, charm: 55, body: 61 }); E.giveBrk(S, "write"); E.giveBrk(S, "lang"); render(); } // v4.28 시험: 구간 배지
   if (location.hash.includes("stpick")) { S.ap = Math.max(S.ap, 3); doAct("course"); } // v4.28 시험: 공부 능력치 고르기
   if (location.hash.includes("cine")) { const id = E.CHARS ? "c002" : "c002"; const ck = (location.hash.match(/cinek=([a-z0-9_]+)/) || [])[1]; /* 12-11 시험: -cinek=<화보 키> 로 아무 화보나 */ E.openScene(S, { kind: "story", title: ck ? "화보 시험 · " + ck : "연인이 됐다", text: "돌아오는 길, 손이 먼저 닿았다. 둘 다 아무 말도 안 했다.", cine: ck || "lover", who: ck ? null : id, choices: [{ t: "계속", eff: {}, text: "" }] }); showScene(); }
