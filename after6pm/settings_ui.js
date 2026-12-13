@@ -67,6 +67,7 @@ export function settingsWin(ctx, slots) {
       ${S ? row("🧭", "투잡 코치", "초반 고생 구간의 코치 한마디·할 일 안내", tg(!S.sj?.coachOff), 'data-st="coach"') : ""}
       ${ctx.lvtOn ? row("💗", "연애 숫자 보기", "끄면 연인 전엔 마음 신호로만, 연인 뒤엔 흐린 막대로", tg(ctx.loveNum()), 'data-st="lovenum"') : ""}
       ${row("⏩", "이야기 자동 넘김", "이야기 장면을 3초마다 넘겨요", tg(storyAutoOn()), 'data-st="storyauto"')}
+      ${ctx.mainActs ? row("🧩", "메인 행동 설정", "홈 바로 하기 칸에 둘 행동 · 기타는 3개까지", (ctx.mainActs.get() ? pill("내 설정", "gr") : pill("자동", "dim")) + chev, 'data-st="mainacts"') : ""}
       ${row("📊", "홈 능력치 간략히", "육각형을 작은 아이콘으로 접어 홈을 한 화면에", tg(LS("a6_stat_mini") === "1"), 'data-st="statmini"')}
     </div>
     <div class="st-sec">계정</div><div class="st-grp">
@@ -100,12 +101,37 @@ export function settingsWin(ctx, slots) {
         closeWin(); try { return M.storyReplayMenu(); } catch (err) { return toast([], "이야기 다시 보기는 준비 중이에요"); }
       }
       if (k === "report") return reportWin(ctx);
+      if (k === "mainacts" && ctx.mainActs) return mainActsWin(ctx);
       if (k === "login") return ctx.login();
       if (k === "terms") return toast([], "이용약관은 출시 전에 올려요");
       if (k === "bkcopy" && S) return copyCode(ctx, b);
       if (k === "bkload") { if (!empty) return toast([], "불러오려면 빈 칸이 하나 있어야 해요. 칸 하나를 지워 주세요"); return loadWin(ctx, empty); }
     });
   });
+}
+
+// 12-13 대표 "설정 편집에서 메인에 넣을 수 있는 할 일들 설정, 기타엔 세 개까지": 메인 7칸 · 기타 3칸을 고른다(이 기기에 저장, ui.js mainCfg)
+//   고르지 않은 칸은 예전 순서대로 자동으로 채운다. 그 달에 할 수 없는 행동(회사 밖의 동료 점심 등)은 빠진다
+function mainActsWin(ctx) {
+  const MA = ctx.mainActs, c0 = MA.get() || { m: [], x: [] }, st = { m: c0.m.slice(), x: c0.x.slice() }, esc = ctx.esc;
+  const body = () => `<div class="tiny muted" style="margin-bottom:8px">홈 바로 하기는 <b>메인 7칸 + 기타 1칸</b>이에요. 기타를 누르면 3개까지 골라서 해요. 고르지 않은 칸은 자동으로 채워요.</div>
+    <div class="ma-l">${MA.keys.map(([k, n, d]) => { const im = st.m.indexOf(k), ix = st.x.indexOf(k); return `<div class="ma-r"><span class="ma-t"><b>${esc(n)}</b>${d ? `<small>${esc(d)}</small>` : ""}</span><button class="btn sm${im >= 0 ? " gold" : ""}" data-ma="m:${k}">${im >= 0 ? `메인 ${im + 1}` : "메인"}</button><button class="btn sm${ix >= 0 ? " gold" : ""}" data-ma="x:${k}">${ix >= 0 ? `기타 ${ix + 1}` : "기타"}</button></div>`; }).join("")}</div>
+    <div class="tiny muted" style="margin:8px 0">메인 ${st.m.length}/7 · 기타 ${st.x.length}/3</div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1" data-ma-reset>자동으로 되돌리기</button><button class="btn gold" style="flex:1" data-ma-save>저장</button></div>`;
+  ctx.openWin(`<h2>메인 행동 설정 <button class="x" data-close>✕</button></h2><style>.ma-r{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}.ma-t{flex:1;min-width:0}.ma-t small{display:block;opacity:.65;font-size:11px}.ma-r .btn{min-width:62px}</style><div data-ma-body>${body()}</div>`, (w) => {
+    const draw = () => { w.querySelector("[data-ma-body]").innerHTML = body(); bind(); };
+    const bind = () => {
+      w.querySelectorAll("[data-ma]").forEach((b) => b.onclick = () => {
+        const [g, k] = b.dataset.ma.split(":"), L = st[g], O = st[g === "m" ? "x" : "m"], max = g === "m" ? 7 : 3;
+        if (L.includes(k)) L.splice(L.indexOf(k), 1);
+        else { if (L.length >= max) return ctx.toast([], g === "m" ? "메인은 7칸까지예요" : "기타는 3개까지예요"); L.push(k); if (O.includes(k)) O.splice(O.indexOf(k), 1); }
+        draw();
+      });
+      w.querySelector("[data-ma-reset]").onclick = () => { MA.set(null); ctx.toast([], "자동으로 되돌렸어요"); ctx.closeWin(); ctx.render(); };
+      w.querySelector("[data-ma-save]").onclick = () => { MA.set(st.m.length || st.x.length ? st : null); ctx.toast([], "메인 행동을 저장했어요"); ctx.closeWin(); ctx.render(); };
+    };
+    bind();
+  }, false, true);
 }
 
 async function copyCode(ctx, anchor) {

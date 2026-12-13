@@ -370,10 +370,12 @@ export function learn(s, id, kind, what) {
 const knows = (s, id, k, w) => !!s.rel?.[id]?.tn?.kn?.[k]?.includes(w);
 export function knownLike(s, id, w) { return !lvtOn() || knows(s, id, "l", w); }
 // 말 걸기·약속 때 그 사람이 꺼내는 말(인물별 talk 주제 돌려쓰기, 같은 줄 연달아 금지). 없으면 null
+// 12-13 대표 "처음 본 애한테 고백하는 말을 한다": 줄마다 몇 단계부터 꺼내는지(data/line_gate.json → GEN.LINE_GATE {id: {"worry.0": "friend"|"crush"}}). 없으면 아무 때나
+export function gateOk(s, id, key) { const m = (GEN.LINE_GATE || {})[id]?.[key]; if (!m) return true; const x = s.rel?.[id]; if (!x) return false; if (x.lover || x.spouse) return true; if (m === "friend") return (x.aff || 0) >= 20; if (m === "crush") return (x.aff || 0) >= LV.crush && heartOpen(s, id) && !isTaken(s, id); return false; }
 export function talkLine(s, id) {
   if (!lvtOn()) return null; const P = LPd(id)?.talk, x = s.rel?.[id]; if (!P || !x) return null;
   const lv = x.lover || x.spouse, keys = Object.keys(P).filter((k) => arrOk(P[k]) && (k !== "us" || lv)); /* 12-13 사귀는 말은 연인·배우자만 */ if (!keys.length) return null; const T = tnOf(x), all = [];
-  for (const k of keys) P[k].forEach((l, i) => { if (!FIT.staleCo(s, id, l)) all.push([k + i, l]); }); if (!all.length) return null;
+  for (const k of keys) P[k].forEach((l, i) => { if (!FIT.staleCo(s, id, l) && gateOk(s, id, `${k}.${i}`)) all.push([k + i, l]); }); if (!all.length) return null;
   const pool = all.filter(([k]) => k !== T.tl && !(T.tk || []).includes(k)); const L = pool.length ? pool : all.filter(([k]) => k !== T.tl);
   const [k, l] = L[Math.floor(hr(s, "talk", id, s.t, (T.tk || []).length) * L.length)] || all[0];
   T.tl = k; T.tk = [...(T.tk || []), k].slice(-Math.max(1, all.length - 1)); return lvtFill(s, id, l);
@@ -381,7 +383,7 @@ export function talkLine(s, id) {
 // 12-02 말 걸기 무난한 답: 그 사람 talk 글 가운데 하나(방금 꺼낸 말 avoid 는 빼고). 긴장 묶음이 꺼져 있어도 글이 있으면 쓴다. 없으면 null
 export function talkAny(s, id, avoid) {
   const P = LPd(id)?.talk; if (!P || !s.rel?.[id]) return null;
-  const lv = s.rel[id].lover || s.rel[id].spouse, all = Object.entries(P).filter(([k, v]) => arrOk(v) && (k !== "us" || lv)).flatMap(([, v]) => v).filter((l) => !FIT.staleCo(s, id, l)).map((l) => lvtFill(s, id, l)).filter((l) => l && l !== avoid); if (!all.length) return null;
+  const lv = s.rel[id].lover || s.rel[id].spouse, all = Object.entries(P).filter(([k, v]) => arrOk(v) && (k !== "us" || lv)).flatMap(([k, v]) => v.filter((l, i) => gateOk(s, id, `${k}.${i}`))).filter((l) => !FIT.staleCo(s, id, l)).map((l) => lvtFill(s, id, l)).filter((l) => l && l !== avoid); if (!all.length) return null;
   return all[Math.floor(hr(s, "tany", id, s.t, s.rel[id].talks?.[s.t] || 0) * all.length)];
 }
 export function dateLine(s, id) { if (!lvtOn()) return null; const L = LPd(id)?.date, x = s.rel?.[id]; if (!arrOk(L) || !x) return null; const T = tnOf(x); let i = Math.floor(hr(s, "date", id, s.t) * L.length); if (L.length > 1 && i === T.dl) i = (i + 1) % L.length; T.dl = i; return lvtFill(s, id, L[i]); }

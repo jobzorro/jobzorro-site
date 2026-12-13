@@ -542,10 +542,12 @@ export function can(s, id) {
   if (id === "in_gong" && s.t - I.gongT < 3) return "공동구매는 3달에 한 번";
   return null;
 }
-function feedPush(s, k, g, hit, fmtK, hid) {
+// 12-13 대표 "뭐 사면 자랑질, 맛있는 거 먹으러 갔다고 자랑질": 자랑거리를 적어 두면 다음 인별 글 하나가 자랑 글이 된다(igpost.pick · 그림·글만, 숫자는 그대로)
+export function bragNote(s, src) { if (s.ins && (s.sj?.active || []).includes("insta")) IGP.note(s.ins, s.t, src); }
+function feedPush(s, k, g, hit, fmtK, hid, brand) {
   const I = s.ins, cc = I.cc, pal = TONES[cc.tone].col;
   const col = k === "on" ? pal[I.posts % pal.length] : k === "drift" ? pal[(I.posts + 1) % pal.length] + "aa" : k === "ad" ? "#ffd166" : "#4a90e2";
-  const ig = IGP.pick(s, I, k, fmtK || cc.fmt, hid); // 12-09 p 사진 · c 글 씨앗 · tn 톤 · x 양념
+  const ig = IGP.pick(s, I, k, fmtK || cc.fmt, hid, brand); // 12-13 협찬 사진은 그 브랜드 것 // 12-09 p 사진 · c 글 씨앗 · tn 톤 · x 양념
   I.feed.unshift({ k, col, ic: k === "ad" ? "AD" : TOPICS[cc.topic].ic, fmt: fmtK || cc.fmt, g, hit: !!hit, t: s.t, ...(ig || {}) }); I.feed = I.feed.slice(0, 12);
 }
 export function act(s, r, id, arg, boost = 1) {
@@ -608,7 +610,7 @@ export function act(s, r, id, arg, boost = 1) {
     if (o.fit) { I.cons = clamp(I.cons - 1, 0, 100); I.eng = clamp(I.eng - 0.002, 0.02, 0.16); lines.push("컨셉과 맞는 협찬: 일관성 거의 그대로"); }
     else { const k = hid ? F30.ad.hideCtrv : 1; I.cons = clamp(I.cons - 12, 0, 100); I.fan = clamp(I.fan - Math.round(3 * k), 0, 100); I.ctrv = clamp(I.ctrv + Math.round((o.cat === "any_bad" ? 8 : 3) * k), 0, 100); I.eng = clamp(I.eng - 0.005, 0.02, 0.16); lines.push(`컨셉과 안 맞는 협찬: 일관성 −12, 팬심 −${Math.round(3 * k)}`, hid ? "광고 표시가 없어 '광고충' 소리는 덜 들었다" : "\"광고충 됐네\" 댓글"); }
     if (hid) { I.hidAds.push({ t: s.t, p: F30.ad.catchP * (hid === 2 ? F30.ad.softRisk : 1), pay, nm: o.nm }); lines.push(`숨긴 광고 ${I.hidAds.length}건 · ${F30.ad.life}달 동안 들킬 수 있어요`); }
-    countUp(s); I.postT = s.t; feedPush(s, hid ? "on" : "ad", 0, false, undefined, hid); if (hid) I.feed[0].hid = 1; // 광고도 업로드 1회. 숨긴 광고는 피드에서 일반 글처럼 보인다
+    countUp(s); I.postT = s.t; feedPush(s, hid ? "on" : "ad", 0, false, undefined, hid, o.nm); if (hid) I.feed[0].hid = 1; // 광고도 업로드 1회. 숨긴 광고는 피드에서 일반 글처럼 보인다
     if (hid) return { lines, msg: r.pick(["'#광고'가 없는 광고. 댓글에 \"어디 거예요?\"가 달릴 때마다 뜨끔하다.", "피드엔 평소 글처럼 섞였다. 통장엔 평소보다 두둑한 단가가 찍혔다."]) };
     return { lines, msg: o.fit ? r.pick(["내 피드 톤 그대로 담았다. 광고인데 저장이 많다.", "\"#광고\" 표시는 꼭 붙였다."]) : r.pick(["피드에 어울리지 않는 제품. 돈은 좋다.", "브랜드 담당자와 수정만 세 번."]) };
   }

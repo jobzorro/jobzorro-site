@@ -564,6 +564,7 @@ export function act(s, id, arg) {
   }
   curSrc = null;
   if (hc > 0) res.lines.unshift(`스태미너 −${hc}`);
+  if ((id === "beauty" && !(res.lines || []).includes("돈이 모자랐다")) || id === "drink_fancy" || (id === "drink" && BARX.ON() && BARX.keyOf(arg) === "rooftop")) INS.bragNote(s, id === "beauty" ? "beauty:" + (arg || "hair") : "drink_fancy"); // 12-13 QA: 화면의 루프탑은 drink+rooftop // 12-13 인별 자랑 글
   return res;
 }
 
@@ -694,7 +695,7 @@ export function buyItem(s, id) {
   s.items = s.items || {};
   if (s.items[id] !== undefined) return { ok: false, msg: "이미 갖고 있어요" };
   if (s.cash - it.cash < -creditRoom(s)) return { ok: false, msg: "돈이 모자라요" };
-  s.cash -= it.cash; addMoney(s, "exp", "아이템", it.cash); s.items[id] = s.t;
+  s.cash -= it.cash; addMoney(s, "exp", "아이템", it.cash); s.items[id] = s.t; INS.bragNote(s, "item:" + id); // 12-13 인별 자랑 글
   const lines = Object.entries(it.stat).map(([k, v]) => { s.st[k] = clamp(s.st[k] + v, 0, statCap(s)); return `${D.STATS[k]} +${v}`; });
   syncSta(s); log(s, `${jo(it.n, "을", "를")} 샀다.`, "life");
   return { ok: true, lines, msg: `${it.n} 구매 · ${won(it.cash)}` };
@@ -743,7 +744,44 @@ export const isCoP = (c) => !!c?.rank;
 export function heartOpen(s, id) { const c = CHAR[id]; if (!c || !isRomanceable(s, c)) return false; return c.rank || c.crew ? s.rel?.[id]?.heart != null : true; } // 12-13 인플루언서(crew)도 처음엔 ◆, '카메라가 꺼진 뒤' 장면에서 ♥ (igcrew.js)
 // 이름 옆 표시: 동성과 ◆인 회사 사람은 ◆◇(k "dia") + 작은 글자, 나머지는 ♥♡.
 // 12-02 대표 지시(긴장 묶음 켬): 연애 대상이 아닌 사람(스승·기혼·나이 차이·연애 자료가 없는 사람)도 ◆로 보인다. 연애 가능 여부가 이 표시로 드러난다(꺼지면 예전처럼 성별·회사 사람만 본다)
-export function markOf(s, id) {
+export function markOf(s, id) { // 12-13 마음 확인에서 '연애 X'가 난 사람은 표시 글자에 붙인다
+  const m = markOf0(s, id); if (m.k === "dia" && s.rel?.[id]?.hkNo) m.label = `${m.label || "동료"} · 연애 X`; return m;
+}
+// ── 12-13 대표 "◆인 애들이 호감 70이 되면 '연애 상대로 생각해 볼까?' 선택지 → 안 되는 사람은 안 되는 표시, 곽지헌 같은 사람은 대시가 이뤄지게", "그 사람이랑 대화하는 데 띄워 줘"
+//   ◆ 사람(인플루언서 합방 동료 빼고)과 호감 HK.aff 이상이면 말 걸기 대화 선택지 맨 아래에 한 번 뜬다. 안 고르고 넘기면 HK.gap 개월 뒤 대화에 다시.
+//   rel.hk = 생각해 본 달 · rel.hkNo = 안 되는 까닭(same 동성 · mentor 스승 · wed 기혼 · old 나이 위 · young 나이 아래 · none 감정 없음) · rel.hkSkip = 넘긴 달
+//   되는 사람: 사수 → '따로 보자고 하기'(dashInfo) · 진입장벽 동료 → '업무 밖 말'(pvShown) · 그 밖에 연애가 되는 ◆ → 바로 ♥
+export const HK = { aff: 70, gap: 3 };
+function hkWhy(s, c) {
+  if (isRomanceable(s, c)) return null;
+  if (c.gender === s.me.gender) return "same";
+  if (c.mentor) return "mentor";
+  if (c.single === false) return "wed";
+  const g = ageGap(s, c); if (g > AGE_GAP) return "old"; if (g < -AGE_GAP || c.age < 24) return "young";
+  return "none";
+}
+export function hkShown(s, id) {
+  const c = CHAR[id], x = s.rel?.[id]; if (!c || !x || c.crew || s.fam?.spouse /* 12-13 QA: 결혼한 뒤에는 떠보지 않는다 */ || x.hk != null || x.lover || x.spouse || x.affair || (x.aff || 0) < HK.aff) return false;
+  if (x.hkSkip != null && s.t - x.hkSkip < HK.gap) return false;
+  if ((x.dash || 0) > 0 || (x.pv || 0) > 0) return false; // 예전 저장: 이미 대시·업무 밖 말을 한 사이는 생각해 본 것으로 친다
+  return markOf0(s, id).k === "dia";
+}
+function hkLine(s, id) { // 장면에 미리 그려 둘 결과 글(관찰 한 줄 + 결론 한 줄)
+  const c = CHAR[id], H = WALL.hk || {}, why = hkWhy(s, c), r = R(s);
+  if (!why) { const sasu = id === sasuOf(s) && WALL.dash?.[id], wall = !!WALL.walls?.[id];
+    const tail = sasu ? H.yesSasu : wall ? H.yesWall : H.yesHeart;
+    return `${H.yes?.[id] || `${H.f?.[id] || ""} ${H.yesAny || "…관심 있는 것 같다."}`.trim()}${tail ? `\n\n${tail}` : ""}`; }
+  const L = H.why?.[why] || H.why?.none || ["그런 마음은 안 생긴다."];
+  return `${H.f?.[id] ? H.f[id] + " " : ""}${r.pick(L)}`;
+}
+function hkDo(s, id, out) {
+  const c = CHAR[id], x = s.rel[id]; if (!c || !x) return; x.hk = s.t; delete x.hkSkip;
+  const why = hkWhy(s, c);
+  if (why) { x.hkNo = why; log(s, `${c.name}: 연애 상대는 아니다.`, "love"); out.push(`${c.name} · 연애 X`); return; }
+  log(s, `${c.name}에게 관심이 생겼다.`, "love");
+  if (!(id === sasuOf(s) && WALL.dash?.[id]) && !WALL.walls?.[id] && x.heart == null) { x.heart = s.t; out.push("이름 옆의 표시가 바뀌었다"); } // 길이 따로 없는 ◆는 바로 ♥
+}
+function markOf0(s, id) {
   const c = CHAR[id], x = s.rel?.[id]; if (!c) return { k: "heart" };
   if (x?.lover || x?.spouse || x?.affair) return { k: "heart" };
   if (c.rank && (c.gender === s.me.gender || x?.heart == null)) return { k: "dia", label: "동료" };
@@ -860,7 +898,7 @@ function roleTalk(s, r, id) {
 // ── 업무 밖 말(11-24): 이성인 회사 사람과 호감 30부터 네 번째 선택지. 연애가 안 되는 사람에게도 보이고(받아넘긴다), 횟수(rel.pv)는 한 달에 한 번만 센다.
 // 횟수와 호감이 그 사람의 문턱(WALL.walls)을 넘으면 ◆가 ♥로 바뀐다(rel.heart). 사수는 문턱이 없다(따로 보자고 하기 세 번).
 export const PV = { aff: 30, gain: 2, turn: [5, 2], mental: 3 };
-function pvShown(s, id) { const c = CHAR[id], x = s.rel[id]; return !!(c?.rank && x && c.gender !== s.me.gender && x.aff >= PV.aff && x.heart == null && !x.lover && !x.spouse && !x.affair && RT.pv?.ask?.length); }
+function pvShown(s, id) { const c = CHAR[id], x = s.rel[id]; return !!(c?.rank && x && c.gender !== s.me.gender && x.aff >= PV.aff && (x.hk != null && !x.hkNo || (x.pv || 0) > 0) /* 12-13 마음 확인 뒤에만(예전 저장은 이미 꺼낸 사이면 그대로) */ && x.heart == null && !x.lover && !x.spouse && !x.affair && RT.pv?.ask?.length); }
 function pvCount(s, id) { // 이번 달에 꺼낸 말을 센다. outside 형은 그 달에 약속이나 술 한잔을 했을 때만
   const x = s.rel[id], W = WALL.walls?.[id]; if (!x || x.pvAsk !== s.t || x.pvT === s.t) return;
   if (W?.extra === "outside" && x.meetT !== s.t && x.drinkT !== s.t) return;
@@ -884,6 +922,7 @@ function turnScene(s, id, from) {
 }
 function talkScene(s, r, id) {
   const sc = roleTalk(s, r, id) || plainTalk(s, r, id);
+  if (hkShown(s, id)) { sc.choices.push({ t: (WALL.hk?.t || "이 사람, 연애 상대로 생각해 볼까?"), think: 1, eff: {}, text: hkLine(s, id) }); sc.tq.push(-1); sc.hk = sc.choices.length - 1; } // 12-13 마음 확인
   if (pvShown(s, id)) { const P = RT.pv, ban = (P.banTo || []).includes(id) && P.askBan?.length; sc.choices.push({ t: r.pick(ban ? P.askBan : P.ask), eff: { aff: PV.gain }, text: P.by?.[id] ? `{${id}}"${P.by[id]}"` : "웃으며 말을 돌렸다. 싫은 눈치는 아니다." }); sc.tq.push(-1); sc.pv = sc.choices.length - 1; }
   return sc;
 }
@@ -1114,6 +1153,7 @@ export function personAct(s, id, kind, arg) {
     XBK.onDate(s, id, kind === "trip");
     if (kind === "date" && !rel.affair) { const hb = HL.beat(s, id, "date"); if (hb) { s.ap -= cost; rel.last = s.t; rel.dateT = s.t; return { ok: true, scene: openScene(s, hb), lines: [] }; } } // 11-25 히로인: 데이트 날 뜨는 장면(행동력만 쓴다)
     s.ap -= cost; s.hp = clamp(s.hp - (kind === "trip" ? 4 : 4), 0, s.hpMax); s.cash -= money; addMoney(s, "exp", "약속·데이트", money); rel.last = s.t; rel.dateT = s.t;
+    if (!rel.affair) INS.bragNote(s, kind); // 12-13 인별 자랑 글(비밀 연애는 안 올린다)
     const g = addAff(s, id, kind === "trip" ? 14 : 6 + (likeHit() ? 3 : 0)); s.mental = clamp(s.mental + (kind === "trip" ? 10 : 4), 0, 100);
     if (rel.spouse) s.fam.happy = clamp(s.fam.happy + (kind === "trip" ? 16 : 6), 0, 100);
     const line0 = (D.LOVE_TENSION_ON && kind === "date" && LOVE.dateLine(s, id)) || (c.romance?.dates?.length ? r.pick(c.romance.dates) : (c.lines?.date || "")); if (kind === "trip") { rel.tripT = s.t; rel.tripN = (rel.tripN || 0) + 1; } // 12-02 인물별 데이트 글(love_person date)이 있으면 먼저(12-02 QA: 묻혔던 여행 기록 줄을 앞으로)
@@ -1181,6 +1221,7 @@ export function viaDash(s, id) { const x = s.rel?.[id]; return !!x && id === sas
 export function dashInfo(s, id) { // 인물 창 버튼용. null = 해당 없음 · { n, ok, why, lock }
   const c = CHAR[id], x = s.rel?.[id], L = WALL.dash?.[id];
   if (!c || !x || !L || id !== sasuOf(s) || !isRomanceable(s, c) || !viaDash(s, id)) return null;
+  if (x.hk == null && !(x.dash > 0)) return null; // 12-13 대표 "선배랑은 공적인 관계로 있다가 내가 대시해야": 대화에서 '연애 상대로 생각해 볼까?'를 고른 뒤에만
   const n = (x.dash || 0) + 1, st = L[n - 1]; if (!st) return null;
   const out = !!(s.co.quit || s.co.fired || (s.co.cid || "first") !== "first"), split = (x.stage || 0) >= 3 || out; // 팀이 갈렸다(12-06 ③: 다른 회사로 옮긴 것도 '나옴' · 세 번째 말은 퇴사 글 textQuit)
   let why = "";
@@ -1228,6 +1269,7 @@ export function relDemo(s, kind, id, opt = {}) {
   if (opt.male && s.me.gender !== "M") { const old = sasuOf(s); s.me.gender = "M"; s.flags.sasu = "c102"; s.cast = s.cast.filter((q) => q !== old); delete s.rel[old]; for (const k of Object.keys(s.spot || {})) s.spot[k] = s.spot[k].filter((q) => q !== old); if (!s.cast.includes("c102")) s.cast.push("c102"); const x = ensureRel(s, "c102"); x.aff = Math.max(x.aff, SASU_AFF); } // 시험판(여자 주인공)을 남자 주인공·윤가람 판으로 바꿔 본다
   const sid = sasuOf(s), x0 = CHAR[sid] ? ensureRel(s, sid) : null;
   if (kind === "talk") { const tid = CHAR[id] ? id : sid; if (!s.cast.includes(tid)) s.cast.push(tid); const x = ensureRel(s, tid); x.aff = Math.max(x.aff, 46); x.stage = Math.max(x.stage || 0, 2); return openScene(s, talkScene(s, R(s), tid)); } // 역할 말투 + 업무 밖 말 선택지
+  if (kind === "think") { const tid = CHAR[id] ? id : sid; if (!s.cast.includes(tid)) s.cast.push(tid); const x = ensureRel(s, tid); x.aff = Math.max(x.aff, 72); delete x.hk; delete x.hkNo; delete x.hkSkip; x.talks = {}; x.stage = Math.max(x.stage || 0, 3); const r = talkTo(s, tid); return r.ok ? r.scene : null; } // 12-13 마음 확인(#reltest-think[-c101])
   if (kind === "first") { s.flags.sasuFirst = -1; const sc = sasuFirstScene(s); return sc ? openScene(s, sc) : null; }
   if (kind === "turn") { const W = WALL.walls?.[id]; if (!W || !CHAR[id]) return null; if (!s.cast.includes(id)) s.cast.push(id); const x = ensureRel(s, id); delete x.heart; x.lover = false; x.aff = Math.max(x.aff, W.gate + 2); x.pv = W.need; x.meetN = 1; const sc = turnScene(s, id, "talk"); return sc ? openScene(s, sc) : null; }
   if (/^dash[123]$/.test(kind) && x0) { const n = +kind.slice(4), L = WALL.dash?.[sid]; if (!L) return null; s.ng = { ...(s.ng || {}), n: Math.max(2, s.ng?.n || 1) }; delete x0.heart; x0.lover = false; x0.dash = n - 1; delete x0.dashT; x0.aff = Math.max(x0.aff, L[n - 1].aff + 2); x0.stage = Math.max(x0.stage || 0, n === 3 ? 3 : L[n - 1].stage || 0); const res = dashAct(s, sid); return res.ok ? res.scene : null; }
@@ -1518,6 +1560,7 @@ const SCENE_FN = {
     if (q === 2 && r.chance(0.18)) { const k = r.pick(["talk", "charm", "sense"]); out.push(`대화가 잘 풀렸다 · ${D.STATS[k]} +${gainStat(s, k, 1).toFixed(1)}`); }
     if (q >= 1) { const l = SJ.hearInfo(s, r, "people", sc.who); if (l) out.push(l); }
     { const L = sc?.choices?.[i]?.lvLearn; if (L && D.LOVE_TENSION_ON) { const w = LOVE.learn(s, sc.who, L[0], L[1]); if (w) out.push(L[0] === "l" ? `알게 됐다 · 좋아하는 것: ${w}` : `알게 됐다 · 싫어하는 것: ${w}`); } } // 12-02 반응을 보고 좋아함·싫어함을 알게 된다
+    if (sc?.hk != null && s.rel[sc.who]) { if (sc.hk === i) hkDo(s, sc.who, out); else s.rel[sc.who].hkSkip = s.t; } // 12-13 마음 확인: 고르면 정하고, 넘기면 석 달 뒤 다시
     if (sc?.pv === i && s.rel[sc.who]) { s.rel[sc.who].pvAsk = s.t; pvCount(s, sc.who); const tr = turnScene(s, sc.who, "talk"); if (tr) s.sceneQ.unshift(tr); } // 11-24 업무 밖 말: 횟수를 세고, 문턱을 넘었으면 말 걸기 뒤에 전환 장면이 이어진다
     return out;
   },
@@ -2430,7 +2473,7 @@ export function todos(s) {
   const t = [];
   const add = (lv, text, go) => t.push({ lv, text, go });
   for (const [id, x] of Object.entries(s.rel || {})) if (x.anv && CHAR[id]) add(x.anv.t <= s.t ? 2 : 1, `${jo(CHAR[id].name, "과", "와")} ${x.anv.n} · ${x.anv.t <= s.t ? "이번 달 안에 챙기기" : "다음 달이에요"}`, "people:" + id);
-  if (s.debtLate > 0) add(2, `⚠ 카드값 연체 ${s.debtLate}개월째! 3개월 연속이면 개인회생. 다음 달 잔고를 플러스로(지점 정리·지출 줄이기)`, "home");
+  if (s.debtLate > 0) add(2, `⚠ 카드값 연체 ${s.debtLate}개월째! 3개월 연속이면 개인회생. 다음 달 잔고를 플러스로(지점 정리·지출 줄이기)`, "act:money");
   else { const rw = runway(s); if (rw.months <= 6) add(2, `⚠ ${rw.months ? `이대로면 ${rw.months}달 뒤` : "다음 달이면"} 돈이 바닥나요(월 ${won(-rw.net)} 적자 · 남은 신용 한도 ${won(rw.credit)})`, "home"); }
   { const need = workNeed(s), d = s.co.workDone || 0; if (need > 0 && d < need) add(d === 0 ? 2 : 1, `${D.RANKS[s.co.rank].n} 회사 일 ${d}/${need}${s.co.crunchM ? " (마감 주간)" : ""} · 성과 내기·야근`, "co"); }
   if (SJ.isActive(s, "pr")) t.push(...PR.todos(s));
@@ -2442,10 +2485,11 @@ export function todos(s) {
   t.push(...BIG.todos(s));
   if (s.grad && !s.grad.done && s.grad.lastT !== s.t) add(0, `대학원 수업 ${s.grad.n}/${D.GRADS[s.grad.k].need}`, "grad");
   t.push(...SJ.todos(s));
-  if (s.hp < 35) add(2, `스태미너 ${Math.round(s.hp)}: 다음 달 행동력이 줄어요. 쉬어 가세요`, "home");
-  if (s.mental < 30) add(2, `멘탈 ${Math.round(s.mental)}: 번아웃 위험`, "pub");
+  // 12-13 대표 "쉬어가라는 거 누르니까 동네 포차로 연결됨": 동네 지도(home)·포차(pub) 대신 쉬기 고르는 창(ui.js todoGo act:)
+  if (s.hp < 35) add(2, `스태미너 ${Math.round(s.hp)}: 다음 달 행동력이 줄어요. 쉬어 가세요`, "act:rest");
+  if (s.mental < 30) add(2, `멘탈 ${Math.round(s.mental)}: 번아웃 위험 · 쉬거나 사람을 만나요`, "act:mental");
   for (const [id, x] of Object.entries(s.rel)) if (x.lover && s.t - (x.dateT ?? x.last) >= 1) add(s.t - (x.dateT ?? x.last) >= 2 ? 2 : 1, `${jo(CHAR[id].name, "과", "와")} ${s.t - (x.dateT ?? x.last)}개월째 데이트 없음`, "people:" + id);
-  if (s.fam.spouse && s.fam.happy < 45) add(s.fam.happy < 25 ? 2 : 1, `가족 행복 ${Math.round(s.fam.happy)}: 가족과 시간 필요`, "home");
+  if (s.fam.spouse && s.fam.happy < 45) add(s.fam.happy < 25 ? 2 : 1, `가족 행복 ${Math.round(s.fam.happy)}: 가족과 시간 필요`, "act:family");
   if (parentsOn(s) && s.t - s.fam.lastVisit >= 6) add(1, `부모님을 ${s.t - s.fam.lastVisit}개월째 못 뵘`, "parents");
   if (!(s.co.quit || s.co.fired)) { if (s.co.perf < 30) add(s.cal >= 11 ? 2 : 1, `회사 성과 ${Math.round(s.co.perf)}${s.cal >= 11 ? " · 곧 연말 평가" : ""}`, "desk"); if (s.co.eye >= 50) add(2, `회사 눈치 ${Math.round(s.co.eye)}: 겸업 발각 위험`, "desk"); }
   const ready = Object.entries(s.rel).filter(([id, x]) => { const c = CHAR[id]; const st = c?.arc?.find((a) => a.stage === x.stage + 1); return st && x.aff >= st.gate && CT.arcOk(s, id) && !!FIT.dress(s, "arc", `${id}:${st.stage}`, st, id); });

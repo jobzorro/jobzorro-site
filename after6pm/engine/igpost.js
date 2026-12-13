@@ -57,14 +57,24 @@ function garCands(D, s, tp) {
   return out;
 }
 
+// 12-13 자랑 글: 자랑거리(item:<물건> · beauty:<종류> · drink_fancy · date · trip)를 3달 동안 적어 둔다. 자랑 사진(brag) 중 src 가 맞는 것이 있을 때만
+const BRAG = { keep: 3, rate: 75, rich: 3000, flex: 8 }; // keep 달 · rate 적어 둔 게 있을 때 자랑 글이 될 확률(%) · 현금 rich(만 원) 넘으면 맛집 플렉스 글 flex%
+export function note(I, t, src) { const D = DATA(); if (!D?.brag?.some((b) => (b.src || []).includes(src))) return; const q = (I.bq = (I.bq || []).filter((b) => t - b.t <= BRAG.keep && b.k !== src)); q.push({ k: src, t }); if (q.length > 4) q.shift(); }
+function bragPick(D, s, I, h, recent) {
+  const q = (I.bq || []).filter((b) => s.t - b.t <= BRAG.keep), ok = (src) => (D.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p) && !recent.has(b.p));
+  if (q.length && h("bq") % 100 < BRAG.rate) { const nt = q[q.length - 1], c = ok(nt.k); I.bq = q.filter((b) => b !== nt); if (c.length) return c[h("bg") % c.length]; }
+  if ((s.cash || 0) >= BRAG.rich && h("fx") % 100 < BRAG.flex) { const c = ok("food"); if (c.length) return c[h("bg") % c.length]; }
+  return null;
+}
 // 올릴 때: 피드 칸에 붙일 번호. 가까운 8칸과 같은 사진은 피한다
-export function pick(s, I, k, fmtK, hid) {
+export function pick(s, I, k, fmtK, hid, brand) {
   const D = DATA(); if (!D || !I?.cc) return null;
   const n = (I.posts || 0) + (I.reels || 0) + (I.dealsDone || 0);
   const base = `${I.seed}:ig:${s.t}:${n}:${(I.feed || []).length}`, h = (x) => hashStr(base + ":" + x);
   const recent = new Set((I.feed || []).slice(0, 8).map((f) => f.p).filter(Boolean));
   let pool, tp = I.cc.topic, x = "", forced = null;
-  if (k === "ad" || hid) pool = (D.ad || []).map((a) => a.p);
+  if (k === "on" && !hid && fmtK !== "reels" && fmtK !== "vlog") { const bg = bragPick(D, s, I, h, recent); if (bg) return { p: bg.p, c: h("c") % 100000, tn: I.cc.tone, bg: 1 }; } // 12-13 자랑 글
+  if (k === "ad" || hid) { const AB = brand ? (D.ad || []).filter((a) => a.brand === brand) : []; pool = (AB.length ? AB : (D.ad || []).filter((a) => !a.brand).length ? (D.ad || []).filter((a) => !a.brand) : D.ad || []).map((a) => a.p); } // 12-13 대표 "협찬 컨셉에 따라 2~3개씩": 그 브랜드 사진(없으면 브랜드 없는 사진)
   else if (k === "off") pool = (D.off || []).map((o) => o.p);
   else {
     if (k === "drift") tp = pickOf(D.driftNb?.[I.cc.topic], h("nb")) || tp;
@@ -117,14 +127,15 @@ export function view(s, I, f, idx = 0, opt = {}) {
     if (isAd) cap = [(D.adHead?.[tn] || "#광고 ") + pickOf(L, R("al")), pickOf(A.l, R("al2") + 1)];
     else cap = [pickOf(D.hid, R("hd")), pickOf(A.l, R("al"))];
     if (cap[0] === cap[1]) cap.pop();
-    tags = isAd ? ["광고", "협찬", A.w.replace(/\s/g, "")] : ["일상", "추천", "요즘템"];
+    tags = isAd ? ["협찬", A.w.replace(/\s/g, "")] : ["일상", "추천", "요즘템"]; // 12-13 '광고' 대신 '협찬'
   } else if (isOff) {
     const O = (D.off || []).find((o) => o.p === v.p) || D.off[0];
     cap = tn === "black" ? [O.l[0]] : [...O.l];
     tags = ["일상", "기록"];
   } else {
     const RL = isReel(v.p) ? (D.reel?.[tp] || []).filter((x) => (x.r || []).includes(num)) : []; // 12-10 릴스 첫 장면은 그 장면 글(reel)에서
-    const L = RL.length ? RL : (D.subj[tp] || []).filter((x) => (x.p || []).includes(num)); subj = pickOf(L.length ? L : D.subj[tp], R("s")) || { w: "", k: "", l: [""], b: [""], t: [] };
+    const L = RL.length ? RL : tp === "brag" ? (D.brag || []).filter((x) => x.p === v.p) : (D.subj[tp] || []).filter((x) => (x.p || []).includes(num)); /* 12-13 자랑 글은 자랑 글에서 */
+    subj = pickOf(L.length ? L : D.subj[tp], R("s")) || { w: "", k: "", l: [""], b: [""], t: [] };
     const body = pickOf(tn === "bmov" ? subj.b : subj.l, R("l"));
     if (tn === "black") { cap = [sub(T.head[0], subj)]; const tl = pickOf(T.tail, R("tl")); if (tl) cap.push(tl); }
     else {
@@ -160,6 +171,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   const u = (R("u") % 1000) / 1000, g = Math.max(0, f.g || 0);
   let likes = isAd || isHid ? Math.sqrt((I.f || 0) + 100) * 3 * (0.6 + 0.8 * u) : (g * 2.4 + 6) * (0.7 + 0.6 * u);
   if (f.hit) likes *= 1.6;
+  if (tp === "brag") likes *= 1.25; // 12-13 자랑 글은 하트가 조금 더(화면 숫자만)
   likes = Math.max(1, Math.round(likes));
   const cmts = Math.round(likes * (f.hit ? 0.09 : 0.03 + 0.03 * u)) + (R("cm") % 3);
   const saves = Math.round(likes * (f.fmt === "info" ? 0.3 : 0.08) * (0.7 + 0.6 * u));
@@ -176,6 +188,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   if (isAd) add(C.ad); else if (isHid) add(C.hid);
   if (v.me && meOk(v.me)) add(/_(mirror|ootd|travel)$/.test(v.me) ? [...(C.me || []), ...(C.meFull || [])] : C.me); // 12-11 내 사진엔 얼굴 댓글, 전신이면 착장 댓글도
   if (v.x === "lover" || v.x === "spouse") add(C.lover); else if (v.x === "kid") add(C.kid); else if (v.x === "commute" || v.x === "ot") add(C.work); else if (v.x) add(C.job);
+  if (tp === "brag") add(C.brag); // 12-13 자랑 글엔 부러움·놀림 댓글
   if (best.length < 2) add(R("tt") % 2 && C[tn] ? C[tn] : C[tp] || C.any);
   if (best.length < 2) add(C.any);
   for (const b of best) if (b.t && b.t.includes("{t}")) b.t = b.t.split("{t}").join(typoW || "오타"); // 12-10 QA: 오타 댓글 자리표

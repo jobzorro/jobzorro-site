@@ -376,7 +376,8 @@ export function todos(s) {
   const t = [];
   if (!s.sj.open) return t;
   const ready = Object.keys(s.sj.found).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k));
-  if (ready.length && s.sj.active.length < (s.ob ? slots(s) : D.SJ_SLOTS)) t.push(pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj" } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
+  if (ready.length && !s.sj.active.length) t.push( // 12-13 대표 "투잡 시작함과 동시에 홈에서 안 보이게": 둘째 투잡은 투잡 보드에서 본다
+  pickOpen(s) ? { lv: 1, text: `발견한 투잡: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작할 수 있어요`, go: "sj" } : s.ob ? { lv: 0, text: `이해도 100%: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 시작은 8개월 차부터(${OB.start - s.t}달 남음)`, go: "sj" } : { lv: 0, text: `투잡 후보: ${ready.map((k) => D.SIDEJOBS[k].n).join(", ")} · 고르는 건 ${PICK.t}개월을 채운 뒤(${PICK.t - s.t}달 남음)`, go: "sj" });
   if (!s.sj.active.length && !ready.length && s.t >= 2) t.push({ lv: 0, text: s.ob && s.t >= OB.visit ? "투잡 탐색: 너튜브·리포트, 지도의 투잡 장소에서 찾아보기" : "투잡 탐색: 너튜브·리포트·취미에서 찾아보기", go: "sj" });
   for (const id of s.hb.joined) if (s.hb.lastT[id] !== s.t) t.push({ lv: 0, text: `${D.HOBBIES[id].n} 이번 달 모임 아직${D.HOBBIES[id].fee ? `(회비 ${D.HOBBIES[id].fee}만)` : ""}`, go: "hobby" });
   if (!s.hb.joined.length && s.t >= (s.ob ? 2 : 1)) t.push({ lv: 0, text: "취미가 없다. 인연도 투잡도 취미에서 온다", go: "hobby" });

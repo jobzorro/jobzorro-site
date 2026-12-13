@@ -86,10 +86,14 @@ export function dialog(s, sc, text, prev = null) {
   return out.filter((o) => o.k !== "n" || /[가-힣A-Za-z0-9]/.test(o.t));
 }
 // 무대에 세울 사람: 장면의 인물 → 말한 조연 → (말이 없어도) 글에 나온 조연
+// 글에 그 사람 이름(성 뺀 이름 포함)이 나오나: 말없이 등장하는 장면(남 얘기를 듣는 장면)은 정해 둔 얼굴을 그대로 둔다
+export function namedIn(text, id) { const n = (CHAR[id] || EXTRA[id])?.name; if (!n) return false; const t = String(text || "").replace(/\{[^{}]+\}/g, ""); return t.includes(n) || (n.length >= 3 && t.includes(n.slice(1))); }
 export function leadOf(s, sc, segs) {
   if (sc?.noLead) return null; // 12-08 가족 개편: 아이 사건·아이 까톡은 무대에 사람을 세우지 않는다(아이가 부르는 "엄마"가 내 어머니 조연으로 잡히지 않게)
-  if (sc?.who && CHAR[sc.who]) return sc.who;
-  if (sc?.spk && EXTRA[sc.spk]) return sc.spk;
+  if (sc?.who && CHAR[sc.who]) return sc.who; // 주인공 인물(who)은 말이 없어도 그대로(새로 온 사람·말없이 등장하는 사람)
+  // 12-13 대표 "점심 골목의 동기에서 헤드헌터가 화면에 뜨는데 대학 동기가 말 걸어": 장소 주인처럼 붙여 둔 조연 얼굴(spk)이 말하지도, 이름이 나오지도 않는데 다른 인물이 말하면 말하는 사람을 세운다
+  const pre = sc?.spk && EXTRA[sc.spk] ? sc.spk : null;
+  if (pre) { const sp = (segs || []).filter((x) => x.k === "s" && (x.kind === "extra" || x.kind === "char") && x.id).map((x) => x.id); return !sp.length || sp.includes(pre) || namedIn(sc.text, pre) ? pre : sp[0]; }
   const sp = (segs || []).find((x) => x.k === "s" && (x.kind === "extra" || x.kind === "char")); if (sp) return sp.id;
   if (sc?.kind === "year" || !sc?.text) return null;
   if ((segs || []).some((x) => x.k === "s")) return null; // 단역(도트 얼굴)이 말하는 장면: 무대는 비우고 말풍선 얼굴만

@@ -199,7 +199,7 @@ function openPath(s, r, job, scenes, notes) {
   notes.push(`히든 길 개방! ${JN(job)} · ${d.n}`);
   const mid = MENTOR_OF[job], who = mid && s.rel[mid] && CHAR[mid] ? mid : d.hint.who && s.rel[d.hint.who] ? d.hint.who : null;
   scenes.push({ kind: "story", tag: "히든 길", once: "big", title: `히든 길 개방 · ${d.n}`, who, expr: "smile", cine: "hid_" + job, hid: job,
-    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n${CHAR[mid].name}: "문 열었네요. 이제 진짜 시작이에요."` : ""}`, choices: [{ t: "계속", eff: {}, text: "" }] });
+    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n${CHAR[mid].name}: "문 열었네요. 이제 진짜 시작이에요."` : who ? `\n\n${CHAR[who].name}: "축하해요. 잘될 줄 알았어요."` : ""}` /* 12-13 그림 인물이 말없이 서 있지 않게 */, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 
 // ───────── 선택 처리(core.js SCENE_FN) ─────────
