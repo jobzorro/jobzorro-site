@@ -4,6 +4,7 @@
 // 난수: s.rs 를 안 쓴다(seed·달·열쇠 해시). 저장: s.alum{id:{cid,from,tier,aff0,last,promise,pDone,evT,jobs{},inv,boom}} · s.alum._ (판 전체: evT·chatT·x0·used) · s.rum{cid:단계, _t} · s.flags.boom{cid:달} · s.co.move · s.co.ref
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, log, addAff, applyEff, workNeed, quitCompany, netWorth, clientOk } from "./core.js";
 import * as CT from "./coteam.js";
 import * as MVJ from "./move.js";
@@ -212,14 +213,14 @@ function thirdMonth(s, notes, scenes) {
   const C = [];
   for (const id of ppl(s)) {
     const e = book(s)[id], x = s.rel[id], m = s.t - e.from; if (e.lost || s.t - (e.evT ?? -99) < AL.gap.per) continue;
-    const V = { n: CHAR[id].name, co: cidName(s, e.cid) };
+    const V = { n: CHAR[id].name, co: cidName(s, e.cid) }, fr = clientOk(s, id); // 12-13 배우자·연인·전 연인은 남처럼 말하는 옛 동료 장면에서 뺀다
     if (e.promise != null && !e.pDone && m <= AL.promiseM) C.push([9, id, "promise", pickH(s, `pr|${id}`, [...(A().promise?.pub || []), ...(A().promise?.alley || [])]), V]);
     if (m >= 6 && m < 24) {
       const g = guestFor(s, id); if (g) C.push([5, id, "guest", g, V]);
       if (e.tier === "deep" && !e.inv && MVJ.canStart(s) && working(s) && CT.otherCoOf(s, id)) C.push([3, id, "invite", pickH(s, `iv|${id}`, A().reunion?.invite), V]);
-      if (e.tier !== "acq" && u01(s, `fam|${id}|${Math.floor(s.t / 6)}`) < 0.35) C.push([2, id, "fam", famPick(s, id), V]);
+      if (e.tier !== "acq" && fr && u01(s, `fam|${id}|${Math.floor(s.t / 6)}`) < 0.35) C.push([2, id, "fam", famPick(s, id), V]);
     }
-    if (m >= 24 && m < 60 && e.tier === "deep") {
+    if (m >= 24 && m < 60 && e.tier === "deep" && fr) {
       const sk = e.seenK || {}; // 12-06 QA: 사업·경쟁·동업 장면은 같은 사람이면 종류마다 한 번
       if (working(s) && !sk.biz) C.push([2, id, "biz", pickH(s, `bz|${id}`, A().reunion?.biz), V]);
       if ((s.sj?.active || []).length && !sk.rival) C.push([1, id, "rival", pickH(s, `rv|${id}`, A().reunion?.rival), V]);
@@ -235,9 +236,9 @@ function thirdMonth(s, notes, scenes) {
   }
   // 까톡(AL.gap.chat 달에 하나 · 판 전체 chatMax 편까지, 12-06 ② 5달·5편): 첫 회사 사람은 그 사람 글 먼저, 아니면 공통 30편을 돌려 쓴다
   if (s.t - M.chatT >= AL.gap.chat && (M.chatN || 0) < AL.gap.chatMax) {
-    const id = ppl(s).filter((k) => book(s)[k].tier !== "acq" && !book(s)[k].lost && s.t - (s.rel[k].last ?? 0) >= 2).sort((a, b) => (s.rel[a].last ?? 0) - (s.rel[b].last ?? 0))[0];
+    const id = ppl(s).filter((k) => book(s)[k].tier !== "acq" && !book(s)[k].lost && clientOk(s, k) && s.t - (s.rel[k].last ?? 0) >= 2).sort((a, b) => (s.rel[a].last ?? 0) - (s.rel[b].last ?? 0))[0];
     if (id) {
-      const own = A().keep?.by?.[id] || [], i0 = M.used["k" + id] || 0, all = A().keep?.chat || [];
+      const own = (A().keep?.by?.[id] || []).filter((c) => FIT.ok(s, c.need, id)), i0 = M.used["k" + id] || 0, all = (A().keep?.chat || []).filter((c) => FIT.ok(s, c.need, id));
       const C1 = i0 < own.length ? own[i0] : all[(M.used.kc = (M.used.kc || 0) + 1) % Math.max(1, all.length)];
       if (i0 < own.length) M.used["k" + id] = i0 + 1;
       const x = chatScene(s, C1, id, { co: cidName(s, book(s)[id].cid) }); if (x) { scenes.push(x); M.chatT = s.t; M.chatN = (M.chatN || 0) + 1; if (ALS) ALS.chat++; }
@@ -245,11 +246,11 @@ function thirdMonth(s, notes, scenes) {
   }
   x0Month(s, scenes);
 }
-function famPick(s, id) { const F = A().fam || {}; const k = (s.rel[id].lover || s.fam?.spouse === id) ? null : pickH(s, `fk|${id}|${s.t}`, ["wed", "baby", "promo", "promo", "sad"]); const L = (F[k] || []).filter((x) => !(x.needs && /내 결혼식/.test(x.needs) && !s.fam?.wedT)); return pickH(s, `fm|${id}|${s.t}`, L); }
+function famPick(s, id) { const F = A().fam || {}; const rom = CHAR[id]?.roles?.includes("romance") && CHAR[id]?.single !== false, k = !clientOk(s, id) ? null : pickH(s, `fk|${id}|${s.t}`, rom ? ["promo", "sad"] /* 12-13 연애할 수 있는 사람이 청첩장을 보내지 않게 */ : ["wed", "baby", "promo", "promo", "sad"]); const L = (F[k] || []).filter((x) => !(x.needs && /내 결혼식/.test(x.needs) && !s.fam?.wedT)); return pickH(s, `fm|${id}|${s.t}`, L); }
 // 옛 동료가 내 투잡 손님으로(D): 하고 있는 투잡 · 한 사람 투잡마다 한 번
 // 12-06 고객 거르개: 연인·배우자·전 연인은 옛 동료 손님으로 안 온다. 글의 호칭이 맞는 사람만(alum.json guest 의 need: junior "옛 후배" · senior "옛 선배" · notboss 글에 팀장님이 따로 나온다)
 const elderOf = (s, id) => { const c = CHAR[id]; if (["boss", "sasu", "senior"].includes(c?.rank)) return true; if (["junior", "peer"].includes(c?.rank)) return false; return (c?.age || 0) > Math.floor((s.startAge ?? 27) + 1e-9); };
-const guestFit = (s, id, T) => !T?.need || (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
+const guestFit = (s, id, T) => T?.cal && !T.cal.includes(s.cal) ? false : !T?.need ? true : T.need === "old40" ? (s.startAge ?? 27) + s.t / 12 >= 40 : (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
 function guestFor(s, id) {
   const e = book(s)[id]; if (e.tier === "acq" || !clientOk(s, id)) return null;
   const fit = (j) => (A().guest?.[j] || []).filter((T) => guestFit(s, id, T));
@@ -312,6 +313,7 @@ function rumorMonth(s, notes, scenes) {
     let pool = A().rumor?.["s" + st] || [];
     const holdBoss = s.flags?.boom?.[cid] != null; // 붙잡던 팀장(문을 열어 둔 팀장) 판
     pool = pool.filter((x) => !(x.k === "al_rumor_s3_4" && !holdBoss));
+    pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && (!x.need || rumFit(s, who, x.need))); if (!pool.length) continue; // 12-13 내 가게 소문은 가게가 있을 때만, 글의 노릇(후배·동기·팀장 아님)에 맞는 사람만
     const T = st === 3 && holdBoss && pool.find((x) => x.k === "al_rumor_s3_4") ? pool.find((x) => x.k === "al_rumor_s3_4") : pickH(s, `rs|${cid}|${st}`, pool.filter((x) => x.k !== "al_rumor_s3_4"));
     const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid, alSt: st }); if (!x) continue;
     const rk = reactKind(s, who, cid), line = pickH(s, `rr|${cid}|${st}`, A().react?.[rk]); if (line) x.text += "\n\n" + CT.fill(s, line, { n: CHAR[who].name });
@@ -319,7 +321,8 @@ function rumorMonth(s, notes, scenes) {
   }
 }
 // 소문을 전하는 사람: 그 회사의 깊은 인연 > 가까운 동료
-function teller(s, cid) { return ppl(s).filter((id) => book(s)[id].cid === cid && book(s)[id].tier !== "acq").sort((a, b) => (book(s)[a].tier === "deep" ? 0 : 1) - (book(s)[b].tier === "deep" ? 0 : 1) || s.rel[b].aff - s.rel[a].aff)[0] || null; }
+const rumFit = (s, id, need) => { const k = CHAR[id]?.rank; return need === "notboss" ? k !== "boss" : need === "peer" ? !["boss", "sasu", "senior"].includes(k) : need === "junior" ? !elderOf(s, id) : true; };
+function teller(s, cid) { return ppl(s).filter((id) => clientOk(s, id) && book(s)[id].cid === cid && book(s)[id].tier !== "acq").sort((a, b) => (book(s)[a].tier === "deep" ? 0 : 1) - (book(s)[b].tier === "deep" ? 0 : 1) || s.rel[b].aff - s.rel[a].aff)[0] || null; }
 function reactKind(s, who, cid) {
   const bid = CT.bossOf({ ...s, co: { ...s.co, cid } });
   if (who === bid) return s.flags?.boom?.[cid] != null ? "hold" : (s.co?.ref?.k === "bad" ? "cold" : "go");

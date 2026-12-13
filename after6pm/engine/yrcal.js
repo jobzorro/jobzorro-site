@@ -94,7 +94,7 @@ function hintAny(s, y, pref, only) {
 // 같은 글이 되풀이되지 않게 한 판에 글 벌 수(5)까지만
 function revRow(s, y) {
   const T = C().rev || {}, V = T.v || [], used = Object.values(s.yrNew || {}).filter((v) => v === "rev").length; if (used >= V.length) return null;
-  const L = [...HD.revCand(s).map((x) => ({ sys: 1, ...x })), ...H2.h2RevCand(s).map((x) => ({ sys: 2, ...x }))];
+  const L = [...HD.revCand(s).map((x) => ({ sys: 1, ...x })), ...H2.h2RevCand(s).map((x) => ({ sys: 2, ...x }))].filter((x) => !((s.co?.quit || s.co?.fired) && ["tf", "vibe"].includes(x.k))); // 12-13 회사 안에서만 이루는 길
   const x = pickH(s, "rev" + y, L); if (!x) return null;
   const v = V[(used + hashN(`${s.seed || ""}|revl`)) % V.length]; // 글 다섯 벌을 차례로(한 판에 같은 글 두 번 없음)
   const text = String(v.text || "").replace("'{path}'라고", jo(`'${x.n}'`, "이라고", "라고")).replace("{path}", x.n) /* 12-12 받침 조사 */.replace("{cond}", x.t);
@@ -136,7 +136,7 @@ function famRow(s, y, mi, scenes) {
 // 14년 차: 마흔 생일. 마흔 잔소리(혼자인 판, extras.js nagMonth)를 이미 봤으면 그것이 그해 몫
 // 14년 차: 마흔 생일(가족 있음 · 없음). 혼자인 판의 마흔 잔소리('생일 주말, 본가')를 봤으면 생일 당일 글에 '미역국은 주말에 본가에서' 한 줄만 붙고, 결혼 재촉은 넣지 않는다
 function bdayRow(s, y) { return ok("bday", mk(s, y, bdayScene(s, s.fam?.spouse ? "fam" : "solo"), "ppl")); }
-const nag40 = (s) => s.xr?.nagF?.[40] !== undefined || (s.xr?.nagLeft !== undefined && !s.xr?.nagF); // 예전 저장: nagLeft 가 있으면 잔소리를 봤다
+const nag40 = (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone == null && (s.xr?.nagF?.[40] !== undefined || (s.xr?.nagLeft !== undefined && !s.xr?.nagF)); // 예전 저장: nagLeft 가 있으면 잔소리를 봤다
 const kidAge = (s, k) => (s.t - k.born) / 12;
 export function bdayScene(s, kind) {
   const B = (C().bday || {})[kind] || {}, me = s.me?.gender === "F" ? "엄마" : "아빠";

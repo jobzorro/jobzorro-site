@@ -158,7 +158,7 @@ export const ACTIONS = {
   beauty: { n: "꾸미기", track: "능력치", ap: 1, hp: 1, pick: "beauty", desc: "매력을 올린다" },
   // 사람
   family_time: { n: "가족과 시간", sn: "가족 시간", track: "사람", ap: 1, hp: 2, mental: 4, desc: "가족 행복이 오른다", need: (s) => s.fam.spouse || s.fam.kids.length },
-  visit_parents: { n: "부모님 뵙기", track: "사람", ap: 1, hp: 3, mental: 2, cash: -5, stat: { hands: 0.6 }, desc: "부모님 마음이 편해진다" },
+  visit_parents: { n: "부모님 뵙기", track: "사람", ap: 1, hp: 3, mental: 2, cash: -5, stat: { hands: 0.6 }, desc: "부모님 마음이 편해진다", need: (s) => s.flags?.parentGone == null },
   drink: { n: "한잔하기", track: "사람", ap: 1, hp: 5, mental: 5, cash: -4, stat: { talk: 0.6, charm: 0.2 }, desc: "멘탈 회복, 단골 인연" },
   drink_fancy: { n: "루프탑에서 한잔", track: "사람", ap: 1, hp: 5, mental: 6, cash: -9, stat: { charm: 0.8, talk: 0.4 }, desc: "분위기 좋은 인연이 많다" },
   exhibit: { n: "전시 보기", track: "능력치", ap: 1, hp: 3, mental: 4, cash: -2, stat: { sense: 1.5 }, desc: "감각이 오른다" },
@@ -170,7 +170,7 @@ export const ACTIONS = {
   cowork: { n: "공유오피스 작업", track: "일", ap: 1, hp: 4, cash: -2, stat: { mkt: 0.4, career: 0.4 }, desc: "투잡 일을 몰아서(행동 1번이 1.5번 효과)" },
   cafe_work: { n: "카페에서 작업", sn: "카페 작업", track: "일", ap: 1, hp: 3, cash: -1, stat: { sense: 0.3, talk: 0.3 }, desc: "다음 투잡 작업 1번 효과 +30%" },
   univ_walk: { n: "대학가 둘러보기", track: "일", ap: 1, hp: 3, stat: { talk: 0.4, mkt: 0.2 }, desc: "대학가 상권 감 잡기, 취준생 인연" },
-  kids_play: { n: "아이와 키즈카페", track: "사람", ap: 1, hp: 6, mental: 2, cash: -3, stat: { sense: 0.5, body: -0.2 }, desc: "아이 행복 +", need: (s) => s.fam.kids.length },
+  kids_play: { n: "아이와 키즈카페", track: "사람", ap: 1, hp: 6, mental: 2, cash: -3, stat: { sense: 0.5, body: -0.2 }, desc: "아이 행복 +(두 살부터 열 살까지)", need: (s) => (s.fam.kids || []).some((k) => { const a = (s.t - k.born) / 12; return a >= 1.5 && a < 11; }) },
   house_tour: { n: "아파트 구경", track: "사람", ap: 1, hp: 3, stat: { talk: 0.4, num: 0.3 }, desc: "내 집 마련 정보" },
   house_search: { n: "내 집 알아보기", track: "사람", ap: 1, hp: 3, stat: { num: 0.4, sense: 0.3 }, desc: "전세·매매 매물을 본다" },
   // 회사
@@ -933,7 +933,7 @@ export const INV_EV = [
       { t: "비상금까지 다 넣는다", style: "rash", stake: { cash: 0.95 }, outs: [[0.5, 0.08, "조금 더 올랐다. 비상금이 없어서 불안하긴 하다."], [0.5, -0.25, "꼭지였다. 넣자마자 빠졌다. 비상금도 같이."]] },
     ] },
   // ── v4.27 주식 이벤트 10개 (좋은 일: esop·beat·ipo / 나머지는 나쁜 일). pre 는 한 종목 일이라 계좌 전체로는 작게 잡았다
-  { id: "esop", title: "우리사주 20% 할인 청약", w: 0.7, need: (s) => !(s.co.quit || s.co.fired) && s.cash >= 1000,
+  { id: "esop", title: "우리사주 20% 할인 청약", w: 0.7, need: (s) => !(s.co.quit || s.co.fired) && s.co.type !== "public" && s.cash >= 1000,
     text: "회사가 우리사주 청약을 받는다. 시세보다 20% 싸다. 대신 1년은 못 판다. 회사가 흔들리면 월급과 주식이 같이 흔들린다.",
     choices: [
       { t: "여윳돈 500만만 넣는다", style: "calm", stake: { amt: 500 }, outs: [[0.6, 0.2, "1년 뒤 팔았다. 할인받은 만큼 딱 벌었다."], [0.25, 0.45, "주가까지 올랐다. 할인에 상승까지, 오랜만에 회사가 고맙다."], [0.15, -0.3, "실적이 꺾였다. 할인분을 다 토해 내고 더 빠졌다."]] },
@@ -1104,7 +1104,7 @@ export const INV_EV = [
       { t: "캐릭터 하나만 사서 해 본다", style: "mid", stake: { amt: 200 }, outs: [[0.3, 0.4, "석 달 꼬박 해서 본전 조금 넘겼다. 시급으로 치면 눈물이 난다."], [0.7, -0.3, "게임 코인 값이 미끄러졌다. 캐릭터 값도 같이."]], eff: { hp: -3, mental: -1 } },
       { t: "캐릭터 열 마리로 길드를 꾸린다", style: "rash", stake: { inv: 0.15 }, outs: [[0.1, 1.2, "초반에 들어가 진짜 벌었다. 그리고 바로 뺐다."], [0.9, -0.85, "게임 코인 −95%. 캐릭터 열 마리가 픽셀 쓰레기가 됐다."]], eff: { hp: -6 } },
     ] },
-  { id: "parentcoin", title: "엄마가 코인을 물어본다", w: 0.6, need: (s) => (s.fam?.parents || 0) > 0 && s.invest >= 500,
+  { id: "parentcoin", title: "엄마가 코인을 물어본다", w: 0.6, need: (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone == null && s.invest >= 500,
     text: "엄마한테 전화가 왔다. '동네 친구가 코인으로 돈 벌었다던데, 너 그거 할 줄 아니? 우리도 좀 넣어 볼까?'",
     choices: [
       { t: "같이 앉아 차근차근 설명한다", style: "calm", check: { stat: "num", dc: 40 }, ok: { text: "수익 인증의 함정, 수수료, 사기 수법까지 쉽게 풀어 드렸다. '우리 애가 다 컸네.'", eff: { family: 5, mental: 2 } }, ng: { text: "설명하다 목소리가 높아졌다. '알았어, 안 해'로 끝났지만 서운한 눈치다.", eff: { family: 1, mental: -1 } } },

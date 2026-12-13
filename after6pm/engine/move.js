@@ -5,6 +5,7 @@
 // 난수: s.rs 를 안 쓴다(seed·달·시도 번호 해시). 저장: s.co.mv = { st, to, t, path, tryN, fails, exp, leak, rest, buff, last } · s.co.mvN
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, log, jobMainStat, ageNow, addMoney, mod } from "./core.js"; // mod: 12-09 환승 이직러 서류 +10%p(mvDoc)
 import * as CT from "./coteam.js";
 import * as H40 from "./hard40.js"; // 12-06 상시 희망퇴직 회사 꼬리표(헤드헌터 제안 · 직접 지원)
@@ -103,7 +104,7 @@ export const hint = (k) => M().hint?.[k] || HINT_X[k] || "";
 // ───────── 장면 ─────────
 const coN = (to) => to?.name || "";
 function sc(s, T, extra = {}, V = {}) {
-  if (!T) return null;
+  if (!T) return null; if (!working(s)) T = FIT.reword(T, "mv", T.k); // 12-13 회사를 나온 사람용 글(data/fit.json mv)
   const to = mvOf(s).to || {};
   return CT.moveScene(s, T, { co: coN(to), kind: D.COMPANY_TYPES[to.type]?.n || "", boss: CHAR[CT.bossOf(s)]?.name || "팀장", ...V }, extra.onChoose || "mv_x", { tag: "이직", pace: "keep", ...extra });
 }
@@ -221,7 +222,7 @@ function leakRoll(s, scenes) {
   if (!working(s)) return;
   const v = mvOf(s), to = v.to, near = !!to.who || to.type === s.co.type;
   if (u01(s, `leak|${v.tryN}`) >= (near ? MV.leak.pNear : MV.leak.p)) return;
-  const deep = CT.teamNow(s).filter((id) => (s.rel[id]?.aff || 0) >= MV.leak.warnAff && !s.rel[id]?.spouse).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0];
+  const deep = CT.teamNow(s).filter((id) => id !== CT.bossOf(s) /* 12-13 팀장이 "팀장님 귀에 들어간다"고 귀띔하지 않게 */ && (s.rel[id]?.aff || 0) >= MV.leak.warnAff && !s.rel[id]?.spouse).sort((a, b) => s.rel[b].aff - s.rel[a].aff)[0];
   if (deep) { const x = sc(s, M().leak?.warn, { onChoose: "mv_leak", who: deep }, { n: CHAR[deep].name }); if (x) { scenes.push(x); return; } }
   leakBoss(s, scenes);
 }

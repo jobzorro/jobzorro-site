@@ -1,5 +1,5 @@
 {
- "_": "자리 → 곡 연결. use 만 바꾸면 그 자리 곡이 바뀐다. mode: loop(한 곡 반복) / rotate(list 순서로 돌려 듣기). gain 은 곡별 크기 보정(없으면 1).",
+ "_": "자리 → 곡 연결. use 만 바꾸면 그 자리 곡이 바뀐다. mode: loop(한 곡 반복) / rotate(list 순서로 돌려 듣기). gain 은 곡별 크기 보정(없으면 1). 12-13: 홈은 나이(ui.js bgmHome)로 home1~4, 아이가 어리면 뒤에 k, 회사를 나온 첫 열두 달은 homef. home 은 예비.",
  "base": "audio/",
  "fade": 0.8,
  "slots": {
@@ -21,6 +21,96 @@
     "blue_skies",
     "clouds",
     "chill_loop"
+   ]
+  },
+  "home1": {
+   "name": "평소 · 첫 출근(31세까지)",
+   "use": "blue_skies",
+   "mode": "rotate",
+   "list": [
+    "blue_skies",
+    "new_shoes",
+    "clouds"
+   ]
+  },
+  "home1k": {
+   "name": "평소 · 첫 출근(31세까지) · 일곱 살 안 된 아이가 있을 때",
+   "use": "blue_skies",
+   "mode": "rotate",
+   "list": [
+    "blue_skies",
+    "families",
+    "new_shoes",
+    "clouds"
+   ]
+  },
+  "home2": {
+   "name": "평소 · 한창 바쁠 때(32~39세)",
+   "use": "city_rearview",
+   "mode": "rotate",
+   "list": [
+    "city_rearview",
+    "starlight_city",
+    "chill_loop"
+   ]
+  },
+  "home2k": {
+   "name": "평소 · 한창 바쁠 때(32~39세) · 일곱 살 안 된 아이가 있을 때",
+   "use": "city_rearview",
+   "mode": "rotate",
+   "list": [
+    "city_rearview",
+    "families",
+    "starlight_city",
+    "chill_loop"
+   ]
+  },
+  "home3": {
+   "name": "평소 · 갈림길(40~44세)",
+   "use": "fight_left",
+   "mode": "rotate",
+   "list": [
+    "fight_left",
+    "chill_loop"
+   ]
+  },
+  "home3k": {
+   "name": "평소 · 갈림길(40~44세) · 일곱 살 안 된 아이가 있을 때",
+   "use": "fight_left",
+   "mode": "rotate",
+   "list": [
+    "fight_left",
+    "families",
+    "chill_loop"
+   ]
+  },
+  "home4": {
+   "name": "평소 · 마지막 5년(45세부터)",
+   "use": "everything_dreamed",
+   "mode": "rotate",
+   "list": [
+    "everything_dreamed",
+    "clouds"
+   ]
+  },
+  "home4k": {
+   "name": "평소 · 마지막 5년(45세부터) · 일곱 살 안 된 아이가 있을 때",
+   "use": "everything_dreamed",
+   "mode": "rotate",
+   "list": [
+    "everything_dreamed",
+    "families",
+    "clouds"
+   ]
+  },
+  "homef": {
+   "name": "평소 · 회사를 나온 첫 열두 달",
+   "use": "new_shoes",
+   "mode": "rotate",
+   "list": [
+    "new_shoes",
+    "city_rearview",
+    "starlight_city"
    ]
   },
   "board": {

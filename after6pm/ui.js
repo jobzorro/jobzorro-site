@@ -35,6 +35,7 @@ import * as WV from "./engine/wave.js";
 import * as PW from "./engine/prwave.js";
 import { MAP as MAPD } from "./map_data.js"; // 도시 맵 그림과 핀 좌표(11-24)
 import * as XR from "./engine/extras.js"; // 주변 사람(조연)·대화창(11-24)
+import * as XBK from "./engine/exback.js"; // 12-13 지나간 연인
 import * as LVX from "./engine/love.js"; // 두근두근·연애 행동·까톡(11-24)
 import * as SPO from "./engine/spouse.js"; // 배우자의 일과 수입(11-25, 시험 주소용)
 import * as WED from "./engine/wed.js"; // 결혼 성향·먼저 꺼내는 결혼 얘기(11-25)
@@ -505,7 +506,13 @@ function bgmSlot() {
   if (bgmLove(S.pending)) return "love";
   if (S.debtLate > 0 || S.pending?.warn) return "crisis"; // 11-23 WARNING 장면도 위기 곡
   if (ui.page === "sj" || D.SIDEJOBS[ui.page] || REG.get(ui.page)) return "board";
-  return "home";
+  return bgmHome(S);
+}
+// 12-13 대표 "홈 노래를 챕터별로": 나이로 네 시기, 일곱 살 안 된 아이가 있으면 가족 곡이 섞이고, 회사를 나온 첫 열두 달은 새 출발 곡부터
+function bgmHome(s) {
+  const a = Math.floor(s.age || 27), era = a <= 31 ? 1 : a <= 39 ? 2 : a <= 44 ? 3 : 4, qt = s.fp?.o0;
+  if ((s.co?.quit || s.co?.fired) && (s.sj?.active || []).length && qt != null && s.t - qt < 12) return "homef";
+  return "home" + era + ((s.fam?.kids || []).some((k) => s.t - (k.born ?? -999) < 84) ? "k" : "");
 }
 let bgmQ = false; // 한 흐름에서 여러 번 불려도(장면 사이의 render 등) 마지막 자리로 한 번만 바꾼다
 function bgmGo() { if (bgmQ) return; bgmQ = true; queueMicrotask(() => { bgmQ = false; try { BGM.play(bgmSlot()); } catch (e) {} }); }
@@ -584,7 +591,7 @@ const notiLogs = () => (S.log || []).filter((l) => l.kind);
 const notiKey = (l) => (l ? l.t + "|" + l.text : "");
 function notiNew() { const L = notiLogs(), top = S.notiTop; if (top === undefined) return Math.min(L.length, 9); const i = L.findIndex((l) => notiKey(l) === top); return i < 0 ? Math.min(L.length, 40) : i; }
 function bellBtn() { const n = notiNew() + (S.sj?.tipNew?.length || 0); return `<button class="a6bell" data-noti aria-label="알림">${icB("bell")}${n ? `<i>${n > 9 ? "9+" : n}</i>` : ""}</button>`; }
-function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : SJ.TIPS[job]; if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
+function tipsHtml(job) { const T = job === "cs" && D.CSDESK_ON && DESKU.tips ? DESKU.tips(SJ.TIPS[job]) : SJ.tipsOf(S, job); if (!T) return ""; return `<div class="a6tip-lead">${esc(T.lead || "")}</div><ol class="a6tip">${(T.tips || []).map(([h, t]) => `<li><b>${esc(h)}</b><span>${esc(t)}</span></li>`).join("")}</ol>`; }
 function tipsWin(job, first) {
   const j = D.SIDEJOBS[job]; if (!j || !SJ.TIPS[job]) return;
   openWin(`<h2>${esc(j.n)} · 조사 노트 <button class="x" data-close>✕</button></h2><div class="small muted">${first ? "지금까지 조사로 알게 된 것은 다음과 같다." : "시작할 때 정리해 둔 것."} 위쪽 종을 누르면 언제든 다시 볼 수 있어요.</div>${tipsHtml(job)}<div class="a6tip-foot">${esc(SJ.TIPS.common || "")}</div><button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>${first ? "알겠다, 시작하자" : "닫기"}</button>`);
@@ -592,7 +599,7 @@ function tipsWin(job, first) {
 function notiWin() {
   const jobs = [...new Set([...(S.sj.active || []), ...Object.keys(S.sj.tipT || {})])].filter((k) => SJ.TIPS[k] && D.SIDEJOBS[k]);
   const L = notiLogs(), nNew = notiNew(), show = L.slice(0, 40);
-  const tips = jobs.length ? jobs.map((k) => `<details class="a6noti-d"${jobs.length === 1 ? " open" : ""}><summary><b>${esc(D.SIDEJOBS[k].n)}</b><span>조사 노트 ${SJ.TIPS[k].tips.length}가지</span></summary>${tipsHtml(k)}</details>`).join("") : `<div class="small muted">투잡을 시작하면 그 투잡의 조사 노트가 여기에 쌓여요.</div>`;
+  const tips = jobs.length ? jobs.map((k) => `<details class="a6noti-d"${jobs.length === 1 ? " open" : ""}><summary><b>${esc(D.SIDEJOBS[k].n)}</b><span>조사 노트 ${SJ.tipsOf(S, k).tips.length}가지</span></summary>${tipsHtml(k)}</details>`).join("") : `<div class="small muted">투잡을 시작하면 그 투잡의 조사 노트가 여기에 쌓여요.</div>`;
   const news = show.length ? `<div class="a6noti-l">${show.map((l, i) => `<div class="${i < nNew ? "new" : ""}"><span>${l.age}세 ${l.cal}월</span><p>${esc(l.text)}</p></div>`).join("")}</div>` : `<div class="small muted">아직 쌓인 소식이 없어요.</div>`;
   S.notiTop = notiKey(L[0]); S.sj.tipNew = []; save();
   openWin(`<h2>알림 <button class="x" data-close>✕</button></h2><div class="sec">투잡 정보</div>${tips}<div class="sec" style="margin-top:14px">소식 <small class="muted">새 소식 ${nNew}개</small></div>${news}`);
@@ -731,8 +738,9 @@ function sigTxt(g) { if (!g.blur || !g.alt) return g.n || LVT_N[g.lv]; const a =
 const sigShort = (g) => (g.blur && g.alt ? sigTxt(g).replace(/…\? /, "·").replace(/…\?$/, "?") : sigTxt(g)); // 좁은 칸용: "궁금해함·기다림?"
 function sigChip(g, mini) {
   if (!g) return "";
-  if (mini) return `<span class="a6lv-sg mini l${g.lv}${g.blur ? " bl" : ""}">💓${esc(sigShort(g))}</span>`;
+  if (mini) return g.luke ? `<span class="a6lv-sg mini lk">☕${esc(g.n)}</span>` : `<span class="a6lv-sg mini l${g.lv}${g.blur ? " bl" : ""}">💓${esc(sigShort(g))}</span>`;
   const a = g.blur && g.alt ? LVT_N.indexOf(g.alt) : -1;
+  if (g.luke) return `<div class="a6lv-sig"><span class="a6lv-sg lk">☕ ${esc(g.n)}</span></div>${g.line ? `<div class="a6lv-cl"><i>이번 달</i>${esc(g.line)}</div>` : ""}`; // 12-13 오래 말을 안 한 사이
   return `<div class="a6lv-sig"><span class="a6lv-sg l${g.lv}${g.blur ? " bl" : ""}">💓 ${esc(sigTxt(g))}</span><span class="a6lv-trk" aria-hidden="true">${LVT_N.map((n, i) => `<i class="${a >= 0 ? (i === g.lv || i === a ? "alt" : "") : i === g.lv ? "on" : ""}"></i>`).join("")}</span></div>${g.line ? `<div class="a6lv-cl"><i>이번 달</i>${esc(g.line)}</div>` : ""}`;
 }
 function knownLikes(id, c) { // 좋아함·싫어함은 알게 된 것만, 나머지는 ???(엔진 knownOf). 질문 장면으로 알게 된 것(notes)도 한 줄씩. 엔진이 없으면 null → 지금 표시
@@ -1633,11 +1641,11 @@ function pgFamily() {
 // 사람
 function pgPeople() {
   const known = Object.keys(S.rel).filter((id) => E.CHAR[id]);
-  const F = { old: (id) => !!ALM.groupOf(S, id), all: () => true, love: (id) => S.rel[id].lover || S.rel[id].spouse || (E.heartOpen(S, id) && S.rel[id].aff >= 50), /* 11-24 연애 가능 여부는 호감 50부터, ◆인 회사 사람은 빠진다 */ friend: (id) => S.rel[id].aff >= 45, helper: (id) => E.CHAR[id].helper && E.CHAR[id].helper.effect !== "none", client: (id) => S.rel[id].client || E.CHAR[id].customer };
+  const F = { old: (id) => !!ALM.groupOf(S, id), all: () => true, love: (id) => S.rel[id].lover || S.rel[id].spouse || (E.heartOpen(S, id) && (S.rel[id].aff >= 50 || !!LVX.lukeOf(S, id))), /* 11-24 연애 가능 여부는 호감 50부터, ◆인 회사 사람은 빠진다 */ friend: (id) => S.rel[id].aff >= 45, helper: (id) => E.CHAR[id].helper && E.CHAR[id].helper.effect !== "none", client: (id) => S.rel[id].client || E.CHAR[id].customer };
   const list = known.filter(F[ui.filter] || F.all).sort((a, b) => (S.rel[b].spouse - S.rel[a].spouse) || (S.rel[b].lover - S.rel[a].lover) || S.rel[b].aff - S.rel[a].aff);
   const fam = S.fam;
   // 12-04 한 화면 2차: 관계도·도감은 화면 이름 줄 오른쪽(pager) · 설명 카드는 ⓘ 로 접음 · 사람은 2열 목록 줄(58px)로 첫 화면에 14명 안팎
-  const info = ui.osInfo === "people" ? `<div class="card os-info">${lvtOn() ? `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 친해질수록 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 설레는 사람의 마음은 숫자 대신 표정과 답장(신호)으로만 보여요. 연인은 한 달만 못 만나도 서운해해요.</div>` : `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 호감 20·45·70에서 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 연인은 두 달 넘게 데이트를 안 하면 멀어져요.</div>`}
+  const info = ui.osInfo === "people" ? `<div class="card os-info">${lvtOn() ? `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 친해질수록 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 설레는 사람의 마음은 숫자 대신 표정과 답장(신호)으로만 보여요. 가까워졌어도 오래 말을 안 하면 뜨뜻미지근해져요. 연인은 한 달만 못 만나도 서운해해요.</div>` : `<div class="small muted">지도에서 사람을 만나 말을 걸면 인연이 돼요. 호감 20·45·70에서 이야기가 열리고, 45 이상이면 투잡을 도와 달라고 부탁할 수 있어요(60 이상이면 확실). 연인은 두 달 넘게 데이트를 안 하면 멀어져요.</div>`}
     <div class="small" style="margin-top:6px">아는 사람 ${known.length}명 · 이번 판 등장 ${S.cast.length}명 · 인물 도감 ${PD.dexCount(meta(), E.CHAR)}/${CHARS_N}</div>
     ${fam.spouse || fam.kids.length ? `<div class="row wrap os-tags" style="margin-top:6px">${fam.spouse ? `<span class="tag pink">배우자 ${esc(E.CHAR[fam.spouse].name)} · ${esc(fam.spouseType)}</span>` : ""}${fam.kids.map((k) => `<span class="tag green">${esc(k.name)} ${Math.floor((S.t - k.born) / 12)}살</span>`).join("")}<span class="tag">가족 행복 ${Math.round(fam.happy)}</span>${E.kidAid(S) ? `<span class="tag gold">나라 지원 달마다 ${E.kidAid(S)}만</span>` : ""}<span class="tag">부모님 건강 ${Math.round(fam.parents)}</span></div>` : ""}</div>` : "";
   return `<div class="os-chiprow"><div class="filters hscroll">${[["all", `전체 ${known.length}`], ["love", "연애"], ["friend", "친한 사이"], ["helper", "조력 가능"], ["client", "손님"], ...(known.some((id) => ALM.groupOf(S, id)) ? [["old", "옛 회사"]] : [])].map(([k, n]) => `<button class="${(ui.filter || "all") === k ? "on" : ""}" data-filter="${k}">${n}</button>`).join("")}</div><button class="os-ib${info ? " on" : ""}" data-osinfo="people" aria-label="설명 보기">${ic("info")}</button></div>${info}
@@ -1729,7 +1737,7 @@ function loveWin(id) {
   const done = (k) => x[k] === S.t;
   const VI = E.HL.visitInfo(S, id), far = E.HL.isAway(S, id), nowL = E.HL.nowOf(S, id), TI = E.HL.tripInfo(S, id); // 11-25 히로인: 멀리 있으면 연락·찾아가기만
   // 12-02 결혼 전 긴장: 신호(연인 전)·냉각·관문. 엔진 함수가 없으면 sg=null, cool=0, cp=null → 지금 규칙(8개월·호감 85)
-  const sg = st === "crush" ? sigOf(id) : null, cool = sg ? +lvtCall("confessCool", id) || 0 : 0, cp = x.lover ? lvtCall("canPropose", id) : null;
+  const sg = st === "crush" || st === "luke" ? sigOf(id) : null, cool = sg ? +lvtCall("confessCool", id) || 0 : 0, cp = x.lover ? lvtCall("canPropose", id) : null;
   const propOk = x.lover && (cp !== null && typeof cp !== "undefined" ? !!cp : months >= 8 && x.aff >= 85);
   const hideN = !!sg && !loveNum(), fog = love && blurLover(id), DI = E.dashInfo(S, id);
   const acts = far ? [
@@ -1769,7 +1777,7 @@ function loveWin(id) {
       <div class="a6lv-g">${acts}</div>
       ${x.lastChat && x.lastChat.q < 2 && S.t - x.lastChat.t <= 1 ? `<button class="btn sm" style="width:100%;margin-top:8px" data-bmredo="${id}">지난 까톡 다시 답하기 · ${esc(BMX.label("chatRedo"))}</button>` : ""}
       ${nowL ? `<div class="small" style="margin-top:6px"><b>요즘</b> ${esc(nowL)}</div>` : ""}
-      <div class="tiny muted" style="margin-top:6px">까톡은 찾아가지 않아도 와요(행동력 0). ${love && far ? "멀리 있어요. 석 달 넘게 연락도 찾아가기도 없으면 서운해해요." : love && lvtOn() && !x.spouse ? "한 달 못 만나면 서운해하고, 두 달이면 위기가 와요. 연락하기는 데이트로 치지 않아요." : love ? "두 달 넘게 못 만나면 서운해해요. 바쁜 달엔 연락하기라도." : RD.loveOpen(S) ? "" : `연애는 ${RD.r1Name(S)} 결산 뒤에 열려요. 지금은 두근두근까지.`}</div></div></div>`,
+      <div class="tiny muted" style="margin-top:6px">${st === "luke" ? "오래 말을 안 해서 까톡이 뜸해졌어요. 만나거나 연락을 이어 가면 다시 풀려요. " : "까톡은 찾아가지 않아도 와요(행동력 0). "}${love && far ? "멀리 있어요. 석 달 넘게 연락도 찾아가기도 없으면 서운해해요." : love && lvtOn() && !x.spouse ? "한 달 못 만나면 서운해하고, 두 달이면 위기가 와요. 연락하기는 데이트로 치지 않아요." : love ? "두 달 넘게 못 만나면 서운해해요. 바쁜 달엔 연락하기라도." : RD.loveOpen(S) ? "" : `연애는 ${RD.r1Name(S)} 결산 뒤에 열려요. 지금은 두근두근까지.`}</div></div></div>`,
     (el) => (lvAlbumBind(el, id), el.querySelectorAll("[data-pa]")).forEach((bt) => bt.onclick = () => { const k = bt.dataset.pa; if (S.pending) { closeWin(); return showScene(); } const res = k === "talk" ? talkTo(id) : E.personAct(S, id, k); if (!res.ok) return toast([], res.msg); res.lines = lvFuzz(res.lines, id); closeWin(); afterRes(res); }), false, true);
 }
 function charWin(id) {
@@ -2274,6 +2282,8 @@ function lvtDemo(h) {
   if (h.includes("-lvrival")) S.lvt = { ...(S.lvt || {}), rv: { id, t0: S.t - 3, end: S.t + 1, how: "인별" } };
   if (h.includes("-lvcool")) T.cool = S.t + 2;
   if (h.includes("-lvlate")) T.late = S.t - 1;
+  if (h.includes("-lvluke")) { T.wm = 1; T.lk = { t: S.t - 1, a: 62, p: h.includes("-lvluke2") ? 1 : 0 }; x.aff = 44; x.last = S.t - 7; } // 12-13 뜨뜻미지근(-lvluke 창 · -lvluke2 풀리는 중 · -lvlukesc 장면)
+  if (h.includes("-lvlukesc")) { render(); E.openScene(S, LVX.lukeScene(S, id)); showScene(); return; }
   if (h.includes("-lvcrisis")) T.cr = { lv: 2, kind: "jeal", t: S.t };
   if (h.includes("-lvgate")) T.g = h.includes("-lvgateok") ? { parents: { st: "ok", t: S.t - 3 }, money: { st: "ok", t: S.t - 2 }, life: { st: "ok", t: S.t - 1 } } : { parents: { st: "ok", t: S.t - 3 }, money: { st: "wait", t: S.t - 1 }, life: { st: "fail", t: S.t } };
   if (sc0) { // 인물별 글(data/love_person/<id>.json)의 질문·서사 장면을 엔진 장면 꼴(love.js mkScene 과 같은 모양)로 기존 장면 창에 띄운다
@@ -2284,6 +2294,23 @@ function lvtDemo(h) {
     render(); if (sc) { E.openScene(S, sc); showScene(); } else toast([], "이 인물의 글이 아직 없어요"); return;
   }
   render(); charWin(id);
+}
+
+// 12-13 지나간 연인이 돌아오는 장면 시험: #auto18-xback-<solo|two|ask|wed>(-글id) · -xbhot 뜨겁게 만난 사이
+function xbDemo(h) {
+  S.ng = { ...(S.ng || {}), n: 2 }; const [, st, want] = h.match(/-xback-(solo|two|ask|wed)(?:-([a-z]_[a-z]+))?/), L = S.cast.filter((q) => E.CHAR[q] && E.isRomanceable(S, E.CHAR[q]) && !E.CHAR[q].rank && !E.HL.DEF[q]), [id, o] = L; if (!o) return;
+  const hot = h.includes("-xbhot"), x = E.ensureRel(S, id), y = E.ensureRel(S, o), n = hot ? 7 : 31; Object.assign(x, { aff: 30, lover: false, loverSince: S.t - 14 - n, exT: S.t - 14, exKind: "crisis", xb: { n, k: hot ? "hot" : "long", at: S.t, b: 1 } });
+  if (st === "two" || st === "ask") Object.assign(y, { lover: true, loverSince: S.t - 5, aff: 75, dateT: S.t });
+  if (st === "wed") { y.spouse = true; S.fam.spouse = o; S.fam.spouseType = "응원형"; S.fam.marriedT = S.t - 10; }
+  render(); const sc = XBK.backScene(S, id, st, want); if (sc) { E.openScene(S, sc); showScene(); }
+}
+
+// 12-13 인별 인플루언서 장면 시험: #auto24-igcrew-<s007~s014>-<come|live|beef|fight|make|win|real|fake|seat> · -igcrew-<m1~m8>-moim(-ally) · -igcrew-list DM 화면
+function cwDemo(h) {
+  const [, id, k] = h.match(/-igcrew-([a-z]\d+|list)(?:-([a-z]+))?/) || []; S.ng = { ...(S.ng || {}), n: 2 }; S.sj.active = ["insta"]; INS.ens(S); S.ins.on = true; INS.setConcept(S, { topic: "food", tone: "film", fmt: "photo", face: "hand" }); S.ins.f = Math.max(S.ins.f, 12000); S.ins.dealsDone = 2; S.pending = null; S.sceneQ = [];
+  if (id === "list" || h.includes("-ally")) { const st = { s009: "friend", s008: "live", s011: "cold", s014: "met", s013: "beef" }; for (const [q, v] of Object.entries(st)) { INS.CREW.testScene(S, E.R(S), INS.crewH(S), q, "live"); S.ins.cw.p[q].st = v; S.rel[q].aff = { friend: 62, live: 41, cold: 12, met: 14, beef: 36 }[v]; } }
+  render(); if (id === "list") { S.ap = Math.max(S.ap, 6); IGA.openInsta(igctx(), "dm"); return; }
+  const sc = ["heart", "pub", "couple", "split"].includes(k) ? INS.CREW.testLove(S, INS.crewH(S), id, k) : INS.CREW.testScene(S, E.R(S), INS.crewH(S), id, k); if (sc) { E.openScene(S, sc); showScene(); } // 12-13 #auto24-igcrew-s007-heart 연애 장면도
 }
 
 // 12-06 이직·회사 화면 시험(QA): #auto14-codemo_<무엇>
@@ -3166,7 +3193,8 @@ function autoTest(n) {
   if (h.includes("mgdue")) S.mgForce = true; /* 미니게임 '올해의 큰 일' 창 시험(#auto18-abnb-mgdue → 게스트 응대) */
   if (h.includes("chrenew") || h.includes("charea")) import("./engine/jobs/chbrand.js").then((BR) => { const C = S.chicken; if (!C?.stores?.length) return; if (h.includes("charea")) { C.ctT = S.t + 2; BR.survey(S, E.R(S)); ui.page = "chicken"; render(); return; } const sc = h.includes("chrenew2") ? BR.renewScene(S, E.R(S)) : BR.renewWarn(S); E.openScene(S, sc); showScene(); }); /* 치킨 계약 갱신·상권 카드 시험 */
   if (h.includes("lovewin")) { S.ng = { ...(S.ng || {}), n: 2 }; const id = S.cast.find((x) => E.CHAR[x] && E.isRomanceable(S, E.CHAR[x]) && !E.CHAR[x].rank && E.CHAR[x].helper?.effect && E.CHAR[x].helper.effect !== "none"); const x = E.ensureRel(S, id); x.aff = 78; if (h.includes("lovewin-lover")) { x.lover = true; x.loverSince = S.t - 11; x.dateT = S.t; x.anv = { t: S.t + 1, n: "1주년" }; } S.ap = 9; charWin(id); } /* 연인 큰 화면 시험(#auto18-lovewin[-lover]) */
-  if (/-lv(some|rival|cool|crisis|gate|temp|ask|story|late)/.test(h)) lvtDemo(h);
+  if (h.includes("-igcrew-")) cwDemo(h);
+  if (/-lv(some|rival|cool|crisis|gate|temp|ask|story|late|luke)/.test(h)) lvtDemo(h); if (/-xback-(solo|two|ask|wed)/.test(h)) xbDemo(h);
   if (/-lvcut-(c\d+|t[bfmps][ab]\d\d)/.test(h)) lvCutDemo(h); if (/-codemo_[a-z]+/.test(h)) coDemo(h); /* 12-02 개인 컷 시험: #auto18-lvcut-c066-date(화보) · -album(앨범: date·night 본 판) · -wsc(장면에 붙은 컷) · -end(결혼한 판 엔딩). 여자 인물은 av=pM1 을 앞에(#auto18-av=pM1-lvcut-c001-album) */ /* 12-02 연애 1차 시험: #auto18-lvsome · -lvrival · -lvcool · -lvlate · -lvcrisis · -lvgate(-lvgateok) · -lvtemp · -lvask[번호] · -lvstory[번호]. 숫자 보기는 localStorage a6_love_num=1 */
   if (h.includes("hltest")) { const m = h.match(/hltest-(c\d+)-([A-Za-z0-9]+)/) || [], r = m[1] ? E.HL.demo(S, m[1], m[2]) : null; /* 11-25 히로인 시험: 장면 열쇠(RE·B1…·F·FS·EX·EXC) · 인생 사건(L1… 소식, LC1… 까톡) · visit(멀리 있는 연인 화면) */ if (r?.choices) { E.openScene(S, r); showScene(); } else if (r?.visit) { render(); charWin(m[1]); } else { render(); if (r?.note) toast([], r.note); else if (m[1] && E.CHAR[m[1]]) charWin(m[1]); } }
   if (h.includes("reltest")) { const m = h.match(/reltest-([a-z0-9]+)(?:-(c\d+))?/) || []; const r = E.relDemo(S, m[1], m[2], { male: h.includes("-relm") }); if (m[1] === "dashlock" && r) { render(); charWin(r); } else if (r) showScene(); else render(); } /* 인물 관계 시험(#auto18-reltest-first | talk-c101(역할 말투·업무 밖 말. 인물 id 를 바꿔 본다) | turn-c109(c070·c108, 남자판은 c104·c019·c107) | dash1 | dash2 | dash3 | dashlock(1회차 잠금 글) | shield | shieldsp(배우자판)). 자동 시험판은 여자 주인공이라 사수는 곽지헌이다. 끝에 -relm 을 붙이면 남자 주인공·윤가람 판으로 바꿔 본다 */

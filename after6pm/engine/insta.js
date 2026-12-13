@@ -11,6 +11,7 @@ import { hashStr, makeRng } from "./rng.js";
 import * as IGP from "./igpost.js"; // 12-09 게시물 그림·글(번호만 저장, 엔진 난수 안 씀)
 import * as GEN from "../gen/data.js"; // 12-10 플랫폼 화면·유리한 점(IG_PLAT)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
+import * as CREW from "./igcrew.js"; // 12-13 인플루언서 이야기(찾아오는 사람·합방·싸우는 컨셉·모임)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -645,7 +646,8 @@ function applyIg(s, r, ig, sc, out) {
   if (ig.age !== undefined) I.ccAge = ig.age;
   if (ig.offer) for (let k = 0; k < ig.offer; k++) { const o = addOffer(s, r); if (o) out.push(`협찬함 +1(${o.nm})`); }
   if (ig.brand) { I.brand = { t0: s.t, lv: 1 }; out.push("내 브랜드 런칭!"); log(s, `인별 브랜드를 런칭했다(팔로워 ${fmt(I.f)})`, "work"); }
-  if (ig.meet) { const w = ig.meet; ensureRel(s, w); if (!s.cast.includes(w)) s.cast.push(w); I.met[w] = s.t; const g = addAff(s, w, ig.aff || 6); out.push(`${CHAR[w]?.name || ""} 호감 +${g}`); }
+  if (ig.meet) { const w = ig.meet; ensureRel(s, w); if (!s.cast.includes(w)) s.cast.push(w); I.met[w] = s.t; const g = addAff(s, w, ig.aff ?? 6); if (g) out.push(`${CHAR[w]?.name || ""} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`); }
+  if (ig.cw) CREW.apply(s, r, ig.cw, out, crewH(s));
   if (ig.cine) s.sceneQ.unshift(cineStory(s, ig.cine, ig.cineTitle || sc.title, ig.cineText || "", ig.meet || sc.who));
   if (ig.fade) I.fade = ig.fade;
   if (ig.hackRisk) I.hackRisk = (I.hackRisk || 0) + ig.hackRisk;
@@ -718,6 +720,13 @@ export function pickFor(s, sc) { if (typeof sc?.rec === "number") return sc.rec;
 const EV = (ev, title, text, choices, extra = {}) => ({ kind: "event", tag: "인별그램", ev, title, text, onChoose: "ig_ev", choices, ...extra });
 const C = (t, ig, text = "") => ({ t, eff: {}, ig, text });
 const CK = (t, stat, dc, ok, ng) => ({ t, check: { stat, dc }, ok: { text: ok[0], eff: {}, ig: ok[1] }, ng: { text: ng[0], eff: {}, ig: ng[1] } });
+
+// 12-13 인플루언서 이야기에 넘기는 손잡이와 화면 행동(댓글 · 합방하자고 하기)
+export const crewH = (s) => ({ EV, C, CK, won, pi: SYN.pi(s) });
+export const crewList = (s) => (ens(s), CREW.ON() ? CREW.list(s) : []);
+export const crewHi = (s, id) => CREW.hi(s, id);
+export const crewAsk = (s, r, id) => (banned(s) ? { ok: false, msg: "계정 정지 중이에요" } : CREW.ask(s, r, id, (ig, out) => applyIg(s, r, ig, {}, out)));
+export { CREW };
 
 function collabScene(s, r, who) {
   const c = CHAR[who], I = s.ins, u = Math.round(dealPay(s) * 0.4);
@@ -1003,6 +1012,7 @@ export function month(s, r, notes, scenes = []) {
   }
   // 9) 대박·위기·이벤트(한 달에 장면 하나)
   if (!mine) mine = eraJackpot(s, r);
+  if (!mine && !scenes.some((x) => x?.kind === "event")) { try { mine = CREW.month(s, r, crewH(s)); if (mine) I.ev.t = s.t; } catch (e) { console.warn("[인플루언서]", e); } }
   if (!mine) mine = pickEvent(s, r, scenes);
   if (mine) scenes.push(mine);
   // 10) 기록

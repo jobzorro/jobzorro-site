@@ -93,7 +93,7 @@ async function start(slot, id, my) {
   const c = mkChan(id, slot, u), s = cfg.slots[slot] || {};
   const rotate = s.mode === "rotate" && (s.list || []).length > 1;
   c.el.loop = !rotate;
-  if (rotate) c.el.addEventListener("ended", () => { if (c.dead || !want || want.slot !== slot) return; rot[slot] = (rot[slot] || 0) + 1; c.to = 0; c.lv = 0; want = null; play(slot); });
+  if (rotate) c.el.addEventListener("ended", () => { if (c.dead || !want || want.id !== id) return; const sl = want.slot; rot[sl] = (rot[sl] || 0) + 1; c.to = 0; c.lv = 0; want = null; play(sl); /* 12-13 같은 곡을 나눠 쓰는 자리로 넘어간 뒤에도 다음 곡으로 */ });
   try { if (ctx && ctx.state === "suspended") await ctx.resume(); await c.el.play(); } catch (e) { kill(c); if (e && e.name === "NotAllowedError") unlocked = false; return; }
   if (my !== seq) { kill(c); return; }
   for (const o of chans) o.to = 0;
@@ -103,6 +103,7 @@ async function start(slot, id, my) {
 function play(slot) {
   if (!slot) return stop();
   load().then(() => {
+    if (want && want.slot !== slot && cfg.slots[want.slot]?.mode === "rotate") { const c0 = chans.find((c) => c.id === want.id && c.to > 0); if (c0 && c0.el.currentTime > 40 && pickId(slot) !== want.id) rot[want.slot] = (rot[want.slot] || 0) + 1; } // 12-13 홈에 돌아올 때마다 같은 곡 첫머리만 듣지 않게: 40초 넘게 들었으면 다음 곡부터
     const id = pickId(slot);
     if (!id) return; // 연결된 곡이 없는 자리: 지금 곡을 그대로 둔다
     if (want && want.id === id && chans.some((c) => c.id === id && c.to > 0)) { want.slot = slot; return; }

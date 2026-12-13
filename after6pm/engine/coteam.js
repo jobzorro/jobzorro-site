@@ -166,7 +166,7 @@ export const inFirst = (s) => working(s) && (s.co?.cid || "first") === "first"; 
 export function arcOk(s, id) {
   const c = CHAR[id]; if (!c) return false;
   if (c.team) return c.roles?.includes("romance") ? true : isNowMate(s, id);
-  if (c.co) return isNowMate(s, id);
+  if (c.co || (c.hangouts || []).includes("office")) return isNowMate(s, id); // 12-13 첫 회사 옆 팀 사람(고은지 · 임재원 · 나윤호 · 함정민)도 회사를 떠나면 탕비실 이야기를 안 띄운다
   return true;
 }
 // 사내 연애 벽·귀띔은 같은 회사일 때만
@@ -261,7 +261,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   // A-4 인정 규칙
   const oldType = co.type;
   co.type = to.type; co.name = to.name; co.cid = cid; co.newT = s.t; co.friendIn = false;
-  co.quit = false; co.fired = false; co.retired = false; co.pip = 0;
+  co.quit = false; co.fired = false; co.retired = false; co.pip = 0; delete co.exitT;
   co.pay = 0; co.eye = CO_MOVE.eye0; co.warns = 0; co.perf = 50; co.remote = 0; co.discipline = 0;
   delete co.seatPay; if (s.seat) delete s.seat.lead; // 12-08 QA 묶음 D: 보직·파견 수당과 팀장 보직은 그 회사에서만
   delete co.waitPost; delete co.waitFrom; co.waveNo = 0; delete co.waveLayT; delete co.waveT; co.capB = false; co.capC = false; if (co.mv) delete co.mv.counter; // 12-06 QA2: 대기발령·버틴 횟수·평가 상한·카운터오퍼 표시는 그 회사 것(이직·재취업·부메랑 모두 여기를 거친다)
@@ -383,6 +383,7 @@ const OWN_PLACE = { x12: "pub", x11: "cafe", x07: "realty", x09: "officest", x10
 function meetReady(s, o) {
   const c = CHAR[o.id], T = TX(o.id).out || {}; if (!c) return "drop";
   if (s.rel?.[o.id]) return "drop";
+  if (T.date && (s.fam?.spouse || Object.values(s.rel || {}).some((x) => x.lover))) return FX(o.id).meetAlt ? "alt" : "wait"; // 12-13 소개팅 자리는 혼자일 때만
   if (T.by && OWN_PLACE[T.by]) { try { if (PL.gradeOf(s, OWN_PLACE[T.by]) < 2) return "wait"; } catch (e) { return "wait"; } }
   if (T.place === "guest") {
     const jobs = T.jobs || [];

@@ -11,6 +11,7 @@
 // 12-06 QA: 등급 장면은 한 달에 한 편(_gm). 연차 문이 열리는 달에 여러 곳이 한꺼번에 올라도 나머지는 다음 방문에 뜬다
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, won, log, applyEff, addAff, ensureRel, ageNow, openScene } from "./core.js";
 import * as HL from "./heroine.js";
 import * as SJ from "./sj.js";
@@ -32,7 +33,8 @@ const OWNER = { pub: "x12", gym: "x13", cafe: "x11", realty: "x07", officest: "x
 const NEWS_OWN = { x12: "pub", x13: "gym", x11: "cafe" };
 const YR = (t) => Math.floor((t ?? 0) / 12) + 1;
 const out = (s) => !!(s.co?.quit || s.co?.fired);
-const REQ = { out: (s) => out(s), emp: (s) => !out(s), married: (s) => !!s.fam?.spouse, single: (s) => !s.fam?.spouse, kids: (s) => (s.fam?.kids || []).length > 0, nokids: (s) => !(s.fam?.kids || []).length };
+const REQ = { out: (s) => out(s), emp: (s) => !out(s), married: (s) => !!s.fam?.spouse, single: (s) => !s.fam?.spouse, kids: (s) => (s.fam?.kids || []).length > 0, nokids: (s) => !(s.fam?.kids || []).length, kids6: (s) => oldKid(s) >= 6, kids7: (s) => oldKid(s) >= 7 };
+const oldKid = (s) => Math.max(-1, ...(s.fam?.kids || []).map((k) => (s.t - k.born) / 12)); // 12-13 첫째 나이(자전거·영어 학원 글)
 const reqOk = (s, q) => [].concat(q || []).every((k) => (REQ[k] ? REQ[k](s) : true));
 const pickV = (s, o) => { const v = (o?.v || []).find((x) => reqOk(s, x.req)); return v ? { ...o, ...v, v: undefined } : o; };
 const hn = (str) => hashStr(String(str)) >>> 0;

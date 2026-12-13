@@ -334,7 +334,7 @@ function ensure2(C) { // 2단계 저장 항목(없으면 기본값): 입문 가�
 }
 
 function newLead(s, r, first, tier = 0) {
-  const C = s.carwash, [n, cap] = first ? ["내가 사는 오피스텔", 5] : r.pick(BLD), zone = first ? 0 : r.chance(0.6) ? 0 : 1;
+  const C = s.carwash, [n, cap] = first ? ["우리 동네 오피스텔", 5] : r.pick(BLD), zone = first ? 0 : r.chance(0.6) ? 0 : 1;
   if (tier) { const T = TIERS[tier], zn = r.chance(0.5) ? 0 : 1, L2 = { id: "L" + (++C.seq), n: r.pick(TIER_BLD[tier]), tier, zone: zn, cap: r.int(T.cap[0], T.cap[1]), drain: r.chance(0.6), dc: r.int(T.dc[0], T.dc[1]), tries: 0, x: zn ? r.pick([r.int(6, 20), r.int(80, 92)]) : r.int(30, 68), y: r.int(14, 78) }; C.leads.push(L2); return L2; }
   const L = { id: "L" + (++C.seq), n: `${n} 지하 주차장`, zone, cap: first ? cap : clamp(cap + r.int(-1, 2), 3, 14), drain: first ? true : r.chance(0.4), dc: first ? 25 : r.int(35, 75), tries: 0, x: zone ? r.pick([r.int(6, 20), r.int(80, 92)]) : r.int(30, 68), y: r.int(14, 78) };
   C.leads.push(L); return L;
@@ -688,7 +688,7 @@ export default {
     if (gateOpen(C) && gateStep(C) >= 0 && C.siteT == null) t.push({ lv: 0, text: `출장 세차: 본업화 관문 ${gateDone(C)}/4 통과 · 다음은 ${GATES[gateStep(C)][1]}` });
     return t;
   },
-  onStart(s) { const C = s.carwash; if (C) ensure2(C); if (C && !C.undBase && !C.months) C.undBase = Math.max(0, Math.round(UNDBASE || s?.ng?.und?.carwash || 0)); /* 11-28 init 때는 s.ng 가 아직 없어 시작할 때 전생 점수를 읽는다 */ if (C && !C.bases.length && !C.leads.length) { C.leads.push({ id: "L" + (++C.seq), n: "내가 사는 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, dc: 25, tries: 0, x: 48, y: 46 }); C.mT = s.t; } }, // 시작하면 내가 사는 건물이 첫 후보
+  onStart(s) { const C = s.carwash; if (C) ensure2(C); if (C && !C.undBase && !C.months) C.undBase = Math.max(0, Math.round(UNDBASE || s?.ng?.und?.carwash || 0)); /* 11-28 init 때는 s.ng 가 아직 없어 시작할 때 전생 점수를 읽는다 */ if (C && !C.bases.length && !C.leads.length) { C.leads.push({ id: "L" + (++C.seq), n: s.house?.type === "own" || s.house?.type === "aunt" || (s.fam?.kids || []).length ? "내가 사는 아파트 지하 주차장" : "내가 사는 오피스텔 지하 주차장", zone: 0, cap: 5, drain: true, dc: 25, tries: 0, x: 48, y: 46 }); C.mT = s.t; } }, // 시작하면 내가 사는 건물이 첫 후보
   stopWhy: (s) => (s.carwash?.staff ? "같이 일하는 사람이 있어요. 보드에서 먼저 내보내야 접을 수 있어요" : null),
   onStop(s) { const C = s.carwash; if (C) { if (C.place && C.dep) { s.cash += C.dep; addMoney(s, "inc", "보증금 회수", C.dep); } Object.assign(C, { bases: [], leads: [], corps: [], vips: [], keeper: 0, staff: 0, vans: 0, waste: 0, ins: 0, dump: 0, place: false, siteT: null, dep: 0, invest: 0, lv: 0, g: { site: false, bid: false, crew: false, ins: false } }); } },
   migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; T.bases = T.bases || []; T.leads = T.leads || []; T.corps = T.corps || []; T.g = T.g || { site: false, bid: false, crew: false, ins: false }; for (const c of T.corps) if (c.end == null) c.end = s.t + CW_BAL.co.term;

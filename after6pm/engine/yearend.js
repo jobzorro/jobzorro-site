@@ -4,6 +4,7 @@
 // - 본잡 전환 신호: 올해 투잡 이익(12달 합, 적자 달 포함) ÷ 지금 연봉. 1배 = 가능성, 1.5배 = 강하게 권유, 2배 = "나와라!", 3배 = 아직도 회사에?
 //   같은 단계는 다시 묻지 않고(s.fullAsk), 더 높은 단계에 오르면 다시 묻는다. 비상금 6개월치는 안내만 한다(막지 않음).
 import { D, won, jo, salary, netWorth, fireInfo, monthlySpend, jobYear } from "./core.js";
+import * as GEN from "../gen/data.js";
 import * as HL from "./heroine.js"; // 11-25 올해 그 사람 한 줄
 import * as TU from "./jobs/tutoring.js"; // 11-28 과외 본업 체크 목록(스위치 TU2_ON 이 켜졌을 때만 쓴다)
 import * as CAL from "./yrcal.js"; // 12-05 묶음 2 있는 장치 달력
@@ -44,16 +45,23 @@ const ORDER = ["fired", "quit", "full3", "full2", "full15", "full1", "married", 
 export const LINE_COUNT = Object.values(LINES).reduce((a, v) => a + v.length, 0);
 
 // 광고 자리 대신 보여 줄 '투잡연구소 팁'(나중에 광고 SDK 를 꽂으면 ui.js yearAdSlot 이 이걸 대신한다)
-export const YEAR_TIPS = [
-  "연말엔 올해 투잡 이익을 연봉과 나란히 적어 보세요. 1배를 두 해 연속 넘기면 진지하게 이야기할 때예요.",
-  "비상금은 생활비 6개월치. 사직서보다 통장이 먼저예요.",
-  "종합소득세는 5월. 영수증은 12월에 미리 모아 두면 5월의 내가 고마워해요.",
-  "평가 시즌엔 회사 일 먼저. 겸업이 들키는 건 대개 성과가 떨어질 때예요.",
-  "투잡이 잘될수록 쉬는 날을 달력에 먼저 적어요. 번아웃은 잘나갈 때 와요.",
-  "같은 투잡 두 개보다 서로 돕는 투잡 두 개. 시너지가 시간을 벌어 줘요.",
-  "투자는 버티는 사람이 이겨요. 폭락장에 판 사람만 손실이 확정돼요.",
-  "환승 이직처럼 환승 퇴사. 수입이 생긴 다음에 나와도 늦지 않아요.",
-];
+// 12-13 대표 "연말 팁 다 넣어 줘": 8 → 34개. 글은 data/year_tips.json(GEN.YEAR_TIPS). 처지(나이·회사·투잡·가족·빚·투자)에 맞는 것 가운데 아직 안 본 것부터, 다 봤으면 가장 오래전에 본 것
+const SHOPS = ["pr", "ucafe", "chicken", "airbnb"];
+export const YEAR_TIPS = GEN.YEAR_TIPS?.tips || [];
+export function tipOk(s, q) {
+  const w = q.when; if (!w) return true; const a = s.sj?.active || [];
+  if (w.min && s.age < w.min || w.max && s.age > w.max) return false;
+  if (w.emp && (s.co?.quit || s.co?.fired) || w.job && !a.length || w.shop && !a.some((k) => SHOPS.includes(k))) return false;
+  if (w.wed && !s.fam?.spouse || w.kid && !(s.fam?.kids || []).some((k) => (s.t - (k.born ?? s.t)) / 12 < w.kid) || w.par && !(s.fam?.parents > 0)) return false;
+  if (w.loan && !(s.loans || []).length || w.inv && !(s.invest > 0)) return false;
+  return !(w.fire && !(fireInfo(s).ratio >= w.fire));
+}
+export function yearTip(s, u) { // u: 0~1 난수 한 번(전과 같은 자리에서 뽑아 다른 흐름은 그대로)
+  const seen = (s.flags.ytip = s.flags.ytip || []), L = YEAR_TIPS.filter((q) => tipOk(s, q)); if (!L.length) return "";
+  let P = L.filter((q) => !seen.includes(q.id)); const W = P.filter((q) => q.when); if (W.length) P = W; // 처지에 맞춘 글 먼저
+  const q = P.length ? P[Math.floor(u * P.length)] : L.slice().sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id))[0];
+  s.flags.ytip = [...seen.filter((x) => x !== q.id), q.id]; return q.t;
+}
 
 const sum = (a, f) => a.reduce((x, y) => x + (+f(y) || 0), 0);
 
@@ -143,7 +151,7 @@ const SIG = {
 export function yearScene(s, r) {
   const d = yearData(s);
   const line = pickLine(s, r, lineKey(d, s));
-  const tip = YEAR_TIPS[Math.floor(r.next() * YEAR_TIPS.length)];
+  const tip = yearTip(s, r.next());
   const f = fullSignal(s, d);
   s.yearX = d.work && d.hasJob ? d.x : 0; s.yearXT = s.t; s.capY = 0; // 해가 바뀌면 개업 투자금 집계를 비운다
   (s.yearLog = s.yearLog || []).push({ y: d.year, x: d.work ? d.x : 0, q: !d.work ? 1 : 0, side: d.side, nw: d.nw, line: line.head }); if (s.yearLog.length > 40) s.yearLog.shift();

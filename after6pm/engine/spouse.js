@@ -46,6 +46,8 @@ export function fullPay(s) {
   if (!o) return /학생|취준|준비생/.test(c?.job || "") ? SP.old[2] : (c?.age || 30) > 35 ? SP.old[1] : SP.old[0];
   return Math.round((o.pay[careerAge(s, B)] || 0) * (B.base || 1) * (B.cut || 1) * envX());
 }
+export const spWorks = (s) => { const B = box(s); return !!B && !B.quit; }; // 12-13 지금 일하는 배우자
+export const spEmp = (s) => { const B = box(s); return !!B && !B.quit && !onLeave(s) && !!P[B.id] && P[B.id].leave !== "self"; }; // 12-13 회사에 다니는 배우자(가게 주인·프리랜서 빼고)
 export const onLeave = (s) => { const B = box(s); return !!B && !B.quit && B.leaveTo != null && s.t < B.leaveTo; };
 // 이번 달 실제로 들어오는 돈
 export function payNow(s) {

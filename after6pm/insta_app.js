@@ -181,10 +181,17 @@ function stopGame() { clearInterval(tick); game = null; }
 function finishGame() { if (!game) return; const picks = game.picks; stopGame(); X.doAct("in_engage", picks); setTimeout(draw, 30); }
 
 // ───────── DM ─────────
+// 12-13 아는 계정: 인플루언서 이야기(engine/igcrew.js). 댓글 달기 · 합방하자고 하기
+function crewBox() {
+  const esc = X.esc, L = INS.crewList(S()); if (!L.length) return "";
+  return `<div class="igcrew"><div class="igcrewt"><b>아는 계정 ${L.length}</b><small>댓글 스태미너 ${INS.CREW.CW.hi.hp} · 합방 행동력 ${INS.CREW.CW.ask.ap}</small></div>${L.map((x) => { const face = X.faceSrc ? X.faceSrc(x.id, ["cold", "fight", "end"].includes(x.st) ? "neutral" : "smile") : "", w2 = x.st === "celeb" || x.ask === "-" ? null : x.ask;
+    return `<div class="igcw st-${x.st}"><span class="igdav">${face ? `<img class="face" src="${face}" alt="">` : esc(x.name.slice(0, 1))}</span><div class="igcwi"><b>${esc(x.name)}</b><small>${x.h ? `@${esc(x.h)} · ${x.f}만` : esc(x.n)}</small><em>${x.h ? `${esc(x.n)} · ` : ""}호감 ${x.aff}</em></div>
+      <div class="igcwb"><button data-igcwhi="${x.id}" ${x.hi ? `data-why="${esc(x.hi)}" class="off"` : ""}>댓글</button>${w2 === null ? "" : `<button data-igcwask="${x.id}" ${w2 ? `data-why="${esc(w2)}" class="off"` : `class="pri"`}>합방</button>`}</div></div>`; }).join("")}</div>`;
+}
 function pgDm() {
   const i = I(), esc = X.esc, L = [...(i.dm || [])].sort((a, b) => (a.done - b.done) || ((b.k === "celeb") - (a.k === "celeb")) || b.id - a.id); // 안 읽은 것 → 유명인 → 최신
-  if (!L.length) return `<div class="igpad"><div class="igtt">DM</div><div class="igsub">새 메시지가 없어요. 팔로워가 늘면 팬, 브랜드, 그리고 가끔 유명인에게서도 연락이 와요.</div></div>`;
-  return `<div class="igpad"><div class="igtt">DM</div><div class="igsub">협찬 중엔 진짜와 사기가 섞여 있어요(선입금·수상한 링크 주의). 답하는 데 행동력은 들지 않아요.</div>${L.map((d) => {
+  if (!L.length) return `<div class="igpad"><div class="igtt">DM</div>${crewBox()}<div class="igsub">새 메시지가 없어요. 팔로워가 늘면 팬, 브랜드, 그리고 가끔 유명인에게서도 연락이 와요.</div></div>`;
+  return `<div class="igpad"><div class="igtt">DM</div>${crewBox()}<div class="igsub">협찬 중엔 진짜와 사기가 섞여 있어요(선입금·수상한 링크 주의). 답하는 데 행동력은 들지 않아요.</div>${L.map((d) => {
     const face = d.k === "celeb" && d.who && X.faceSrc ? X.faceSrc(d.who, "smile") : "";
     const tag = { fan: "팬", deal: "협찬", scam: "협찬?", revise: "수정 요청", hidead: "광고 표시", celeb: "유명인" }[d.k];
     return `<div class="igdm ${d.done ? "done" : ""} ${d.k}"><div class="igdmh"><span class="igdav">${face ? `<img class="face" src="${face}" alt="">` : esc((d.from || "?").slice(0, 1))}</span><b>${esc(d.from)}</b><small>${tag}</small></div><p>${esc(d.tx)}</p>
@@ -265,6 +272,8 @@ function bind() {
   // 챌린지(11-26): 갈아타기(시트에서 한 번 더 확인) · 현장 촬영
   on("[data-igmove]", () => { sheet = sheet === "move" ? null : "move"; draw(); });
   on("[data-igmovego]", () => { const r = INS.moveNow(S()); X.toast(r.lines || [], r.msg); sheet = null; X.save(); draw(); });
+  on("[data-igcwhi]", (b) => { const r = INS.crewHi(S(), b.dataset.igcwhi); X.toast(r.lines || [], r.msg); X.save(); draw(); });
+  on("[data-igcwask]", (b) => { const r = INS.crewAsk(S(), X.E.R(S()), b.dataset.igcwask); X.toast(r.lines || [], r.msg); X.save(); draw(); });
   on("[data-igfield]", () => { const r = INS.fieldShoot(S()); X.toast(r.lines || [], r.msg); X.save(); draw(); });
   on("[data-igstart]", () => startGame());
   on("[data-igpick]", (b) => { if (!game) return; const [id, a] = b.dataset.igpick.split(":"); game.picks[id] = a; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); const c = el.querySelector(".iggauge span"); if (c) c.textContent = `골랐다 ${Object.keys(game.picks).length}/${I().inbox.list.length}`; });

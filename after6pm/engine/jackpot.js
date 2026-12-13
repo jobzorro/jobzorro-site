@@ -155,7 +155,7 @@ const DEF_BY = Object.fromEntries(JP_DEF.map((d) => [d.id, d]));
 
 // 웹소설 '잘 되는 이벤트'(좋은 일). lump [최소, 최대] · mult 이익 배율 · eff 플러그인 효과
 export const JP_GOOD = [
-  { id: "g_contest", job: "webnovel", t: "공모전 대상", cond: (s) => (s.webnovel?.lv || 0) >= 2 && !!s.webnovel?.work, x: "출근길 지하철에서 메일 알림. '노블리 공모전 대상 수상을 축하드립니다.' 화면을 세 번 껐다 켰다.", lump: [1500, 3000], mult: { v: 0.4, m: 6 }, eff: { wn_fans: 10, brk: "write", stat: { charm: 2 } } },
+  { id: "g_contest", job: "webnovel", t: "공모전 대상", cond: (s) => (s.webnovel?.lv || 0) >= 2 && !!s.webnovel?.work, x: "지하철에서 메일 알림. '노블리 공모전 대상 수상을 축하드립니다.' 화면을 세 번 껐다 켰다.", lump: [1500, 3000], mult: { v: 0.4, m: 6 }, eff: { wn_fans: 10, brk: "write", stat: { charm: 2 } } },
   { id: "g_abroad", job: "webnovel", t: "해외 플랫폼 역주행", cond: (s) => (s.webnovel?.done || 0) >= 1, x: "2년 전 번역해 둔 완결작이 해외 플랫폼에서 갑자기 순위를 탔다. 외국어 댓글이 하루 수백 개.", lump: [600, 1200], mult: { v: 0.6, m: 8 } },
   { id: "g_review", job: "webnovel", t: "유명 리뷰어 추천", cond: (s) => (s.webnovel?.lv || 0) >= 2 && !!s.webnovel?.work, x: "구독자 50만 웹소설 리뷰어가 '요즘 숨은 명작'으로 내 작품을 꼽았다. 선호작 알림이 멈추지 않는다.", lump: [0, 0], mult: { v: 0.5, m: 5 }, eff: { wn_fans: 15 } },
   { id: "g_reshine", job: "webnovel", t: "완결 후 재조명", cond: (s) => (s.webnovel?.done || 0) >= 1, x: "\"이거 완결까지 다 봤는데 인생작임\" 글이 퍼지면서 완결작 정주행 결제가 몰렸다.", lump: [1000, 2000], mult: { v: 0.3, m: 6 } },

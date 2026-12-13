@@ -1,6 +1,6 @@
 // 투잡 탐색 + 취미. 투잡은 처음부터 정해져 있지 않다. 너튜브·리포트·세미나·회사 소문·취미에서 '발견'하고, 두 개까지 고른다.
 import * as D from "./defs.js";
-import * as CT from "./coteam.js"; // 12-06 지금 회사 사람
+import * as FIT from "./fit.js"; import * as CT from "./coteam.js"; // 12-06 지금 회사 사람
 import * as RD from "./round.js";
 import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, reveal, ensureRel } from "./core.js";
 import { DISC, SCENES } from "../gen/data.js";
@@ -151,7 +151,7 @@ export function pickScene(s, kind) { // kind: first(6개월) · again(다시 묻
   const out = !!(s.co?.quit || s.co?.fired), way = out ? "저녁 산책길" : "퇴근길"; // 12-05 퇴사한 판에는 퇴근길·'회사에 집중'이 없다
   if (kind === "ob") { const ks = pickCands(s, 0, true); if (ks.length < 2) return null; const n = (s.sj.obAsk || 0) + 1;
     const text = n === 1 ? `${way}. 메모장을 다시 열었다. 몇 달 동안 보고, 가 보고, 물어본 것들. 두 개 정도는 이제 좀 알 것 같은데… 골라 볼까?` : n === 2 ? `한 달을 더 알아봤다. 메모장의 이름들이 조금 더 또렷해졌다. ${ks.map((k) => D.SIDEJOBS[k].n).join(", ")}. 이번엔 골라 볼까?` : `또 한 달. ${out ? "저녁 산책길에" : "퇴근길 지하철에서"} 메모장을 연다. 이제는 정말 골라 볼까?`;
-    return { kind: "event", tag: `${s.t + 2}개월 차 · ${way}`, title: "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
+    return { kind: "event", tag: s.t >= 24 ? way : `${s.t + 2}개월 차 · ${way}`, title: "골라 볼까?", text, onChoose: "sj_pick", pk: { kind, ks }, choices: [...ks.map((k) => ({ t: `${D.SIDEJOBS[k].n} · 이해도 100% · 궁합 ${fit(s, k).g}`, eff: {}, text: "" })), { t: "아직은 안 한다", eff: {}, text: "" }] }; }
   const ks = pickCands(s, kind === "add" ? 1 : 2); if (!ks.length) return null;
   const label = (k) => `${D.SIDEJOBS[k].n}${isFound(s, k) ? ` · 궁합 ${fit(s, k).g}` : " · 아직 덜 알아본 후보"}`;
   const T = {
@@ -255,7 +255,7 @@ export function act(s, r, id, arg) {
   if (id === "sj_seminar") {
     const picks = r.shuffle(unfound(s)).slice(0, 3);
     for (const j of picks) { const l = addInt(s, j, r.int(16, 26)); if (l) lines.push(l); }
-    const cands = s.cast.filter((cid) => !s.rel[cid] && (CHAR[cid]?.hangouts || []).some((h) => ["seminar", "officest", "online"].includes(h)));
+    const cands = s.cast.filter((cid) => !s.rel[cid] && FIT.seminarOk(s, cid) && (CHAR[cid]?.hangouts || []).some((h) => ["seminar", "officest", "online"].includes(h)));
     const res = { lines, msg: "투잡 세미나. 질문 시간에 손이 제일 많이 올라간 건 '회사에 안 들키는 법'." };
     if (cands.length && r.chance(0.6)) res.scene = openScene(s, meetScene(s, r.pick(cands), "세미나 쉬는 시간, 옆자리 사람이 말을 걸었다. "));
     return res;
@@ -597,13 +597,20 @@ export function onAct(s, id) {
   const w = k === "qual" ? 0.8 : 1; if (p.mp >= RP_CAP) return;
   p.pts += Math.min(w, RP_CAP - p.mp); p.mp += w;
 }
+// 12-13 대표: 인별 조언은 계정 크기에 맞춘다(팔로워 구간 1천·1만·10만·50만, 글은 data/sj_tips.json insta_lv). 구간 0(1천 명 전)은 원래 글
+export const inBand = (s) => { const f = s.ins?.f || 0; let i = 0; D.INSTA_LV.forEach((x, k) => { if (f >= x.f) i = k; }); return i; };
+export const inAdv = (s) => (TIPS.insta_lv || {})[inBand(s)] || null;
+export const tipsOf = (s, job) => { const A = job === "insta" ? inAdv(s) : null; return A ? { lead: A.lead, tips: A.tips } : TIPS[job]; }; // 조사 노트(화면)
+export const senOf = (s, job, st) => { const q = job === "insta" ? inAdv(s)?.sen?.[st] : null; return q ? { t: `"${q[0]}"`, m: q[1] } : ENTRY[job].sen[st]; };
+function inTip(s, p) { const A = inAdv(s); if (!A) return null; const b = inBand(s), k = p.inS?.[0] === b ? p.inS : (p.inS = [b, 0]); if (k[1] >= A.coach.length) return null; return A.coach[k[1]++]; } // 구간마다 세 마디를 한 번씩
 // 이번 달 코치 한마디: 아직 안 한 행동 → 방향(dir) 우선, 같은 말 반복 안 함. 다 했으면 진행도로 다독이기
 function coachTip(s, job) {
   const E = ENTRY[job], p = rp(s, job), N = need(s, job);
   if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${jo(N.cur, "이에요", "예요")}(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
+  if (job === "insta" && inBand(s) > 0) { const t = inTip(s, p); if (t) return t; }
   const pref = (x) => (p.dir === "mkt" ? (x.k === "mkt" ? 0 : 1) : p.dir === "qual" ? (x.k === "mkt" ? 1 : 0) : 0);
   const lockA = (a) => (job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1)) || (job === "vibe" && D.VB_STAGE_ON && a === "vb_fix" && (s.vibe?.lv || 1) < 2 && !(s.vibe?.rets?.length || s.vibe?.as > 0)); // 11-29 아직 안 열린 행동은 권하지 않는다
-  const todo = E.tips.map((x, i) => ({ x, i })).filter(({ x, i }) => !lockA(x.a) && !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
+  const todo = (job === "insta" && inBand(s) > 0 ? [] : E.tips).map((x, i) => ({ x, i })).filter(({ x, i }) => !lockA(x.a) && !p.didA[x.a] && (p.said[i] || 0) < 2).sort((a, b) => pref(a.x) - pref(b.x) || (p.said[a.i] || 0) - (p.said[b.i] || 0));
   const pick = todo.find(({ i }) => !p.said[i]) || todo.find(({ i }) => i !== p.lastI);
   if (pick) { p.said[pick.i] = (p.said[pick.i] || 0) + 1; p.lastI = pick.i; return pick.x.t; }
   const pct = Math.round((p.f ?? E.f0) * 100), low = E.tips.filter((x) => x.a !== "cs_focus" && !lockA(x.a)).sort((a, b) => (p.didA[a.a] || 0) - (p.didA[b.a] || 0))[0]; // 11-24 집중 첨삭은 반기에 한 번이라 '매달 하라'는 말에서 뺀다
@@ -611,22 +618,25 @@ function coachTip(s, job) {
   const L = [`잘하고 있어요. 손님이 기대치의 ${pct}%까지 왔어요. 이번 달은 ${jo(`'${nm}'`, "을", "를")} 한 번 더 챙겨요.`, `한 번 하고 끝내면 안 돼요. ${jo(`'${nm}'`, "은", "는")} 매달 해야 쌓여요. 지금 ${pct}%예요.`, `초반엔 다들 이래요. 꾸준히 하는 사람이 남아요. 지금 ${pct}%, '${nm}' 한 번 더요.`];
   p.gi = ((p.gi ?? -1) + 1) % L.length; return L[p.gi];
 }
-function nextTip(s, job, E) { // 12-05 아직 안 열린 행동은 권하지 않는다(컨설팅 책상 판: 템플릿 2단계 · 무료 특강 3단계)
+function nextTip(s, job, E) {
+  if (job === "insta" && inAdv(s)) return inAdv(s).next;
+  // 12-05 아직 안 열린 행동은 권하지 않는다(컨설팅 책상 판: 템플릿 2단계 · 무료 특강 3단계)
   if (job !== "cs" || !D.CSDESK_ON) return E.next; const g = s.cs?.dk?.sg || 1;
   return g >= 3 ? E.next : g === 2 ? "문의가 꾸준해졌어요. 이제 성수기(3·9월) 전에 템플릿으로 한 명당 시간을 줄여 봐요." : "문의가 꾸준해졌어요. 이제 후기와 고객을 쌓아 다음 단계를 열어 봐요.";
 }
 function coachMonth(s, notes) { // SJ.month 에서: 영업 중인 투잡마다 코치 한마디·칭찬·할인 비용
   for (const job of s.sj.active) {
     const E = ENTRY[job]; if (!E) continue; const p = s.sj.rp?.[job]; if (!p || p.t0 === undefined) continue;
+    let said = false; if (job === "insta") { const b = inBand(s); if (p.inB === undefined) p.inB = b; else if (b > p.inB) { p.inB = b; p.inT = s.t; said = !!inAdv(s); if (!s.sj.coachOff && inAdv(s)) notes.push(`코치 한마디 · ${D.SIDEJOBS[job].n}: ${inAdv(s).next}`); } else if (p.done !== undefined && p.grad !== undefined && b > 0 && s.t - (p.inT ?? p.grad) >= 4) { p.inT = s.t; const t = inTip(s, p); if (t && !s.sj.coachOff) notes.push(`코치 한마디 · ${D.SIDEJOBS[job].n}: ${t}`); } } // 구간이 오른 달과, 초반이 끝난 뒤 넉 달에 한 번
     ramp(s, job); // 엔진이 이번 달 안 불렀어도 진행도·졸업을 갱신
     const nm = D.SIDEJOBS[job].n;
     if (p.discT !== undefined && p.discT >= s.t && E.disc) { const c = Math.round(E.disc); s.cash -= c; addMoney(s, "exp", "첫 손님 할인", c); }
-    if (p.done !== undefined) { if (p.grad === undefined) { p.grad = s.t; p.tip = ""; log(s, `${nm}: 초반 고생 끝. 손님이 제자리를 찾았다`, "work"); if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 초반 고생 끝! 수고했어요. ${nextTip(s, job, E)}`); } continue; }
+    if (p.done !== undefined) { if (p.grad === undefined) { p.grad = s.t; p.tip = ""; log(s, `${nm}: 초반 고생 끝. 손님이 제자리를 찾았다`, "work"); if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 초반 고생 끝! 수고했어요.${said ? "" : " " + ((job === "insta" && inBand(s) > 0 && inTip(s, p)) || nextTip(s, job, E))}`); } continue; }
     if ((p.prog ?? 0) >= 0.5 && p.half === undefined) { p.half = s.t; if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: 반은 왔어요! 손님이 기대치의 ${Math.round(p.f * 100)}%까지 붙었어요. 지금 하던 걸 멈추지만 마요.`); continue; }
     if (s.t - p.t0 < 1 || (p.shock === undefined && s.t - p.t0 < 4)) continue; // 첫 달은 '생각보다 안 되네' 장면이 대신한다(12-05 그 장면이 다음 달로 밀린 동안에도 쉰다)
     if (job === "cs" && D.CSDESK_ON && (s.cs?.dk?.sg || 1) < 2) { p.tip = ""; continue; } // 11-29 보드 재정비: 1단계에는 홍보 행동이 없다(지인 소개로 온다)
     p.tip = coachTip(s, job);
-    if (!s.sj.coachOff) notes.push(`코치 한마디 · ${nm}: ${p.tip}`);
+    if (!s.sj.coachOff && !said) notes.push(`코치 한마디 · ${nm}: ${p.tip}`);
   }
 }
 // 첫 달 '생각보다 안 되네' 장면(다음 달 시작 때 큐에 넣는다)
@@ -649,7 +659,7 @@ function seniorScene(s, job) {
   const tg = who ? `{${who}}` : "{지문}"; // 12-05 따옴표 앞 꼬리표로 말하는 사람을 못 박는다(소개 글의 '인사팀' 같은 낱말에 다른 조연 얼굴이 붙었다). 인물이 없으면 바탕 글로
   const intro = [`${jo(nm, "을", "를")} 찾아가 커피를 샀다. 한참 내 얘기를 듣더니 입을 열었다.`, `${nm}에게 다시 연락했다. ${tg}"막혔죠? 다들 그때 연락해요." 밥값은 내가 냈다.`, `${nm}에게 세 번째로 찾아갔다. ${tg}"이제 다음 단계 얘기할 때네요."`][st];
   const stH = E.help[0];
-  return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3`, ...(who ? { who } : {}), text: `${intro}\n\n${tg}${E.sen[st].t}`, onChoose: "sj_disc", coach: { job, type: "senior", st }, choices: [
+  return { kind: "event", tag: "선배", title: `선배 찾아가기 · ${j.n} ${st + 1}/3`, ...(who ? { who } : {}), text: `${intro}\n\n${tg}${senOf(s, job, st).t}`, onChoose: "sj_disc", coach: { job, type: "senior", st }, choices: [
     { t: "꼼꼼히 받아 적는다", eff: { mental: 1, ...(who ? { aff: 3 } : {}) }, text: "수첩 한 페이지가 꽉 찼다. 투잡 탐색의 '선배 메모'에 남겼다." },
     { t: "날카롭게 되묻는다(말빨)", check: { stat: "talk", dc: 40 }, ok: { text: `선배가 웃었다. "그걸 묻는 사람은 잘돼요." ${E.ask}`, eff: { flag: "sj_ok", ...(who ? { aff: 5 } : {}) } }, ng: { text: "질문이 너무 뭉뚱그려졌다. 선배는 \"해 보면 알아요\"라고만 했다.", eff: who ? { aff: 1 } : {} } },
     { t: "주말에 일을 거들어 본다(스태미너 −10)", eff: { hp: -10, mental: -2, stat: { [stH]: 1.5 }, ...(who ? { aff: 6 } : {}) }, text: E.help[1] },
@@ -665,7 +675,7 @@ export function coachChoose(s, sc, i) {
   }
   const ok = s.flags?.sj_ok === s.t; if (s.flags) delete s.flags.sj_ok;
   const memo = (s.sj.memo = s.sj.memo || {}); const M = (memo[c.job] = memo[c.job] || []);
-  if (!M.some((x) => x.st === c.st && !x.tip)) M.push({ t: s.t, st: c.st, txt: E.sen[c.st].m });
+  if (!M.some((x) => x.st === c.st && !x.tip)) M.push({ t: s.t, st: c.st, txt: senOf(s, c.job, c.st).m });
   if (ok && !M.some((x) => x.tip)) M.push({ t: s.t, st: c.st, tip: 1, txt: E.ask.replace(/["“”]/g, "") });
   p.sen = Math.min(3, p.sen + 1); p.pts += E.pt * (ok ? 0.1 : i === 2 ? 0.08 : 0.05);
   if (i === 0) gainStat(s, E.st, 0.6);

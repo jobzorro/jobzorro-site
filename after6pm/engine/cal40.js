@@ -14,6 +14,7 @@
 // 저장 s.c40 = { b: {연차: 큰일 코드}, h: {"연차a|b": 작은 일 종류}, n: {"종류": 쓴 횟수} }
 //   큰일 코드: h40a · offer · shop · wave2 · hint · g45 · kidslot · wave3 · retire · last · none(넣을 것이 없었음) · saga(12-08 중심 줄기 막이 차지, b["d연차"] 1 = 그해 큰일이 반기 칸으로 내려가 대기 · 2 = 처리함, 작은 칸 기록은 "big:코드")
 import * as GEN from "../gen/data.js";
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, won, fireInfo } from "./core.js";
 import * as RD from "./round.js";
 import * as D from "./defs.js";
@@ -84,7 +85,7 @@ function mkScene(s, y, grp, v, o = {}) {
     choices: (v.choices || []).map((c) => ({ t: fillT(s, c.t, V), eff: { ...(c.eff || {}) }, text: fillT(s, c.text, V), ...(c.key ? { key: c.key } : {}) })) };
 }
 const done = (code, sc) => ({ code, sc });
-const byOut = (s, grp) => (out(s) ? (T()[grp] || {}).out : (T()[grp] || {}).work) || [];
+const byOut = (s, grp) => ((out(s) ? (T()[grp] || {}).out : (T()[grp] || {}).work) || []).filter((v) => vReq(s, v));
 const WAVE_SKIP = new Set(["public", "startup"]); // 12-08 QA: 구조조정 '물결'은 공기업·스타트업 재직자에게 띄우지 않는다(대체 칸으로)
 function plainBig(s, y, grp, stem) { if (/^wave/.test(grp) && !out(s) && WAVE_SKIP.has(s.co?.type)) return null; const p = vPick(s, grp + (out(s) ? ".out" : ".work"), byOut(s, grp)); if (!p) return null; p.use(); return done(grp, mkScene(s, y, grp, p.v, { stem, V: { yrs: Math.max(1, Math.round(s.co?.years || 0)) } })); }
 // 넣을 것이 없을 때: 히든 길 → 단골 장부 → 없음
@@ -123,6 +124,7 @@ function shopBig(s, y) {
 function hintBig(s, y) {
   const G = T().hint || {};
   let L = []; try { L = [...HD.revCand(s).map((x) => ({ sys: 1, ...x })), ...H2.h2RevCand(s).map((x) => ({ sys: 2, ...x }))]; } catch (e) { L = []; }
+  L = L.filter((x) => !(out(s) && ["tf", "vibe"].includes(x.k))); // 12-13 회사 안에서만 이루는 길
   if (L.length) { const x = L[hn(`${s.seed}|c40rv|${y}`) % L.length], p = vPick(s, "hint.rev", G.rev); if (p) { p.use(); return done("hint", mkScene(s, y, "hint", p.v, { stem: "sj", rv: { sys: x.sys, k: x.k }, V: { path: x.n, cond: x.t } })); } }
   const act = (s.sj?.active || []).slice().sort((a, b) => (s.sj.rp?.[a]?.t0 ?? 999) - (s.sj.rp?.[b]?.t0 ?? 999)); if (!act.length) return null;
   const p = vPick(s, "hint.job", G.job); if (!p) return null; p.use();
@@ -134,7 +136,7 @@ function retireBig(s, y) {
 }
 // 23년 차 큰일: 45세에 고른 목표별 마지막 승부(못 골랐으면 파이어 · 파이어한 판은 더 큰 파이어)
 function lastBig(s, y) {
-  const k = s.g45?.k || (s.fireAt ? "more" : "fire"), G = T().last || {}, L = G[k] || G.fire, p = vPick(s, "last", L); if (!p) return null; p.use();
+  let k = s.g45?.k || (s.fireAt ? "more" : "fire"); if (k === "fam" && !s.fam?.spouse && !(s.fam?.kids || []).length) k = "fire"; /* 12-13 혼자인 판에 가족 결산을 안 띄운다 */ const G = T().last || {}, L = (G[k] || G.fire).filter((v) => vReq(s, v)), p = vPick(s, "last", L); if (!p) return null; p.use();
   const gi = G45.info(s) || G45.infoOf(s, k);
   return done("last", mkScene(s, y, "last", p.v, { k: "last", stem: "etc", V: { goal: won(Math.round(gi.goal || 0)), pct: gi.pct, prep: gi.prep ?? 0, need: gi.need ?? "", fm: gi.fm ?? 0, rank: D.RANKS[s.co?.rank]?.n || "" } }));
 }
@@ -143,14 +145,16 @@ function closeScene(s, y) {
   return mkScene(s, y, "close", p.v, { k: "close", pace: "soft" });
 }
 // 작은 일: 쓸 수 있는 종류 가운데 덜 쓴 것 → 해시. 종류마다 두 벌, 한 판에 벌마다 한 번
-const REQ = { emp: (s) => !out(s), out: (s) => out(s) };
+const REQ = { emp: (s) => !out(s), out: (s) => out(s), eat: (s) => ["pub", "cafe"].includes(OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0]), long: (s) => stay(s) >= 36, gone24: (s) => out(s) && gone(s) >= 24 }; // 12-13 eat 먹는 가게 · long 지금 회사 3년+ · gone24 나온 지 2년+
+const stay = (s) => (out(s) ? 0 : (s.co?.years || 0) * 12), gone = (s) => (s.co?.exitT != null ? s.t - s.co.exitT : s.moments?.quit != null ? s.t - s.moments.quit : 99);
+const vReq = (s, v) => (!v.req || REQ[v.req]?.(s) !== false) && (!v.cal || v.cal.includes(s.cal)) && (!v.age || ((s.startAge || 27) + s.t / 12 >= v.age[0] && (s.startAge || 27) + s.t / 12 < v.age[1] + 1));
 function smallScene(s, y) {
   const S = T().small || {}, C = st(s);
   const mates = (() => { try { return AL.oldMates(s).filter((id) => CHAR[id] && s.rel[id] && !s.rel[id].spouse && !s.rel[id].lover); } catch (e) { return []; } })();
   const own = OWN_K.filter((k) => PL.gradeOf(s, k) >= 1 && !PL.gone(s, k)).sort((a, b) => (s.reg[b].n || 0) - (s.reg[a].n || 0))[0];
   const act = s.sj?.active || [];
   const okK = (k, g) => (!g.req || REQ[g.req]?.(s) !== false) && (g.need !== "mate" || mates.length) && (g.need !== "owner" || own) && (g.need !== "sj" || act.length);
-  const vOk = (g) => (g.v || []).filter((v) => !v.req || REQ[v.req]?.(s) !== false);
+  const vOk = (g) => (g.v || []).filter((v) => vReq(s, v));
   const L = Object.entries(S).filter(([k, g]) => okK(k, g) && (C.n["v:s." + k] || 0) < vOk(g).length);
   if (!L.length) return null;
   const lo = Math.min(...L.map(([k]) => C.n["v:s." + k] || 0)), M = L.filter(([k]) => (C.n["v:s." + k] || 0) === lo);

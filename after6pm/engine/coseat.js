@@ -156,7 +156,7 @@ export function choose(s, r, i, okv, sc) {
 export const rejobN = (s) => (s?.cos?.hist || []).filter((h) => h && h.why === "rejob").length;
 const rot = (s, key, L, n) => (L?.length ? L[(n + hn(`${s.seed}|seat|rj|${key}`)) % L.length] : null);
 // 재취업 합격 장면 틀(move.json pass 꼴). 이번이 두 번째 재취업 이상일 때만, 아니면 null
-export function passAlt(s) { if (!ON() || !out(s)) return null; const n = rejobN(s); if (n < 1) return null; return rot(s, "pass", T().rejob?.pass, n - 1); }
+export function passAlt(s) { if (!ON() || !out(s)) return null; const n = rejobN(s); return rot(s, "pass", T().rejob?.pass, Math.max(0, n - 1)); } // 12-13 첫 재취업부터(전에는 사원증·인수인계가 나오는 이직 글이었다)
 // 새 회사 첫 출근 글 머리줄(이번 전환이 두 번째 재취업 이상일 때). coteam.switchCo 가 hist 에 이번 줄을 넣은 뒤 부른다
 export function firstLead(s, why) { if (!ON() || why !== "rejob") return ""; const n = rejobN(s); if (n < 2) return ""; return rot(s, "first", T().rejob?.first, n - 2) || ""; }
 // 명예퇴직 권유 · 권고사직 글(재취업한 회사에서). 없으면 null(원래 글)

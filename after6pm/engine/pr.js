@@ -1,4 +1,5 @@
 // 파티룸 보드: 상권 → 매물(숨은 정보) → 계약·컨셉·인테리어 → 여러 지점 운영(규모의 경제)
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import * as D from "./defs.js";
 import { CHAR, addMoney, applyEff, helperPower, helpers, mod, won, log, creditRoom, addLoan, openScene, meetScene, gainStat, giveBrk, addAff, monthlySpend, R, pushUnl, runway, jo } from "./core.js";
 import * as SYN from "./syn.js";
@@ -270,7 +271,7 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "pr_meetup") {
     const g = 5 * (1 - pr.know / 100) + 1; pr.know = Math.min(100, pr.know + g); const lines = [`운영 노하우 +${g.toFixed(1)} → ${Math.round(pr.know)}`];
     if (r.chance(0.3)) { const dk = r.pick(Object.keys(D.DISTRICTS).filter((k) => k !== "local")); const L = makeListing(s, r, dk); L.hid.landlord = "환영"; L.seen.landlord = L.seen.meet = true; L.key = Math.round(L.key * 0.5); pr.listings.push(L); lines.push(`${D.DISTRICTS[dk].n} 좋은 매물 정보(권리금 반값)`); }
-    const cands = s.cast.filter((id2) => !s.rel[id2] && /사장|대표|자영업|창업|운영/.test(CHAR[id2]?.job || ""));
+    const cands = s.cast.filter((id2) => !s.rel[id2] && FIT.seminarOk(s, id2) && /사장|대표|자영업|창업|운영/.test(CHAR[id2]?.job || ""));
     if (cands.length && r.chance(0.3)) return { scene: meetScene(s, r.pick(cands), "옆자리 사장님이 명함을 건넸다. "), lines };
     return { lines, msg: r.pick(["\"청소 업체는 여기가 제일 싸요.\" 단톡방에 초대받았다.", "\"파티룸 권리금은 많아야 2천이에요. 넘길 땐 가구랑 후기를 들고 새 자리로 가는 게 남는 장사죠.\"", "\"민원은 첫 통화가 전부예요. 먼저 찾아가세요.\""]) };
   }

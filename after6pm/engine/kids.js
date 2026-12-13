@@ -9,6 +9,7 @@
 //   twin, preg 임신 정보{g:[..], sl:[..], us 초음파 봤나, pn 몇 번째 임신}, doneT, a44, last 마지막 아이 사건 달, lastG, c40, fcg[본 가족 화보], pn }
 //   s.fam.kids[i] = { id, born, name, g, sp, slot, type, face, face2, log:[{t,k,n}], seen{사건id: 달}, named, st 마지막으로 알린 단계 }
 // 난수: 엔진 r 은 시도(임신 굴림)·무작위 사건에만. 배정(이름 후보·성별·성향)은 판 씨앗 해시.
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as SYN from "./syn.js";
@@ -305,8 +306,9 @@ function birth(s, r, scenes, notes) {
   if (s.seen.life_postpartum !== undefined && !s.flags.ppUsed) s.flags.ppUsed = s.t; else { const c = 300 * born.length; s.cash -= c; addMoney(s, "exp", "출산·산후조리", c); }
   f.happy = clamp(f.happy + 20, 0, 100);
   const n = f.kids.length, nm = nmOf(s), tw = born.length > 1;
-  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${jo(nm, "이", "가")} 지친 얼굴로 웃었다. "한 번에 둘이야, 우리." 투잡에 쓰던 시간이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
-    : n === 1 ? "새벽 3시 수유, 새벽 5시 기저귀. 투잡에 쓰던 시간이 사라졌다. 그런데 이상하게 힘이 난다."
+  const sjOn = (s.sj?.active || []).length > 0, lost = sjOn ? "투잡에 쓰던 시간" : "잠자던 시간"; // 12-13 투잡이 없는 판
+  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${jo(nm, "이", "가")} 지친 얼굴로 웃었다. "한 번에 둘이야, 우리." ${lost}이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
+    : n === 1 ? `새벽 3시 수유, 새벽 5시 기저귀. ${lost}이 사라졌다. 그런데 이상하게 힘이 난다.`
     : n === 2 ? `둘째가 왔다. 첫째가 까치발로 침대를 들여다보며 속삭였다. "내 동생이야?" 손이 두 배로 바빠졌다. 웃음도 두 배다.`
     : `셋째. 이제 식탁 의자가 다섯 개다. ${jo(nm, "이", "가")} 아기를 안고 말했다. "얘 얼굴 좀 봐. 형아·누나 다 닮았어."`;
   { const kc = n === born.length && D.LOVE_TENSION_ON ? LOVE.cutFor(s, f.spouse, "kid") : null; scenes.push({ kind: "story", title: "아이가 태어났다", text, choices: [{ t: "계속", eff: {}, text: "" }], ...(kc ? { lvCut: kc, who: f.spouse } : {}) }); }
@@ -349,7 +351,7 @@ const evOk = (s, e, k) => {
   if (e.older || e.sibYoung != null) { const y = youngerOf(s, k); if (!y) return false; if (e.sibYoung != null && ageOf(s, y) >= +e.sibYoung) return false; }
   if (Array.isArray(e.cal) && e.cal.length && !e.cal.includes(s.cal)) return false;
   if (D.LGD_ON && Array.isArray(e.mustCal) && e.mustCal.length && !e.mustCal.includes(s.cal)) return false; // 12-08 묶음 D: 수능은 11월
-  for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if (nd === "work" && (s.co?.quit || s.co?.fired)) return false; }
+  for (const nd of e.need || []) { if (nd === "side" && !((s.sj?.active?.length || 0) > 0 || (s.lastSide ?? 0) > 0)) return false; if (nd === "sib" && (s.fam.kids || []).length < 2) return false; if (nd === "married" && !together(s)) return false; if ((nd === "work" || nd === "emp") && (s.co?.quit || s.co?.fired)) return false; if (nd === "parents" && !FIT.need1(s, "parents")) return false; }
   return true;
 };
 // 12-08 묶음 D(LGD_ON): 새 사건 ke_d_*(끄면 뺀다) · must [나이, 나이] = 그 나이 창에서 이정표처럼 꼭(사춘기 13세 · 수능 18세) · far = 주말부부 달(배우자 자리표 {sp…}·need married 사건은 뺀다)
@@ -381,7 +383,7 @@ function evMonth(s, r, scenes, far = false) {
 const KCH = { p: 0.08, gap: 6, q: { 2: [4, 1], 1: [2, 0], 0: [-2, -1] }, ignore: [-3, -1] };
 function chatMonth(s, r, scenes, far = false) { // 12-08 QA: 주말부부 달(far)에는 배우자({sp…})가 나오는 까톡을 뺀다
   const D0 = kd(s); if (s.t - (D0.chT ?? -99) < KCH.gap || scenes.some((x) => x && (x.tag || "").startsWith("까톡")) || !r.chance(KCH.p)) return false;
-  const L = []; for (const k of s.fam.kids || []) { if (ageOf(s, k) < 12 || k.named === false) continue; for (const c of typesD()[k.type]?.teenChats || []) if (c?.k && Array.isArray(c.opts) && c.opts.length && k.seen?.[c.k] === undefined && !(far && needSp(c))) L.push([k, c]); }
+  const L = []; for (const k of s.fam.kids || []) { if (ageOf(s, k) < 12 || k.named === false) continue; for (const c of typesD()[k.type]?.teenChats || []) if (c?.k && Array.isArray(c.opts) && c.opts.length && k.seen?.[c.k] === undefined && !((c.need || []).includes("emp") && (s.co?.quit || s.co?.fired)) && !(c.cal && !c.cal.includes(s.cal)) && !(far && needSp(c))) L.push([k, c]); }
   if (!L.length) return false; const [k, c] = r.pick(L); D0.chT = s.t; (k.seen = k.seen || {})[c.k] = s.t;
   const F = (q) => fill(s, q, k), E = (a) => ({ family: a[0], mental: a[1] });
   scenes.push({ kind: "event", tag: "까톡 · 우리 아이", title: `${k.name} · ${c.time || "밤 10:30"}`, text: (c.msg || []).map(F).join("\n"), kidChat: k.id, noLead: true, kdSp: s.fam.spouse, onChoose: "kd_x", pace: "soft", stem: "ppl",

@@ -5,6 +5,7 @@
 //   · 컨설팅 닉네임 이야기: 닉네임 다섯 개마다 유래 답·작은 소동 하나씩 + 본부장의 딸.
 import * as GEN from "../gen/data.js";
 const XD = GEN.EXTRAS;
+import * as FIT from "./fit.js"; // 12-13 전수검사: 지금 사정에 맞는 글만
 import { CHAR, jo, won, syncSta, calAt, addMoney } from "./core.js";
 import { obxJob, obxOf } from "./obx.js"; // 12-12 갈림길 이야기 14개
 import * as CS from "./cs.js";
@@ -113,7 +114,7 @@ function jobLive(s, job) {
   if (job === "insta") return !!s.ins;
   return lastPx(s, job);
 }
-const fill = (s, t) => String(t || "").replace(/\{자식\}/g, s.me.gender === "F" ? "딸" : "아들").replace(/\{nick\}/g, CS.nickName(s) || "").replace(/\{이에요\}/g, jo(CS.nickName(s) || "가", "이에요", "예요").slice((CS.nickName(s) || "가").length));
+const fill = (s, t) => FIT.fork(s, String(t || "")).replace(/\{자식\}/g, s.me.gender === "F" ? "딸" : "아들").replace(/\{nick\}/g, CS.nickName(s) || "").replace(/\{이에요\}/g, jo(CS.nickName(s) || "가", "이에요", "예요").slice((CS.nickName(s) || "가").length));
 const PE_JO = { 이: ["이", "가"], 은: ["은", "는"], 을: ["을", "를"], 과: ["과", "와"] };
 const peFill = (n, t) => String(t || "").replace(/\{n(?::(이|은|을|과))?\}/g, (_, k) => (k ? jo(n, PE_JO[k][0], PE_JO[k][1]) : n)); // 12-03 '함께' 공통 글 자리표
 const fillCh = (s, ch) => ({ ...ch, t: fill(s, ch.t), text: fill(s, ch.text), ...(ch.ok ? { ok: { ...ch.ok, text: fill(s, ch.ok.text) } } : {}), ...(ch.ng ? { ng: { ...ch.ng, text: fill(s, ch.ng.text) } } : {}), eff: ch.eff || {} });
@@ -176,7 +177,7 @@ const HINT5 = [
   { k: "note", t: 48, tOb: 29, tag: "집", title: "쓴 기억이 없는 수첩", bg: "home", b: "서랍에 다시 넣는다",
     x: (n) => n <= 1 ? `서랍을 정리하다 수첩 하나가 나왔다. 쓴 기억이 없다. 첫 장에 내 글씨로 한 줄.\n\n"이번엔 미루지 말 것."` : `서랍 속 그 수첩. 줄이 늘어 있다.\n\n${NOTE5.slice(0, Math.min(NOTE5.length, n)).map((x) => `"${x}"`).join("\n")}\n\n맨 아래 줄은 잉크가 아직 새것이다.` },
   { k: "dream", t: 58, tOb: 33, tag: "꿈", title: "스물일곱의 문 앞", bg: "home", b: "…잠이 안 온다", r1: true,
-    x: (n, s) => `꿈을 꿨다. 스물일곱의 내가 첫 출근 날 문 앞에 서 있다. 넥타이가 삐뚤다. 문을 열기 전에 이쪽을 돌아본다.\n\n깨고 나서도 선명하다. 곧 ${RD.r1Name(s)}이다.` },
+    x: (n, s) => `꿈을 꿨다. 스물일곱의 내가 첫 출근 날 문 앞에 서 있다. 사원증 줄이 꼬여 있다. 문을 열기 전에 이쪽을 돌아본다.\n\n깨고 나서도 선명하다. 곧 ${RD.r1Name(s)}이다.` },
 ];
 function hintMonth(s, scenes) {
   if (s.rdCont || s.t > 60) return false; const V = st(s), nt = s.t + 1; V.h5 = V.h5 || {};
@@ -211,7 +212,7 @@ export function obChoose(s, r, i, sc) {
   const co = (v) => { if (!emp) return; s.co.boss = cl(s.co.boss + v, 0, 100); s.co.perf = cl(s.co.perf + v, 0, 100); out.push(`팀장 호감·회사 성과 ${v > 0 ? "+" : ""}${v}`); };
   const jk = sc?.obJob && act && s.sj.active.includes(sc.obJob) ? sc.obJob : obxJob(s), J = obxOf(s, jk);
   const sj = (v) => { if (!act) return; const a = jobCash(s, v, v > 0 ? J.on : J.off); if (a) out.push(`투잡 수입 ${v > 0 ? "+" : "−"}${Math.round(Math.abs(v) * 100)}%(${a > 0 ? "+" : "−"}${won(Math.abs(a))})`); };
-  const home = (v) => { s.mental = cl(s.mental + v, 0, 100); if (v > 0) { s.hp = cl(s.hp + 6, 0, s.hpMax); s.fam.parents = cl((s.fam.parents ?? 100) + 4, 0, 100); s.fam.lastVisit = s.t; out.push(`멘탈 +${v}`, "스태미너 +6", "부모님 건강 +4"); } else out.push(`멘탈 ${v}`); };
+  const home = (v) => { s.mental = cl(s.mental + v, 0, 100); if (v > 0 && !FIT.need1(s, "parents")) { s.hp = cl(s.hp + 6, 0, s.hpMax); out.push(`멘탈 +${v}`, "스태미너 +6"); } else if (v > 0) { s.hp = cl(s.hp + 6, 0, s.hpMax); s.fam.parents = cl((s.fam.parents ?? 100) + 4, 0, 100); s.fam.lastVisit = s.t; out.push(`멘탈 +${v}`, "스태미너 +6", "부모님 건강 +4"); } else out.push(`멘탈 ${v}`); };
   if (sc?.obk === "cross") {
     if (i === 0) { co(8); sj(-0.1); home(-3); }
     else if (i === 1) { sj(0.25); co(-4); home(-3); }
@@ -257,7 +258,7 @@ const JUG3 = { co: "work", sj: "work", home: "ppl", ppl: "ppl", body: "body", al
 export function obG3Scene(s, k) {
   const T = X.cal?.jug3 || {}, g = JUG3[k] || "body", P = T[g] || {}, four = !!(s.co?.quit || s.co?.fired);
   const lead = g === "body" ? (P.lead || {})[k === "body" || k === "all" ? k : "none"] || "" : "";
-  const text = String(P.text || "").replace("{lead}", lead).replace(/\{balls\}/g, four ? "네" : "다섯").replace(/\{jn(?::(을))?\}/g, (_, j) => (j ? jo(JUG[k] || "몸", "을", "를") : JUG[k] || "몸"));
+  const text = String((g === "ppl" && k === "home" ? String(P.text || "").replace(/^[^.]*\./, "집에 가는 길을 자꾸 미뤘던 때다.") : P.text) || "").replace("{lead}", lead).replace(/\{balls\}/g, four ? "네" : "다섯").replace(/\{jn(?::(을))?\}/g, (_, j) => (j ? jo(JUG[k] || "몸", "을", "를") : JUG[k] || "몸"));
   return { kind: "story", tag: "포기를 배우다", title: T.title || "내려놓은 것", obImg: obImg(s, "tr_2_juggle"), pace: "keep", stem: "etc", choices: [{ t: P.b || "수첩을 덮는다", eff: {}, text: "" }], text };
 }
 function obG3(s, scenes) {
@@ -279,7 +280,7 @@ export function xMonth(s, r, notes, scenes) {
     if (k && r.chance(XB.nickP)) { const sc = nickScene(s, k); if (sc) { V.nk[k] = nt; V.nkT = nt; scenes.push(sc); return; } }
   }
   if (nt < XB.from || nt - V.lastT < XB.gap) return;
-  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.niche && !(s.cs?.niches || [s.cs?.niche]).includes(c.niche)) /* 12-06 상품이 박힌 고객 장면(예: 은행원 6년 차 이직)은 그 상품을 할 때만 */ && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired || (s.co?.cid || "first") !== "first" : false) /* 12-06 첫 회사를 떠나면 옛 회사 글은 alum.js(x0) 로 */ && PL.crossOk(s, c.x));
+  const C = (X.cross || []).filter((c) => !V.done[c.x] && jobLive(s, c.job) && !(c.niche && !(s.cs?.niches || [s.cs?.niche]).includes(c.niche)) /* 12-06 상품이 박힌 고객 장면(예: 은행원 6년 차 이직)은 그 상품을 할 때만 */ && !(c.x === "x01" || c.x === "x02" || c.x === "x03" ? s.co?.quit || s.co?.fired || (s.co?.cid || "first") !== "first" : false) /* 12-06 첫 회사를 떠나면 옛 회사 글은 alum.js(x0) 로 */ && PL.crossOk(s, c.x) && !((c.x === "x04" || c.x === "x05") && !FIT.need1(s, "parents")) /* 12-13 댓글 다는 부모님 */ && !(c.x === "x06" && !["oneroom", "wolse2", "jeonse"].includes(s.house?.type)) /* 12-13 집주인 할머니는 세 사는 집만 */);
   if (!C.length || !r.chance(Math.min(0.2, XB.p * C.length))) return;
   const c = r.pick(C); V.done[c.x] = nt; V.lastT = nt; scenes.push(crossScene(s, c));
 }
@@ -289,17 +290,18 @@ export function xMonth(s, r, notes, scenes) {
 export const PE = { p: 0.25, aff: 20, gap: 12 };
 const PE_BY = {}; // 행동 id → 사건들
 for (const e of GEN.PERSON_EV || []) for (const a of e.acts || []) (PE_BY[a] = PE_BY[a] || []).push(e);
+const CO_ACT = new Set(["office_chat", "co_lunch", "network_lunch", "overtime", "work_hard", "company_dinner"]);
 export function personEvent(s, r, actId, arg) {
   const L = PE_BY[actId]; if (!L || !L.length) return null; const V = st(s); if (V.peT === s.t) return null;
-  const C = L.filter((e) => { const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; } /* 11-25 멀리 떠난 히로인과는 같이 할 수 없다 */ if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; return true; });
+  const C = L.filter((e) => { const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; } /* 11-25 멀리 떠난 히로인과는 같이 할 수 없다 */ if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; if (e.nolove && (x.lover || x.spouse)) return false; if (FIT.isCoWorker(e.who) && !FIT.mateOf(s, e.who) && (CO_ACT.has(actId) || e.mate || FIT.staleCo(s, e.who, e.text))) return false; /* 12-13 옛 회사 사람과 사무실 안 장면을 안 만든다 */ return true; });
   if (!C.length || !r.chance(PE.p)) return null;
   const e = r.pick(C), c = CHAR[e.who], x = s.rel[e.who]; x.pe = s.t; V.peT = s.t;
   // 12-03 반복 줄이기: 처음엔 그 사람 글, 그 뒤엔 그 사람 글과 행동 묶음 공통 글(extras.json peCommon) 가운데 바로 전과 다른 것(저장 칸 rel[id].peL)
   const PC = X.peCommon; let grp = PC?.acts?.[actId] || PC?.def;
-  if (grp === "office" && !(c.co || c.hangouts?.includes("office"))) grp = PC.def; // 12-03 QA: 회사 사람이 아니면 '같은 회사' 글을 쓰지 않는다
+  if (grp === "office" && !FIT.mateOf(s, e.who)) grp = PC.def; // 12-03 QA: 회사 사람이 아니면 '같은 회사' 글을 쓰지 않는다
   const pool = PC?.pool?.[grp] || [];
   let text = e.text;
-  if (x.peL !== undefined && pool.length) { const K = ["own", ...pool.map((_, i) => "c" + i)].filter((k) => k !== x.peL), k = r.pick(K); x.peL = k; if (k !== "own") text = peFill(c.name, pool[+k.slice(1)]); }
+  if (x.peL !== undefined && pool.length) { const K = ["own", ...pool.map((_, i) => "c" + i)].filter((k) => k !== x.peL && !((x.spouse || x.lover) && k !== "own" && /영상 통화|좋아한다는 동네 서점/.test(pool[+k.slice(1)] || ""))), k = r.pick(K); x.peL = k; if (k !== "own") text = peFill(c.name, pool[+k.slice(1)]); }
   else x.peL = "own";
   return { kind: "event", who: e.who, expr: "smile", tag: "같이", title: `${jo(c.name, "과", "와")} 함께`, text, onChoose: "x_pe", choices: [{ t: "좋은 시간이었다", eff: e.eff || {}, text: "" }] };
 }
@@ -328,11 +330,11 @@ export function nagScene(s, a) {
     warn: { head: a === NAG.ages[0] ? "마흔, 아직 혼자" : "마흔다섯, 아직 혼자", sub: `부모님의 걱정이 ${NAG.months}달 간다 · 달마다 멘탈 −${-NAG.mental} · 행동력 −${-NAG.ap}` }, choices: N.choices.map((ch) => fillCh(s, ch)) };
 }
 function nagMonth(s, notes, scenes) {
-  if (RD.isR1(s)) return false; const V = st(s), nt = s.t + 1; V.nag = V.nag || {}; const nagging = V.nagLeft > 0;
+  if (RD.isR1(s)) return false; const V = st(s), nt = s.t + 1; if (!FIT.need1(s, "parents")) V.nagLeft = 0; V.nag = V.nag || {}; const nagging = V.nagLeft > 0;
   if (V.nagLeft > 0) { V.nagLeft--; s.mental = Math.max(0, s.mental + NAG.mental); s.apNext = (s.apNext || 0) + NAG.ap; notes.push(`부모님의 걱정 전화: 멘탈 −${-NAG.mental} · 다음 달 행동력 −${-NAG.ap}${V.nagLeft ? ` (${V.nagLeft}달 더)` : " (이번 달까지)"}`); }
   const age = (s.startAge || 27) + nt / 12, lover = Object.values(s.rel || {}).some((x) => x.lover);
   for (const a of NAG.ages) {
-    if (V.nag[a] !== undefined || age < a || age >= a + 1) continue; V.nag[a] = nt;
+    if (V.nag[a] !== undefined || age < a || age >= a + 1 || !FIT.need1(s, "parents")) continue; V.nag[a] = nt;
     const single = a === NAG.ages[0] ? !lover && !s.fam?.spouse : !s.fam?.spouse; if (!single) continue;
     const sc = nagScene(s, a); if (!sc) continue; V.nagLeft = NAG.months; (V.nagF = V.nagF || {})[a] = nt; scenes.push(sc); return true; // nagF: 잔소리를 실제로 본 달(12-05 묶음 2 달력이 마흔 생일·마흔다섯과 겹치지 않게 읽는다)
   }

@@ -91,7 +91,7 @@ const countA = (s) => ((s.co?.cid || "first") === "first" ? s.co?.grades || [] :
 const inCo = (s) => s.co && !s.co.quit && !s.co.fired;
 const kidAge = (s) => Math.max(0, ...(s.fam?.kids || []).map((k) => (s.t - k.born) / 12));
 const crisisOn = (s) => CRISIS.find((k) => s.era?.[k]);
-const landlord = (s) => Object.keys(s.rel || {}).filter((id) => CHAR[id]?.helper?.effect === "pr_landlord").sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0] || null;
+const landlord = (s) => Object.keys(s.rel || {}).filter((id) => CHAR[id]?.helper?.effect === "pr_landlord" && s.rel[id].exT == null).sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0] || null;
 const mentee = (s) => Object.keys(s.rel || {}).filter((id) => s.rel[id].mentee && CHAR[id] && !s.rel[id].lover && !s.rel[id].spouse) /* 12-06 연인·배우자가 된 제자는 "선생님, 저 임원 됐어요"에 세우지 않는다 */.sort((a, b) => (s.rel[a].menteeT ?? s.t) - (s.rel[b].menteeT ?? s.t))[0] || null;
 function bestRival(s) { let b = null; for (const x of s.rv?.list || []) if (act(s, x.job) && (x.fr || x.st === "ally") && (x.rel || 0) >= H2_P.rvRel && (!b || x.rel > b.rel)) b = x; return b; }
 const past = (s) => s.ng?.past || [];

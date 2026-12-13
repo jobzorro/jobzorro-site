@@ -8,6 +8,7 @@ import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
 import { hashStr } from "./rng.js";
+import { touch } from "./love.js"; // 12-13 답한 달(뜨뜻미지근 셈)
 import { CHAR, addAff, addMoney, isRomanceable, heartOpen, ensureRel, log, jo, creditRoom, partLove, weddingScene, START_BOND, BOND_N } from "./core.js";
 
 export const DEF = GEN.HEROINE || {};
@@ -151,6 +152,7 @@ export const endOf = (s, id) => s.hl?.[id]?.end || (s.rel?.[id]?.spouse ? "toget
 export const jobOf = (s, id) => cur(s, id, "job") || CHAR[id]?.job || "";
 export const hangs = (s, id) => { const v = cur(s, id, "hang"); return Array.isArray(v) && v.length ? v : null; };
 export const nowOf = (s, id) => { const v = cur(s, id, "now"); return v || (isAway(s, id) ? "지금은 멀리 있다." : ""); };
+export function meetFull(s, id) { const d = DEF[id], H = s.hl?.[id]; let v = false; for (const ev of d?.life || []) if (H?.L?.[ev.k] != null && evx(s, id, ev).meet) v = !!evx(s, id, ev).meetFull; return v; } // 12-13 이 글만으로 첫 만남이 되는 벌(원래 첫 만남 글과 어긋나는 것)
 export function meetPre(s, id) { const d = DEF[id], H = s.hl?.[id]; if (!d || !H) return ""; let v = ""; for (const ev of d.life || []) if (H.L?.[ev.k] != null && evx(s, id, ev).meet) v = evx(s, id, ev).meet; return v ? v + " " : ""; }
 // 지금 자료의 글을 바꿔 쓸 한 벌(late.<열쇠>: { need, … } 또는 그 배열. 조건이 맞는 첫 줄)
 export function late(s, id, key) { const L = DEF[id]?.late?.[key]; if (!L || !s.hl?.[id]) return null; for (const e of arr(L)) if (needOk(s, id, e.need)) return e; return null; }
@@ -242,7 +244,7 @@ export function beat(s, id, from) {
   for (const b of beatsOf(id)) {
     if (H.B[b.k] !== undefined && !(b.again && s.t - (H.BT?.[b.k] ?? -99) >= b.again)) continue;
     if (!b.nogap && !b.fork && from !== "wedding" && from !== "propose" && H.bT != null && s.t - H.bT < (b.gap ?? HLV.gap)) continue;
-    if (!ok(s, id, b, from)) continue;
+    if (!ok(s, id, b, from)) continue; if (b.k === "RE" && (x.lover || x.spouse || x.exT != null)) continue; // 12-13 사귀었거나 사귀는 사이에 '오랜만' 재회 장면을 안 띄운다
     const sc = scene(s, id, b); if (sc) return sc; // 글이나 선택지가 아직 없는 장면(쓰는 중인 자료)은 건너뛴다
   }
   return null;
@@ -312,7 +314,7 @@ export const HL_CHOOSE = {
     if (ch) { extra(s, id, ch, out); if (ch.check) extra(s, id, okv ? ch.onOk : ch.onNg, out); }
     return out;
   },
-  hl_chat() { return []; },
+  hl_chat(s, r, i, okv, sc) { if (sc?.who) touch(s, sc.who, sc, i); return []; },
   hl_ex(s, r, i, okv, sc) { const H = s.hl?.[sc.who]; if (H) { H.exRe = s.t; H.bT = s.t; } return []; },
 };
 
