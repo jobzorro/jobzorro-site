@@ -43,6 +43,11 @@ export function deckCard(c) {
 }
 const passiveOf = (A) => { const h = A.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }; // abnb.js passive() 와 같은 셈
 // 12-12 같이 하는 사람들: 사장님 말을 들은 뒤부터 보인다. 팀이 되기 전 = 가까운 사람 n/3 · 된 뒤 = 팀원 얼굴과 지금 덕 보는 것
+// 12-13 낮의 일 한 줄(engine/jobs/dayjob.js). 숙소가 있을 때만
+export function dayCard(c) {
+  const { S } = c, AB = c.AB, L = AB?.DAYAB?.line(S); if (!L) return "";
+  return `<div class="card"><div class="a6ab-h"><span><b>${L.emp ? "평일 낮" : "낮에 하는 일"}</b></span><span class="tiny muted" style="flex:0 1 auto">${L.emp ? "회사를 다니는 중" : "회사 밖"}</span></div><div class="tiny">${c.esc(AB.DAYAB.lineText(S))}</div></div>`;
+}
 export function teamCard(c) {
   const { S, esc, face } = c, A = S.ab, M = ABT.T(S); if (!ABT.on() || !M || (M.hint == null && M.t0 == null)) return ""; css();
   const P = (id, cls, sub) => `<button class="p ${cls}" data-char="${esc(id)}"><span class="f">${face(id)}</span><span>${esc(c.E.CHAR[id]?.name || "")}</span><span class="tiny muted">${sub}</span></button>`, aff = (id) => `호감 ${Math.round(S.rel[id]?.aff || 0)}`;

@@ -1567,6 +1567,7 @@ function pgAirbnb() {
   ${SP.abLaw(spc())}
   ${(() => { const pn = GT.ops ? SP.abPanels(spc()) : ""; return pn ? fold("ab-ops", `<span class="tjx-s1"><b>운영 설정</b>${abNw("ops")}<span class="tiny muted">가격표·후기·청소·한 달 살기</span></span><span class="tjx-s2">${SP.abOpsSum(spc())}</span>`, `<div class="tjx-ops">${pn}</div>`, false, "tjx-opsbox") : ""; })()}
   ${ABSU.teamCard({ S, E, esc, won, meter, face: (id) => img(faceSrc(id, "smile")) })}
+  ${ABSU.dayCard({ S, esc, AB })}
   ${GT.deck ? ABSU.deckCard({ S, esc, won }) : ""}${A.units.length >= 2 && abNw("tabs") ? `<div class="tiny">${abNw("tabs")}</div>` : ""}${tabs}${sel ? unit(sel) : ""}
   ${ls.length ? `<div class="sec">보던 매물 <span class="muted small">${ls.length}개</span></div>${((f) => ls.slice(0, 3).map(f).join("") + more(`보던 매물 더 보기 ${ls.length - 3}`, ls.length > 3 ? ls.slice(3).map(f).join("") : ""))((l) => { const R = D.AB_REGIONS[l.rk], T = D.AB_TYPES[l.ty]; return `<div class="room"><div class="body"><div class="nm">${esc(R.n)}${R.n.includes(T.n) ? "" : " " + esc(T.n)}</div><div class="small">보증금 ${won(l.dep)} · 월세 <b>${won(l.rent)}</b> · 세팅비 ${won(l.setup)}</div><div class="tiny muted">${l.house ? "주택(등록 가능)" : l.ty === "officetel" ? "오피스텔(등록 불가)" : "등록 요건이 안 되는 집"}${l.house ? ` · 집주인 동의 ${l.owner === true ? "<b class=\"good\">받음</b>" : "아직"} · 서류 ${l.doc ? (l.trap ? `<b class="bad">${esc(AB.AB_TRAPS[l.trap].n)}</b>` : "<b class=\"good\">이상 없음</b>") : "안 봄"}` : ""}</div>
       ${l.house ? `<div class="tiny muted">합법으로 열려면: ① 집주인 설득 ② 서류 확인 ③ 계약 ④ 전입·등록 한 달</div>` : ""}

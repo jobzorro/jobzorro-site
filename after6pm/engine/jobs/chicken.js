@@ -6,6 +6,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, creditRoom, addLoan, salary, spouseIncome, monthlySpend, quitCompany, debt, pushUnl } from "../core.js";
 import * as SYN from "../syn.js";
+import { makeDay } from "./dayjob.js"; // 12-13 낮의 일
 const offCo = (s) => !!(s.co?.quit || s.co?.fired); // 12-05 회사를 나온 판(장면 글에서 회사 얘기를 뺀다)
 // 12-05 가족에게 빌린 돈: 한 판에 두 번까지(famN) · 흑자인 달에 순이익의 20%(최소 50만)를 갚는다 · 마지막 매장을 넘기면 생활비 석 달 치를 남기고 먼저 갚는다
 export const FAM = { max: 2, amt: 1000, rate: 0.2, min: 50, keepM: 3, idle: 50 };
@@ -184,6 +185,22 @@ export function stageTest(s, unlock) { // 시험 화면용: 커진 보드로(unl
 }
 export const needAp = (s, st) => (st.mgr ? 0.5 : 2);
 const pi = (s) => SYN.pi(s);
+
+// ───────── 12-13 낮의 일(dayjob.js 공통 엔진 · 글은 data/day_jobs/chicken.json) ─────────
+// 회사를 다니면 점심 장사·입고 검수·구청 점검처럼 평일 낮에만 되는 일을 놓치고, 나오면 내가 직접 서서 받는다.
+// 단계: 첫 매장(Lv1) 0 · 별점 관리 사장님(Lv2)부터 1 · 투자금 70% 회수(Lv4) 또는 매장 2곳부터 2. '못 간 낮'에서 바로 본업으로 가는 건 1부터.
+// 본업 길 배율(perX)은 주문에 곱한다: 내가 서는 매장은 다, 점장에게 맡긴 매장은 절반만(chDayX)
+export const DAYCH = makeDay({
+  key: "chicken", pre: "ch_", tag: "치킨집", full: "chicken",
+  get: (s) => (s.chicken?.stores?.length ? s.chicken : null),
+  lv: (s) => { const C = s.chicken; return (C.lv || 0) >= 4 || C.stores.length >= 2 ? 2 : (C.lv || 0) >= 2 ? 1 : 0; },
+  pay(s, v) { const C = s.chicken; s.cash += v; addMoney(s, "inc", "치킨 매출", v); if (C._dm) C._dv = (C._dv || 0) + v; else { C.profitCum += v; if (C.hist.length) C.hist[C.hist.length - 1] += v; } return v; },
+  cost(s, v) { const C = s.chicken; s.cash -= v; addMoney(s, "exp", "치킨 비용", v); if (C._dm) C._dv = (C._dv || 0) - v; else { C.profitCum -= v; if (C.hist.length) C.hist[C.hist.length - 1] -= v; } return v; },
+  star(s, dv) { for (const st of s.chicken.stores) st.rating = clamp(st.rating + dv, 3.4, 5); },
+  num: { star: 0.02, fp: 0.45 },
+});
+const chDayGood = (s) => { for (const st of s.chicken.stores) st.buzz = clamp(st.buzz + 6, 0, 100); }; // 나온 뒤 단체 행사 주문을 받은 달: 동네 입소문 +6
+export const chDayX = (s, st) => { const x = DAYCH.perX(s); return st?.mgr ? 1 + (x - 1) / 2 : x; };
 
 function newStore(s, type, disc, opts = {}) {
   const C = s.chicken, n = C.stores.length + 1, q = quote(s, type, disc), T = TYPES[type];
@@ -595,6 +612,7 @@ export default {
       let dem = (0.9 + 0.25 * mk) * (1 + (st.rating - 4.6) * 0.35) * seas(s.cal) * st.loc * (st.zone || 1) * C.pop * syn * (0.75 + 0.25 * q) * Math.pow(st.price, -1.5);
       dem *= ageK * (st.luck ?? 1); // 11-27 공사 반달 → 오픈 효과 석 달 → 꺼짐·회복 → 단골(ageMul) × 자리 운. 예전: 6개월 램프(0.8 + 0.035 × 달)
       dem *= SJ.ramp(s, "chicken"); // 첫 매장 초반 고생: 배달앱 순위·리뷰가 쌓일수록 1로(sj.js ENTRY)
+      dem *= chDayX(s, st); // 12-13 낮의 일: 회사를 나온 뒤 본업 길 배율(회사를 다니면 1)
       if (unc) dem *= 1 - 0.08 * unc;
       if (st.morale < 35) dem *= 0.95;
       if (st.mgr && !st.inc && st.shifts < 1) dem *= CH_TXT.auto; // 오토 운영: 직원은 매출을 올릴 이유가 없다
@@ -678,6 +696,7 @@ export default {
     const dg = danger(s);
     if (dg.lv >= 2 && s.t - C.riskT >= 4 && C.stores.length) { C.riskT = s.t; const w = [...C.stores].sort((a, b) => avgP(a) - avgP(b))[0]; scenes.push(scene(s, "risk", w, { why: C.lossRun ? `치킨집 적자 ${C.lossRun}개월째.` : `통장이 매달 ${won(dg.burn)}씩 줄고 있다. 버틸 수 있는 건 약 ${Math.round(dg.runway)}개월.`, fire: sellPrice(s, w, 0.6) })); }
     else if (r.chance(0.13)) { const e = pickEvent(s, r); if (e) scenes.push(e); }
+    { C._dm = 1; C._dv = 0; DAYCH.month(s, r, notes, scenes, chDayGood); const dv = C._dv; delete C._dm; delete C._dv; if (dv) { total += dv; C.profitCum += dv; C.hist[C.hist.length - 1] += dv; } } // 12-13 낮의 일(치킨 장면이 이미 뜬 달엔 장면을 미룬다) · 그달 낮의 일 수입은 이익에
     return total;
   },
   value(s) { const C = s.chicken; if (!C?.stores) return 0; return -(C.famDebt || 0) /* 12-05 가족에게 빌린 돈은 빚: 순자산에서 뺀다(매장을 다 넘긴 뒤에도 남는다) */ + C.stores.reduce((a, st) => a + Math.max(Math.round(st.dep + (sellPrice(s, st) - st.dep) * CH_NWK), st.dep + Math.round(st.equip * Math.max(0, 1 - st.months / 60))), 0); }, // 11-27 대표 결정: 순자산에 '지금 넘기면 받는 돈'(영업양수도 값)을 넣는다. 예전 값(보증금 + 설비 감가)보다 낮으면 예전 값
@@ -698,7 +717,7 @@ export default {
   idle(s, r, notes) { if (s.chicken) famIdle(s, notes); }, // 12-05 접은 뒤에도 남은 가족 빚은 여유가 있는 달마다 갚는다
   onStop: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 남아요(여유 있는 달마다 50만씩 갚음)` : ""),
   stopNote: (s) => ((s.chicken?.famDebt || 0) > 0 ? `가족에게 빌린 돈 ${won(s.chicken.famDebt)}은 접어도 남아요. 통장에 여유가 있는 달마다 50만씩 갚아요.` : ""),
-  choose: { ch_ev: evChoose, ch_flag: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_flag"), ch_renew: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_renew"), ch_revev: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_revev") },
+  choose: { ...DAYCH.choose, ch_ev: evChoose, ch_flag: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_flag"), ch_renew: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_renew"), ch_revev: (s, r, i, ok) => f30Choose(s, r, i, ok, "ch_revev") },
   migrate(s, T) { if (!T.v) T.v = 1; T.famN ??= Math.min(FAM.max, Math.ceil((T.famDebt || 0) / FAM.amt)); /* 12-05 옛 저장: 빌린 횟수를 남은 빚으로 어림한다(두 번이 끝) */ T.seen = T.seen || {}; delete T.seen.undefined; /* 11-28 장면이 겹치던 버그가 남긴 찌꺼기 */ T.stores = T.stores || []; if (T.v < 2) { T.v = 2; for (const st of T.stores) { st.flags ??= CH_F30.flag.def; st.rv ??= CH_F30.flag.def; st.revEv = !!st.revEv; st.revM = st.revM || 0; st.revOff = st.revOff || 0; st.renewAt ??= Math.floor(st.months / CH_F30.renew.every) * CH_F30.renew.every; } } if (T.v < 3) { T.v = 3; for (const st of T.stores) if (st.luck == null) { st.pre = true; st.luck = 1; } } }, // 11-28 QA: 표시 이름을 pre 로(old 는 '리뉴얼 거부' 표시라 겹치면 주문 −3%·우대 제외·꼬리표가 붙었다) // v3(11-27): 현실화 전에 문 연 매장은 예전 규칙(꺼짐·초보 로스 없음, 자리 운 1)
   milestones: [
     { key: "ch_sign", title: "가맹 계약서에 서명", test: (s) => (s.chicken?.lv || 0) >= 1, lines: ["두꺼운 계약서 마지막 장에 이름을 썼다. 손에 땀이 났다.", "\"축하드립니다, 점주님.\" 점주님. 처음 듣는 호칭이다."] },

@@ -9,6 +9,7 @@ import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁�
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
 import * as ABT from "./jobs/abnb_team.js"; // 12-12 같이 하는 사람들(AB_TEAM_ON)
+import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(대표 "추천대로": 에어씨앤씨 먼저)
 import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -171,8 +172,17 @@ export function act(s, r, id, arg, boost = 1) {
 }
 
 // 한 달 정산
+// 12-13 낮의 일: 체크아웃 11시~체크인 3시 사이 청소·점검·집주인·기사 입회. 회사에 있으면 놓치고, 나오면 직접 해서 남긴다(data/day_jobs/airbnb.json)
+const abOut = (s) => !!(s.co?.quit || s.co?.fired);
+export const DAYAB = makeDay({ key: "airbnb", pre: "ab_", tag: "에어씨앤씨", full: "airbnb",
+  get: (s) => (s.ab?.units?.length ? s.ab : null), lv: (s) => { const n = s.ab.units.length; return n >= 5 ? 2 : n >= 3 ? 1 : 0; },
+  pay(s, v) { s.cash += v; addMoney(s, "inc", "에어씨앤씨 매출", v); s.ab._dayM = (s.ab._dayM || 0) + v; return v; },
+  cost(s, v) { s.cash -= v; addMoney(s, "exp", "에어씨앤씨 비용", v); s.ab._dayM = (s.ab._dayM || 0) - v; return v; },
+  star(s, dv) { for (const u of s.ab.units) u.rating = clamp(u.rating + dv, 3.4, 4.99); },
+  num: { star: 0.03, k: 0.35, p: 0.18, sg: 0.1, cleanOut: 1 } }); // 12-13 대표 "본업판 50% 수준, 본업 아닌 판 35% 전후": 봇 2회차 400판 나간 판 파이어 46%(끔) → 54% · 회사와 같이 41% → 36% (판마다 ±3~4%p). 배율 그대로(×1.30)·청소 0.75 는 96%
 export function month(s, r, notes, scenes) {
   const A = s.ab, pi = SYN.pi(s); let total = 0, abX = 0; fillA(A);
+  const dayX = DAYAB.perX(s), cleanX = abOut(s) && DAYAB.on() ? DAYAB.C.cleanOut : 1; // 12-13 나온 뒤: 본업 길 배율 · 청소를 직접 돈다
   ABS.stg(s); // 12-01 예전 저장: 지금 단계까지 본 것으로(이번 달에 오르기 전에 잰다)
   if (A.units.length && A.t0 == null) A.t0 = s.t;
   if (A.fx > 0) A.fx--;
@@ -212,10 +222,10 @@ export function month(s, r, notes, scenes) {
     const nS = Math.round(occ * 30 * (1 - LR)), nL = LR ? Math.round(30 * LR * (엘쥐.occ + uLong) * (0.85 + 0.15 * q) * (u.months === 0 ? 0.6 : 1)) : 0;
     const nights = nS + nL, shortStays = Math.round(nS / T.len), stays = Math.max(0, shortStays + (nL ? Math.max(1, Math.round(nL / 엘쥐.len)) : 0));
     shortSum += u.ty === "detached" ? shortStays * 0.4 : shortStays;
-    const gross = Math.round((nS * pEff + nL * pEff * 엘쥐.price) * (A.super ? 1.08 : 1)), RM = RVW.reviewMonth("ab", A, stays, gross, u), rev = gross - RM.disc;
+    const gross = Math.round((nS * pEff + nL * pEff * 엘쥐.price) * (A.super ? 1.08 : 1) * dayX), RM = RVW.reviewMonth("ab", A, stays, gross, u), rev = gross - RM.disc;
     const winter = [12, 1, 2].includes(s.cal), summer = [7, 8].includes(s.cal);
     const util = Math.round((UK.base * T.rentF + (D.UTIL_K.season[s.cal] || 0) * 0.7 * T.rentF /* 11-25 여름·겨울 한철 냉난방 */ + nights * (UK.per + (winter ? UK.heat : summer ? UK.ac : 0))) * pi * (0.6 + 0.4 * sf)); // v4.28 숙박일만큼 전기·수도·난방
-    const clean = (A.cohost ? 3.5 : AB_F30.clean[A.clean || "self"].per) * stays * pi * sf * ABT.cleanF(s), fee = rev * 0.035, cohost = A.cohost ? rev * 0.2 : 0;
+    const clean = (A.cohost ? 3.5 : AB_F30.clean[A.clean || "self"].per) * stays * pi * sf * ABT.cleanF(s) * cleanX, fee = rev * 0.035, cohost = A.cohost ? rev * 0.2 : 0;
     const adFee = Math.round(AD.fee * pi), costOther = Math.round(u.rent + clean + fee + cohost + stays * 0.8 * pi) + adFee; // 11-25 마케팅비
     const cost = costOther + util + Math.round(RM.pay);
     // 별점: 청결(관리)·응대(외국어)·사진 + v4.28 답글
@@ -252,6 +262,7 @@ export function month(s, r, notes, scenes) {
   if (!sup && A.super) notes.push("슈퍼호스트 배지를 잃었다(별점 4.8·후기 10개)");
   A.super = !!sup; A.superM = A.super ? (A.superM || 0) + 1 : 0; // 엔딩용: 슈퍼호스트 연속 달
   total += ABT.tick(s, r, notes, scenes, n0); // 12-12 같이 하는 사람들(밥값도 이번 달 이익에서 뺀다)
+  DAYAB.month(s, r, notes, scenes); total += A._dayM || 0; A._dayM = 0; // 12-13 낮의 일(지난달 장면에서 받은 돈 + 이달 저절로 들어온 돈을 이익에 · QA: 앞에서 0으로 지우던 것 고침)
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
   ABS.tick(s, notes, scenes); // 12-01 단계 해금 장면(돈·확률은 안 건드린다)
   return total;
@@ -514,6 +525,7 @@ const F30_CHOOSE = {
 
 // v4.28 장면 선택(core.js 가 SCENE_FN 에 붙인다). 봇 기본 선택: 모두 0번이 무난
 export const AB_CHOOSE = {
+  ...DAYAB.choose, // 12-13 낮의 일 ab_day · ab_dayq
   ab_trap(s, r, i, ok, sc) { // 11-24 숨은 함정
     const A = s.ab, u = A.units.find((x) => x.id === sc.abU); if (!u) return [];
     if (i === 0) { const back = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); s.cash += back; addMoney(s, "inc", "보증금 회수", back); A.units = A.units.filter((x) => x !== u); log(s, `${u.name}: ${AB_TRAPS[u.trap].n}. 계약을 깨고 나왔다.`, "work"); return [`보증금 ${won(back)} 회수`, `세팅비·보증금 ${won(u.invested - back)} 손실`]; }

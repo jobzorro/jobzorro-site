@@ -30,9 +30,22 @@ function revSeg(S, job) {
 }
 
 // ───────── 파티룸 ─────────
+// 12-13 낮의 일 한 줄(engine/pr.js DAYPR): 회사를 다니면 못 간 낮·놓친 돈, 나왔으면 낮에 다녀온 일·본업 길. 빈 글이면 안 보인다
+// 시험 주소: -prday(평일 낮 장면) · -prdayask(못 간 낮) · -prdayroad(나온 뒤 본업 길 첫 장면)
+function prDay(c) {
+  const S = c.S, D0 = PR.DAYPR, h = typeof location !== "undefined" ? location.hash : "", m = h.match(/-prday(ask|road)?\b/);
+  if (m && !S._prDayT && S.pr.rooms.some((x) => x.status === "open")) { S._prDayT = 1; const k = m[1] || "day";
+    if (k !== "day") { const d = D0.dy(S); Object.assign(d, { n: 8, lost: Math.round(420 * (S.pi || 1)), ask: 1, half: [S.t - 2] }); }
+    if (k === "road") { S.co.quit = true; Object.assign(D0.dy(S), { got: 6, sum: Math.round(310 * (S.pi || 1)), fs: 1 }); }
+    const sc = D0.demo[k](S); if (sc && !S.pending) c.E.openScene(S, sc); }
+  const L = D0.lineText(S); if (!L) return "";
+  const emp = !(S.co?.quit || S.co?.fired);
+  return `<div class="card"><h3>낮의 일 <small>${emp ? "회사 다니는 동안" : "본업"}</small></h3><div class="tiny">${c.esc(L)}</div></div>`;
+}
 export function prPanels(c) {
   f30Test(c, PR, ["dec", "depoask", "depo", "minor"]);
   const S = c.S, open = S.pr.rooms.filter((x) => x.status === "open"); if (!open.length) return "";
+  const day = prDay(c);
   const SEA = D.PR_SEASON[S.cal - 1], el = SEA.el, pk = PR.isPeak(S.cal), seasonTxt = S.cal === 12 ? "12월 극성수기" : pk ? `${S.cal}월 성수기` : `${S.cal}월 비수기`;
   const market = open.map((rm) => {
     const M = PR.mkt(S, rm.dk), ref = PR.refNow(S, rm), pEff = Math.round(rm.price * PR.peakMult(S, S.cal)), f = { diff: pEff / ref - 1, occ: Math.pow(ref / pEff, el) - 1 };
@@ -53,7 +66,7 @@ export function prPanels(c) {
       <div class="row" style="margin-top:4px"><span class="tiny ${(rm.unrep || 0) > RK.unrep.max ? "bad" : "muted"}">밀린 답글 ${Math.round(rm.unrep || 0)}개${(rm.unrep || 0) > RK.unrep.max ? " · 별점 깎이는 중" : ""}</span><span class="grow"></span><button class="btn sm" data-act="pr_reply" data-arg="${rm.id}" ${(rm.unrep || 0) >= 1 ? "" : "disabled"}>답글 달기 ⚡1</button></div></div>`;
   }).join("");
   const pk0 = PR.peakSel(S), pkAuto = S.pr.peak == null; // 성수기 가격(옛 성수기 카드)을 이 카드 하나로 합침(v4.27)
-  return `<div class="card"><h3>동네 가격표 <small>${seasonTxt} · ${pkAuto ? "동네 시세 따라감" : `12월 ${pk0 === 1 ? "그대로" : `+${Math.round((pk0 - 1) * 100)}%`}`}</small></h3>${calendar(S, kind)}
+  return `${day}<div class="card"><h3>동네 가격표 <small>${seasonTxt} · ${pkAuto ? "동네 시세 따라감" : `12월 ${pk0 === 1 ? "그대로" : `+${Math.round((pk0 - 1) * 100)}%`}`}</small></h3>${calendar(S, kind)}
     <div class="tiny muted" style="margin-top:8px">12월에 올려 받을 값 <span class="gold">(안 누르면 동네처럼 +${Math.round((D.PR_DEC.def - 1) * 100)}%)</span></div>
     <div class="seg" style="margin-top:4px">${D.PR_PEAK.map((v) => `<button class="${!pkAuto && pk0 === v ? "on" : ""}" data-peak="${v}">${v === 1 ? "그대로" : `+${Math.round((v - 1) * 100)}%`}</button>`).join("")}</div>${market}
     ${more("12월엔 동네가 평소의 1.5~2배를 받아도 다 차요. 고른 값의 절반이 1·7·8·11월에 붙고, 2월은 늘 +10%, 나머지 달은 기본 가격이에요. 안 누르면 동네를 따라가요(1·7·8·11월 +20%). 표의 내 가격은 이번 달 실제 가격, 관리비(전기·수도·난방)는 예약이 많을수록 늘어요.")}</div>
@@ -129,7 +142,7 @@ function prRules(c) {
   return `<div class="card"><h3>운영 규칙</h3>${rows.join("")}${more(`매년 9월에 12월 예약을 열어요. 연말 한 달이 1년을 좌우해요.<br>${pol}<br>보증금을 받으면 예약이 ${Math.round((1 - K.depo.occ) * 100)}% 줄고 파손 손해가 ${Math.round((1 - K.depo.dmg) * 100)}% 줄어요. 돌려줄 때 얼룩 분쟁이 생길 수 있어요.<br>신분증을 확인하면 단체 예약이 조금 줄지만, 미성년자 출입으로 영업정지 ${K.minor.ban}달을 맞을 일이 없어요.`)}</div>`;
 }
 // 12-05 1단계 보드용: 장면에서 고른 규칙(보증금 · 신분증 확인 · 12월 취소)이 있으면 '운영 규칙' 칸만 따로 내준다(2단계 전에도 되돌릴 수 있게)
-export function prRulesS1(c) { const P = c.S.pr; return P.depoAsk != null || P.depo || P.minorT != null || P.idCheck || P.decY != null ? prRules(c) : ""; }
+export function prRulesS1(c) { const P = c.S.pr, day = prDay(c); return day + (P.depoAsk != null || P.depo || P.minorT != null || P.idCheck || P.decY != null ? prRules(c) : ""); } // 12-13 1단계 보드에도 낮의 일 한 줄
 function abF30(c) {
   const S = c.S, A = S.ab, K = AB.AB_F30, cur = A.clean || "self", nb = AB.nbGet(S);
   const units = A.units.map((u) => segRow(c.esc(u.name.replace(/^(\d+호) (\S+).*/, "$1 $2")), [[0, "단기만"], [0.3, "장기 30%"], [0.6, "장기 60%"]], u.longR || 0, `ab:long:${u.id}`)).join("");

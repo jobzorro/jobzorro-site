@@ -106,9 +106,9 @@ const BIG = {
 function offerBig(s, y) {
   if (!(out(s) ? !MVJ.rejobWhy(s) : MVJ.canStart(s))) return null; // 12-08 QA(긴판v2_0410 3번): 이직 두 번을 다 썼거나 지원 중·쉬는 중이면(퇴사 판은 재취업이 막혔으면) 띄우지 않고 대체 칸으로
   const G = T().offer || {}, mates = (() => { try { return AL.oldMates(s).filter((id) => CHAR[id] && s.rel[id] && !s.rel[id].spouse && !s.rel[id].lover); } catch (e) { return []; } })();
-  const id = mates.find((m) => { try { return !!CT.otherCoOf(s, m); } catch (e) { return false; } });
+  const id = mates.find((m) => { try { const o = CT.otherCoOf(s, m); return !!o && (!out(s) || MVJ.gapTypes(s).includes(o.type)); } catch (e) { return false; } }); // 12-13 QA: 회사 밖이면 공백에 맞는 칸의 옛 동료만
   if (id) { const to = CT.otherCoOf(s, id), p = vPick(s, out(s) ? "offer.outm" : "offer.mate", out(s) ? (G.out || []).filter((v) => v.need === "mate") : G.mate); if (p) { p.use(); return done("offer", mkScene(s, y, "offer", p.v, { who: id, to, stem: "ppl", V: { n: CHAR[id].name, co: to.name } })); } }
-  let to = null; try { to = CT.offerFor(s, `c40|${s.seed}`, out(s) ? CT.TYPES : null); } catch (e) { to = null; } if (!to) return null;
+  let to = null; try { to = CT.offerFor(s, `c40|${s.seed}`, out(s) ? MVJ.gapTypes(s) : null); } catch (e) { to = null; } if (!to) return null;
   const L = out(s) ? (G.out || []).filter((v) => v.need !== "mate") : G.friend || [], p = vPick(s, out(s) ? "offer.out" : "offer.friend", L); if (!p) return null; p.use();
   return done("offer", mkScene(s, y, "offer", p.v, { to, stem: "co", V: { co: to.name } }));
 }

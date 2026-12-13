@@ -14,6 +14,20 @@ import * as PW from "./prwave.js"; // 11-23 컨셉 위기·컨셉 잠금·관리
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 건물 장기 임대(월세 그대로)·히든 길 켜짐 여부
+import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(공통 엔진)
+
+// 12-13 파티룸 낮의 일(대표 "본업으로 안 가면 힘든 게 맞다 · 본업으로 가면 더 큰 길이 열리는 느낌"). 글은 data/day_jobs/pr.json
+// 단계: 방 1곳 0 · 2곳 1 · 3곳 이상 2(문을 연 방이 하나도 없으면 낮의 일도 없다). 수입은 장부 '파티룸 매출'과 그달 이익(pr.dayM → month 합계)에 들어간다.
+// 회사를 나오면 DAYPR.perX(s)(본업 길 단계마다 커짐)를 지점 매출에 곱한다(settle). 봇 시험: DAY_pr=0 끄기
+// 봇 2회차 400판(sim/balance_bot, 같은 씨앗, 반차는 1년 두 번까지): 낮의 일 끔 → 켬. 나간 판(전업·퇴사) 파이어 29.9 → 44.0%(파산 4.5 → 2.2%) · 회사와 같이 28.5 → 30.7%.
+//   대표 "파티룸은 에어씨앤씨(본업 50% · 같이 35%)보다 낮아도 됨" → 나간 판 40~45%를 노려 지금 값(본업 길 2·3·3·2%, 합 ×1.104)으로 둔다. sg 2(합 ×1.22)면 나간 판 52.7%, k 1·p 0.3을 더하면 44.2%(같이 30.7%)
+//   FULLX=1(연봉만큼 벌면 바로 나가는 봇, 반차 규칙 전): 나간 판 19.0 → 22.2%(파산 18.4 → 13.4%) · 회사와 같이 10.4 → 12.4%
+export const DAYPR = makeDay({ key: "pr", pre: "pr_", tag: "파티룸", full: "pr",
+  get: (s) => (s.pr?.rooms?.some((x) => x.status === "open") ? s.pr : null),
+  lv: (s) => { const n = s.pr.rooms.length; return n >= 3 ? 2 : n >= 2 ? 1 : 0; },
+  pay(s, v) { s.cash += v; addMoney(s, "inc", "파티룸 매출", v); s.pr.dayM = (s.pr.dayM || 0) + v; return v; },
+  cost(s, v) { s.cash -= v; addMoney(s, "exp", "파티룸 비용", v); s.pr.dayM = (s.pr.dayM || 0) - v; return v; },
+  num: { k: 0.5, p: 0.2, fp: 0.4, gap: 4, half: [3, 2], per: 1, sg: 1 } }); // 손잡이 시험: DAYN_pr='{"sg":2}'
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // ───────── 11-27 한자리에 오래 있으면 서서히 불리 · 제때 넘기고 새 자리로 옮기면 이득(대표 요청) ─────────
@@ -646,6 +660,7 @@ export function month(s, r, notes, scenes) {
   if (open.length && !scenes.length && r.chance(D.PR_REVIEW.evP)) { const rm = r.pick(open); if (pr.rooms.includes(rm)) { const sc = RVW.reviewEvent(s, r, "pr", rm, pr); if (sc) scenes.push(sc); } }
   // 사건 카드(문서 기반 16장)
   if (open.length && s.t - pr.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "partyroom"); if (ev) { pr.evT = s.t; scenes.push(ev); } }
+  DAYPR.month(s, r, notes, scenes); total += pr.dayM || 0; pr.dayM = 0; // 12-13 낮의 일(사건 장면 뒤 · 지난달 장면에서 받은 돈까지 이달 이익에)
   pr.profitHist.push(Math.round(total)); if (pr.profitHist.length > 24) pr.profitHist.shift();
   // 레벨
   const avg3 = pr.profitHist.slice(-3).reduce((a, b) => a + b, 0) / 3;
@@ -720,7 +735,7 @@ function settle(s, r, rm, ctx) {
   const pAvg = bookings ? (bigN * pEff + (bookings - bigN) * pEff * Z.smallF) / bookings : pEff;
   const RM = RVW.reviewMonth("pr", s.pr, bookings, bookings * pAvg, rm); // v4.28 후기 이벤트(페이백·할인)
   const noshow = DP ? Math.round(bookings * DP.noshow) : 0, nsLoss = DP ? Math.round(noshow * pAvg * (1 - DP.keep)) : 0; // 12월 노쇼·당일 취소
-  const rev = Math.round(bookings * pAvg) - RM.disc - nsLoss;
+  const rev = Math.round(bookings * pAvg * DAYPR.perX(s)) - RM.disc - nsLoss; // 12-13 본업 길(낮의 일): 회사를 나오면 평일 낮 대관이 붙는다
   if (Z.split && s.cal === 12 && bigN) notes.push(`12월 대형 단체 ${bigN}건(송년회·크리스마스, 최대 ${Z.cap}명) · 작은 모임 ${bookings - bigN}건`);
   if (noshow) notes.push(`12월 노쇼·취소 ${noshow}건 (${DP.n}${nsLoss ? ` · 날린 매출 ${won(nsLoss)}` : " · 위약금으로 메움"})`);
   // 비용
@@ -1124,6 +1139,7 @@ export const PR_CHOOSE = {
   ...F30_CHOOSE,
   pr_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.pr.rooms); },
   pr_ease(s, r, i) { return easeChoose(s, i); }, // 12-01 파산 줄이기 시안
+  ...DAYPR.choose, // 12-13 낮의 일: pr_day · pr_dayq
 
   pr_war(s, r, i) {
     const o = s._prWar; s._prWar = null; if (!o) return []; const L = s.pr.rooms.filter((x) => x.dk === o.dk && x.status === "open");

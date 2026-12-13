@@ -1734,7 +1734,7 @@ export function endMonth(s) {
   const spIn = spouseIncome(s); if (spIn) { s.cash += spIn; addMoney(s, "inc", "배우자 수입", spIn); }
   const wasW = !(s.co.quit || s.co.fired); // 12-06 QA: 이달 처음에 다니고 있었나(해고·권고사직으로 나간 달을 알아본다)
   companyMonth(s, r, notes, scenes);
-  try { MVJ.month(s, notes, scenes); AL.month(s, notes, scenes); AL.exitCheck(s, wasW, scenes); if (wasW) FP.markOut(s); CT.referMonth(s, scenes, MVJ.canStart); } catch (e) { console.warn(e); } // 12-06 이직 판정 · 인수인계 달(송별·팀장)·회사 전환 · 지인 추천
+  try { MVJ.month(s, notes, scenes); AL.month(s, notes, scenes); AL.exitCheck(s, wasW, scenes); if (wasW) FP.markOut(s); CT.referMonth(s, scenes, MVJ.canStart, MVJ.gapTypes); } catch (e) { console.warn(e); } // 12-06 이직 판정 · 인수인계 달(송별·팀장)·회사 전환 · 지인 추천
   { const adv = AL.advisorPay(s); if (adv) { s.cash += adv; addMoney(s, "inc", "자문료", adv); } } // 12-06 옛 회사 자문(대표 자리 제안 → advisor)
   stemMark(scenes, "co");
   // 2) 투잡

@@ -20,7 +20,7 @@ export const MV = {
   docT: { b: 41, rank: 10, step: 6 }, // 서류 기준선 T = 41 + 10×직급 + 6×칸 (12-06 ②: 기울기를 눕혀(k 40 → 140) 키움일수록 확실히 높게. 안 키움 21% · 가운데 54% · 키움 71%)
   doc: { base: 0.5, k: 140, step: 0.05, age: 0.02, ageFrom: 35, cnt: 0.07, lo: 0.05, hi: 0.95, gate: 25, gateP: 0.03, mba: 8, grade: { S: 8, A: 4, B: 0, C: -4, D: -8 }, offSeason: -0.05 },
   docW: { career: 0.6, write: 0.25, resume: 0.12 }, // 서류 점수 C
-  path: { hh: 0.10, hhpost: 0, apply: -0.05, refer: 0.25, rejob: 0.2, boom: 0 }, // 길 보정(서류) · 무직 재취업 +0.2(12-06 대표 "추천대로": 파티룸 파산 3→24/400 막기)
+  path: { hh: 0.10, hhpost: 0, apply: -0.05, refer: 0.25, rejob: 0.1, boom: 0 }, // 길 보정(서류) · 무직 재취업 +0.2(12-06 대표 "추천대로": 파티룸 파산 3→24/400 막기)
   intT: { b: 40, rank: 6, step: 5 }, // 면접 기준선 Ti = 40 + 6×직급 + 5×칸 (12-06 ②: k 18 → 150, 최고 0.95. ①의 최고 0.85 는 가운데·키움이 둘 다 천장에 붙어 순서가 뒤집혔다)
   intW: { talk: 0.6, job: 0.25, charm: 0.15 }, // 면접 점수 I
   int: { base: 0.5, k: 150, step: 0.03, mental: 250, lo: 0.15, hi: 0.95, gate: 30, gateP: 0.05, refer: 0.10, exp: 0.03, expMax: 0.09, lang: 200, staMin: 30, staP: -0.10, consult: 0.05 },
@@ -29,7 +29,7 @@ export const MV = {
   rest: { doc: 3, int: 6, fin: 6, pay: 6 }, mental: { doc: -1, int: -4, fin: -6, pay: -2 },
   eye: { int: 3, int2: 5, boss3: -3 }, // 반차 눈치: 한 해 첫 면접 +3, 두 번째부터 +5, 세 번째엔 팀장 "요즘 반차가 잦네"(팀장 호감 −3)
   leak: { p: 0.10, pNear: 0.20, boss: -8, warnAff: 60 }, // 지원 사실이 샘
-  gap: { from: 6, per: 0.03, max: 0.2 }, // 재취업 공백 감점(퇴사 6달 뒤부터 달마다)
+  gap: { from: 2, per: 0.04, max: 0.08, iFrom: 6, iPer: 0.02, iMax: 0.04, /* 12-13 QA 뒤: 무직 쉼이 실제로 쉬게 고치자 상한 35%p·15%p 는 능력치 35 판 27%가 5년 갇힘 → 8%p·4%p(재취업 가운데 능력치 35: 6→9달 · 50: 4→5달 · 70: 1→3달, 5년 못 함 4% · 1% · 0%) */ cap: [[3, 3], [12, 2], [24, 1]], rest: { doc: 1, int: 2, fin: 2, pay: 1 } }, // 12-13 대표 "회사를 쉬는 동안 이직 성공률 낮춰줘 · 계속 실패해서 몇 개월씩 · 대기업·금융 못 가게": 서류는 나온 지 2달 뒤부터 달마다 −4%p(최대 −35%p), 면접은 6달 뒤부터 −2%p(최대 −15%p). cap [공백 달, 갈 수 있는 가장 높은 칸]: 3달 넘으면 대기업·금융 서류에서 걸러짐 · 12달 넘으면 공기업도 · 24달 넘으면 스타트업만. 무직 재취업도 떨어지면 1~2달 쉼
   fail: { career: 0.5 }, streakN: 3, buffM: 3, buffK: 0.2, consultCash: [30, 60],
   final: { share: 0.5 }, // 면접에서 떨어졌을 때 '최종 탈락'으로 돌리는 몫(올라가는 칸 2+ · 40세+ · 이직 경험이 있을 때만)
   apply: { ap: 1, hp: 2 },
@@ -63,11 +63,19 @@ export function docScore(s) { const W = MV.docW; return W.career * (s.st.career 
 export const docLine = (s, to) => MV.docT.b + MV.docT.rank * (s.co?.rank || 0) + MV.docT.step * stepOf(s, to);
 export function intScore(s) { const W = MV.intW, k = jobMainStat(s); return W.talk * (s.st.talk || 0) + W.job * (k ? s.st[k] || 0 : 40) + W.charm * (s.st.charm || 0); }
 export const intLine = (s, to) => MV.intT.b + MV.intT.rank * (s.co?.rank || 0) + MV.intT.step * stepOf(s, to);
-function gapPen(s) { if (working(s)) return 0; const q = s.co?.quitT ?? s.co?.outT; if (q == null) return 0; const m = s.t - q - MV.gap.from; return m > 0 ? Math.min(MV.gap.max, m * MV.gap.per) : 0; }
+// 12-13 회사를 나온 지 몇 달(co.exitT: core.js 달 마감이 적는다). 다니는 중이면 0
+export const gapM = (s) => { if (working(s)) return 0; const q = s.co?.exitT ?? s.co?.quitT ?? s.co?.outT; return q == null ? 0 : Math.max(0, (s.t ?? 0) - q); };
+function gapPen(s) { const m = gapM(s) - MV.gap.from; return m > 0 ? Math.min(MV.gap.max, m * MV.gap.per) : 0; }
+function gapPenI(s) { const m = gapM(s) - MV.gap.iFrom; return m > 0 ? Math.min(MV.gap.iMax, m * MV.gap.iPer) : 0; }
+// 공백이 길면 갈 수 있는 가장 높은 칸(startup 1 · mid 2 · public 3 · big·fin 4)
+export function gapCap(s) { const m = gapM(s); let c = 4; for (const [mo, top] of MV.gap.cap) if (m > mo) c = top; return c; }
+export const gapTypes = (s) => CT.TYPES.filter((ty) => tierOf(ty) <= gapCap(s));
+export function gapNote(s) { const m = gapM(s), c = gapCap(s); if (c >= 4) return ""; return `회사를 나온 지 ${m}달 · ${c >= 3 ? "대기업·금융은" : c >= 2 ? "대기업·금융·공기업은" : "스타트업 말고는"} 서류에서 걸러져요`; }
 export function docP(s, to, path) {
   if (path === "apply" && MV.applyDocPass && to?.set) return 1; // 12-06 직접 지원은 두 벌 회사만 고를 수 있다 → 서류 통과
   const C = docScore(s), T = docLine(s, to), st = stepOf(s, to), age = ageNow(s);
   if (C < T - MV.doc.gate) return MV.doc.gateP;
+  if (to && !working(s) && tierOf(to.type) > gapCap(s)) return MV.doc.gateP; // 12-13 공백이 긴데 높은 칸
   let p = MV.doc.base + (C - T) / MV.doc.k - MV.doc.step * st - MV.doc.age * Math.max(0, age - MV.doc.ageFrom) - MV.doc.cnt * Math.max(0, s.co?.mvN || 0) + (MV.path[path] || 0) + mod(s, "mvDoc", 0) - gapPen(s);
   if (path === "apply" && !MV.season.m.includes(s.cal)) p += MV.doc.offSeason;
   return clamp(p, MV.doc.lo, MV.doc.hi);
@@ -75,7 +83,7 @@ export function docP(s, to, path) {
 export function intP(s, to, path) {
   const I = intScore(s), Ti = intLine(s, to), st = stepOf(s, to), v = mvOf(s);
   if (I < Ti - MV.int.gate) return MV.int.gateP;
-  let p = MV.int.base + (I - Ti) / MV.int.k - MV.int.step * st + ((s.mental ?? 50) - 50) / MV.int.mental + Math.min(MV.int.expMax, v.exp || 0);
+  let p = MV.int.base + (I - Ti) / MV.int.k - MV.int.step * st + ((s.mental ?? 50) - 50) / MV.int.mental + Math.min(MV.int.expMax, v.exp || 0) - gapPenI(s);
   if (path === "refer") p += MV.int.refer;
   if (to.type === "big" || to.type === "fin") p += Math.max(0, (s.st.lang || 0) - 50) / MV.int.lang;
   if ((s.hp ?? 100) < MV.int.staMin) p += MV.int.staP;
@@ -116,7 +124,8 @@ export function start(s, path, to) { // 12-06 재취업(rejob)은 이직 횟수�
   if (path === "rejob") { const why = rejobWhy(s); if (why) return { ok: false, msg: why }; }
   const rejobOk = path === "rejob";
   if (!canStart(s) && path !== "boom" && !rejobOk) return { ok: false, msg: movesLeft(s) <= 0 ? "이번 판 이직은 두 번까지예요" : resting(s) ? "지난 지원 뒤 쉬는 중이에요" : "이미 이직을 진행 중이에요" };
-  const v = mvOf(s); to = to || CT.offerFor(s, `${path}|${s.t}`, path === "rejob" || path === "apply" ? CT.TYPES : null);
+  const v = mvOf(s); to = to || CT.offerFor(s, `${path}|${s.t}`, !working(s) ? gapTypes(s) : path === "rejob" || path === "apply" ? CT.TYPES : null); // 12-13 회사 밖이면 공백에 맞는 칸만
+  if (!to && !working(s)) to = CT.offerFor(s, `${path}|${s.t}|w`, CT.TYPES.filter((ty) => tierOf(ty) <= gapCap(s) + 1)) || CT.offerFor(s, `${path}|${s.t}|w2`, CT.TYPES); // 12-13 QA: 맞는 칸을 다 다녔으면 위 칸까지(서류는 gateP 가 거른다) — 막다른 길 없게
   if (!to) return { ok: false, msg: "갈 수 있는 회사가 없어요" };
   v.st = path === "boom" ? "pass" : "doc"; v.to = to; v.t = s.t; v.path = path; v.tryN = (v.tryN || 0) + 1; v.leak = 0;
   log(s, `${to.name}에 지원했다.`, "work");
@@ -247,14 +256,14 @@ function fail(s, kind, why, scenes, notes) {
   if (x && !/\{hint\}/.test(T?.text || "") && hint(why)) x.text += " " + hint(why); // 12-06 글에 {hint} 자리가 없는 장면(pay_fail.low)은 끝에 붙인다
   if (x && SEC === "int_fail" && why === "job" && x.choices[0]?.eff?.stat) { const k = jobMainStat(s) || "career"; x.choices[0].eff = { ...x.choices[0].eff, stat: { [k]: 0.3 } }; } // 12-06 직무 질문에서 막힌 판: 첫 선택지 = 내 직무 주 능력치 +0.3(move.json needs)
   if (x) scenes.push(x);
-  const noRest = v.path === "rejob" && !working(s); // 12-06 대표 "추천대로": 무직 재취업은 떨어져도 쉬는 기간 없음
-  v.st = null; v.fails = (v.fails || 0) + 1; v.rest = noRest ? s.t : s.t + (MV.rest[kind] || 3); v.last = { ...to, t: s.t, kind, why };
-  if (!noRest) { s.co.hhT = s.t; s.co.hhGap = Math.max(s.co.hhGap || 0, MV.rest[kind] || 3); }
+  const out = !working(s), noRest = false, rk = out ? MV.gap.rest[kind] || 1 : MV.rest[kind] || 3; // 12-13 대표 "계속 실패해서 몇 개월씩": 무직 재취업도 떨어지면 1~2달 쉰다(전엔 바로 다시)
+  v.st = null; v.fails = (v.fails || 0) + 1; v.rest = s.t + rk + (out ? 1 : 0); v.last = { ...to, t: s.t, kind, why };
+  if (!out) { s.co.hhT = s.t; s.co.hhGap = Math.max(s.co.hhGap || 0, rk); }
   s.mental = clamp((s.mental ?? 50) + (MV.mental[kind] || 0), 0, 100);
   s.st.career = Math.min(D.STAT_MAX || 200, (s.st.career || 0) + MV.fail.career);
   if (kind === "int" || kind === "fin") v.exp = Math.min(MV.int.expMax, (v.exp || 0) + MV.int.exp);
   if (v.buff?.consult) delete v.buff.consult;
-  notes.push(`${to.name} ${{ doc: "서류", int: "면접", fin: "최종", pay: "처우" }[kind]} 탈락 · ${noRest ? "바로 다시 지원 가능" : MV.rest[kind] + "달 쉼"} · 멘탈 ${MV.mental[kind]} · 커리어 +${MV.fail.career}`);
+  notes.push(`${to.name} ${{ doc: "서류", int: "면접", fin: "최종", pay: "처우" }[kind]} 탈락 · ${rk}달 쉼${out && kind === "doc" && gapM(s) > MV.gap.from ? ` · 공백 ${gapM(s)}달이 걸렸다` : ""} · 멘탈 ${MV.mental[kind]} · 커리어 +${MV.fail.career}`);
   if (to.who && v.path === "refer" && s.rel?.[to.who]) { s.rel[to.who].aff = Math.min(100, (s.rel[to.who].aff || 0) + 1); notes.push(`${CHAR[to.who].name}: "내가 더 밀어 줄 걸" · 호감 +1`); }
   if (v.fails % MV.streakN === 0) { const A = sc(s, M().streak?.ask, { onChoose: "mv_streak" }); if (A) scenes.push(A); }
 }
@@ -283,6 +292,7 @@ export function statusLine(s) {
   if (v?.st === "doc") return `${v.to.name} 서류 심사 중`;
   if (v?.st === "int" || v?.st === "intWait") return `${v.to.name} 면접 ${v.t > s.t ? "다음 달" : "이번 달"}`;
   if (resting(s)) return `이직 쉬는 중 · ${v.rest - s.t}달 · 남은 이직 ${left}번`;
-  if (!working(s) && left <= 0 && !rejobWhy(s)) return `남은 이직 0번 · ${s.co?.retired ? "희망퇴직" : "해고·권고사직"} 뒤 재취업은 열려 있어요`; // 12-06 QA2: 막힌 것처럼 읽히지 않게
-  return left < MV.max ? `남은 이직 ${left}번` : "";
+  const gn = working(s) ? "" : gapNote(s); // 12-13 공백이 길면 어디까지 갈 수 있는지
+  if (!working(s) && left <= 0 && !rejobWhy(s)) return `남은 이직 0번 · ${s.co?.retired ? "희망퇴직" : "해고·권고사직"} 뒤 재취업은 열려 있어요${gn ? " · " + gn : ""}`;
+  return [left < MV.max ? `남은 이직 ${left}번` : "", gn].filter(Boolean).join(" · ");
 }

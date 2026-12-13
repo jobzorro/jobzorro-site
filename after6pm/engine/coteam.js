@@ -435,12 +435,12 @@ export function otherCoOf(s, id) {
   if (!e.moved || used.has(cidOf(e.moved.type, e.moved.set))) return null;
   return { type: e.moved.type, set: e.moved.set, name: nameFor(s, e.moved.type, e.moved.set), who: id, moved: 1 };
 }
-export function referMonth(s, scenes, canStart) {
+export function referMonth(s, scenes, canStart, okTypes) { // okTypes: 12-13 회사 밖이면 공백에 맞는 칸만(move.js gapTypes)
   if (!working(s) && !s.co?.quit) return;
   if (s.t - (s.cos?.refT ?? -99) < CO_MOVE.referGap) return;
   if (typeof canStart === "function" && !canStart(s)) return;
   const used = usedCids(s);
-  const C = Object.keys(s.rel || {}).filter((id) => { const c = CHAR[id], x = s.rel[id]; return c?.team && c.team !== "public" && !x.refAsk && (x.aff || 0) >= CO_MOVE.referAff && !used.has(cidOf(c.team, c.set)) && !isNowMate(s, id) && TX(id).refer?.ask; });
+  const C = Object.keys(s.rel || {}).filter((id) => { const c = CHAR[id], x = s.rel[id]; return c?.team && c.team !== "public" && !x.refAsk && (x.aff || 0) >= CO_MOVE.referAff && !used.has(cidOf(c.team, c.set)) && (working(s) || typeof okTypes !== "function" || okTypes(s).includes(c.team)) && !isNowMate(s, id) && TX(id).refer?.ask; });
   if (!C.length) return;
   const id = C.sort((a, b) => (s.rel[b].aff || 0) - (s.rel[a].aff || 0))[0], c = CHAR[id];
   s.rel[id].refAsk = s.t; s.cos.refT = s.t;
