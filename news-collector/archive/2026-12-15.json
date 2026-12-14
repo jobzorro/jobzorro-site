@@ -1,0 +1,530 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-15",
+  "generated_at": "2026-12-15 02:14",
+  "stats": {
+    "collected": 1834,
+    "deduped": 1731,
+    "recent": 572,
+    "fresh": 510,
+    "relevant": 74,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": [
+      "연합뉴스 https://www.yna.co.kr/rss/economy.xml",
+      "연합뉴스 https://www.yna.co.kr/rss/industry.xml",
+      "희망퇴직 OR 구조조정 OR 권고사직"
+    ]
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[기고] 정년 연장 서두르기 전에 청년 채용 계획부터 내놔야",
+          "lead": "정년 연장 논의 과정에서 청년 고용 대책이 부재하다는 점을 비판하며, 연금 수급 연령 조정과 청년 일자리 보장을 위한 구체적인 계획이 선행되어야 함을 역설하고 있다.",
+          "summary": "",
+          "url": "https://www.chosun.com/opinion/contribution/2026/12/14/B6LAFS377RB2TKRFJ76G3XKGIM/",
+          "source": "조선일보",
+          "published": "2026-12-14 23:37",
+          "score": 23,
+          "keywords": [
+            "채용 계획",
+            "채용"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "경제6단체 “65살 정년 연장, 청년 고용 위축시킬 것”",
+              "source": "한겨레",
+              "url": "https://www.hani.co.kr/arti/economy/economy_general/1291910.html"
+            }
+          ],
+          "ai_line": "정년 연장에 앞서 청년 채용 계획과 연금 연령 조정이 먼저라는 기고다.",
+          "ai_why": "신입분들, 정년 논의 결론을 기다리지 마세요. 제도가 바뀌려면 시간이 걸리거든요? 3월 상반기 공채 서류부터 지금 준비하세요.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "금오공대, 정시 201명 모집…'AX융합·반도체소부장' 신설",
+          "lead": "국립금오공과대학교가 내년 1월4일 오전 9시부터 7일 오후 7시까지 유웨이어플라이에서 2027학년도 정시모집 원서를 접수한다고 14일 밝혔다.",
+          "summary": "선발인원은 전체 신입생 모집인원의 14.1%인 201명이며 수시모집 결과에 따라 변동될 수 있다.",
+          "url": "https://www.mt.co.kr/policy/2026/12/14/2026121417311931613",
+          "source": "머니투데이",
+          "published": "2026-12-14 17:45",
+          "score": 22,
+          "keywords": [
+            "명 모집",
+            "모집"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "금오공대가 정시로 201명을 뽑으며 AX융합·반도체소부장 학과를 신설했다.",
+          "ai_why": "우리 독자분들이 지원할 공고는 아닙니다. 다만 대학이 AX·반도체로 학과를 짜는 건 수요 신호거든요? 문과도 AX 이해도는 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "K뷰티 '1조 클럽' 늘어나자 채용 지형도 바뀐다…오퍼레이션 인재 확보전",
+          "lead": "주요 K뷰티 기업들이 매출 1조원 규모로 성장하면서 인재 확보 전략에도 변화가 나타나고 있다.",
+          "summary": "브랜드 마케팅과 상품기획(MD) 중심으로 인력을 확충하던 과거와 달리, 해외 매출 증가와 복잡해진 경영 환경에 대응하기 위해 오퍼레이션 직군 중심 조직 운영 역량을 강화하는 움직임이다. 14일 업계에 따르면 더파운더즈(아누아), 크레이버코퍼레이션(스킨1004), 브랜드501(닥터멜락신) 등 올해 연매출 1조원 달성을 앞둔 기업들이 채용 규모와 직군 구",
+          "url": "https://www.etnews.com/20261214000304",
+          "source": "전자신문",
+          "published": "2026-12-14 16:00",
+          "score": 17,
+          "keywords": [
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "매출 1조원을 앞둔 K뷰티 기업들이 마케팅·MD 대신 오퍼레이션 인재 확보에 나섰다.",
+          "ai_why": "구매·운영 3~10년차 경력자라면 지금 K뷰티 문을 두드려 보세요. 성장하는 회사가 운영 인력을 찾는 시기는 흔치 않거든요.",
+          "ai_tags": [
+            "구매",
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "언제적 네카라쿠배? “반도체 공장 갈래요”…5년만에 뒤집힌 직장인 로망",
+          "lead": "주가 부진 플랫폼서 업황 호황 반도체로직장인들이 선망하는 이직 희망 기업의 지형도가 바뀌었다.",
+          "summary": "자율성을 극대화한 조직문화로 주목을 받았던 네이버·카카오 등 플랫폼 업종에서 글로벌 ..",
+          "url": "https://www.mk.co.kr/news/society/12233824",
+          "source": "매일경제",
+          "published": "2026-12-14 17:12",
+          "score": 27,
+          "keywords": [
+            "직장인",
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "직장인 이직 희망 기업이 주가가 부진한 플랫폼에서 업황이 좋은 반도체로 옮겨갔다.",
+          "ai_why": "경력직분들, 로망보다 실적을 보세요. 회사가 직무보다 중요하거든요. 재직 중에 준비해서 내년 3월 경력 공고로 환승하세요.",
+          "ai_tags": [
+            "공통",
+            "기획"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "‘이해상충 우려’ 조직개편, 주주에 알리지도 않고 자체 조사선 “문제없다”",
+          "lead": "상법 개정으로 소액주주에 대한 이사의 보호 책임이 강화됐지만 합병 등 조직개편을 추진한 기업 상당수가 주주들에게 충분한 정보를 공시하지 않은 것으로 나타났다.",
+          "summary": "소액주주를 위해 구성한 '특별위원회'에 상대 회사 입장을 대변하는 법무법인 고문을 위원으로 앉히는가 하면, '특별위 검토 결과 문제가 없었다'는 식의 정보만 제공했다. 금융감독원이 14일 공개한 '상법 개정 이후 조직개편 공시심사 결과' 자료를 보면, 주주 간 이해상충 우려가 있는 조직개편 관련 공시 154건을 심사한 결과, 21건에 대해 총 27회 정정요구 또는 정정명령을 내렸다.",
+          "url": "https://www.khan.co.kr/article/202612142034015/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-14 20:34",
+          "score": 22,
+          "keywords": [
+            "조직개편"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "금감원이 이해상충 우려가 있는 조직개편 공시 154건 중 21건에 정정을 요구했다.",
+          "ai_why": "재무·기획 재직자라면 공시 실무 역량을 준비하세요. 상법 개정 이후 공시 리스크 관리 수요가 커지거든요? 지원할 회사의 정정 이력도 확인해 보시고요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "'107조 지출 절감' 기획처 경세賞 … 산업부 '제조업 AX' 혁신賞",
+          "lead": "대한민국 올해의 정책상목민상에 '車보험 심사 개편'경상환자의 장기 치료 억제제민상에 '자살예방 캠페인'숏드라마 형태로 공감 얻어특별상에 '투자형R&D 도입'수익 회수·재투자 체계 마련",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/economy/12233828",
+          "source": "매일경제",
+          "published": "2026-12-14 17:14",
+          "score": 18,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "지출 절감, 제조업 AX, 車보험 심사 개편 등이 올해의 정책상에 선정됐다.",
+          "ai_why": "기획 직무를 준비하는 신입분들, 이런 정책 키워드는 면접 시사 질문 단골이거든요? 제조업 AX에 대한 내 의견을 한 줄로 정리해 두세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "국민은행, 자립준비청년 200명 취업 등 지원",
+          "lead": "국민은행이 지난해부터 해마다",
+          "summary": "자립준비청년 200명을 선발해 진로 설계, 학업, 취업, 자산관리 지원 프로그램을 운영해 왔다. 올해는 취업장려금과 추가 지원금을 지급하고 입사지원서 코칭, 모의 면접, 금융교육도 진행했다. 지난 10일에는 성과공유회를 열고 청년들의 성장 사례를 공유했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261215031007",
+          "source": "서울신문",
+          "published": "2026-12-15 01:02",
+          "score": 17,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "국민은행이 매년 자립준비청년 200명에게 진로·취업·금융교육을 지원하고 있다.",
+          "ai_why": "해당되는 신입분이라면 이런 기업 프로그램에 적극 지원하세요. 지원서 코칭과 모의면접은 혼자서는 얻기 어려운 정보거든요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "현대해상 오너3세 정경선 사장 승진",
+          "lead": "정몽윤 현대해상 회장의 장남이자 오너 일가 3세인 정경선 현대해상 최고지속가능책임자(CSO)가 사장으로 승진한다.",
+          "summary": "이석현 대표이사도 사장으로 올라섰다. 14일 현대해상은 정 CSO와 이 대표를 각각 사장으로 선임한다고 밝혔다. 정 CSO의 사장 승진으로 현대해상의 3세 경영 승계 작업에 한층 속도가 붙을 전망이다. 정 CSO는 2023년 12월 현대해상에 ..",
+          "url": "https://www.mk.co.kr/news/economy/12233915",
+          "source": "매일경제",
+          "published": "2026-12-14 17:39",
+          "score": 17,
+          "keywords": [
+            "승진"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "현대해상이 오너 3세 정경선 CSO와 이석현 대표를 각각 사장으로 선임했다.",
+          "ai_why": "보험사 이직을 노리는 경력자분들, 승계가 진행되는 회사는 조직 개편이 따라오거든요? 신설 조직 공고가 나올 때까지 기다렸다가 보세요.",
+          "ai_tags": [
+            "기획",
+            "인사"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "현직 금감원 수석부원장, 농협금융 회장 후보에…‘지배구조 개선안’ 무색",
+          "lead": "농협금융지주의 차기 회장 후보 명단에 금융감독원 현직 임원이 포함된 것으로 알려졌다.",
+          "summary": "금융당국이 대통령 지시로 금융사 지배구조 개선안을 마련한 지 불과 한달 만이다. 금융당국이 스스로 개선안 취지를 무력화했다는 평가가 나온다. 13일 금융권 설명을 들으면, 최근 농협금",
+          "url": "https://www.hani.co.kr/arti/economy/finance/1291785.html",
+          "source": "한겨레",
+          "published": "2026-12-15 02:14",
+          "score": 14,
+          "keywords": [
+            "감원"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "농협금융 차기 회장 후보 명단에 현직 금감원 임원이 포함된 것으로 알려졌다.",
+          "ai_why": "금융지주 이직을 준비하는 경력자분들, 회장 선임이 끝날 때까지 기다리세요. 수장이 바뀌면 조직과 채용 방향도 바뀌거든요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 7,
+          "title": "재벌집 자녀들 잇단 ‘신사업 임원 승진’…경영 책임은?",
+          "lead": "두산을 마지막으로 주요 그룹들의 연말 임원 인사가 사실상 마무리됐다.",
+          "summary": "이번에도 대기업 총수 일가의 승진 행렬은 이어졌다. 승계를 위해선 지분뿐만 아니라 경영 능력 입증도 중요해지면서, 입사한 지 10년도 안 돼 그룹의 미래 성장 사업을 맡기는 경향이 두드러",
+          "url": "https://www.hani.co.kr/arti/economy/marketing/1291815.html",
+          "source": "한겨레",
+          "published": "2026-12-15 02:14",
+          "score": 14,
+          "keywords": [
+            "승진"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "주요 그룹 연말 인사에서 총수 자녀들이 신사업 임원으로 잇따라 승진했다.",
+          "ai_why": "40대 재직자분들, 오너가 맡은 신사업에는 자원이 몰리지만 성과 압박도 크거든요? 합류하기 전에 사업 실적 지표부터 확인할 준비를 하세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "스틱, 알짜 싸이버로지텍 IPO 대신 장기투자",
+          "lead": "옛 한진해운 지주사 공개매수유수홀딩스 핵심 자회사인싸이버로지텍 장외매수 추진유수홀딩스 주가는 상한가",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12233937",
+          "source": "매일경제",
+          "published": "2026-12-14 17:41",
+          "score": 27,
+          "keywords": [
+            "IPO"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "스틱이 싸이버로지텍을 IPO 대신 장기투자하기로 하고 장외매수를 추진한다.",
+          "ai_why": "물류IT 경력자라면 지분 구조가 정리될 때까지 기다리세요. PE가 들어오면 조직 개편이 따라올 수 있거든요? 공시를 지켜본 뒤에 판단하셔도 늦지 않습니다.",
+          "ai_tags": [
+            "개발",
+            "재무"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "티디에스팜, 3분기 누적 영업이익 45%↑…TDDS 기술·유통망 확대 ‘박차’",
+          "lead": "경피약물전달시스템(TDDS) 전문기업 티디에스팜이 파스·카타플라스마 등 기존 제조사업 실적 호조에 힘입어 전문의약품 패치 개발과 사업 확장에 속도를 내고 있다.",
+          "summary": "티디에스팜은 14일 올해 3분기 누적 매출액이 237억9303만원, 영업이익이 31억2582만원으로 집계됐다고 밝혔다. 이는 전년 동기 대비 각각 25.6%, 45.2% 증가한 수치다. 실적 성장의",
+          "url": "https://www.mk.co.kr/news/stock/12233265",
+          "source": "매일경제",
+          "published": "2026-12-14 08:16",
+          "score": 26,
+          "keywords": [
+            "영업이익",
+            "유통"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "티디에스팜의 3분기 누적 영업이익이 전년 동기보다 45.2% 늘었다.",
+          "ai_why": "제약 영업 경력자라면 지원해 볼 만합니다. 매출과 이익이 함께 크는 회사거든요. 다만 규모가 작으니 처우는 꼼꼼히 확인하세요.",
+          "ai_tags": [
+            "영업"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "13조 기업이 2천억짜리 회사 인수…“효과 미미할 것” [오늘 나온 보고서]",
+          "lead": "한국금융지주, 카디프생명 인수 자본총계 2081억, 재무영향 미미 실적보다",
+          "summary": "WM 고객기반 확대 포석 LS證 “저평가 매력, 목표가 23만원”",
+          "url": "https://www.mk.co.kr/news/stock/12233292",
+          "source": "매일경제",
+          "published": "2026-12-14 09:03",
+          "score": 25,
+          "keywords": [
+            "인수"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "한국금융지주가 자본총계 2081억원 규모의 카디프생명을 인수한다.",
+          "ai_why": "증권·보험 WM 경력자분들, 인수 후 통합 과정에서 채용이 나올 수 있거든요? 지금은 기다리면서 공고 알림을 걸어두세요.",
+          "ai_tags": [
+            "영업",
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "'패스 오브 엑자일2' 글로벌 흥행 질주...카카오게임즈 PC 매출 견인 '기대'",
+          "lead": "카카오게임즈가 국내 서비스하고 그라인딩 기어 게임즈가 개발한 핵앤슬래시 액션 RPG '패스 오브 엑자일2'가 정식 출시 이후 폭발적인 인기를 끌고 있다.",
+          "summary": "얼리 액세스를 마치고 정식 출시 직후 글로벌 PC 게임 유통 플랫폼 스팀에서 전세계 매출 1위를 내달리고 있어서다. 특히 국내에서도 뜨거운 인기를 자랑하며 카카오게임즈의 PC 게임 부문 매출 개선을 예고해 눈길을 끈다.14일 게임업계에 따르면, 패스 오브 엑자일2는 스팀 전세계 매출 순위 1위, 일일 최다 동시 접속자 수 약 68만명을 각각 기록하고 있다. 최다 동시 접속자 수는",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=158308",
+          "source": "테크M",
+          "published": "2026-12-14 19:39",
+          "score": 24,
+          "keywords": [
+            "매출",
+            "게임",
+            "카카오"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "패스 오브 엑자일2가 스팀 전세계 매출 1위에 오르며 카카오게임즈 PC 매출 개선을 예고했다.",
+          "ai_why": "게임업계 지원자분들, 히트작 하나로 회사를 판단하면 안 됩니다. 직접 개발한 게임이 아니라 국내 서비스작이거든요? 분기 실적을 확인한 뒤 지원하세요.",
+          "ai_tags": [
+            "마케팅",
+            "PM"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "청년 고용보험 가입자 51개월 연속 감소",
+          "lead": "(서울=연합뉴스) 홍해인 기자 = 14일 서울 시내 한 대학교 일자리플러스센터 앞에서 한 근로장학생이 진로-취업 관련 게시물을 부착하고 있다.",
+          "summary": "...",
+          "url": "https://www.yna.co.kr/view/PYH20261214147600013",
+          "source": "연합뉴스",
+          "published": "2026-12-14 15:57",
+          "score": 38,
+          "keywords": [
+            "청년 고용",
+            "고용보험",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "청년 고용보험 가입자 51개월 연속 감소‥경력직 선호·AI 영향",
+              "source": "MBC 뉴스",
+              "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBDVExYaDBqUGJnTjYta2VOTzZlR2xkY3pKZkVmVHBuV2VqaDRvWnNuSm5rVVlaUHNQandsYm1rUzBERkVmbTlmU0pzOE9IbGNkenc0eExRTXpPb2lLSTZWZlZtbTZIUG5iM0wydlc2TWhWLTZXT0d2MdIBeEFVX3lxTE9KenFIS3Z2S0pHZmxJOU96aTlNSlNCb0V1WUV3SEZTLVpncWhQTDh0dl9rU1dIa0tDX083ZzN0UDJHazNrVFMzRTNJM2tVd3FUVzBuQVZOVm9KTjNwXzU5b2ZWdVRBa25WWnlCMnEyVmdDdm4xWGEwbQ?oc=5"
+            },
+            {
+              "title": "“AI 확산에 신입 일감 줄어”…청년 고용보험 가입자 5만2000명 감소",
+              "source": "전자신문",
+              "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5fMzc4MDZIMlpJblhwUDFzcmZsTEpVcnZqTENrbGlQN29GZWJaamN2UjQ3eXE5RjhlRWNlYnA3UFdqZmdkTVRUU0gzRDVQUQ?oc=5"
+            },
+            {
+              "title": "29살 이하 청년 고용보험 가입 51달째 감소…노동부 “AI 확산 영향”",
+              "source": "한겨레",
+              "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1VWmFIdjBYeFpRMFU2cTFtTkxtU1RYcVRCdWJyeTJVTDBVOU55bmxOVmJWeXhVVU93T1UwTlV5QmMxRHIwZEZMSFlxSldxWEEyMXJWc3p0SlZ2WHZUUFE3OVFjMmQ?oc=5"
+            }
+          ],
+          "ai_line": "청년 고용보험 가입자가 51개월 연속 줄어들었다.",
+          "ai_why": "신입분들, 문이 좁은 게 여러분 탓만은 아닙니다. 중고신입 경로도 열어두세요. 작은 회사에서 쌓은 1년 경력이 3월 공채에서 무기가 되거든요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "[사설] 청년 고용 뺀 한은 ‘정년연장 보고서’, 반쪽짜리 아닌가",
+          "lead": "한국은행이 정년을 60세에서 65세로 늘리면 근로자와 은퇴자 후생이 나아지고 정부부채 비율도 낮아진다는 보고서를 국회에 제출했다.",
+          "summary": "다만 청년 신규 채용 축소 가능성과 연공형 임금체계 부담은 반영하지 않았고, 60~64세 생산성도 기존 근로자와 같다고 가정했다.",
+          "url": "https://www.seoul.co.kr/news/editOpinion/editorial/2026/12/15/20261215027002",
+          "source": "서울신문",
+          "published": "2026-12-14 20:41",
+          "score": 35,
+          "keywords": [
+            "청년 고용",
+            "정년연장",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "[사설] 청년 고용 빼고 정년 연장 효과만…1년 만에 뒤집힌 한은 보고서",
+              "source": "서울경제",
+              "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1iVUd4cmIwNDNhc0pJUzNtY2NBNzBUWE5BZzVnTlFxcF90bzRDM1p2dzhQb3VMSXZzSXdOc0Q2MjdYM1kxT3RkOGYzdmM3TDJta2fSAVNBVV95cUxNby0teFlxNW85OWNUcGp4Ny1KTE02aXMtUTUwLUpaWW9rRG8zeGpnQ29TNGZfQTRFSkh1VlhLRXl4cnJPQlRtXzlGdEZfZE9tQXNPNA?oc=5"
+            }
+          ],
+          "ai_line": "한은 정년연장 보고서가 청년 채용 축소와 연공형 임금 부담을 반영하지 않았다는 사설이다.",
+          "ai_why": "40대 재직자분들, 정년 65세만 믿고 버티기보다 재이직 카드를 준비하세요. 연공형 임금 부담은 결국 구조조정 압력으로 돌아오거든요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "경제6단체 \"정년연장 입법 중단\"…청년 일자리·이중구조 우려",
+          "lead": "경제계가 여당의 '65세 법정 정년연장' 입법에 제동을 걸며 청년 고용 감소와 노동시장 이중구조 심화를 경고했다.",
+          "summary": "",
+          "url": "https://www.asiae.co.kr/article/2026121415192382994",
+          "source": "아시아경제",
+          "published": "2026-12-14 15:19",
+          "score": 35,
+          "keywords": [
+            "정년연장",
+            "청년 일자리",
+            "일자리",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "경제6단체, 정년연장 입법 중단 촉구…\"청년 일자리 빼앗을 것\"",
+              "source": "연합뉴스",
+              "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE4zMVNrdHBVOUg2WE9KdEwwS21IOXNkVk9LSHNHTE4zSWI1N2JTcFNMN2xFSDJpNGprTmwzS2ZTdmQ0ajUwZHYyTm14b2ZCMm95OHowTGloTms1cVXSAWBBVV95cUxQNEphQW92YlA3SExkV2lxakZnYTlUTGRlUWxUNXd6QW5HSGhDcU9xREV0OU9WQjB3UFF3eV8zaUNyQ2FYaUE2VnRZRDVwQkVGcm5VR21YMkNwSEpwekVsLVQ?oc=5"
+            },
+            {
+              "title": "경제6단체 \"정년연장 입법 멈춰야…청년 취업절벽 부른다\"",
+              "source": "머니투데이",
+              "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBVX1JMYV9QVDF2SzlhNk1ZU1g0SUdDLS1CMWZucFBYT0o2RnNPWVRRNlZ3cGR4ZkozSGtKWUM0MWdxSng2aTBCSkZLQ2xXdUtqM3RreHR5S3BCNHh6b1hZNEVNdGxXS2d1VExVd9IBckFVX3lxTE5pbDJyNEVmSF9RbG9Jc043Q1JrY19TY0ZOaVJ6U3M5em91VmVqR21WX3BXUlM5MUczZHlvTWhscTNSZl8tM2tKcHFOV2dOb3FHek1sN2daWjZ3dEx3cEF0NlNaaHVqLWQ0UXh5dUhWT09RUQ?oc=5"
+            },
+            {
+              "title": "나경원, 경제6단체와 정년연장 반대 회견...\"청년 일자리 희생 연장 안돼\"",
+              "source": "뉴스핌",
+              "url": "https://news.google.com/rss/articles/CBMiXEFVX3lxTFBQLXFIVW1CS3FOVElvNlYzeWlzbmFBUkt1SHlNeFBwSmNyc0lUeFQ0YU10b1EtVldFRkt3YXhrYTloVUo4NmhQUnNfTU9IYXNtS0ZhMGZGeWs3TGU0?oc=5"
+            }
+          ],
+          "ai_line": "경제6단체가 청년 고용 감소를 이유로 65세 정년연장 입법 중단을 요구했다.",
+          "ai_why": "인사 직무를 준비하는 분들, 정년·임금체계 이슈는 내년 면접의 핵심 질문입니다. 노사 양쪽의 논리를 지금 정리해 두세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "숏폼 제작부터 성과 분석까지 ‘올인원’…AI 마케팅 가성비 플랫폼 ‘위컷’ 출격",
+          "lead": "1인 크리에이터와 소상공인의 최대 고민인 소셜미디어(SNS) 콘텐츠 제작 시간과 비용을 줄여줄 수 잇는 통합 자동화 도구가 나왔다.",
+          "summary": "국내 소프트웨어 개발 기업 루프컴퍼니는 인공지능(AI) 기반 콘텐츠 제작 및 SNS 마케팅 자동화 플랫폼 ‘위컷(WeCut)’을 출시했다고 14일 밝혔다. 위컷은 개별 서비스로 흩어져 있던 AI 콘텐츠 기획부터 숏폼 영상·카드",
+          "url": "https://www.mk.co.kr/news/business/12233839",
+          "source": "매일경제",
+          "published": "2026-12-14 17:20",
+          "score": 20,
+          "keywords": [
+            "AI",
+            "플랫폼"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "루프컴퍼니가 숏폼 제작부터 성과 분석까지 자동화하는 AI 플랫폼 위컷을 출시했다.",
+          "ai_why": "마케팅 신입분들, 콘텐츠 제작만으로는 차별화가 어렵습니다. AI는 도구거든요? 성과를 분석해 기획으로 연결하는 역량을 준비하세요.",
+          "ai_tags": [
+            "마케팅"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "제약업계, 품질관리·인허가에 AI 전면배치…실무AX '박차'",
+          "lead": "제약업계가 규제 대응·전사 업무에 인공지능(AI)을 전면 배치하며 일하는 방식을 바꾸고 있다.",
+          "summary": "포장·설비 관제 등 공장 자동화에 머물던 AI 전환(AX)이 본사 핵심 운영 영역으로 확산하는 모습이다. 14일 관련업계에 따르면 보령은 최근 미국의 제약사 특화 AI 운용체계(OS) 개발사 케이론 플랫폼을 전사 업무에 도입하고, 지분 투자도 병행하기로 했다. 사업전략 조직이 프로젝트를 직접 주도해 연구개발(R&D)부터 허가, 사업 운영 등 전 과정으",
+          "url": "https://www.etnews.com/20261214000298",
+          "source": "전자신문",
+          "published": "2026-12-14 16:00",
+          "score": 20,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "보령 등 제약사가 인허가·품질관리 같은 본사 핵심 업무에 AI를 전면 배치하고 있다.",
+          "ai_why": "제약 인허가·품질 분야의 40대분들, AI가 일을 뺏는다기보다 일하는 방식이 바뀌는 겁니다. AI 툴 운영 경험을 쌓아 재이직 무기로 준비하세요.",
+          "ai_tags": [
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "전진바이오팜, 홈케어 자동화 신규 라인 가동…“연 50∼70억 공급 여력”",
+          "lead": "전진바이오팜이 홈케어 자동화 신규 생산라인을 본격 가동하며 내년 성장 발판을 마련했다.",
+          "summary": "14일 독립리서치 ARIS의 기업탐방 보고서에 따르면, 전진바이오팜은 본사 공장에 약 10억원을 들여 지난 10월 말 홈케어 자동화 설비 증설을 마치고 액상 등 신규 제형 생산에 들어갔다. ARIS는 신규 라인의 연간 예상 공급액을 올해 예상 매출(140억원)의 36∼5",
+          "url": "https://www.mk.co.kr/news/stock/12233366",
+          "source": "매일경제",
+          "published": "2026-12-14 09:52",
+          "score": 20,
+          "keywords": [
+            "자동화"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "전진바이오팜이 약 10억원을 들여 홈케어 자동화 신규 라인을 가동했다.",
+          "ai_why": "생산·구매 경력자라면 설비를 증설한 회사에는 인력 수요가 생기거든요? 다만 매출 규모가 작으니 처우를 확인한 뒤 지원하세요.",
+          "ai_tags": [
+            "구매"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "오늘 지면에는 정년연장 기사가 세 꼭지 실렸는데, 공통된 지적은 청년 채용 계획이 빠져 있다는 점이거든요?",
+    "기업 쪽에서는 K뷰티가 오퍼레이션 인재를 찾고, 직장인 이직 희망처도 플랫폼에서 반도체로 옮겨갔습니다. 사람은 결국 돈이 도는 회사로 움직입니다.",
+    "12월은 채용 비수기이니 먼저 퇴사하지 마시고, 오늘 지원하고 싶은 회사 3곳의 실적을 확인해 3월 상반기 공채 리스트를 만들어 두세요."
+  ]
+}
