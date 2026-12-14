@@ -231,7 +231,7 @@ export const ACTIONS = {
   pr_review: { n: "리뷰 이벤트", track: "일", ap: 1, hp: 2, cash: -10, desc: "음료 쿠폰을 걸고 인별·블로그 후기를 모아요(입소문 +)" },
   // 인별그램
   in_post: { n: "올리기", track: "일", ap: 1, hp: 2, desc: "컨셉대로 올리면 일관성·노출 +. 포맷마다 품이 달라요(릴스·브이로그 ⚡2)" },
-  in_reel: { n: "실험 릴스", track: "일", ap: 2, hp: 6, desc: "컨셉 밖 포맷으로 한 번 시험. 터지면 크게, 일관성은 −" },
+  in_reel: { n: "실험 릴스", track: "일", ap: 2, hp: 6, desc: "이번엔 다른 포맷으로 한 번 찍어 보기. 터지면 크게, 일관성은 −" },
   in_engage: { n: "댓글함 30초 판", track: "일", ap: 1, hp: 1, desc: "한 달에 한 번. 답글·고정·숨김·차단으로 팬심과 논란을 다스려요" },
   in_deal: { n: "협찬 콘텐츠 만들기", sn: "협찬 촬영", track: "일", ap: 1, hp: 3, desc: "협찬함의 제안 하나. 컨셉과 맞으면 단가↑, 안 맞으면 일관성↓" },
   in_gong: { n: "공동구매 열기", track: "일", ap: 2, hp: 5, mental: -3, desc: "팔로워 1만부터. 한 번에 큰돈, 대신 문의 폭탄" },
@@ -710,7 +710,7 @@ export const SIDEJOBS = {
   insta: { n: "인별그램 인플루언서", type: "네트워크", ic: "cam", play: true, fit: ["sense", "mkt", "charm"], cap: "0", hours: "주 9시간", inc: "나노 → 마이크로 단계별", line: "팔로워보다 '저장'이 돈이 된다.", hint: "러닝·클라이밍·사진 모임에서" },
   tistory: { n: "티스터리 애드센서", type: "네트워크", ic: "pen", fit: ["write", "mkt", "num"], cap: "0", hours: "주 5시간", inc: "다수가 월 10만 미만", line: "검색 유입 싸움. 오래 버티는 사람이 이긴다.", hint: "글쓰기·코딩 모임에서" },
   realtyblog: { n: "부동산 블로그", type: "네트워크", ic: "bld", fit: ["num", "write", "mkt"], cap: "0", hours: "주 5시간", inc: "월 방문 1만이면 5~20만", line: "임장 다닐 핑계가 생긴다.", hint: "여행·집 구경을 좋아한다면" },
-  ucafe: { n: "무인카페", type: "노동", ic: "glass", play: true, fit: ["hands", "num", "sense"], cap: "5,000만~", hours: "주 7시간", inc: "월매출 330~450만, 이익률 30~40%", line: "기계가 일하고 나는 청소한다.", hint: "홈카페·캠핑·플라워 클래스에서" },
+  ucafe: { n: "무인카페", type: "노동", ic: "glass", play: true, fit: ["hands", "num", "sense"], cap: "5,000만~", hours: "주 7시간", inc: "월매출 330~450만, 이익률 30~40%", line: "기계가 일하고 나는 청소한다.", hard: "큰돈 벌기는 어렵다고 한다." /* 12-13 대표: 파이어율 30% 밑(취미 모임·무인카페·타로)에 자연스러운 경고 */, hint: "홈카페·캠핑·플라워 클래스에서" },
   chicken: { n: "프랜차이즈 치킨", type: "투자", ic: "coin", fit: ["num", "talk", "hands"], cap: "1억~", hours: "주 20시간+", inc: "자리 잡으면 월 400~600만(첫 해는 0~300만)", line: "알바가 그만두면 내가 튀긴다.", hint: "러닝·클라이밍 뒤풀이, 쿠킹 클래스에서" },
   coffee: { n: "저가 프랜차이즈 커피", type: "투자", ic: "glass", fit: ["num", "talk", "hands"], cap: "1억~", hours: "주 15시간+", inc: "월 450~600만, BEP 약 3년", line: "최저임금이 오르면 내 월급이 내린다.", hint: "쿠킹·홈카페 클래스에서" },
   popup: { n: "팝업스토어", type: "투자", ic: "spark", fit: ["sense", "mkt", "talk"], cap: "1,000만~", hours: "몰아서 주 30시간", inc: "월 순이익 수백만(편차 큼)", line: "2주짜리 승부. 줄이 서면 대박.", hint: "와인·플라워·쿠킹 모임에서" },
@@ -720,7 +720,7 @@ export const SIDEJOBS = {
   thesis: { n: "논문교정", type: "전문성", ic: "book", fit: ["write", "career", "num"], cap: "0", hours: "주 5시간", inc: "건당 단가", line: "마감 전날 밤에 일이 몰린다.", hint: "독서모임의 대학원생에게서" },
   press: { n: "보도자료 작가", type: "전문성", ic: "pen", fit: ["write", "mkt", "career"], cap: "0", hours: "주 4시간", inc: "월 30~80만(건당 2~15만)", line: "회사 홍보팀 경험이 무기.", hint: "글쓰기 모임에서" },
   webnovel: { n: "웹소설", type: "전문성", ic: "book", fit: ["write", "sense", "mkt"], cap: "0", hours: "주 10시간+", inc: "상위 20% 연 300~500만", line: "매일 5,000자. 연재는 체력이다.", hint: "독서·글쓰기·여행 모임에서" },
-  tarot: { n: "타로", type: "전문성", ic: "spark", fit: ["talk", "sense", "charm"], cap: "10만", hours: "주 5시간", inc: "월 30~50만", line: "카드보다 상담이 본업.", hint: "타로 클래스, 와인·글쓰기 모임에서" },
+  tarot: { n: "타로", type: "전문성", ic: "spark", fit: ["talk", "sense", "charm"], cap: "10만", hours: "주 5시간", inc: "월 30~50만", line: "카드보다 상담이 본업.", hard: "큰돈 벌기는 어렵다고 한다.", hint: "타로 클래스, 와인·글쓰기 모임에서" },
   saju: { n: "사주", type: "전문성", ic: "book", fit: ["talk", "num", "write"], cap: "0", hours: "주 5시간", inc: "건당 단가", line: "공부할 게 생각보다 많다.", hint: "타로 원데이 클래스에서" },
   bouquet: { n: "웨딩 부케", type: "전문성", ic: "heart", fit: ["sense", "hands", "mkt"], cap: "100만", hours: "주말 몰아서", inc: "월 60~100만(월 3~5건)", line: "결혼 시즌에만 바쁘다.", hint: "플라워 클래스에서" },
   goods: { n: "굿즈", type: "전문성", ic: "spark", fit: ["sense", "mkt", "hands"], cap: "100만~", hours: "주 6시간", inc: "월 순이익 약 50만", line: "재고가 쌓이면 방이 좁아진다.", hint: "보드게임·클라이밍 모임에서" },
@@ -728,7 +728,7 @@ export const SIDEJOBS = {
   carwash: { n: "출장 세차", type: "노동", ic: "drop", fit: ["hands", "body", "talk"], cap: "장비 180만", hours: "주말 오전·평일 밤", inc: "부업 월 60~120만 · 거점과 사람을 늘리면 달라짐", line: "차를 닦는 게 아니라 거점을 따내는 일.", hint: "지하 주차장에서, 차를 아끼는 사람들에게서" },
   buying: { n: "해외 구매대행", type: "유통", ic: "box", fit: ["num", "write", "lang"], cap: "운전자금 100만", hours: "밤 11시 이후", inc: "부업 월 40~70만 · 방식이 바뀌면 달라짐", line: "상품값이 아니라 대신 해결해 주는 값으로 번다.", hint: "해외 직구 후기에서, 구하기 어려운 물건을 찾는 사람들에게서" },
   petsit: { n: "방문 펫시팅", type: "돌봄", ic: "heart", fit: ["sense", "write", "charm"], cap: "거의 0", hours: "약속한 날 저녁", inc: "부업 월 30~60만 · 회사로 키우면 달라짐", line: "노는 시간보다 약속을 지키는 시간.", hint: "고양이·강아지를 키우는 사람들, 동네 게시판에서" },
-  club: { n: "취미 모임", type: "네트워크", ic: "users", fit: ["charm", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁", inc: "회원 20명이면 월 60~120만", line: "회원이 많을수록 잘된다. 내가 빠지면 흩어진다.", hint: "모이는 취미를 오래 다니면" },
+  club: { n: "취미 모임", type: "네트워크", ic: "users", fit: ["charm", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁", inc: "회원 20명이면 월 60~120만", line: "회원이 많을수록 잘된다. 내가 빠지면 흩어진다.", hard: "큰돈 벌기는 어렵다고 한다.", hint: "모이는 취미를 오래 다니면" },
   vibe: { n: "바이브코딩", type: "전문성", ic: "wrench", fit: ["num", "write", "sense"], cap: "구독료", hours: "주 6시간", inc: "월 100만 안팎", line: "AI에게 말로 시켜 만든다.", hint: "코딩 스터디, 보드게임·밴드 모임에서" },
 };
 // 11-23 투잡 갈래(장면 조건 req "space"·"online"·"platform", 라이벌 사건 글 갈래가 같이 쓴다)
@@ -1183,8 +1183,9 @@ export const CS_LECT = { rev: 10, p: 0.2, fee: 50, perSkill: 0.6, perFame: 0.8, 
 // v4.25b 파이어율 조정 마지막 수단: 모든 투잡의 이번 달 이익(라이벌·시장 반영 뒤)에서 이 비율만큼 '투잡 부대비용'(교통·소모품·장비·잡비)으로 뺀다. 계산은 engine/market.js
 export const SIDE_CUT = 0.15;
 // v4.27 투잡별 부대비용(음수면 보너스). 없으면 SIDE_CUT. CRUISE: 같은 투잡 7년 차부터 줄어 10년 차에 v만큼 덜 뗀다(단골·입소문으로 순항)
+// 12-14 대표 "에어씨앤씨 이익 보너스 줄여줘": airbnb −0.95 → −0.65. 2회차 200판 파이어 42.0 → 34.5%(파산 1.0, 14개 평균 34.9 근처)
 // 12-12 대표 "파티룸이 저렇게 높은 건 말도 안 됨": pr −0.12(보너스) → 0.20. 2회차 400판 파이어 48.8 → 35.5%(파산 1.2)
-export const SIDE_ADJ = { pr: 0.2, cs: 0.48, cs_career: 0.76, airbnb: -0.95, ucafe: -0.46, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
+export const SIDE_ADJ = { pr: 0.2, cs: 0.48, cs_career: 0.76, airbnb: -0.65, ucafe: -0.46, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
 export const CRUISE = { from: 7, full: 10, v: 0.25 };
 // v4.27 투자 국면: 보통 → 하락장(b) → 회복장(r). 하락장은 평균 66달에 한 번, 9~16달 동안 월 −3%, 회복장 18~30달 동안 월 +1.2%
 export const INV_PH = { p: 1 / 66, bear: [9, 16], bearMu: -0.03, rec: [18, 30], recMu: 0.012, sideChurn: 0.5 };

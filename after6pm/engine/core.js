@@ -213,12 +213,12 @@ function toast(s, text) { s.toasts.push(text); }
 
 // ───────── 행동력 ─────────
 export function kidsAp(s) { return KD.apTake(s); } // 12-08 가족 개편: 아이마다 돌 전 3·7세 전 2·13세 전 1, 합계 4까지(대표 결정)
-// 배우자 손 보태기(v4.25): 아이 없으면 +2(동업형 +3). 7살 미만 아이가 있으면 반, 돌 전이면 0. 반대하는 동안은 −1
+// 배우자 손 보태기(v4.25): 아이 없으면 +3(동업형 +4, 12-13 대표 "결혼은 3으로, 동업형은 4로"). 7살 미만 아이가 있으면 반, 돌 전이면 0. 반대하는 동안은 −1
 export function spouseAp(s) {
   if (!s.fam.spouse) return 0;
   if (HL.isAway(s, s.fam.spouse)) return 0; // 11-25 주말부부: 멀리 있는 동안은 손을 못 보탠다
   if ((s.fam.opposeUntil ?? -1) > s.t) return -1;
-  let a = s.fam.spouseType === "동업형" ? 3 : 2;
+  let a = s.fam.spouseType === "동업형" ? 4 : 3;
   if (s.fam.kids.some((k) => s.t - k.born < 12)) a = 0; else if (s.fam.kids.some((k) => s.t - k.born < 84)) a = Math.floor(a / 2);
   a += SPO.quitAp(s); // 11-25 일을 그만둔 배우자는 손을 더 보탠다
   return a;

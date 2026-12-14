@@ -1,5 +1,5 @@
 {
- "_": "자리 → 곡 연결. use 만 바꾸면 그 자리 곡이 바뀐다. mode: loop(한 곡 반복) / rotate(list 순서로 돌려 듣기). gain 은 곡별 크기 보정(없으면 1). 12-13: 홈은 나이(ui.js bgmHome)로 home1~4, 아이가 어리면 뒤에 k, 회사를 나온 첫 열두 달은 homef. home 은 예비.",
+ "_": "자리 → 곡 연결. use 만 바꾸면 그 자리 곡이 바뀐다. mode: loop(한 곡 반복) / rotate(list 순서로 돌려 듣기). gain 은 곡별 크기 보정(없으면 1). 12-13: 홈은 나이(ui.js bgmHome)로 home1~4, 아이가 어리면 뒤에 k, 회사를 나온 첫 열두 달은 homef. home 은 예비. 12-13 새 곡 여덟 곡(시기마다 두 곡)을 더함.",
  "base": "audio/",
  "fade": 0.8,
  "slots": {
@@ -30,7 +30,9 @@
    "list": [
     "blue_skies",
     "new_shoes",
-    "clouds"
+    "clouds",
+    "happy_off",
+    "poor_happy"
    ]
   },
   "home1k": {
@@ -41,7 +43,9 @@
     "blue_skies",
     "families",
     "new_shoes",
-    "clouds"
+    "clouds",
+    "happy_off",
+    "poor_happy"
    ]
   },
   "home2": {
@@ -51,7 +55,9 @@
    "list": [
     "city_rearview",
     "starlight_city",
-    "chill_loop"
+    "chill_loop",
+    "windows_down",
+    "keeping_cool"
    ]
   },
   "home2k": {
@@ -62,7 +68,9 @@
     "city_rearview",
     "families",
     "starlight_city",
-    "chill_loop"
+    "chill_loop",
+    "windows_down",
+    "keeping_cool"
    ]
   },
   "home3": {
@@ -71,7 +79,9 @@
    "mode": "rotate",
    "list": [
     "fight_left",
-    "chill_loop"
+    "chill_loop",
+    "opinions",
+    "laundry_wire"
    ]
   },
   "home3k": {
@@ -81,7 +91,9 @@
    "list": [
     "fight_left",
     "families",
-    "chill_loop"
+    "chill_loop",
+    "opinions",
+    "laundry_wire"
    ]
   },
   "home4": {
@@ -90,7 +102,9 @@
    "mode": "rotate",
    "list": [
     "everything_dreamed",
-    "clouds"
+    "clouds",
+    "first_snow",
+    "old_age"
    ]
   },
   "home4k": {
@@ -100,7 +114,9 @@
    "list": [
     "everything_dreamed",
     "families",
-    "clouds"
+    "clouds",
+    "first_snow",
+    "old_age"
    ]
   },
   "homef": {
@@ -297,6 +313,86 @@
    "source": "https://opengameart.org/content/chill-beats-collection",
    "sec": 115.0,
    "bytes": 1381002,
+   "loopSrc": false
+  },
+  "happy_off": {
+   "file": "bgm/happy_off.mp3",
+   "title": "Happy, but a little off",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/happy-lo-fi-lofi-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "poor_happy": {
+   "file": "bgm/poor_happy.mp3",
+   "title": "Poor, But Happy",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/happy-lo-fi-lofi-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "windows_down": {
+   "file": "bgm/windows_down.mp3",
+   "title": "Windows Down",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/lo-fi-and-chill-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "keeping_cool": {
+   "file": "bgm/keeping_cool.mp3",
+   "title": "Keeping Cool",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/lo-fi-and-chill-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "opinions": {
+   "file": "bgm/opinions.mp3",
+   "title": "Opinions",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/chill-beats-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "laundry_wire": {
+   "file": "bgm/laundry_wire.mp3",
+   "title": "Laundry On The Wire",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/lo-fi-and-chill-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "first_snow": {
+   "file": "bgm/first_snow.mp3",
+   "title": "First Snow",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/lo-fi-and-chill-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
+   "loopSrc": false
+  },
+  "old_age": {
+   "file": "bgm/old_age.mp3",
+   "title": "Old Age",
+   "artist": "HoliznaCC0",
+   "license": "CC0 1.0",
+   "source": "https://opengameart.org/content/chill-beats-collection",
+   "sec": 115.0,
+   "bytes": 1380876,
    "loopSrc": false
   }
  }
