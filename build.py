@@ -1049,6 +1049,7 @@ def footer_html(root: str, logo: str, note: str) -> str:
         f'<div class="zf-row"><a class="zf-logo" href="{c["home"]}" target="_blank" rel="noopener"><img src="{logo_src(logo, root)}" alt="취업조로"{img_wh(logo)} loading="lazy"></a>'
         f'<div class="zf-links"><a href="{root}{APPLY}">무료 상담 신청</a>'
         f'<a href="{root}privacy/">개인정보처리방침</a>'
+        f'<a href="{root}terms/">이용약관</a>'   # 2026-12-15 이용약관 추가
         # 2026-11-11: 회사 목록 쪽이 있을 때만 (연봉 묶음이 salary/list/, 회사 판단 묶음이 company/list/ 를 만든다)
         + (f'<a href="{root}salary/list/">연봉 회사 목록</a>' if seo.HAS_LIST["salary"] else "")
         + (f'<a href="{root}company/list/">회사 판단 목록</a>' if seo.HAS_LIST["company"] else "")
@@ -1582,6 +1583,18 @@ def build(out_dir: Path, with_news: bool) -> None:
     (out_dir / "privacy").mkdir(exist_ok=True)
     (out_dir / "privacy" / "index.html").write_text(pv, encoding="utf-8")
     print(f"개인정보처리방침 -> {out_dir / 'privacy' / 'index.html'}")
+    # 이용약관 (2026-12-15): 개인정보처리방침과 같은 틀. 공유 그림은 개인정보 그림을 같이 쓴다(글꼴 없는 환경 대비)
+    tv = (BASE / "template_terms.html").read_text(encoding="utf-8")
+    tv = tv.replace("/*__SEO__*/", seo.seo_head(base_url, "이용약관 — 취업조로 · 커리어프로젝트 주식회사" + TITLE_TAIL, "커리어프로젝트 주식회사(취업조로) 사이트 이용약관. 무료 서비스, 외부 자료와 API, 자료 이용 제한, 판단 자료의 성격, 책임 제한.", "terms/", og_page["privacy"], [], noindex=True))
+    tv = (tv.replace("/*__SHARED_CSS__*/", SHARED_CSS)
+            .replace("/*__NAV__*/", nav_html("terms/index.html", "../", logo_nav))
+            .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
+            .replace("/*__FAB__*/", fab_html("../"))
+            .replace("/*__KAKAO_OPEN__*/", cfg_public["kakaoOpen"])
+            .replace("/*__ADDR__*/", COMPANY["addr"]))
+    (out_dir / "terms").mkdir(exist_ok=True)
+    (out_dir / "terms" / "index.html").write_text(tv, encoding="utf-8")
+    print(f"이용약관 -> {out_dir / 'terms' / 'index.html'}")
     # 404 (2026-11-04): GitHub Pages 기본 영어 404 대신. 어느 깊이 주소에서든 열리므로 링크는 모두 사이트 루트 기준(/)
     nf = (BASE / "template_404.html").read_text(encoding="utf-8")
     nf = (nf.replace("/*__SHARED_CSS__*/", SHARED_CSS)
