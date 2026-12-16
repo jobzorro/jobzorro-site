@@ -1681,7 +1681,7 @@ function ucR(m, s) {
   const chips = [[`대목 · ${A.pn}`, "k"]];
   if (m.season === "summer" && s.peak) chips.push(["아이스 성수기", "b"]); if (m.season === "winter") chips.push(["겨울 비수기", "k"]);
   if (closed) chips.push(["밤 0~7시 닫음", "k"]); else if (s.nightOff) chips.push(["밤엔 닫음", "k"]);
-  if (s.broken && !s.setup) chips.push(["머신 고장", "r"]); if (chain) chips.push([chain > 1 ? `옆에 저가 체인 ${chain}곳` : "옆에 저가 체인", "r"]); if (red >= 3) chips.push([`적자 ${red}달`, "r"]); if (!s.cctv && !s.setup) chips.push(["CCTV 없음", "g"]); if (s.setup) chips.push(["오픈 준비", "g"]);
+  if (s.broken && !s.setup) chips.push(["머신 고장", "r"]); if (chain) chips.push([chain > 1 ? `옆에 저가 체인 ${chain}곳` : "옆에 저가 체인", "r"]); if (red >= 3) chips.push([`적자 ${red}달`, "r"]); if (s.setup) chips.push(["오픈 준비", "g"]);
   const foot = s.setup ? "다음 달부터 기계가 일해요" : closed ? `<b>★${(s.rating || 0).toFixed(2)}</b> · 지금은 셔터 내림` : `<b>★${(s.rating || 0).toFixed(2)}</b> · 지난달 ${(s.cups || 0).toLocaleString()}잔`;
   return { k: "uc", id: s.idn, rid: s.id, no: s.no, ak, dk: A.dk, fl: 1, time: A.peak, aw: A.aw, occ: s.occ, setup: !!s.setup, broken: !!s.broken && !s.setup, cctv: !!s.cctv, closed, chain, dim: red >= 3, season: m.season, title: `${s.no} · ${A.s}`, chips, foot };
 }
@@ -1705,7 +1705,7 @@ function ucStat(m, rid) {
   const S = m.S, st = S?.uc?.stores.find((x) => x.id === rid), ms = m.stores.find((x) => x.id === rid); if (!st || !ms) return;
   const r = ucR(m, ms), won = E.won, ss = UC.storeStats(st, S.t), sgn = (v) => (v < 0 ? "−" : v > 0 ? "+" : "") + won(Math.abs(v)), L = st.last;
   const chips = [[`지금 ${UCA[r.ak].pn}`], ...(r.closed ? [] : [L ? busyChip(r.occ, "손님") : ["오픈 준비", "g"]])];
-  if (r.closed) chips.push(["밤 0~7시 닫음", "r"]); if (r.broken) chips.push(["머신 고장", "r"]); if (r.chain) chips.push(["옆에 저가 체인", "r"]); if (r.dim) chips.push([`적자 ${ms.red || 3}달`, "r"]); /* 12-05 판과 같은 달 수 */ if (!r.cctv && L) chips.push(["CCTV 없음", "g"]);
+  if (r.closed) chips.push(["밤 0~7시 닫음", "r"]); if (r.broken) chips.push(["머신 고장", "r"]); if (r.chain) chips.push(["옆에 저가 체인", "r"]); if (r.dim) chips.push([`적자 ${ms.red || 3}달`, "r"]); /* 12-05 판과 같은 달 수 */ if (!r.cctv && L && UC.stgOpen(S, "cctv")) chips.push(["CCTV 없음", "g"]);
   statOpen(`${heroHtml(`img/bg/uc_${r.ak}.webp`, chips, r.closed)}<div class="tp-in">
     <div class="row"><b id="tp-stt" class="grow" style="font-size:18px">${escH(st.name)}</b></div>
     <span class="tiny muted">${st.size || "-"}평 · ${st.machine === "buy" ? "머신 구매" : "머신 렌탈"} · ${st.night === false ? "밤엔 닫음" : "24시간"} · ${st.bean ? "스페셜티" : "가성비 원두"}</span>

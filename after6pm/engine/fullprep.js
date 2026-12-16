@@ -27,7 +27,7 @@ export const isOn = (s) => FULLPREP.on && out(s) && !!s.sj?.active?.length;
 const st = (s) => (s.fp = s.fp || { prep: {}, wk: {}, t0: null, last: {}, loss: {} });
 
 // ── 투잡 묶음 · 대책 셋(k: money 돈 · mkt 마케팅 판정 · talk 말빨 판정) ──
-export const GROUP = { pr: "space", airbnb: "space", ucafe: "space", chicken: "space", carwash: "visit", petsit: "visit", tutoring: "visit", tarot: "visit", buying: "online", insta: "online", vibe: "online", webnovel: "online", club: "online" };
+export const GROUP = { pr: "space", airbnb: "space", ucafe: "space", chicken: "space", carwash: "visit", petsit: "visit", tutoring: "visit", tarot: "visit", buying: "online", insta: "online", vibe: "online", webnovel: "online", club: "meet" }; // 12-16 취미 모임은 전용 묶음 meet(온라인 묶음의 '광고 집행'·'평일 업로드·라이브 시간표'가 모임에 뜨던 것). 손해 세기(hitOf)는 묶음 값이 없으면 기본값이라 그대로다
 export const groupOf = (job) => GROUP[job] || "online";
 export const hitOf = (job) => FULLPREP.hitJ?.[job] ?? FULLPREP.hitG?.[groupOf(job)] ?? FULLPREP.hit; // 평일 손님 부족 세기
 { const E = typeof process !== "undefined" ? process.env || {} : {}; if (E.FPHG) { const o = JSON.parse(E.FPHG); if (o.hitG) FULLPREP.hitG = { ...FULLPREP.hitG, ...o.hitG }; if (o.hitJ) FULLPREP.hitJ = { ...FULLPREP.hitJ, ...o.hitJ }; } } // 봇 시험용 덮어쓰기
@@ -62,6 +62,16 @@ export const MEAS = {
       ok: ["비슷한 규모로 하는 사람과 묶음 기획을 열었다. 서로 손님을 바꿔 가졌다.", "협업 제안 DM 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."],
       ng: ["협업 얘기는 즐거웠는데 정산 방식에서 멈췄다. 숫자는 회사에서도 늘 마지막에 싸운다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] },
   ],
+  meet: [ // 12-16 취미 모임 전용(차례는 다른 묶음과 같다: 돈 · 마케팅 판정 · 말빨 판정)
+    { k: "money", n: "평일 체험 모임", d: "처음 오는 사람을 위한 평일 저녁 체험 모임을 연다(다과값은 내가 낸다)",
+      ok: ["평일 저녁 체험 모임을 열었다. 다과값은 내가 냈다. 여섯 명이 왔고 둘이 남았다.", "수요일 저녁을 '처음 오는 날'로 정했다. 퇴근길에 들른 사람이 다음 주에 친구를 데려왔다."] },
+    { k: "mkt", n: "평일 정기 모임 시간표", d: "평일 고정 요일과 시간을 정해 동네 게시판과 단톡방에 알린다",
+      ok: ["화·목 저녁 8시 고정 모임을 공지했다. 셋째 주부터 같은 얼굴들이 왔다.", "평일 아침 7시 번개를 한 달 지켰다. 출근 전 회원이 생겼다."],
+      ng: ["고정 요일을 정했는데 둘째 주에 내가 늦었다. 회원들이 먼저 와서 문 앞에 서 있었다.", "공지는 올렸는데 다들 야근이었다. 평일 저녁은 남의 회사 시간이다."] },
+    { k: "talk", n: "다른 모임·동네 가게 제휴", d: "근처 모임·공방·가게와 평일 모임을 같이 연다",
+      ok: ["근처 다른 모임과 연합 모임을 열었다. 평일 저녁 자리가 찼다.", "동네 공방에 제휴 모임을 제안했다. 한 번 해 보자는 말이 제일 반갑다."],
+      ng: ["제휴 얘기는 즐거웠는데 회비를 어떻게 나눌지에서 멈췄다. 숫자는 회사에서도 늘 마지막에 싸운다.", "답장이 \"다음에 꼭\"이었다. 다음은 대개 오지 않는다."] },
+  ],
 };
 
 // 12-06 QA: 투잡에 안 맞는 묶음 글은 투잡별 글로 바꿔 쓴다(대책 번호 → 성공 글 둘)
@@ -80,8 +90,6 @@ export const MEAS_J = {
     2: ["비슷한 규모 셀러와 묶음 기획전을 열었다. 서로 손님을 바꿔 가졌다.", "협업 제안 DM 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."] },
   webnovel: { 1: ["화·목 저녁 8시 고정 연재를 공지했다. 셋째 주부터 같은 아이디가 첫 댓글을 단다.", "평일 아침 7시 연재를 한 달 지켰다. 출근길 독자가 생겼다."],
     2: ["비슷한 장르 작가와 서로의 연재를 소개하는 글을 올렸다. 평일 조회수가 같이 올랐다.", "협업 제안 쪽지 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."] },
-  club: { 1: ["화·목 저녁 8시 고정 모임을 공지했다. 셋째 주부터 같은 얼굴들이 왔다.", "평일 아침 7시 번개를 한 달 지켰다. 출근 전 회원이 생겼다."],
-    2: ["근처 다른 모임과 연합 모임을 열었다. 평일 저녁 자리가 찼다.", "동네 공방에 제휴 모임을 제안했다. 한 번 해 보자는 말이 제일 반갑다."] },
   vibe: { 1: ["화·목 저녁 8시 업데이트 공지를 고정했다. 셋째 주부터 같은 사용자들이 먼저 들어왔다.", "평일 아침 7시 개발 일지를 한 달 지켰다. 출근길 사용자가 생겼다."] },
 };
 export const okOf = (job, i) => MEAS_J[job]?.[i] || MEAS[groupOf(job)]?.[i]?.ok || [];

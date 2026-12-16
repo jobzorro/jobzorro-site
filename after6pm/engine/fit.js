@@ -52,8 +52,12 @@ export const isCoWorker = (id) => coWorker(CHAR[id]);
 export const FIT_ON = () => ON;
 export const seminarOk = (s, id) => !coWorker(CHAR[id]) && canMeet(s, id) && !frozen(s, id); // 회사 밖 모임에서 처음 만날 수 있는 사람
 // 학생·취준생은 내가 서른다섯을 넘기면 새로 만나지 않는다(그 나이 그대로라 어색하다)
-const YOUNG = /학생|취준|준비생|과대|휴학|새내기/;
+const YOUNG = /학생|취준|준비생|과대|휴학|새내기|학년|인턴|졸업반|복학/; // 12-14 "○학년"·"인턴"·"복학생"도(c051·c024·c025·c110·c057)
 export const frozen = (s, id) => ON && (s.startAge || 27) + s.t / 12 >= 35 && YOUNG.test(CHAR[id]?.job || "");
+// 12-14 이미 아는 학생·취준생도 해가 지나면 졸업한다: 시작하고 GROW_Y 해가 지나면 직업 글·인사말을 졸업 뒤 꼴로("시각디자인과 4학년 · 42세"가 남던 것). 회사 사람(인턴 등)은 회사 규칙을 따른다
+export const GROW_Y = 4;
+export const grown = (s, c) => ON && !!c && !coWorker(c) && YOUNG.test(c.job || "") && (s?.t || 0) / 12 >= GROW_Y;
+export function jobAged(s, c) { const j = String(c?.job || ""); if (!grown(s, c)) return j; const m = /([가-힣]+?과)\s*\d학년/.exec(j) || /\(([가-힣]+?과) 졸업\)/.exec(j); return m ? `회사원 · ${m[1]} 출신` : "회사원"; }
 // 글 갈래: {co:회사 다닐 때|나온 뒤} · {sj:투잡 있을 때|없을 때} · {pa:부모님 계실 때|안 계실 때} · {sp:기혼|미혼} · {wi:겨울|다른 철}
 export function fork(s, t) {
   if (typeof t !== "string" || t.indexOf("{") < 0) return t;
@@ -61,7 +65,7 @@ export function fork(s, t) {
 }
 export const mateOf = (s, id) => CT.isNowMate(s, id);
 // 인물 소개 줄의 직함: 옛 회사 사람에게 '우리 팀·우리 회사'를 붙이지 않는다
-export function jobNow(s, c) { if (!coWorker(c) || CT.isNowMate(s, c.id)) return c.job; return "옛 회사 " + String(c.job || "사람").replace(/^(우리 회사|우리 팀|회사)\s*/, ""); }
+export function jobNow(s, c) { if (!coWorker(c)) return jobAged(s, c); /* 12-14 */ if (CT.isNowMate(s, c.id)) return c.job; return "옛 회사 " + String(c.job || "사람").replace(/^(우리 회사|우리 팀|회사)\s*/, ""); }
 const sideOn = (s) => (s.sj?.active || []).length > 0;
 const SIDE_RE = /투잡|부업/;
 const chTxt = (ch) => (ch.msg || []).join(" ");
@@ -75,8 +79,9 @@ export function chatOk(s, id, ch) {
   return !staleCo(s, id, chTxt(ch));
 }
 // 친구 까톡: 보낸 사람의 하는 일·나이에 맞는 글만(data/fit.json friend)
+const FRIEND_SAL = new Set(["quit", "jobhop", "boss", "haircut", "foodie", "channel", "toast"]); // 12-14 회사 다니는 사람 전제 까톡(부장·사표·회사 화분): 자료 조건이 없으면 엔진이 회사원·나이 상한을 건다
 export function friendOk(s, id, ch) {
-  if (!ON) return true; const c = CHAR[id], R = row("friend", ch.k);
+  if (!ON) return true; const c = CHAR[id], R = row("friend", ch.k) || (FRIEND_SAL.has(ch.k) ? { salary: 1, age: [23, 58] } : null);
   if (!sideOn(s) && SIDE_RE.test(chTxt(ch))) return false;
   if (!R) return true; const age = (c?.age || 30) + s.t / 12, j = c?.job || "";
   if (R.shop && (coWorker(c) || !/사장|주인|점주|공방|카페|식당|포차|꽃집|베이커/.test(j))) return false;

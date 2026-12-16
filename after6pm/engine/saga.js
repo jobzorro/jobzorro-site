@@ -190,7 +190,7 @@ function crossCands(s, key) {
   const kd = L.filter((x) => arr(x.kind).length || arr(x.age).length); if (kd.length) L = kd;
   return L;
 }
-const brShow = (b) => ({ 늦은제자: "늦은 제자", 늦은만남: "늦은 만남" })[b] || b; // 12-08 결과 줄 띄어쓰기(갈래 이름은 자료 키라 붙여 씀)
+export const brShow = (b) => ({ 늦은제자: "늦은 제자", 늦은만남: "늦은 만남" })[b] || b; // 12-08 결과 줄 띄어쓰기(갈래 이름은 자료 키라 붙여 씀)
 function pickScene(s, key) {
   const G = s.saga, strand = key[0], act = +key.slice(1);
   if (key === "X47") { // 스승의 마지막 무대에서 라이벌과(12-08 QA): 스승이 있고 갈래가 계승·독립·결별이며 맞는 글이 있을 때만. 혼자·젊은 스승은 건너뜀
@@ -270,12 +270,18 @@ function actScene(s, k) {
   if (k === "R2" && G.late && Math.floor(s.age) === 40) { const d0 = pickScene(s, "L40"); if (d0) return mkScene(s, "R2", d0); } // 늦깎이 시작 장면(cross.json late40)
   if (k[0] === "M" && !G.ms.id && +k.slice(1) >= 3 && +k.slice(1) <= 5 && !["혼자", "늦은제자"].includes(G.M.br)) G.M.br = "혼자";
   const d = pickScene(s, k); if (!d) return null;
-  return mkScene(s, k, d);
+  const sc = mkScene(s, k, d);
+  if (k === "M5" && G.M.v5 === "funeral") { markGone(s, G.ms.id); if (sc.who === G.ms.id) sc.expr = "sad"; }
+  if (k === "M5" && G.ms.id && G.M.v5 !== "solo") { const pen = (e) => ({ ...(e || {}), item: "m_pen" }); for (const c of sc.choices || []) { if (c.check) { if (c.ok) c.ok.eff = pen(c.ok.eff); if (c.ng) c.ng.eff = pen(c.ng.eff); } else c.eff = pen(c.eff); } } // 12-14 스승과의 마지막 만남: 기념품 '스승의 만년필'(어느 선택지든) // 12-14 스승 별세: 이 달부터 지도·말 걸기·사건·까톡·편지에서 뺀다
+  return sc;
 }
+// 12-14 떠난 사람 표시(s.rel[id].gone = 별세한 달). 관계 목록에는 남고, 새 대사는 안 나온다(core.isGone 이 읽는다)
+export function markGone(s, id) { if (!id || !CHAR[id]) return; const q = ensureRel(s, id); if (q.gone == null) q.gone = s.t; q.helper = null; q.lover = false; }
 // 조용한 달(그달 장면 0)에 낌새 한 줄 — core.js 가 40대 달력 뒤에 부른다
 export function quiet(s, scenes) {
   const G = s?.saga; if (!G || !G.S || G.off || s.over || s.ended || s.cal === 12 || (scenes || []).length) return;
   for (const strand of ["R", "M"]) {
+    if (strand === "M" && G.ms?.id && s.rel?.[G.ms.id]?.gone != null) continue; // 12-14 떠난 스승의 '소식' 낌새는 없다
     const nx = nextKey(s, strand); if (!nx) continue; const tN = G.pl[nx], last = lastT(s, strand); if (last == null) continue;
     const due = G.ht[strand] ?? last + SG.hintGap; if (s.t < due || tN - s.t < 3) continue;
     const before = +nx.slice(1), hu = (G.hu = G.hu || []), L = hintsFor(s, strand, before, hu);
@@ -295,8 +301,13 @@ function hintsFor(s, strand, before, hu = []) { // 12-08 전용 낌새를 먼저
   return L.map((x) => x.t);
 }
 
+// 12-16 손님 장면(engine/jobs/club_guest.js): 중심 줄기가 파티룸인 판에서 취미 모임 전용 글을 빌려 쓴다. G = 줄기와 같은 꼴의 모임 쪽 기록(s.club.gs). 이 판의 줄기(s.saga)는 읽지도 바꾸지도 않는다. 전용 글(job = G.job)이 없으면 null
+export function guestScene(s, G, key, edit) {
+  const v = { ...s, saga: G }, L = cands(v, key[0], +key.slice(1), (DATA().scenes || []).filter((x) => x && x.job === G.job)); if (!L.length) return null;
+  const d = L[hn(`${s.seed}|sgg|${key}|${G[key[0]].br || ""}`) % L.length]; return mkScene(v, key, edit ? edit(d) || d : d);
+}
 // ───────── 고르기 ─────────
-function pickOf(sc, i, okv) { const ch = sc?.choices?.[i]; if (!ch) return {}; const r = ch.check ? (okv ? ch.ok : ch.ng) || {} : ch, x = r.x ?? ch.x; return { to: r.to ?? ch.to, x, win: x?.win !== undefined ? x.win : r.win ?? ch.win, ok: ch.check ? !!okv : null, grade: ch.grade, pupil: !!(ch.pupil || r.pupil) }; }
+export function pickOf(sc, i, okv) { const ch = sc?.choices?.[i]; if (!ch) return {}; const r = ch.check ? (okv ? ch.ok : ch.ng) || {} : ch, x = r.x ?? ch.x; return { to: r.to ?? ch.to, x, win: x?.win !== undefined ? x.win : r.win ?? ch.win, ok: ch.check ? !!okv : null, grade: ch.grade, pupil: !!(ch.pupil || r.pupil) }; }
 function applyX(s, strand, X, out) {
   if (!X) return; const G = s.saga;
   if (X.rel && strand !== "M") { const rx = (s.rv?.list || []).find((q) => q.id === G.rv.rx && q.job === G.job); if (rx) rx.rel = Math.max(-100, Math.min(100, (rx.rel || 0) + X.rel)); if (G.rv.id && CHAR[G.rv.id]) { const q = ensureRel(s, G.rv.id); q.aff = Math.max(0, Math.min(100, (q.aff || 0) + Math.round(X.rel / 2))); } out.push(`${jo(G.rv.n, "과", "와")}의 사이 ${X.rel > 0 ? "+" : "−"}${Math.abs(X.rel)}`); }
@@ -397,7 +408,7 @@ export function demo(s, code) {
   if (key === "card") return null;
   if (key === "45") { S.q45 = null; after45(s); return s.sceneQ.shift(); }
   if (key === "late" || key === "open") { S.dn = {}; S.R.h = []; S.M.h = []; S.R.a = 1; S.M.a = 1; return actScene(s, "R2"); }
-  if (key === "X47") { S.dn.M5 = s.t - 1; if (!p.includes("fun") && S.ms.id && !X47_BR.includes(S.M.br) && !p.includes("solo")) S.M.br = "독립"; S.M.v5 = p.includes("fun") ? "funeral" : S.M.br === "혼자" ? "solo" : S.ms.age === "young" ? "young" : S.M.br === "계승" ? "keys" : "retire"; }
+  if (key === "X47") { S.dn.M5 = s.t - 1; if (!p.includes("fun") && S.ms.id && !X47_BR.includes(S.M.br) && !p.includes("solo")) S.M.br = "독립"; S.M.v5 = p.includes("fun") ? "funeral" : S.M.br === "혼자" ? "solo" : S.ms.age === "young" ? "young" : S.M.br === "계승" ? "keys" : "retire"; if (S.M.v5 === "funeral") markGone(s, S.ms.id); } // 12-14 시험 길도 별세 표시
   return actScene(s, key);
 }
 

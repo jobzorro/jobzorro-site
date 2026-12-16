@@ -41,6 +41,7 @@ const UNLOCK = {
 export function unlockList(S, t = T(S)) {
   const L = (UNLOCK[t] || []).slice();
   if (t === 7 && (S.sj?.active || []).length) return [["투잡 시작", "투잡을 시작했어요. 보드에서 키워 가요", "bolt"]]; // 12-05 이미 시작한 뒤에 "시작할 수 있어요"가 뜨던 것
+  if (t === 12 && SJ.slotLocked(S)) return L.filter((x) => x[0] !== "두 번째 투잡 칸"); // 12-15 투잡 칸 잠금: 13개월 차 '두 번째 투잡 칸' 카드를 내지 않는다
   if (t === 3 && S.fam?.sup?.amt) L.push(["가계부 · 부모님 생활비", `매달 ${S.fam.sup.amt}만 원, 36개월 차까지 나가요`, "coin"]);
   return L;
 }
@@ -159,7 +160,7 @@ export function tour(c) {
 // ── 지도의 투잡 골목(5개월 차부터): 투잡마다 장소 하나, 가 보면 이해도 + ──
 export function sjStreet(c) {
   const { S, D, esc, ic, meter } = c, P = SJ.PLACES;
-  const ks = Object.keys(P).filter((k) => D.SIDEJOBS[k]?.play).sort((a, b) => (SJ.isFound(S, a) - SJ.isFound(S, b)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
+  const ks = Object.keys(P).filter((k) => SJ.mainPlay(k)).sort((a, b) => (SJ.isFound(S, a) - SJ.isFound(S, b)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
   const card = (k) => { const j = D.SIDEJOBS[k], it = Math.round(S.sj.int[k] || 0), f = SJ.isFound(S, k), been = S.sj.visT?.[k] === S.t, why = c.E.canAct(S, "sj_visit", k), n = S.sj.vis?.[k] || 0;
     return `<div class="ob-pl ${f ? "full" : ""}"><span class="ob-pl-ic">${ic(j.ic)}</span><div class="grow"><b>${esc(P[k][0])}</b><span class="tiny muted"> · ${esc(j.n)}${n ? ` · ${n}번 가 봄` : ""}</span>${meter(it, 100, f ? "var(--green)" : "var(--gold)")}<span class="tiny ${f ? "good" : "muted"}">이해도 ${it}%${f ? " · 후보" : ""}</span></div>
       ${f ? `<span class="tag">100%</span>` : `<button class="btn sm ${why ? "" : "gold"}" data-act="sj_visit" data-arg="${k}" ${why ? `data-why="${esc(why)}"` : ""}>${been ? "이번 달 ✓" : "가 보기 ⚡1"}</button>`}</div>`; };

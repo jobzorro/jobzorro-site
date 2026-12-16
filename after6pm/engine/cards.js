@@ -2,7 +2,7 @@
 // - 등급: 일반 60% · 희귀 28% · 영웅 10% · 전설 2%. 그해 성적(파이어 진척·연말 평가)이 좋으면 희귀 이상이 잘 나온다.
 // - 같은 카드가 또 나오면 한 단계 강해진다(최대 3단계, 효과 1 → 1.5 → 2배). 바로 쓰는 카드(능력치 +4 등)는 고를 때마다 다시 적용.
 // - 카드팩: 게임 속 현금 500만(물가 반영), 한 해 2팩까지. 광고 보기 무료 팩은 하루 1개(실제 날짜는 화면 쪽 localStorage).
-//   카드팩 전설 칸에서만 최종 아이템이 나온다(연말·조각 카드에서는 안 나옴).
+//   12-14 최종 아이템은 카드팩에서 나오지 않는다(이정표 보상, items.js monthItems). 장비는 60달 전에는 뽑기에 안 들어간다(items.js pickGear).
 // - 저장: s.gc = { v, own:{id:단계}, shards, offers:[{src, list:[{k:"c"|"i", id, g}]}], packY:{년:개수}, tmp:[{m, until}], guard, got:{길:개수}, picks }
 // - 효과: extraMods(s) 를 core.js mod()/growMult 가 성향·특전 카드 뒤에 이어서 읽는다.
 // - 난수는 엔진의 r(makeRng)만 받는다.
@@ -107,7 +107,7 @@ const MULT_KEYS = new Set(["livingMult", "affMult", "eyeMult", "perfMult", "gift
 const CACHE = new WeakMap();
 export function extraMods(s) {
   const g = s.gc; if (!g && !s.items) return [];
-  const key = `${g?.v || 0}|${s.t}|${Object.keys(s.items || {}).length}`;
+  const key = `${g?.v || 0}|${s.t}|${Object.keys(s.items || {}).length}|${IT.eqKey(s)}`; // 12-15 장비 칸을 바꾸면 다시 모은다
   const c = CACHE.get(s); if (c && c.key === key) return c.list;
   const list = IT.itemMods(s);
   if (g) {
@@ -146,7 +146,6 @@ function makeOffer(s, r, src, n, luck, opt = {}) {
   for (let i = 0; i < n; i++) {
     if (opt.itemP && r.chance(opt.itemP)) { list.push(drawItem(s, r)); continue; }
     const c = drawCard(s, r, w, taken);
-    if (opt.final && c.g === "l" && r.chance(0.45)) { const f = IT.ALL.filter((x) => x.cat === "final" && s.items?.[x.id] === undefined); if (f.length) { list.push({ k: "i", id: f[Math.floor(r.next() * f.length)].id, g: "l" }); continue; } }
     list.push(c);
   }
   return { src, t: s.t, list };
@@ -169,7 +168,7 @@ export function yearLuck(d) {
 export function yearOffer(s, r, d) {
   r = rng(s);
   ensure(s); const luck = yearLuck(d); const o = makeOffer(s, r, "year", 3, luck, { itemP: 0.12 }); o.luck = +luck.toFixed(2);
-  if (/S/.test(d?.ev?.g || "") && s.items.m_award === undefined) { IT.grant(s, "m_award", "ev"); o.note = "연말 평가 S: 기념품 '사내 표창장'을 받았어요"; } // 기념품(이벤트)
+  if (/S/.test(d?.ev?.g || "") && !IT.has(s, "m_award")) { const g = IT.grant(s, "m_award", "ev"); if (!g.q) o.note = "연말 평가 S: 기념품 '사내 표창장'을 받았어요"; } // 기념품(이벤트) · 12-14 60달 전이면 나중에 손에 들어온다(그때 알림)
   return queue(s, o);
 }
 
@@ -195,7 +194,7 @@ export function openPack(s, r, opt = {}, H = {}) {
     s.cash -= p; H.addMoney?.(s, "exp", "카드팩", p); g.packY[s.year] = (g.packY[s.year] || 0) + 1;
   }
   g.got.packs = (g.got.packs || 0) + 1;
-  const o = queue(s, makeOffer(s, r, opt.free ? "ad" : "pack", PACK.size, 0, { final: true, itemP: 0.1 }));
+  const o = queue(s, makeOffer(s, r, opt.free ? "ad" : "pack", PACK.size, 0, { itemP: 0.1 }));
   return { ok: true, offer: o, msg: opt.free ? "무료 카드팩" : `카드팩 · ${packPrice(s)}만` };
 }
 
@@ -229,6 +228,7 @@ export function bestIdx(o) { let b = 0, bv = -1; (o?.list || []).forEach((e, i) 
 
 // 미니게임 대성공 보상: 35% 소모품, 그중 일부는 그 투잡 장비. 돌려주는 값: 줄 목록
 export function mgReward(s, r, job) {
+  if (job === "insta" && s?.ins?.rpg) s.ins.rpg.mg = s.t; // 12-14 인별 분야 RPG 묶음 2: 대성공 표시(rpg 는 스위치 IG_RPG_ON 을 켰을 때만 있다) → 이어지는 게시물에 ★3 인생샷 카드
   r = rng(s);
   ensure(s); if (!r.chance(0.35)) return [];
   const gear = r.chance(0.3) ? IT.pickGear(s, r, job) : null;
@@ -248,13 +248,13 @@ export function giftMonth(s, r, notes, nameOf) {
   r = rng(s);
   ensure(s); if (s.over) return;
   const holiday = s.cal === 2 || s.cal === 9;
-  const cands = Object.entries(s.rel || {}).filter(([id, x]) => (x.aff || 0) >= 80 && (holiday || BDAY(id) === s.cal));
+  const cands = Object.entries(s.rel || {}).filter(([id, x]) => (x.aff || 0) >= 80 && x.gone == null /* 12-14 QA: 떠난 사람은 선물 안 보냄 */ && (holiday || BDAY(id) === s.cal));
   if (!cands.length || (s.gc.giftT ?? -99) >= s.t - 3) return; // 석 달에 한 번까지
   if (!r.chance(Math.min(0.3, 0.1 + cands.length * 0.04))) return;
   const [id] = cands[Math.floor(r.next() * cands.length)];
   const pool = IT.ALL.filter((x) => x.cat === "cons" && x.how.includes("gift"));
   let it = pool[Math.floor(r.next() * pool.length)].id;
-  if (s.items?.m_letter === undefined && r.chance(0.08)) it = "m_letter";
+  if (r.chance(0.08) && IT.gearOpen(s) && !IT.has(s, "m_letter")) it = "m_letter"; // 12-14 기념품은 60달부터
   const res = IT.grant(s, it, "gift"); s.gc.giftT = s.t;
   notes.push(`${nameOf?.(id) || "인연"}의 ${holiday ? "명절" : "생일 답례"} 선물: ${IT.BY[it].n}${res.dup ? " (조각으로)" : ""}`);
   if (res.dup) shardOnly(s, 1);

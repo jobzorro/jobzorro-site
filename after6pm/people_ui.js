@@ -143,7 +143,7 @@ function mapNodes() {
     const g = x.spouse || x.lover || x.affair ? "love" : groupOf(c);
     const ics = [x.spouse ? "💍" : x.lover ? "♥" : x.affair ? "🤫" : "", x.mentee ? "🎓" : "", x.helper ? "🤝" : "", x.client && !x.mentee ? "🛎" : ""].filter(Boolean);
     const a = lvAff(id, x.aff || 0); // 12-02 연인 전 상대는 신호 단계의 대표값으로 그린다
-    nodes.push({ id, g, name: c.name, aff: a, ic: ics.join(""), line: x.affair ? { c: "#b48cff", d: "3 3" } : x.spouse || x.lover ? { c: "#ff7eb6" } : { c: affC(a) }, sub: x.spouse ? "배우자" : x.lover ? "연인" : x.affair ? "비밀" : x.mentee ? "제자" : x.helper ? "조력" : x.client ? "손님" : "" });
+    nodes.push({ id, g, name: c.name, aff: a, ic: ics.join(""), line: x.affair ? { c: "#b48cff", d: "3 3" } : x.spouse || x.lover ? { c: "#ff7eb6" } : { c: affC(a) }, sub: x.gone != null ? "떠난 사람" : x.spouse ? "배우자" : x.lover ? "연인" : x.affair ? "비밀" : x.mentee ? "제자" : x.helper ? "조력" : x.client ? "손님" : "" }); // 12-14 떠난 사람
   }
   // 가족
   const KV = (() => { try { return E.KD.view(S).kids; } catch (e) { return []; } })(); // 12-08 아이 얼굴(단계 칸)
@@ -224,8 +224,8 @@ function mapHtml() {
   const labels = Lr.dense ? "" : Lr.wedges.map((w) => { const t = (w.a0 + w.a1) / 2, G = GROUPS[w.k]; const [x, y] = spot(w, t, G); return `<span class="pp-sl" style="left:${pct(x, W)};top:${pct(y, H)};--gc:${G.c}">${G.ic} ${esc(G.s)}</span>`; }).join("");
   // 화면 정리(v4.31): 사람이 20명을 넘으면 이름표는 가까운 20명만. 나머지는 얼굴을 누르면 아래 칸에 이름이 나온다.
   const nameOn = Lr.nodes.length > 20 ? new Set([...Lr.nodes].sort((p, q) => ((S.rel[q.id]?.spouse || S.rel[q.id]?.lover ? 1 : 0) - (S.rel[p.id]?.spouse || S.rel[p.id]?.lover ? 1 : 0)) || q.aff - p.aff).slice(0, 20).map((n) => n.id)) : null;
-  const nd = Lr.nodes.map((n) => `<button class="pp-n${n.rival ? " rv" : ""}${V.info === n.id ? " on" : ""}" data-pn="${esc(n.id)}" style="left:${pct(n.x, W)};top:${pct(n.y, H)};--gc:${GROUPS[n.g].c}">${n.kf ? `<i class="pp-f" style="width:${FS}px;height:${FS}px;background:url(img/kid/${n.kf.key}.webp) no-repeat;background-size:210% 210%;background-position:${["2% 2%", "98% 2%", "2% 98%", "98% 98%"][n.kf.si] || "2% 2%"}"></i>` : n.emo ? `<i class="pp-f emo" style="width:${FS}px;height:${FS}px">${n.emo}</i>` : faceHtml(n.id, FS)}${n.ic ? `<em>${n.ic}</em>` : ""}${!nameOn || nameOn.has(n.id) || V.info === n.id ? `<b>${esc(n.name)}</b>` : ""}</button>`).join("");
-  let me = ""; const mst = S.me.avatar && thumbStyle(S.me.avatar, 52);
+  const nd = Lr.nodes.map((n) => `<button class="pp-n${n.rival ? " rv" : ""}${V.info === n.id ? " on" : ""}" data-pn="${esc(n.id)}" style="left:${pct(n.x, W)};top:${pct(n.y, H)};--gc:${GROUPS[n.g].c}">${n.kf ? `<i class="pp-f" style="width:${FS}px;height:${FS}px;background:url(img/kid/${n.kf.key}.webp) no-repeat;background-size:210% 210%;background-position:${["2% 2%", "98% 2%", "2% 98%", "98% 98%"][n.kf.si] || "2% 2%"}"></i>` : n.emo ? `<i class="pp-f emo" style="width:${FS}px;height:${FS}px">${n.emo}</i>` : faceHtml(X.ak ? X.ak(n.id) : n.id, FS)}${n.ic ? `<em>${n.ic}</em>` : ""}${!nameOn || nameOn.has(n.id) || V.info === n.id ? `<b>${esc(n.name)}</b>` : ""}</button>`).join("");
+  let me = ""; const mst = S.me.avatar && thumbStyle(X.ak ? X.ak("me") : S.me.avatar, 52); // 12-15 관계도: 나·사람 얼굴은 지금 나이 그림(X.ak, 없으면 원래 그림)
   if (mst) me = `<i class="pp-f" style="width:52px;height:52px;${mst}"></i>`; else { let f = ""; try { f = X.meFace() || ""; } catch (e) {} me = `<i class="pp-f" style="width:52px;height:52px;background-image:url('${f}');background-size:cover"></i>`; }
   const sel = V.info && Lr.nodes.find((n) => n.id === V.info);
   const gcount = Lr.wedges.map((w) => `<span class="chip" style="border:1px solid ${GROUPS[w.k].c}66;color:${GROUPS[w.k].c}">${GROUPS[w.k].ic} ${esc(GROUPS[w.k].n)} ${Lr.nodes.filter((n) => n.g === w.k).length}</span>`).join("");

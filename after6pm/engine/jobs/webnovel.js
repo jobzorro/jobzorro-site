@@ -8,6 +8,39 @@ import { hashStr } from "../rng.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
+import * as TREE from "../tree.js"; // 12-16 묶음 G: 공통 스킬 트리 틀(순수 함수)
+import * as WT from "../wn_tree.js"; // 12-16 묶음 G: 작가 수첩 세 갈래 · 칭호 데이터
+import * as RPG from "../wn_rpg.js"; // 12-14 장르 RPG 묶음 1 데이터(장소·명조합·손잡이). 스위치 WN_RPG_ON 이 꺼져 있으면 아무 데서도 안 읽힌다
+import * as EV from "../wn_ev.js"; // 12-16 장르별 사건·완결 글(WN_EV_ON) · 작품 길이와 이어 쓰기 손잡이·글(WN_LEN_ON). 데이터만
+export { WN_LEN } from "../wn_ev.js";
+export { WN_PLACES, PLACE, WN_COMBOS, COMBO, comboMatch, FAME_N, STAR, WN_G, WN_WALL, WN_WALL2, gLv, atWall, wallN, gxpCap, wallName, maxLv, WN_PREP, WN_PREP_COACH, WN_WALLX, comboKnown, hintFit, hintStep, WN_MK, boomMul, boomOf, boomWord, WN_LATE, WN_LATE_X, WN_MIXN, mixNames, pairKey, WN_MN } from "../wn_rpg.js"; // WN_G~: 12-14 묶음 2 장르 단계·벽 · WN_PREP~: 12-16 습작기 장면·고비 글·힌트
+
+// ───────── 12-14 웹소설 장르 RPG 묶음 1 숨김 스위치(대표 승인 12-14) ─────────
+// 켜는 법: 봇은 환경변수 WN_RPG=1, 화면은 주소에 -wnrpg. 기본은 끔. 꺼져 있으면 결과가 한 판도 달라지지 않는다(같은 씨앗 봇 대조).
+// 켜진 새 판은 init 에 W.rpg 가 생기고, rpgOn(s) 은 스위치와 W.rpg 가 둘 다 있어야 참이다.
+export const WN_RPG_ON = (typeof process !== "undefined" && process.env?.WN_RPG === "1") || (typeof location !== "undefined" && /-wnrpg/.test(location.hash || ""));
+export const rpgOn = (s) => WN_RPG_ON && !!s?.webnovel?.rpg;
+export const RP = RPG.WN_RPG;
+// 12-16 묶음 G: 작가 수첩 효과(찍은 칸의 같은 키 합). 끈 판·트리 없는 판은 0 이라 모든 식이 그대로다. 키마다 읽는 곳은 한 곳(wn_tree.js KEYS)
+export const tx = (s, k) => { const X = WN_RPG_ON ? s?.webnovel?.rpg?.tr : null; return X ? TREE.fx(WT.WN_TREE, X, k) : 0; };
+export const noteMax = (s) => RP.noteMax + tx(s, "note"); // 컨셉 노트 칸
+export { WN_TREE, WN_TITLES, WN_TP } from "../wn_tree.js";
+
+// ───────── 12-16 재미 보강 2차 스위치(defs.js). 꺼져 있으면 아래 함수가 모두 예전 값을 돌려주고 난수도 더 쓰지 않는다 ─────────
+export const EV_ON = !!D.WN_EV_ON, LEN_ON = !!D.WN_LEN_ON;
+const LN = EV.WN_LEN;
+export const LENS = ["s", "m", "l"]; // 단편 · 중편 · 장편
+export const lenOf = (w) => (LEN_ON && LENS.includes(w?.len) ? w.len : "m"); // 값이 없는 작품(예전 저장 · 시리즈)은 중편
+export const isShort = (w) => lenOf(w) === "s" && !w.ext; // 이어 쓰지 않은 단편: 유료 계약·완결 편수에서 빠진다
+export const lenOpen = (s) => { const W = s.webnovel, N = LN.need; return !LEN_ON ? ["m"] : (W.lv || 1) >= N.lv && (W.done || 0) >= N.done ? LENS : ["s", "m"]; }; // 지금 고를 수 있는 길이
+const lenPick = (s, k) => (lenOpen(s).includes(k) ? k : "m");
+const lenHit = (m, k) => { const L = LEN_ON ? LN[k] : null; return !L || (L.up === 1 && L.dn === 1) ? m : Math.max(0.2, 1 + (m - 1) * (m >= 1 ? L.up : L.dn)); }; // 완성도 배율: 장편은 위아래로 더 벌어진다
+const lenV = (w, k) => (LEN_ON ? LN[lenOf(w)][k] : 1); // 길이별 배율(cap · rate · tail)
+const doneN = (W) => (LEN_ON ? (W.done || 0) + Math.min(LN.sh.max, (W.shN || 0) * LN.sh.k) : W.done); // 작품 크기에 보태는 완결 이력(단편은 1/3질, 많아야 1질)
+export const finFrom = (w) => (!LEN_ON ? 80 : !w ? 999 : w.ext ? w.gp || 0 : LN[lenOf(w)].fin); // 조기 완결할 수 있는 화수(이어 쓰는 작품은 언제든)
+export const needNow = (s) => { const W = s.webnovel, w = W?.work; return isShort(w) && w.goal > w.ep ? Math.min(W.sched, w.goal - w.ep) : W?.sched || 0; }; // 이번 달에 올릴 화수(단편은 기획한 화수에서 딱 멈춘다)
+export const lenTag = (w) => (!LEN_ON || !w ? "" : w.ext ? `${LN[lenOf(w)].n} · 이어 쓰는 중` : LN[lenOf(w)].n);
+export const rankOf = (fans) => Math.max(1, Math.round(60 * Math.pow(50 / Math.max(20, fans || 0), 0.75))); // 화면 글에 쓰는 장르 순위(독자 수에서 계산: 50명 60위 · 300명 16위 · 2,000명 4위)
 
 const K = "webnovel";
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -106,7 +139,7 @@ export const AUDS = { m: { n: "남성향", tip: "사이다와 성장" }, f: { n:
 const u01 = (str) => { let h = hashStr(str); h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
 const lifeKey = (s) => `${s.seed}:${s.ng?.n || 1}:wn`; // 인생(씨앗 + 회차)마다 궁합표가 다르다
 export function fitTier(s, a, b) { const u = u01(`${lifeKey(s)}:fit:${a}:${b}`), P = WN_CH.fitP; return u < P[0] ? 0 : u < P[1] ? 1 : u < P[2] ? 2 : u < P[3] ? 3 : 4; }
-export const genreOpen = (s, g) => !!GENRES[g] && (s.webnovel?.lv || 1) >= (GENRES[g].lv || 1);
+export const genreOpen = (s, g) => !!GENRES[g] && (rpgOn(s) || (s.webnovel?.lv || 1) >= (GENRES[g].lv || 1)); // 12-14 RPG 모드: 장르는 취재로 모은 조각으로 열린다(단계 문 없음)
 const openGenres = (s) => Object.keys(GENRES).filter((g) => genreOpen(s, g));
 // 내 인생에서 나오는 소재 카드(최대 3장): 직무 → 다른 투잡 → 연애·결혼 → 취미 → 회사 종류
 const LIFE_JOB = { acct: "acct", legal: "law", plan: "office", admin: "office", hr: "office", pm: "startup", sales: "merchant", ovs: "merchant", buy: "merchant", md: "merchant", mkt: "stream", prj: "pd", dev: "status", dfin: "status", rnd: "smith", tech: "smith", prod: "smith", dsgn: "writer", rm: "stock", pb: "stock", am: "stock", risk: "taxman", ins: "taxman", ib: "chaebol" };
@@ -127,6 +160,7 @@ export function lifeCards(s) {
 // 이번에 손에 든 소재 카드: 무작위 5장 + 인생 카드 1~3장. 취재(wn_scout)·새 작품·고쳐 쓰기 뒤에 drawN 이 올라 새로 뽑힌다.
 export function hand(s) {
   const W = s.webnovel, rand = []; let i = 0;
+  if (rpgOn(s)) return { rand: Object.keys(W.rpg.bag.s).filter((k) => W.rpg.bag.s[k] > 0 && SUBS[k]), life: [] }; // 12-14 RPG: 손에 든 소재 = 주머니의 소재 조각(고쳐 쓰기에 쓴다)
   while (rand.length < 5 && i < 80) { const k = SUB_KEYS[Math.floor(u01(`${lifeKey(s)}:draw:${W?.drawN || 0}:${i++}`) * SUB_KEYS.length)]; if (!rand.includes(k)) rand.push(k); }
   return { rand, life: lifeCards(s).filter((x) => !rand.includes(x.k)) };
 }
@@ -165,9 +199,11 @@ export const scoreWord = (sc) => (sc > 100 ? "신들린 기획" : sc >= 80 ? "�
 // 돌려주는 parts = 화면 연출용 요소별 기여 [{ id, n, v }]. 마지막이 운.
 export function planScore(s, r, o, keep) {
   const W = s.webnovel, P = WN_CH.plan, st = s.st || {}, G = GENRES[o.g] || GENRES.hyun, parts = [], add = (id, n, v) => { v = Math.round(v); if (v || id === "luck") parts.push({ id, n, v }); };
-  const fx = [fitTier(s, o.g, o.sub), fitTier(s, o.sub, o.pro)];
+  const fx = [fitTier(s, o.g, o.sub), fitTier(s, o.sub, o.pro)], rpg = rpgOn(s), FH = rpg ? RP.fitHalf : 1; // 12-14 RPG: 숨은 궁합 폭 절반(명조합·컨셉 별점이 그만큼 채운다)
+  const mx = rpg && o.mx && mixList(s, o.g).includes(o.mx) ? o.mx : null; // 12-16 묶음 F: 섞은 장르(조건이 맞을 때만)
   add("base", "기획서 한 장", P.base);
-  add("gfit", "장르 궁합", P.g[fx[0]]); add("pfit", "주인공 궁합", P.p[fx[1]]);
+  const ff = rpg && tx(s, "fitFloor") ? 0 : -Infinity; // 12-16 묶음 G '상극도 요리한다': 궁합 감점 없음(끈 판은 −Infinity 라 그대로)
+  add("gfit", "장르 궁합", Math.max(ff, P.g[fx[0]] * FH)); add("pfit", "주인공 궁합", Math.max(ff, P.p[fx[1]] * FH));
   let av = keep?.aud;
   if (av === undefined) { const A = P.aud, ga = G.aud || "x"; av = o.aud === "b" ? (r.chance(A.bothP) ? A.bothHi : A.bothLo) : ga === "x" ? A.x : o.aud !== ga ? (r.chance(A.oppP) ? A.oppHi : A.oppLo) : A.match; }
   add("aud", o.aud === "b" ? "독자층(둘 다 노림)" : isOpp(o) ? "독자층(역발상)" : "독자층", av);
@@ -178,11 +214,15 @@ export function planScore(s, r, o, keep) {
   if (W.scouted) add("scout", "취재", P.scout);
   const cond = (P.tired.find(([t]) => W.tired >= t)?.[1] || 0) + (P.mental.find(([m]) => s.mental < m)?.[1] || 0); if (cond) add("cond", "컨디션", cond);
   const rn = o.ser ? 0 : Math.min(2, repN(s, o.g, o.sub)); if (rn) add("rep", "자기 복제", P.rep[rn]); // 12-01 시리즈 다음 부는 같은 조합이어도 자기 복제가 아니다
+  let cmb = null; // 12-14 RPG: 고정 명조합(세 가지 +10 · 두 가지 +4)과 컨셉 별점
+  if (rpg) { const m = RPG.comboMatch(o.g, o.sub, o.pro); if (m) { add("combo", m.n === 3 ? "명조합" : "조합의 맛", m.n === 3 ? RP.combo3 : RP.combo2); if (m.n === 3) cmb = m.c.id; } if (o.cstar) add("cstar", "컨셉 별점", RP.starPt[o.cstar] || 0); const gl = Math.min(RPG.WN_G.upTo, RPG.gLv(W.rpg, o.g)); if (gl > 1) add("glv", "장르 내공", (gl - 1) * RPG.WN_G.plan); // glv: 12-14 묶음 2 장르 Lv
+    if (mx) add("mix", "섞은 장르", clamp((RPG.gLv(W.rpg, o.g) + RPG.gLv(W.rpg, mx) - LT.fit.base) * LT.fit.per, 0, LT.fit.cap)); } // 12-16 묶음 F: 두 장르 Lv 합
   let luck = keep?.luck, god = keep?.god || false;
-  if (luck === undefined) { const Lk = P.luck; luck = Math.round(clamp(Lk.mean + Lk.sd * r.normal(), Lk.lo, Lk.hi)); if (r.chance(Lk.godP)) { luck += Lk.god; god = true; } }
+  if (luck === undefined) { const Lk = P.luck, z = Lk.sd * r.normal(); luck = mx ? Math.round(clamp(Lk.mean + z * LT.vol, Lk.mean + (Lk.lo - Lk.mean) * LT.vol, Lk.mean + (Lk.hi - Lk.mean) * LT.vol)) : Math.round(clamp(Lk.mean + z, Lk.lo, Lk.hi)); // 12-16 묶음 F: 섞은 작품은 운의 폭이 넓다(난수는 같은 수만큼 쓴다)
+    if (r.chance(Lk.godP)) { luck += Lk.god; god = true; } }
   add("luck", god ? "운(신들림)" : "운", luck);
   const score = Math.max(0, parts.reduce((a, x) => a + x.v, 0));
-  return { g: o.g, sub: o.sub, pro: o.pro, aud: o.aud, fx, parts, luck, god, audV: av, life, score, mult: scoreMult(score), word: scoreWord(score) };
+  return { g: o.g, sub: o.sub, pro: o.pro, aud: o.aud, fx, parts, luck, god, audV: av, life, score, mult: scoreMult(score), word: scoreWord(score), ...(rpg ? { cmb, cstar: o.cstar || 0, ...(mx ? { mx } : {}) } : {}) };
 }
 // 작품 배율: w.hit(완성도가 준 배율 × 사건 효과) × 필력 만회 × 역주행 × 유행. 예전 방식 작품은 w.hit 그대로
 export const baseM = (w) => (w?.hit || 1) * (1 + (w?.grow || 0)) * (PROS[w?.pro]?.cap || 1);
@@ -190,12 +230,19 @@ export function comboM(s, w) { return clamp(baseM(w) * (w?.rev || 1) * trendOf(s
 const rateM = (s, w) => (w?.sc !== undefined ? clamp(WN_CH.plan.rate[0] + w.sc / WN_CH.plan.rate[1], WN_CH.plan.rate[0], WN_CH.plan.rate[2]) * (PROS[w.pro]?.rate || 1) : 1) * trendOf(s, w).rate;
 // 기획 화면의 임시 선택(저장됨). 빈 곳은 기본값으로 채워 돌려준다.
 export function draftOf(s) {
-  const W = s.webnovel, d = W.draft || {}, og = openGenres(s), hk = handKeys(s);
+  const W = s.webnovel, d = W.draft || {};
+  if (rpgOn(s)) { // 12-14 RPG: 장르·소재·주인공은 컨셉 노트에서 온다. 노리는 독자·제목만 고른다
+    const N = W.rpg.note, c = N.find((x) => x.id === d.cid) || N[0];
+    if (!c) return { cid: null, g: "hyun", sub: "office", pro: "grow", aud: "m", ti: 0, title: "", custom: false, none: 1 };
+    const aud = AUDS[d.aud] ? d.aud : (GENRES[c.g].aud === "x" ? "m" : GENRES[c.g].aud), ti = d.ti || 0;
+    return { cid: c.id, g: c.g, sub: c.sub, pro: c.pro, aud, ti, title: d.title || autoTitle(c.g, c.sub, c.pro, ti), custom: !!d.title, ...(LEN_ON ? { len: lenPick(s, d.len) } : {}), con: c, star: c.star, mx: d.mx && mixList(s, c.g).includes(d.mx) ? d.mx : null }; // mx: 12-16 묶음 F 섞을 장르
+  }
+  const og = openGenres(s), hk = handKeys(s);
   const g = og.includes(d.g) ? d.g : og[0], sub = hk.includes(d.sub) ? d.sub : hk[0], pro = PROS[d.pro] ? d.pro : "grow";
   const aud = AUDS[d.aud] ? d.aud : (GENRES[g].aud === "x" ? "m" : GENRES[g].aud), ti = d.ti || 0;
-  return { g, sub, pro, aud, ti, title: d.title || autoTitle(g, sub, pro, ti), custom: !!d.title };
+  return { g, sub, pro, aud, ti, title: d.title || autoTitle(g, sub, pro, ti), custom: !!d.title, ...(LEN_ON ? { len: lenPick(s, d.len) } : {}) };
 }
-export function setDraft(s, p) { const W = s.webnovel; W.draft = { ...(W.draft || {}), ...p }; if ((p.g || p.sub || p.pro || p.ti !== undefined) && !("title" in p)) W.draft.title = ""; return draftOf(s); }
+export function setDraft(s, p) { const W = s.webnovel; W.draft = { ...(W.draft || {}), ...p }; if ((p.g || p.sub || p.pro || p.cid || p.ti !== undefined) && !("title" in p)) W.draft.title = ""; return draftOf(s); } // cid: 12-14 RPG 컨셉 고르기
 const T2 = { hyun: ["퇴근만 하면 레벨이 오름", "회귀한 팀장이 칼퇴함", "신입인데 사장님을 기억함"], rofan: ["대공님 이혼은 다음 화에", "악녀인데 정시 퇴근함", "계약 비서가 대공비가 됨"], murim: ["무림맹 막내가 회계를 함", "검마가 칼퇴를 사수함"], fan: ["100층 탑이 내 사무실임", "마왕성 기획팀이 일을 너무 잘함"] };
 // 연재 주기: 한 달에 올리는 화수
 export const SCHED = { 0: { n: "휴재", f: 0 }, 8: { n: "주 2회", f: 0.8 }, 12: { n: "주 3회", f: 1 }, 20: { n: "주 5회", f: 1.22 } };
@@ -280,9 +327,10 @@ export function stageTick(s, notes, scenes) { // 달 마감: 커진 달에 해�
 // 다음 단계까지. 시작 보드: 첫 연재(채울 것 = 기획 확정 · 연재 시작, 🔒 = 커진 보드에 열릴 칸). 커진 보드: 다음 레벨(lvNeed 그대로, 🔒 = 그 레벨에 열리는 것)
 export function stageNext(s) {
   const W = s.webnovel, T = stg(s), it = (n, now, need) => ({ n, now, need, ok: now >= need });
+  if (T && !T.big && rpgOn(s)) { const R = W.rpg, items = [it("만든 컨셉", Math.min(R.made, RP.need), RP.need), it("기획 확정", W.plan ? 1 : 0, 1), it("연재 시작", 0, 1)]; return { big: 0, name: "첫 연재 · 커진 보드", items, pct: Math.round((Math.min(1, R.made / RP.need) * 3 + (W.plan ? 1 : 0)) / 5 * 100), locks: STG_U.L.map((x) => x[0]) }; } // 12-14 RPG: 습작기
   if (T && !T.big) { const items = [it("기획 확정", W.plan ? 1 : 0, 1), it("연재 시작", 0, 1)]; return { big: 0, name: "첫 연재 · 커진 보드", items, pct: Math.round(items.reduce((a, x) => a + Math.min(1, x.now / x.need), 0) / items.length * 100), locks: STG_U.L.map((x) => x[0]) }; }
   const N = lvNeed(s); if (!N) return S2_ON ? s2Next(s) : { big: 1, name: null, pct: 100, locks: [] }; // 12-01 마지막 단계 뒤에는 시리즈 목표
-  const gN = Object.values(GENRES).filter((x) => x.lv === N.lv).length;
+  const gN = rpgOn(s) ? 0 : Object.values(GENRES).filter((x) => x.lv === N.lv).length; // 12-14 RPG: 장르는 단계가 아니라 취재 조각으로 열린다
   return { big: 1, lv: N.lv, name: `Lv${N.lv} ${N.n}`, need: N.need, pct: Math.round(N.prog * 100), locks: [...(STG_LV[N.lv] || []).map((x) => x[0]), ...(gN ? [`새 장르 ${gN}개`] : [])] };
 }
 // ───────── 12-01 시리즈 2부(WN_S2_ON, 대표 답 6번): 마지막 단계(Lv5) 뒤에도 '다음 목표'가 늘 보이게 ─────────
@@ -361,12 +409,18 @@ export function quality(s) {
 // 한 번 쓸 때 화수
 export function writeEps(s, boost = 1) {
   const W = s.webnovel, st = s.st || {};
-  return Math.max(1, Math.round((2.6 + (st.write || 0) / 45) * boost * (W.ai ? 1.25 : 1) * (s.fullJob === K ? 1.35 : 1)));
+  return Math.max(1, Math.round((2.6 + (st.write || 0) / 45) * boost * (W.ai ? 1.25 : 1) * (s.fullJob === K ? 1.35 : 1) * (1 + tx(s, "eps")))); // tx: 12-16 묶음 G '하루 오천 자'(끈 판 ×1)
 }
 export function capOf(s, w) {
   const W = s.webnovel, G = GENRES[w.g] || GENRES.hyun, q = quality(s);
-  return 520 * Math.pow(q, 1.6) * G.cap * comboM(s, w) * (1 + 0.2 * Math.min(3, W.done)) * mod(s, "wnCap", 1) * clamp(w.retain, 0.5, 1) * (W.redeem && !w.mgmt ? 1.1 : 1) * (w.deal === "wait" ? WN_F30.deal.waitCap : 1);
+  return 520 * Math.pow(q, 1.6) * G.cap * lenV(w, "cap") * comboM(s, w) * (1 + 0.2 * Math.min(3, doneN(W))) * mod(s, "wnCap", 1) * clamp(w.retain, 0.5, 1) * (W.redeem && !w.mgmt ? 1.1 : 1) * (w.deal === "wait" ? WN_F30.deal.waitCap : 1) * (rpgOn(s) ? fameM(s) * (w.bm || 1) * mnMul(s, w.g) : 1); // 12-14 RPG: 무명 구간 독자 상한 배율 · 12-16 묶음 3: 붐을 탄 작품(일찍 타면 크고 끝물이면 작다)
 }
+export const mnMul = (s, g) => { const t = s.webnovel?.rpg?.mn?.[g]; return t !== undefined && s.t - t < RPG.WN_MN.len ? RPG.WN_MN.cap : 1; }; // 12-16 마이너 장르 부흥: 내 작품이 불러온 독자(그 장르 독자 상한)
+function minorHit(s, w, notes) { // 50화 대박이 독자가 적은 장르에서 나왔다
+  const R = RR(s), M = RPG.WN_MN; if (!M.g.includes(w.g) || mnMul(s, w.g) > 1) return;
+  R.mn[w.g] = s.t; notes.push(`웹소설: '${w.n}' 뒤로 ${gN(w.g)} 신작이 부쩍 늘었다. 한산하던 ${gN(w.g)} 랭킹이 붐빈다`); log(s, `웹소설: ${gN(w.g)} 장르에 독자를 불러들였다`, "work");
+}
+export const fameM = (s) => RPG.tierOf(RP.tier, s.webnovel?.rpg?.fame || 0); // 12-14 인지도 → 독자 상한 배율(0~19 ×0.5 · 20~39 ×0.75 · 40+ ×1)
 // 새 작품. 예전 호출 newWork(s, r, g) 도 그대로 된다(세부 장르·주인공·독자층은 무작위). 기획 → 완성도 → 바로 연재 시작
 export function newWork(s, r, g, opt) {
   makePlan(s, r, fillCombo(s, r, g, opt || {}));
@@ -376,20 +430,89 @@ function finish(s, r, notes, scenes) {
   const W = s.webnovel, w = W.work;
   const avg = w.rev3.length ? w.rev3.reduce((a, b) => a + b, 0) / w.rev3.length : 0;
   let tail = Math.round(avg * 0.22 * (hasTr(s, "author") ? 1.3 : 1) * (W.lv >= 4 ? 1.2 : 1));
-  if (revCheck(s, r, w, scenes, true)) tail = Math.round(Math.max(tail * w.rev * 0.5, w.peak * 0.012 * w.rev)); // 완결 때 역주행: 인세가 붙는다
+  const sh = isShort(w); if (LEN_ON) tail = Math.round(tail * lenV(w, "tail") * (w.ext ? LN.ext.tail : w.clap ? LN.ext.clap.tail : 1)); // 12-16 길이: 장편 인세 · 늘려 쓴 작품은 낮고, 박수 칠 때 끝낸 작품은 높다
+  if (!sh && revCheck(s, r, w, scenes, true)) tail = Math.round(Math.max(tail * w.rev * 0.5, w.peak * 0.012 * w.rev)); // 완결 때 역주행: 인세가 붙는다
+  if (rpgOn(s) && RPG.gLv(W.rpg, w.g) >= 9) tail = Math.round(tail * (1 + RPG.WN_G.lv9.tail)); // 12-16 장르 Lv9 거장: 그 장르 완결작 인세 +15%
+  if (rpgOn(s)) { const k = tx(s, "tail"); if (k) tail = Math.round(tail * (1 + k)); } // 12-16 묶음 G '완결까지 달린 독자'
   W.works.push(shelfRow(s, w, true, tail));
-  W.done++; if (w.paid) W.paidDone++;
+  if (sh) { W.shN = (W.shN || 0) + 1; const P = LN.sh.pen; W.pen = Math.round((W.pen || 0) + (P[0] + w.peak * P[1]) * clamp(1 - (W.pen || 0) / P[2], 0, 1)); } else W.done++; // 12-16 단편 완결: 완결 편수 대신 단편 수, 필명 팬이 조금 붙는다(팬이 많아지면 덜)
+  if (w.paid) W.paidDone++;
   W.bestPeak = Math.max(W.bestPeak, w.peak);
-  W.pen = Math.max(W.pen, Math.round(w.peak * 0.4));
+  if (!sh) W.pen = Math.max(W.pen, Math.round(w.peak * 0.4));
   if (hasTr(s, "author")) W.pen = Math.round(W.pen * 1.15);
-  W.work = null; W.sched = 12;
+  if (rpgOn(s)) { const k = tx(s, "pen"); if (k) W.pen = Math.round(W.pen * (1 + k)); } // 12-16 묶음 G '완결 공지 아래의 줄'
+  W.work = null; W.sched = 12; if (LEN_ON && w.clap) W.clap = LN.ext.clap.first; // 12-16 반응이 좋을 때 끝낸 작품: 다음 작품 첫 독자가 더 따라온다(startPlan)
   log(s, `웹소설 '${w.n}' ${w.ep}화 완결`, "work");
+  if (rpgOn(s)) rpgFin(s, w, notes); // 12-14 묶음 2: 완결 +60 · 필명 이미지 · 두·세 번째 벽의 완결 칸
   const mm = Math.max(1, s.t - w.t0), yrs = mm < 12 ? `${mm}달` : `${Math.floor(mm / 12)}년${mm % 12 ? ` ${mm % 12}개월` : ""}`, /* 12-05 걸린 기간은 달 수로(1.3년 · 여덟 달인데 1년이 나왔다) */ cmt = Math.round(w.fans * 0.3 + 20), nth = W.done; // 12-01 완결은 한 판에 스무 번 넘게 온다: 첫 완결만 길게, 그 뒤는 몇 번째인지와 짧은 한 줄. 회사를 그만둔 뒤에는 회사 이야기를 빼고
-  const finTail = nth <= 1 ? (working(s) ? "처음으로 회사에서 졸지 않았다." : "그날은 낮까지 잤다.") : ["책장에 완결작이 한 줄 늘었다.", "완결 공지 아래 \"다음 작품 언제예요?\"가 먼저 달렸다.", "끝을 내 본 사람만 다음 1화를 겁내지 않는다.", "축하한다는 댓글 사이에 외전 요청이 섞여 있다."][nth % 4];
+  if (sh) { scenes.push(shortFin(s, w, yrs, cmt)); return; } // 12-16 단편 완결은 짧은 장면으로
+  const finTail = EV_ON && nth > 1 ? evFin(s, w) : (LEN_ON && nth > 1 && lenFin(s, w)) || (nth <= 1 ? (working(s) ? "처음으로 회사에서 졸지 않았다." : "그날은 낮까지 잤다.") : ["책장에 완결작이 한 줄 늘었다.", "완결 공지 아래 \"다음 작품 언제예요?\"가 먼저 달렸다.", "끝을 내 본 사람만 다음 1화를 겁내지 않는다.", "축하한다는 댓글 사이에 외전 요청이 섞여 있다."][nth % 4]);
   if (w.ser?.ok) { scenes.push(s2Fin(s, w, W.works.at(-1), yrs, cmt)); if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; return; } // 12-01 시리즈: 판정을 넘긴 부의 완결은 다음 부 · 외전·굿즈를 고르는 장면으로
   scenes.push({ kind: "event", tag: "웹소설", title: `${w.ep}화 완결`, onChoose: "wn_fin", text: nth <= 1 ? `새벽 1시, '완결' 버튼을 눌렀다. '${w.n}' ${w.ep}화. ${yrs}이 걸렸다. 마지막 화 댓글이 ${cmt}개다. ${finTail}` : `${nth}번째 완결. '${w.n}' ${w.ep}화, ${yrs}. 마지막 화 댓글 ${cmt}개. ${finTail}`,
     choices: [{ t: "외전 5화로 팬 서비스", eff: { hp: -4 }, text: "외전 공지에 \"작가님 사랑해요\"가 쏟아졌다. 필명 팬이 늘었다." }, { t: "바로 차기작 기획", eff: {}, text: "메모장에 새 제목을 적었다. 이번 독자들이 다음 작품으로 따라온다." }] });
   if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; // 용두사미·번아웃 → 필명 고민
+}
+
+// ───────── 12-16 재미 보강 2차 ① 장르별 글(WN_EV_ON) ② 작품 길이 · 이어 쓰기(WN_LEN_ON) ─────────
+// 본 글은 W.seen 에 적는다(v:사건 · f:장르 완결 · c:완결 한 줄 · x:길이 글). 한 판에 한 번씩, 고르는 순서는 인생 씨앗(판의 난수를 안 쓴다)
+const evFill = (t, w) => String(t).replace(/\{T\}/g, w?.n || "").replace(/\{E\}/g, w?.ep || 0).replace(/\{G\}/g, w?.gp || w?.goal || 100).replace(/\{R\}/g, rankOf(w?.fans)).replace(/\{F\}/g, Math.round(w?.fans || 0).toLocaleString()).replace(/\{X\}/g, Math.max(0, (w?.ep || 0) - (w?.gp || w?.ep || 0)));
+function fresh(s, pre, L, ok) { // 안 본 글 하나(없으면 "")
+  const S = s.webnovel.seen, I = L.map((_, i) => i).filter((i) => S[pre + i] === undefined && (!ok || ok(L[i]))); if (!I.length) return "";
+  const i = I[Math.floor(u01(`${lifeKey(s)}:${pre}:${I.length}`) * I.length)]; S[pre + i] = s.t; return typeof L[i] === "string" ? L[i] : L[i].x;
+}
+// 연재 중 장르 사건 후보: 그 장르(섞은 장르 포함) 글부터, 다 봤으면 장르를 가리지 않는 글
+export function evList(s) {
+  const W = s.webnovel, w = W.work; if (!EV_ON || !w) return [];
+  const L = EV.WN_EV.filter((e) => W.seen[`v:${e.id}`] === undefined && (!e.g || e.g === w.g || e.g === w.mx) && w.ep >= e.ep && w.fans >= e.f && (!e.mg || (w.mgmt && !w.indie)) && (!e.pd || w.paid) && (!e.cv || w.cover));
+  const g = L.filter((e) => e.g); return g.length ? g : L;
+}
+function evScene(s, e) { const w = s.webnovel.work; s.webnovel.seen[`v:${e.id}`] = s.t; return { kind: "event", tag: "웹소설", title: e.title, text: evFill(e.x, w), choices: e.c.map((c) => ({ ...c })) }; }
+function evFin(s, w) { // 두 번째 완결부터: 그 장르 완결 글 → (길이 글) → 안 본 한 줄 → 다 봤으면 사실만
+  const S = s.webnovel.seen, out = []; if (EV.WN_FIN[w.g] && S[`f:${w.g}`] === undefined) { S[`f:${w.g}`] = s.t; out.push(EV.WN_FIN[w.g]); }
+  const l = LEN_ON ? lenFin(s, w) : ""; if (l) out.push(l); if (!out.length) { const c = fresh(s, "c:", EV.WN_FIN_C); if (c) out.push(c); }
+  return out.join(" ");
+}
+function lenFin(s, w) { const X = EV.WN_LEN_X, S = s.webnovel.seen, k = w.dr ? "finDrag" : w.ext ? "finExt" : w.clap ? "finClap" : ""; if (!k) return ""; if (S[`x:${k}`] === undefined) { S[`x:${k}`] = s.t; return evFill(X[k], w); } return w.ext ? `기획보다 ${w.ep - (w.gp || w.ep)}화 더 썼다.` : ""; }
+function shortFin(s, w, yrs, cmt) {
+  const n = s.webnovel.shN, x = evFill(fresh(s, "x:sfin", EV.WN_LEN_X.sfin), w), c = lenFin(s, w);
+  return { kind: "event", tag: "웹소설", title: `단편 ${w.ep}화 완결`, onChoose: "wn_sfin", best: [], text: `${n <= 1 ? "첫 단편을 끝냈다." : `${n}번째 단편 완결.`} '${w.n}' ${w.ep}화, ${yrs}. 마지막 화 댓글 ${cmt}개.${x ? ` ${x}` : ""}${c ? ` ${c}` : ""}`,
+    choices: [{ t: "후기를 길게 쓴다 (필명 팬 +10%)", eff: { mental: 2 }, text: "왜 이 이야기를 썼는지 적었다. 본문보다 후기 댓글이 많다." }, { t: "쉬지 않고 다음 파일을 연다 (비축분 +2화)", eff: { wn_bank: 2 }, text: "손이 아직 뜨거울 때 새 문서를 열었다. 첫 문장이 금방 나왔다." }] };
+}
+// 이어 쓰기를 물을 만한 분위기인가: 작품 반응 · 연독률 · 독자 수(WN_LEN.ext). 기획한 화수가 다음 달이면 끝나는 달에 한 번
+export function extReady(s) {
+  const W = s.webnovel, w = W?.work, X = LN.ext; if (!LEN_ON || !w || w.ser || w.ext || w.ask || w.sc === undefined) return false;
+  return W.sched > 0 && w.ep < w.goal && w.ep + W.sched >= w.goal && baseM(w) * (w.rev || 1) >= X.m && w.retain >= X.ret && w.fans >= X.fans[lenOf(w)];
+}
+export function askScene(s) {
+  const W = s.webnovel, w = W.work, k = lenOf(w), X = EV.WN_LEN_X; w.ask = s.t; w.gp = w.goal; const to = w.goal + LN.ext.add[k], x = fresh(s, `x:ask:${k}`, X.ask[k], (a) => (!a.mg || (w.mgmt && !w.indie)) && (!a.pd || w.paid));
+  const go = fresh(s, "x:go", X.go), end = fresh(s, "x:end", X.end);
+  return { kind: "event", tag: "웹소설", title: k === "l" ? "2부를 더 쓸까" : "여기서 끝낼까, 더 갈까", onChoose: "wn_len", best: [], wl: "ask", text: evFill(x || X.ask.any, w),
+    choices: [{ t: `더 이어 쓴다 (${to}화까지 · 달마다 피로 +${LN.ext.tired}, 늘어질 수 있다)`, eff: { mental: 2 }, text: evFill(go || "완결 날짜를 지웠다. 다음 줄거리를 짠다.", w) }, { t: `계획대로 ${w.goal}화에 끝낸다 (다음 작품 첫 독자 ×${LN.ext.clap.first})`, eff: { mental: 2 }, text: evFill(end || "마지막 화까지 적어 둔 대로 간다.", w) }] };
+}
+export function dragScene(s) {
+  const w = s.webnovel.work, X = EV.WN_LEN_X, G = LN.ext.drag; w.dr = s.t; w.fans *= 1 - G.fans; w.hit = R2(clamp(w.hit * (1 - G.hit), 0.2, 9));
+  return { kind: "event", tag: "웹소설", title: "늘어진다는 말", onChoose: "wn_len", best: [], wl: "drag", text: evFill(fresh(s, "x:drag", X.drag) || X.dragAny, w),
+    choices: [{ t: "다음 달에 끝낸다", eff: { mental: -1 }, text: X.dragEnd }, { t: "일주일 쉬고 줄거리를 다시 짠다", check: { stat: "sense", dc: 50 }, ok: { text: X.dragOk, eff: { wn_ret: 5, wn_tired: -8 } }, ng: { text: X.dragNg, eff: { wn_ret: -3, wn_fans: -4, wn_tired: -8 } } }, { t: "하던 대로 간다", eff: { wn_ret: -3, wn_fans: -3, mental: 1 }, text: X.dragGo }] };
+}
+// 달 마감(연재 중): 이어 쓰는 작품은 조금씩 닳는다 → 늘어짐은 한 번 굴린다 · 기획한 화수 끝 무렵이면 묻는다
+function lenMonth(s, r, w, up) {
+  const X = LN.ext, G = X.drag; if (!LEN_ON || !w) return null;
+  if (w.ext && up > 0 && w.ep < w.goal) {
+    w.retain = clamp(w.retain - X.ret1, 0.5, 0.98); w.hit = R2(clamp(w.hit * (1 - X.hit1), 0.2, 9));
+    if (!w.dk && w.ep >= (w.gp || 0) + (w.goal - (w.gp || 0)) * G.at) { w.dk = 1; if (r.chance(clamp(G.p + (0.86 - w.retain) * G.ret + (s.webnovel.tired - 40) * G.tired - (quality(s) - 0.9) * G.q, G.lo, G.hi))) return dragScene(s); }
+  }
+  return extReady(s) ? askScene(s) : null;
+}
+// 봇: 길이 고르기(판의 난수를 안 쓴다). 첫 작품은 단편이 더 많고, 그 뒤는 대부분 중편 · 고를 수 있으면 장편도
+export function lenBot(s) { const W = s.webnovel, B = LN.bot, n = (W.works || []).length, u = u01(`${lifeKey(s)}:lenb:${n}`), L = lenOpen(s); return !LEN_ON ? "m" : !n ? (u < B.first ? "s" : "m") : u < B.s ? "s" : u > 1 - B.l && L.includes("l") ? "l" : "m"; }
+// 시험용: ask 이어 쓰기(len 단편·중편·장편) · drag 늘어짐 · sfin 단편 완결 장면을 바로 만든다(#auto…-webnovel-wnask 꼴, 화면 파일이 부른다)
+export function lenTest(s, r, what, len = "m") {
+  const W = ens(s.webnovel); if (!LEN_ON) return null; W.work = null; W.plan = null; newWork(s, r, openGenres(s)[0], { force: true }); const w = W.work, F = LN.ext.fans[len] || 300;
+  Object.assign(w, { len, goal: LN[len].ep, hit: 1.8, hit0: 1.8, sc: 88, s5: 1, s20: 1, retain: 0.9, shape: "중박 이상", fans: F * 2.4, peak: F * 2.6, t0: s.t - Math.max(2, Math.round(LN[len].ep / 12)) }); w.ep = w.goal - 6; W.maxEp = Math.max(W.maxEp, w.ep); W.bank = Math.max(W.bank, 18);
+  if (len !== "s") { Object.assign(w, { mgmt: true, paid: true, s50: 1, rv40: 1, rv70: 1, deal: "multi", rev3: [60, 66, 70] }); W.paidEver = true; W.lv = Math.max(W.lv, len === "l" ? 4 : 3); if (len === "l") W.done = Math.max(W.done, 1); }
+  if (what === "sfin") { w.ep = w.goal; const sc = []; finish(s, r, [], sc); return sc.at(-1) || null; }
+  if (what === "drag") { w.gp = w.goal; w.ask = s.t; w.ext = 1; w.goal += LN.ext.add[len]; w.ep = w.gp + Math.round(LN.ext.add[len] * 0.5); w.dk = 1; return dragScene(s); }
+  return what === "ask" ? askScene(s) : null;
 }
 
 // ───────── 11-22 특이 요소 장면 ─────────
@@ -443,6 +566,7 @@ function pickEvent(s, r) {
   const W = s.webnovel, w = W.work, seen = W.seen, once = (id) => seen[id] === undefined;
   const L = [];
   const add = (id, cond, f) => { if (cond) L.push([id, f]); };
+  if (EV_ON && w) { const V = evList(s); if (V.length && r.chance(EV.WN_EV_P)) return evScene(s, r.pick(V)); } // 12-16 안 본 장르 글 먼저
   if (w) {
     // 초반(early)
     add("e02", once("e02") && working(s) && w.ep >= 3 && W.lv <= 2, () => ({ t: "회사가 소재다", x: "오늘도 팀장이 보고서를 세 번 반려했다. 문득 떠올랐다. 팀장이 회귀해서 신입이 된다면? 메모장이 바빠졌다.",
@@ -453,7 +577,7 @@ function pickEvent(s, r) {
     add("e04", once("e04") && w.ep >= 6 && !w.title2, () => ({ t: "서술형 제목의 유혹", x: `노블리 랭킹 상위 제목이 전부 한 문장이다. "퇴근만 하면 돈이 쌓임" 같은 식이다. 내 제목은 '${w.n}'이다.`, onChoose: "wn_title",
       c: [{ t: "유행 서술형 제목으로 바꾼다", eff: { mental: -2 }, text: "조회수가 바로 뛰었다. 조금 부끄럽다." }, { t: "내 제목을 지킨다", eff: { mental: 3 }, text: "제목은 작가의 얼굴이다. 조회수는 그대로." }] }));
     // 중반(mid)
-    add("e06", W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && w.ep >= 10, () => ({ t: "공모전 시즌", x: "노블리 공모전이 열렸다. 공모전 전용 순위판에 오르면 돈 한 푼 안 들이고 노출된다. 마감까지 25화가 필요하다.", onChoose: "wn_contest_ev",
+    add("e06", !isShort(w) && W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && w.ep >= 10, () => ({ t: "공모전 시즌", x: "노블리 공모전이 열렸다. 공모전 전용 순위판에 오르면 돈 한 푼 안 들이고 노출된다. 마감까지 25화가 필요하다.", onChoose: "wn_contest_ev",
       c: [{ t: "주말을 갈아 넣어 참가", eff: { hp: -12, wn_bank: 3, wn_tired: 10 }, text: "토요일과 일요일이 원고로 사라졌다. 공모전 순위판에 이름이 올라갔다." }, { t: "평소 페이스 유지", eff: {}, text: "공모전은 다음에. 몸이 먼저다." }] }));
     add("e09", once("e09") && W.lv >= 2 && w.fans >= 60, () => ({ t: "베낀 작품", x: "내 설정을 거의 그대로 가져온 작품이 랭킹 3위에 올랐다. 하루 두 화씩 올린다. AI로 쓰는 것 같다는 소문이 돈다.",
       c: [{ t: "신경 끄고 내 플롯대로 간다", eff: { mental: -3 }, text: "그 작품은 석 달 뒤 조용히 연재 중단됐다." }, { t: "속도전으로 맞불", eff: { hp: -12, wn_bank: 4, wn_ret: -5, wn_tired: 12 }, text: "하루 두 화. 손목이 시큰거리고 문장이 거칠어졌다." },
@@ -502,7 +626,7 @@ function pickEvent(s, r) {
 }
 export const seasonId = (s) => `${s.year}-${s.cal <= 6 ? 1 : 2}`;
 
-function contestEnter(s) { const W = s.webnovel; W.contestSeason = seasonId(s); W.contestT = s.t; W.expo = { x: 1.5, left: 2 }; }
+function contestEnter(s) { const W = s.webnovel; W.contestSeason = seasonId(s); W.contestT = s.t; W.expo = { x: 1.5, left: 2 }; if (rpgOn(s)) W.rpg.fame = Math.min(RP.fame.max, W.rpg.fame + RP.fame.contest); } // 12-14 RPG: 공모전에 내면 인지도 +
 
 // ───────── 11-26 개편: 글 모음(댓글·편집자·소문·한 줄 평) ─────────
 // 자리 표시: {T} 제목 · {G} 큰 장르 · {S} 세부 장르 · {P} 주인공 유형 · {W} 소재의 말 · {N} 사람 이름
@@ -549,7 +673,7 @@ export function editorHint(s, d) {
 // 전문(600): 고쳐 쓸 때 소재 카드마다 "나아질지"가 보이고, 독자를 조금 더 지킨다(60 → 66%).
 export const WN_UND = { keep: 0.66, warn: 9, good: 34, diff: 6 }; // warn: 궁합 점수 합이 이 밑이면 쪽박 경고 · good: 이 위면 반응이 올 조합 · diff: 고쳐 쓰기 예고에서 "달라진다"고 보는 차이
 export const undFx = (s) => ({ on: UND.jobs().includes(K), v: UND.score(s, K), see: UND.at(s, K, UND.TH.숙련), pro: UND.at(s, K, UND.TH.전문) });
-export const reworkKeep = (s) => (UND.at(s, K, UND.TH.전문) ? WN_UND.keep : WN_CH.rework.keep);
+export const reworkKeep = (s) => (UND.at(s, K, UND.TH.전문) ? WN_UND.keep : WN_CH.rework.keep) + (rpgOn(s) && s.webnovel.work && RPG.gLv(s.webnovel.rpg, s.webnovel.work.g) >= 8 ? RPG.WN_G.lv8.keep : 0); // 12-14 묶음 2: 장르 Lv8 명장 +10%p
 const fitPts = (s, g, sub, pro) => { const a = fitTier(s, g, sub), b = fitTier(s, sub, pro); return { a, b, v: WN_CH.plan.g[a] + WN_CH.plan.p[b] }; };
 // 기획 화면(확정 전) 독자 반응 예고: { lv: "bad" | "mid" | "good", text }. 숙련이 아니면 null
 export function readerHint(s, d) {
@@ -574,19 +698,23 @@ function uniqTitle(W, t, o) { const used = new Set(W.works.map((x) => x.n)); if 
 export function makePlan(s, r, o, eps = 0) {
   const W = ens(s.webnovel), p = planScore(s, r, o);
   p.title = uniqTitle(W, String(o.title || "").trim().slice(0, 40) || autoTitle(o.g, o.sub, o.pro, o.ti || 0), o); p.t = s.t; p.eps = eps;
+  if (LEN_ON) p.len = o.ser ? "m" : lenPick(s, o.len); // 12-16 작품 길이(시리즈 다음 부는 늘 중편)
   if (o.ser) p.ser = { p: o.ser.p, i: o.ser.i }; // 12-01 시리즈 다음 부
+  if (o.con && W.rpg) { p.con = { ...o.con }; W.rpg.note = W.rpg.note.filter((x) => x.id !== o.con.id); } // 12-14 RPG: 쓴 컨셉은 노트에서 빠진다(엎으면 돌아온다)
   W.plan = p; W.stat.plans++;
   return p;
 }
 export function startPlan(s) {
   const W = ens(s.webnovel), p = W.plan, D2 = WN_CH.drop; if (!p || W.work) return { ok: false, msg: "확정한 기획이 없어요" };
   const lazy = W.drops >= D2.lazyFrom ? Math.max(D2.lazyMin, 1 - D2.lazyCut * (W.drops - D2.lazyFrom + 1)) : 1;
-  let start = Math.round((Math.max(W.pen * 0.5, W.carry || 0) * (W.nextBoost || 1) + (W.nextFlat || 0)) * lazy);
-  const hit = R2(clamp(p.mult * (W.redeem ? 1.2 : 1), 0.2, 9));
+  let start = Math.round((Math.max(W.pen * 0.5, W.carry || 0) * (W.nextBoost || 1) * (LEN_ON && W.clap ? W.clap : 1) + (W.nextFlat || 0)) * lazy); if (LEN_ON) W.clap = 0;
+  const len = lenOf(p), pm = lenHit(p.mult, len);
+  const hit = R2(clamp(pm * (W.redeem ? 1.2 : 1), 0.2, 9));
   let ser = null; const px = p.ser ? W.works[p.ser.i] : null; // 12-01 시리즈 다음 부: 1부(앞 부) 독자 carry 만큼이 따라온다
   if (px) { start = Math.max(start, s2Carry(px)); px.serUsed = 1; px.sNext = 0; ser = { p: p.ser.p, from: px.n, base: start }; W.s2 = W.s2 || { n: 0, ok: 0, fail: 0, gd: 0 }; W.s2.n++; }
-  W.work = { n: p.title, g: p.g, ep: 0, goal: 100, fans: start, peak: start, retain: 0.92 + (p.life ? WN_CH.life.ret : 0), hit, hit0: hit, paid: false, mgmt: false, share: 0.42, t0: s.t, slump: 0, title2: false, cover: false, rev3: [], mgmtNo: 0, ev: {},
-    sub: p.sub, pro: p.pro, aud: p.aud, fx: p.fx, sc: p.score, luck: p.luck, god: p.god, audV: p.audV, life: p.life, parts: p.parts, grow: 0, pk: 0, earn: 0, outN: 0, lazy: lazy < 1, ...(ser ? { ser } : {}) };
+  const rx = rpgOn(s) ? rpgStart(s, p.g, p.mx) : null; if (rx) start = Math.round(start * rx.fm); // 12-14 묶음 2: 필명 이미지 · 장르 Lv7 → 첫 독자 배율과 쪽박 확률(fl)
+  W.work = { n: p.title, g: p.g, ep: 0, goal: LEN_ON ? LN[len].ep : 100, ...(LEN_ON ? { len } : {}), fans: start, peak: start, retain: 0.92 + (p.life ? WN_CH.life.ret : 0), hit, hit0: hit, paid: false, mgmt: false, share: 0.42, t0: s.t, slump: 0, title2: false, cover: false, rev3: [], mgmtNo: 0, ev: {},
+    sub: p.sub, pro: p.pro, aud: p.aud, fx: p.fx, sc: p.score, luck: p.luck, god: p.god, audV: p.audV, life: p.life, parts: p.parts, grow: 0, pk: 0, earn: 0, outN: 0, lazy: lazy < 1, ...(ser ? { ser } : {}), ...(p.cmb ? { cmb: p.cmb } : {}), ...(rx && rx.fl ? { fl: rx.fl } : {}), ...(rx && rx.bm ? { bm: rx.bm.x, bmM: rx.bm.m } : {}), ...(rx && rx.mx ? { mx: rx.mx } : {}), ...(rx && rx.nfP ? { nfP: rx.nfP } : {}) }; // mx · nfP: 12-16 묶음 F 섞은 장르 · 내가 연 장르 결제 배율 // bm: 12-16 묶음 3 붐을 탄 달의 작품 크기 배율(시작할 때 한 번) // cmb: 12-14 RPG 명조합 id(20화를 넘기면 조합 도감) · fl: 묶음 2 쪽박 확률 더하기(+ 늘림 · − 줄임)
   W.note.push({ n: p.title, g: p.g, sub: p.sub, pro: p.pro, aud: p.aud, sc: p.score, gf: p.parts.find((x) => x.id === "gfit")?.v ?? 0, pf: p.parts.find((x) => x.id === "pfit")?.v ?? 0, av: p.audV, t: s.t }); if (W.note.length > 40) W.note.shift();
   W.bank += p.eps || 0; W.plan = null; W.draft = null; W.drawN++; W.scouted = false; W.carry = 0; W.nextBoost = 1; W.nextFlat = 0; W.redeem = false;
   if (W.t0 === null || W.t0 === undefined) W.t0 = s.t;
@@ -596,16 +724,362 @@ export function startPlan(s) {
 export function scrapPlan(s) {
   const W = ens(s.webnovel), C = WN_CH.plan.scrap; if (!W.plan) return { ok: false, msg: "엎을 기획이 없어요" };
   const lost = W.bank - Math.floor(W.bank * C.bank); W.bank -= lost; W.tired = clamp(W.tired + C.tired, 0, 100); s.mental = clamp(s.mental + C.mental, 0, 100);
+  const back = W.plan.con && W.rpg && W.rpg.note.length < noteMax(s) ? W.plan.con : null; if (back) W.rpg.note.push(back); // 12-14 RPG: 엎은 기획의 컨셉은 노트로 돌아온다
   W.plan = null; W.planLock = s.t; W.stat.scrap++;
-  return { ok: true, msg: `기획서를 구겨 버렸다. 다음 달에 다시 짠다${lost ? ` · 비축분 −${lost}화` : ""} · 피로 +${C.tired}` };
+  return { ok: true, msg: `기획서를 구겨 버렸다. 다음 달에 다시 짠다${lost ? ` · 비축분 −${lost}화` : ""} · 피로 +${C.tired}${back ? " · 컨셉은 노트로 돌아갔다" : ""}` };
 }
 export function planSeen(s) { const p = s.webnovel?.plan; if (p) p.seen = 1; }
 // 조합 고르기: 빈 곳은 무작위(예전 호출 newWork(s, r, g) · 봇)
 function fillCombo(s, r, g, opt = {}) {
-  const og = openGenres(s), hk = handKeys(s), G0 = GENRES[g] && (genreOpen(s, g) || opt.force) ? g : r.pick(og);
+  const og = openGenres(s), hk0 = handKeys(s), hk = hk0.length ? hk0 : SUB_KEYS, G0 = GENRES[g] && (genreOpen(s, g) || opt.force) ? g : r.pick(og); // hk0 가 비는 건 12-14 RPG 주머니가 빌 때뿐(시험 주소)
   const sub = hk.includes(opt.sub) || (opt.force && SUBS[opt.sub]) ? opt.sub : r.pick(hk), pro = PROS[opt.pro] ? opt.pro : r.pick(Object.keys(PROS)), ga = GENRES[G0].aud;
   const aud = AUDS[opt.aud] ? opt.aud : r.chance(0.7) ? (ga === "x" ? r.pick(["m", "f"]) : ga) : r.chance(0.6) ? "b" : ga === "m" ? "f" : "m";
-  return { g: G0, sub, pro, aud, title: opt.title, ti: opt.ti || 0 };
+  return { g: G0, sub, pro, aud, title: opt.title, ti: opt.ti || 0, ...(LEN_ON ? { len: opt.len } : {}) };
+}
+
+// ───────── 12-14 장르 RPG 묶음 1(WN_RPG_ON): 습작기 · 취재(장소) · 조각 주머니 · 컨셉 노트 · 시험 연재 · 인지도 · 싹 · 명조합 ─────────
+// 흐름: 장소를 골라 취재(⚡1) → 장르 조각 1 + 소재 조각 1~2 → 조각 2개 + 주인공 = 컨셉(행동력 없음, 노트 10칸)
+//   → 누적 컨셉 14개를 만들어야 첫 작품 기획 확정 → 무명 연재(인지도가 낮으면 독자 상한이 깎인다) → 인지도 40을 처음 넘는 달 '싹' 장면 → 쪽지(인지도 40 + 독자 200명).
+// 저장: W.rpg(꼴은 wn_rpg.js rpgInit). gxp(장르 경험치)·combos(조합 도감)는 묶음 2~5가 효과를 붙인다.
+const RR = (s) => s.webnovel.rpg;
+export const sproutReady = (s) => { const R = s.webnovel?.rpg; return !!R && R.sprout !== null && s.t - R.sprout >= RP.mgmt.gap; }; // 싹 장면(인지도 40)을 본 뒤 gap 달이 지났나(예전 저장은 sprout −1 이라 바로 참)
+export function placeOpen(s, p) { const sp = D.SPOTS[p?.spot]; if (!sp) return false; const rg = D.REGIONS.find((x) => x.id === sp.region); return !rg?.unlock || !!rg.unlock(s); } // 지도에서 아직 안 열린 지역(신도시)은 취재도 못 간다
+export const openPlaces = (s) => RPG.WN_PLACES.filter((p) => placeOpen(s, p));
+export const conTitle = (c) => autoTitle(c.g, c.sub, c.pro, c.id || 0); // 컨셉 한 줄(가제)
+function lifeSync(s) { const R = RR(s); for (const x of lifeCards(s)) if (!R.life[x.k]) { R.life[x.k] = s.t + 1; R.bag.s[x.k] = (R.bag.s[x.k] || 0) + 1; } } // 인생 소재 카드는 처음 생길 때 소재 조각 하나로 들어온다
+export const scoutLeft = (s) => { const R = s.webnovel?.rpg; return !R ? 0 : RP.scout.perMonth - (R.scT === s.t ? R.scN : 0); };
+function rpgScout(s, r, arg) {
+  const R = RR(s), C = RP.scout, open = openPlaces(s), P = RPG.PLACE[arg] && placeOpen(s, RPG.PLACE[arg]) ? RPG.PLACE[arg] : r.pick(open);
+  if (R.scT !== s.t) { R.scT = s.t; R.scN = 0; } R.scN++;
+  const v = R.spot[P.id] || 0; R.spot[P.id] = v + 1;
+  const g = r.pick(P.g); R.bag.g[g] = (R.bag.g[g] || 0) + 1; const up = gxpAdd(s, g, C.gxp);
+  const subs = [r.pick(P.s)]; if (r.chance(C.sub2)) subs.push(r.pick(P.s));
+  let rare = null; if (v >= C.rareFrom && P.rare?.length && r.chance(C.rareP)) { rare = r.pick(P.rare); subs[subs.length - 1] = rare; R.rare[rare] = (R.rare[rare] || 0) + 1; }
+  for (const k of subs) R.bag.s[k] = (R.bag.s[k] || 0) + 1;
+  lifeSync(s);
+  const mat = Object.keys(GENRES).filter((x) => RPG.WN_WALL[x].ex === P.id).map((x) => wallMat(s, x, "e")).filter(Boolean); // 12-14 묶음 2: 첫 번째 벽의 '경험' 재료
+  return { lines: [`${P.n} 취재${v ? ` · ${v + 1}번째` : ""}`, `장르 조각: ${GENRES[g].n}`, `소재 조각: ${subs.map((k) => `#${SUBS[k].n}${k === rare ? "★" : ""}`).join(" ")}`, ...up, ...mat], msg: (r.pick(P.L), P.L[(v + Math.floor(u01(`${lifeKey(s)}:pl:${P.id}`) * P.L.length)) % P.L.length]) }; // r.pick 은 예전처럼 한 번 굴리기만 한다(뒤 난수 흐름을 그대로 두려고). // 12-16 글 5줄을 방문 차례대로(시작 줄은 인생마다 다르다). 같은 글이 연달아 나오지 않는다
+}
+// 컨셉 만들기(행동력 없음). 별점은 글쓰기·감각에서. 굴림은 씨앗(인생 + 몇 번째 컨셉)으로 해서 화면에서 불러도 재현된다
+export function makeConcept(s, g, sub, pro) {
+  const R = s.webnovel?.rpg; if (!R || !rpgOn(s)) return { ok: false, msg: "지금은 컨셉 노트가 없어요" };
+  if (R.note.length >= noteMax(s)) return { ok: false, msg: `컨셉 노트가 꽉 찼어요(${noteMax(s)}칸). 시험 연재로 추리거나 지워요` };
+  if (!(R.bag.g[g] > 0)) return { ok: false, msg: "그 장르 조각이 없어요" };
+  if (!(R.bag.s[sub] > 0) || !SUBS[sub]) return { ok: false, msg: "그 소재 조각이 없어요" };
+  if (!PROS[pro]) return { ok: false, msg: "주인공을 골라요" };
+  for (const [b, k] of [[R.bag.g, g], [R.bag.s, sub]]) { b[k]--; if (b[k] <= 0) delete b[k]; }
+  const st = s.st || {}, q = clamp(((st.write || 0) * 0.6 + (st.sense || 0) * 0.4) / 100, 0, 1), u = u01(`${lifeKey(s)}:cstar:${R.made}`), lb = (Math.min(RPG.WN_G.upTo, RPG.gLv(R, g)) - 1) * RPG.WN_G.star, S3 = RP.star.p3[0] + RP.star.p3[1] * q + lb, S2 = RP.star.p2[0] + RP.star.p2[1] * q + lb; // lb: 12-14 묶음 2 장르 Lv 이 높을수록 별이 잘 나온다
+  const c = { id: ++R.seq, g, sub, pro, star: u < S3 ? 3 : u < S3 + S2 ? 2 : 1, t: s.t, tr: 0 };
+  R.note.push(c); R.made++; R.sel = null;
+  return { ok: true, msg: `컨셉 ${R.made}번째: '${conTitle(c)}' ${RPG.STAR(c.star)}`, c };
+}
+export function dropConcept(s, id) { const R = s.webnovel?.rpg, i = R ? R.note.findIndex((x) => x.id === +id) : -1; if (i < 0) return { ok: false, msg: "그 컨셉이 노트에 없어요" }; const c = R.note.splice(i, 1)[0]; return { ok: true, msg: `노트에서 '${conTitle(c)}'를 지웠다` }; }
+export function setPick(s, p) { const R = s.webnovel?.rpg; if (!R) return; R.sel = { ...(R.sel || {}), ...p }; } // 화면의 조각 고르기(저장됨, 난수 없음)
+// 시험 연재(⚡1): 컨셉 하나로 5화. 반응은 기획 완성도 미리보기(운 포함)로. 무반응 = 날림(장르 경험치 +20) · 미지근 = 남김 · 싹 = 별 +1
+const audOf = (g) => (GENRES[g].aud === "x" ? "m" : GENRES[g].aud);
+function rpgTry(s, r, arg, boost = 1) {
+  const R = RR(s), T = RP.trial, c = R.note.find((x) => x.id === +arg) || R.note.find((x) => !x.tr);
+  const p = planScore(s, r, { g: c.g, sub: c.sub, pro: c.pro, aud: audOf(c.g), cstar: c.star }), w = { n: conTitle(c), g: c.g, sub: c.sub, pro: c.pro };
+  const adj = clamp(Math.round((boost - 1) * T.boost), T.boostLim[0], T.boostLim[1]); p.score += adj + tx(s, "trial"); /* tx: 12-16 묶음 G '5화 안에 승부' */ // 12-16 습작기 손맛: 미니게임(1년에 두 번) 결과가 반응 점수에 조금 얹힌다(카페·공유오피스 버프는 쓰지 않는다 — core.js act). 봇은 늘 1이라 그대로
+  R.tries++; R.fame = Math.min(RP.fame.max, R.fame + T.fame);
+  if (p.score < T.flop) {
+    R.note = R.note.filter((x) => x !== c); R.lost++; const up = gxpAdd(s, c.g, T.gxp);
+    return { lines: ["시험 연재 5화: 무반응", "컨셉을 날렸다", `${GENRES[c.g].n} 감이 조금 생겼다`, ...up], msg: `'${w.n}' 5화 조회수 합계 23. 댓글은 하나. "${fill(pickH(CMT.bad, `${lifeKey(s)}:tr:${c.id}`), w)}" 노트에서 한 줄을 지웠다.` };
+  }
+  if (p.score >= T.sprout) { c.star = Math.min(3, c.star + 1); c.tr = 2; const im = imageOf(s), sh = im && im.g !== c.g; if (sh) imPush(s, c.g); return { lines: ["시험 연재 5화: 싹이 보인다", `컨셉 별점 ${RPG.STAR(c.star)}`, ...(sh ? [`단편 실험: '${GENRES[im.g].n} 작가' 말고 다른 얼굴도 보였다`] : [])], msg: `'${w.n}' 5화에 선작 알림이 열둘. "${fill(pickH(CMT.good, `${lifeKey(s)}:tr:${c.id}`), w)}" 이건 남겨 둔다.` }; } // 12-14 묶음 2: 다른 장르 싹 = 단편 실험(필명 이미지를 푼다)
+  c.tr = 1; return { lines: ["시험 연재 5화: 미지근", "노트에 남겨 둔다"], msg: `'${w.n}' 5화. "${fill(pickH(CMT.mid, `${lifeKey(s)}:tr:${c.id}`), w)}" 나쁘지 않다. 좋지도 않다.` };
+}
+// 달 마감(연재 중일 때): 인지도 · 싹 장면 · 조합 도감 · 첫 계약 달
+function rpgMonth(s, r, w, up, notes, scenes) {
+  const R = RR(s), F = RP.fame, W = s.webnovel;
+  if (up > 0) R.fame = Math.min(F.max, Math.round((R.fame + up * F.ep + Math.min(F.fanMax, w.fans / F.fanDiv) + W.buzz * F.buzz) * 10) / 10);
+  if (R.sprout === null && R.fame >= RP.sprout) { R.sprout = s.t; log(s, "웹소설: 독자 게시판에 필명이 처음 올라왔다", "work"); scenes.push(sproutScene(s, w)); }
+  if (w.cmb && w.ep >= RP.combo20 && R.combos[w.cmb] === undefined) { R.combos[w.cmb] = s.t; const C = RPG.COMBO[w.cmb]; notes.push(`웹소설 조합 도감: '${C.n}'(${GENRES[C.g].n} × #${SUBS[C.sub].n} × ${PROS[C.pro].n})이 적혔다`); log(s, `웹소설 명조합 '${C.n}'을 찾았다`, "work"); }
+  if (R.c1 === null && w.mgmt) R.c1 = s.t;
+  if (up > 0) notes.push(...wxp(s, w, up * RPG.WN_G.xp.ep).map((x) => `웹소설 ${x}`)); // 12-14 묶음 2: 연재 1화 = 그 장르 경험치 +1
+}
+// 12-16 습작기 장면: 첫 1화를 올리기 전, 한 달에 하나까지. 본 달은 R.pz 에. 효과는 멘탈·능력치 경험·조각뿐이라 첫 화 문(컨셉 14개)·인지도는 그대로다
+export const prepNow = (s) => { const W = s.webnovel, R = W?.rpg; return rpgOn(s) && !R.skip && !W.work && !(W.works || []).length && !(W.maxEp > 0); };
+function prepPick(s) {
+  const W = s.webnovel, R = W.rpg, Z = (R.pz = R.pz || {}), N = RP.need; if (R.skip || (W.works || []).length) return null;
+  if (Z.p4 === undefined && R.made >= N && (W.maxEp || 0) < 5) return "p4"; // 열네 번째 컨셉(작품을 바로 시작했어도 그 달에는 나온다)
+  if (!prepNow(s)) return null;
+  const C = { p0: Object.keys(R.spot).length >= 1, p1: R.lost >= 1, p3: R.note.some((x) => x.tr === 2), p2: R.made >= 5, p5: R.lost >= 5 };
+  return ["p0", "p1", "p3", "p2", "p5"].find((k) => Z[k] === undefined && C[k]) || null;
+}
+export function prepScene(s, id) {
+  const P = RPG.WN_PREP[id], N = RP.need, F = (x) => String(x || "").replace(/\{N1\}/g, N - 1).replace(/\{N\}/g, N);
+  return { kind: "event", tag: "웹소설", title: F(P.title), text: F(P.x), onChoose: "wn_prep", pz: id, best: [], // best: [] = 길잡이('추천'·'모 아니면 도')를 달지 않는다. 얻는 것이 장면 글 밖(choose.wn_prep)에 있고 셋 다 괜찮은 선택이다
+    choices: P.c.map((c) => (c.check ? { t: c.t, check: c.check, ok: c.ok, ng: c.ng } : { t: c.t, eff: c.eff || {}, text: F(c.text) })) };
+}
+function rpgPrep(s, scenes) { const id = prepPick(s); if (!id) return; RR(s).pz[id] = s.t; scenes.push(prepScene(s, id)); }
+// 12-16 명조합 귀띔 한 줄(wn_rpg.js hintStep 이 고른 것). 한 칸 = 장르 × 소재 × ? · 두 칸 = 주인공까지
+const hintLine = (h) => `명조합 귀띔: ${GENRES[h.c.g].n} × #${SUBS[h.c.sub].n} × ${h.n >= 2 ? PROS[h.c.pro].n : "?"}`;
+function sproutScene(s, w) {
+  return { kind: "event", tag: "웹소설", title: "게시판에 올라온 이름", best: [], text: `독자 게시판 '이번 주 숨은 작품' 글. 세 번째 줄에 내 필명이 있었다. '${w.n}', 그리고 한 줄. "이 작가 전에 쓴 것도 있음?" 댓글이 열두 개 달렸다. 모르는 사람이 내 이름을 불렀다.`,
+    choices: [{ t: "추천 글에 조용히 '좋아요'만 누른다", eff: { mental: 4 }, text: "화면을 캡처해 두고 원고 창을 열었다. 오늘은 한 화 더 쓴다." },
+      { t: "작가 공지에 고맙다는 글을 올린다", eff: { mental: 2, wn_fame: 3 }, text: "\"찾아와 주셔서 감사합니다.\" 그 글에도 댓글이 달렸다. 선작 알림이 조금 늘었다." }] };
+}
+// 예전 저장: 이미 1화를 올렸거나 Lv2 이상이면 습작기를 건너뛴다(누적 컨셉 14, 노트는 지난 작품 조합 + 씨앗으로 채움, 장르 경험치 = 지난 작품 화 수)
+function rpgAdopt(s, W) {
+  const R = W.rpg = RPG.rpgInit(); if (!((W.maxEp || 0) >= 1 || (W.lv || 1) >= 2 || W.work || (W.works || []).length)) return;
+  R.made = RP.need; R.skip = 1; R.fame = W.paidEver || W.work?.mgmt ? 60 : clamp(Math.round(10 + (W.maxEp || 0) * 0.4 + (W.bestFans || 0) / 25), 10, 60);
+  R.sprout = R.fame >= RP.sprout ? -1 : null; if (W.paidEver || W.work?.mgmt) R.c1 = -1;
+  for (const x of [...(W.works || []), ...(W.work ? [W.work] : [])]) if (GENRES[x.g]) R.gxp[x.g] = Math.min(RPG.gxpCap(0), (R.gxp[x.g] || 0) + (x.ep || 0)); // 12-14 묶음 2: 화 수로 채우되 벽은 넘긴 것으로 치지 않는다(첫 벽 앞에서 멈춤)
+  R.im = (W.works || []).filter((x) => GENRES[x.g]).slice(-3).map((x) => ({ g: x.g, t: x.t ?? s.t })); // 필명 이미지: 최근 세 작품
+  const seen = new Set(), add = (g, sub, pro, star) => { const k = `${g}:${sub}:${pro}`; if (R.note.length >= RP.noteMax || seen.has(k) || !GENRES[g] || !SUBS[sub] || !PROS[pro]) return; seen.add(k); R.note.push({ id: ++R.seq, g, sub, pro, star, t: s.t, tr: 1, old: 1 }); };
+  for (const x of [...(W.works || [])].reverse()) add(x.g, x.sub, x.pro, x.sc >= 70 ? 3 : x.sc >= 50 ? 2 : 1);
+  const gs = [...new Set([...(W.works || []).map((x) => x.g), ...openGenres(s)])].filter((g) => GENRES[g]), pk = (L, t) => L[Math.floor(u01(`${lifeKey(s)}:adopt:${t}`) * L.length)];
+  for (let i = 0; i < 40 && R.note.length < RP.noteMax; i++) add(pk(gs, `g${i}`), pk(SUB_KEYS, `s${i}`), pk(Object.keys(PROS), `p${i}`), u01(`${lifeKey(s)}:adopt:st${i}`) < 0.3 ? 2 : 1);
+}
+// 묶음 1 저장(v1)을 묶음 2 꼴로: 새 칸을 채우고, 장르 경험치는 첫 벽 앞에서 멈춘다
+function rpgFix(s, W) {
+  const R = W.rpg; if (!R.lt) R.lt = RPG.ltInit(); /* 12-16 v4 묶음 F */ if (!R.tr) R.tr = TREE.newState(); if (!R.ttl) R.ttl = {}; if (R.ttlOn === undefined) R.ttlOn = null; if (!R.tc) R.tc = { bU: 0, bD: 0 }; if (!R.mn) R.mn = {}; /* v5 묶음 G · 마이너 장르 부흥 */ if ((R.v || 1) < 3) { R.pz = R.pz || {}; R.cbH = R.cbH || {}; R.cbL = R.cbL || {}; R.mtN = R.mtN || 0; if (R.bm === undefined) R.bm = null; if (R.bmN === undefined) R.bmN = null; if (R.bmL === undefined) R.bmL = null; R.bmC = R.bmC || 0; } // 12-16 v3: 습작기 장면 · 명조합 귀띔 · 합평 누적
+  if ((R.v || 1) >= 2) { R.v = 5; return; } R.v = 5;
+  R.wl = R.wl || {}; R.rd = R.rd || { t: -1, n: 0 }; R.vd = R.vd || { t: -1, n: 0 }; if (R.mt === undefined) R.mt = -1; R.pt = R.pt || 0; R.wf = R.wf || 0; R.jY = R.jY || 0; R.gxp = R.gxp || {};
+  for (const g of Object.keys(R.gxp)) R.gxp[g] = Math.min(RPG.gxpCap(RPG.wallN(R, g)), R.gxp[g] || 0);
+  if (!Array.isArray(R.im)) R.im = (W.works || []).filter((x) => GENRES[x.g]).slice(-3).map((x) => ({ g: x.g, t: x.t ?? s.t }));
+}
+
+// ───────── 12-14 장르 RPG 묶음 2(WN_RPG_ON): 장르 경험치 Lv1~10 · 세 번의 벽 · 책·영상·합평 · 필명 이미지 ─────────
+// 경험치: 연재 1화 +1 · 완결 +60 · 연재 중단 +20 · 취재 +6 · 날린 컨셉 +20 · 책(⚡1) +8 · 영상(행동력 없음) +4 · 합평(⚡1) +12 · 벽 돌파 +40. 숫자는 wn_rpg.js WN_G.
+// 벽(3→4 · 6→7 · 9→10): 문턱에서 경험치가 멈춘다. 재료 세 칸 중 둘(두·세 번째 벽은 완결 칸이 꼭)을 채우면 달 마감에 벽 장면. 판정에 지면 석 달 쉬고 다시.
+// 단계 효과: 기획 완성도 +(Lv−1) · 컨셉 별점 · Lv4 찰떡·상극 하나씩 · Lv5 소문 정확도 · Lv7 첫 독자 +15%·쪽박 −10%p · Lv8 궁합 다 보임·고쳐 쓰기 +10%p · Lv10 심사료.
+// 필명 이미지(최근 세 작품의 큰 장르): 같은 장르 둘 '굳는 중' · 셋 '굳음'. 단편 실험(다른 장르 시험 연재 싹) · 새 필명 · 2년 쉬기로 풀린다.
+const gN = (g) => GENRES[g]?.n || "";
+export function gxpAdd(s, g, n) {
+  const R = s.webnovel?.rpg, G = RPG.WN_G; if (!R || !GENRES[g] || !(n > 0)) return [];
+  const w0 = RPG.wallN(R, g), cap = RPG.gxpCap(w0), x0 = R.gxp[g] || 0, l0 = RPG.gLv(R, g);
+  R.gxp[g] = Math.min(cap, x0 + n); const l1 = RPG.gLv(R, g), out = [];
+  if (l1 > l0) { out.push(`${gN(g)} Lv${l1} ${G.lvN[l1 - 1]}`); if (l1 >= 5) log(s, `웹소설 ${gN(g)} Lv${l1} ${G.lvN[l1 - 1]}`, "work"); }
+  if (l1 >= RP.hint.lv && !(R.cbL = R.cbL || {})[g]) { R.cbL[g] = s.t + 1; const h = RPG.hintStep(R, s.ng, g); if (h) out.push(hintLine(h)); } // 12-16 장르 Lv4 숙련: 그 장르 명조합 귀띔 한 칸(장르마다 한 번. Lv4 는 첫 고비를 넘는 순간 되므로 고비를 넘고 처음 경험치가 붙을 때 나온다)
+  if (x0 < cap && R.gxp[g] >= cap) { out.push(`${gN(g)} '${RPG.wallName(g, w0)}' 앞에 섰다`); log(s, `웹소설 ${gN(g)} '${RPG.wallName(g, w0)}' 앞에 섰다`, "work"); }
+  return out;
+}
+// 경험치 한 줄: 벽 앞이라 멈췄으면 그렇게 적는다(실제로 오른 만큼만)
+function xpLines(s, g, n) { const R = s.webnovel.rpg, x0 = R.gxp[g] || 0, up = gxpAdd(s, g, n), d = Math.round((R.gxp[g] || 0) - x0); return [d > 0 ? `${gN(g)} 경험치 +${d}` : `${gN(g)} 경험치는 고비 앞에서 멈춤`, ...up]; }
+const MAT_N = (g, n, k) => (n === 0 ? { r: RPG.WN_WALL[g].rel, e: RPG.WN_WALL[g].exN, b: RPG.WN_WALL[g].rd } : { f: n === 1 ? "완결 1질" : "완결 3질", r: n === 1 ? "독자 게시판 반응" : "스승이나 라이벌", b: "책·영상" })[k] || "";
+// 벽 재료 한 칸 채우기(그 장르가 벽 앞일 때만). 새로 채웠으면 한 줄
+function wallMat(s, g, k) {
+  const R = s.webnovel?.rpg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return null; const n = RPG.wallN(R, g);
+  if ((k === "e" && n !== 0) || k === "f") return null;
+  const L = (R.wl[g] = R.wl[g] || { n: 0, m: {}, re: 0 }); L.m = L.m || {}; if (L.m[k]) return null; L.m[k] = 1;
+  return `${gN(g)} '${RPG.wallName(g, n)}' 재료: ${MAT_N(g, n, k)}`;
+}
+// 벽 카드 정보: 세 칸 { k, n 이름, how 채우는 법, ok } · ready 장면이 뜰 만큼 찼나 · wait 판정에 진 뒤 숨 고르는 중
+export function wallInfo(s, g) {
+  const R = s.webnovel?.rpg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return null;
+  const n = RPG.wallN(R, g), L = R.wl[g] || {}, m = L.m || {}, fin = (s.webnovel.works || []).filter((x) => x.done && !isShort(x) && (x.g === g || x.mx === g)).length, X = RPG.WN_WALL[g]; // x.mx: 12-16 묶음 F 섞은 작품 완결은 섞은 쪽 장르의 완결로도 센다
+  const S = n === 0 ? [["r", "합평·작가 모임"], ["e", `${RPG.PLACE[X.ex]?.n || ""} 취재`], ["b", "책 읽기·영상 보기"]] : [["f", `${gN(g)} 완결`], ["r", n === 1 ? `${gN(g)} 연재 중 독자 소통` : "합평·작가 모임"], ["b", "책 읽기·영상 보기"]];
+  const slots = S.map(([k, how]) => ({ k, n: MAT_N(g, n, k), how, ok: k === "f" ? fin >= (n === 1 ? 1 : 3) : !!m[k] }));
+  const got = slots.filter((x) => x.ok).length;
+  return { g, n, name: RPG.wallName(g, n), slots, got, ready: got >= 2 && (n === 0 || slots[0].ok), wait: (L.re || 0) > s.t, fails: L.f || 0 };
+}
+export const wallsNow = (s) => { const R = s.webnovel?.rpg; return !R ? [] : Object.keys(R.gxp).filter((g) => RPG.atWall(R, g)).sort((a, b) => R.gxp[b] - R.gxp[a]); };
+export function wallScene(s, g, I) {
+  const G = RPG.WN_G, n = I.n, WX = RPG.WN_WALLX[g] || {}, X = n === 0 ? RPG.WN_WALL[g] : WX[n === 1 ? "w2" : "w3"] || RPG.WN_WALL2[n], dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{G\}/g, gN(g)); // 12-16 둘째·셋째 고비 글과 선택지를 장르마다(wn_rpg2.js WN_WALLX)
+  const ng = WX.ng || `${gN(g)} 원고를 열 번 고쳤다. 고칠수록 낯설어졌다. 오늘은 이 원고를 덮었다.`, C = WX.c || ["처음부터 다시 쓴다", "독자 눈으로 다시 읽는다", "원고를 덮어 둔다"];
+  return { kind: "event", tag: "웹소설", title: `${gN(g)} · ${I.name}`, onChoose: "wn_wall", wg: g, best: [], // 길잡이를 달지 않는다(고비를 넘는 값은 choose.wn_wall 에 있어 점수가 엉뚱하게 매겨진다)
+    text: `${F(X.x)}\n\n모아 둔 재료: ${I.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}`,
+    choices: [
+      { t: C[0], check: { stat: "write", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
+      { t: C[1], check: { stat: "sense", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
+      { t: C[2], eff: {}, text: WX.wt || "원고 파일을 닫았다. 재료를 한 번 더 펼쳐 보기로 했다." },
+    ] };
+}
+// 필명 이미지: { g, lv: 1 굳는 중 · 2 굳음 } 또는 null
+export function imageOf(s) {
+  const R = s.webnovel?.rpg; if (!R?.im?.length) return null; const L = R.im.slice(-3), last = L[L.length - 1];
+  if (!s.webnovel.work && s.t - (last.t ?? s.t) >= RPG.WN_G.img.rest) return null;
+  const c = {}; for (const x of L) if (GENRES[x.g]) c[x.g] = (c[x.g] || 0) + 1; const g = Object.keys(c).sort((a, b) => c[b] - c[a])[0];
+  return g && c[g] >= 2 ? { g, lv: Math.min(2, c[g] - 1) } : null;
+}
+function imPush(s, g) { const R = RR(s); R.im = [...(R.im || []), { g, t: s.t }].slice(-3); }
+// 새 작품 연재 시작: 첫 독자 배율 fm · 쪽박 확률 더하기 fl
+function rpgStart(s, g, mx0) {
+  const R = RR(s), G = RPG.WN_G, L = R.im || [], last = L[L.length - 1];
+  if (last && s.t - (last.t ?? s.t) >= G.img.rest) R.im = []; // 2년 쉬면 이미지가 풀린다
+  const im = imageOf(s), lv = RPG.gLv(R, g); let fm = 1, fl = 0;
+  if (im && im.g === g) fm *= 1 + G.img.fans[im.lv - 1]; else if (im) { const k = 1 - tx(s, "imOther"); fm *= 1 - (1 - G.img.other) * k; fl += G.img.flop[im.lv - 1] * k; } // k: 12-16 묶음 G '필명이 장르'(손해 절반)
+  if (lv >= 7) { fm *= 1 + G.lv7.fans; fl -= G.lv7.flop; }
+  fm *= 1 + tx(s, "first"); // 12-16 묶음 G '제목이 절반'
+  const bm = RPG.boomOf(R, s.t, g); // 12-16 묶음 3: 뜬 장르면 탄 달에 따라 작품 크기 배율
+  if (bm && bm.x > 1) { bm.x = R2(bm.x * (1 + tx(s, "boom"))); R.tc.bU++; } // 12-16 묶음 G '랭킹 새로고침' · 칭호 셈(일찍 탄 작품)
+  const mx = mx0 && mixList(s, g).includes(mx0) ? mx0 : null, nf = mx ? nfOf(s, g, mx) : null; if (mx) R.lt.n++; if (nf) fm *= 1 + LT.born.fans; // 12-16 묶음 F: 섞은 작품 · 내가 연 장르면 첫 독자가 더 따라온다
+  return { fm, fl: Math.round(fl * 100) / 100, bm: bm && bm.x !== 1 ? bm : null, mx, nfP: nf ? 1 + LT.born.pay : 0 };
+}
+// ───────── 12-16 묶음 G: 작가 수첩(스킬 트리 세 갈래 · 공통 틀 tree.js + 데이터 wn_tree.js) · 칭호 ─────────
+// 상태는 W.rpg.tr(tree.js newState 꼴). 포인트 = 작가 단계(2~5단계) + 넘은 고비 수(rpg.pt) + 완결 WN_TP.fin 질마다 1. 다시 셀 수 있는 값이라 저장하지 않는다.
+export const treeOn = (s) => rpgOn(s) && !!s.webnovel.rpg.tr;
+export function treePts(s) { const W = s.webnovel, R = W?.rpg; if (!R?.tr) return 0; return Math.min(WT.WN_TP.lv, Math.max(0, (W.lv || 1) - 1)) + (R.pt || 0) + Math.floor((W.done || 0) / WT.WN_TP.fin); }
+export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.webnovel.rpg.tr.sp || 0)) : 0);
+export function treeTake(s, id) { // 화면에서 칸 찍기(행동력 없음)
+  if (!treeOn(s)) return { ok: false, msg: "지금은 찍을 수 없어요" };
+  const X = s.webnovel.rpg.tr, h = TREE.find(WT.WN_TREE, id), r = TREE.take(WT.WN_TREE, X, id, treeFree(s));
+  if (!r.ok) return { ok: false, msg: r.why === "pt" ? "포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
+  return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
+}
+export function treeView(s) { if (!treeOn(s)) return null; const X = s.webnovel.rpg.tr, f = treeFree(s); return { def: WT.WN_TREE, st: X, pts: treePts(s), free: f, open: TREE.open(WT.WN_TREE, X, f) }; }
+// 봇: 찍은 칸이 가장 적은 갈래부터 한 칸씩(세 갈래를 고르게)
+function treeBot(s) { if (!treeOn(s)) return; const X = s.webnovel.rpg.tr, G = WT.WN_TREE.groups, cnt = (k) => G[k].nodes.filter((x) => TREE.has(X, x.id)).length;
+  for (let g = 0; g < 30; g++) { const f = treeFree(s); if (f <= 0) break; const k = Object.keys(G).filter((k2) => G[k2].nodes.some((x) => TREE.can(WT.WN_TREE, X, x.id, f).ok)).sort((a, b) => (b === WT.BOT_FIRST) - (a === WT.BOT_FIRST) || cnt(a) - cnt(b))[0]; if (!k) break; const x = G[k].nodes.find((y) => TREE.can(WT.WN_TREE, X, y.id, f).ok); if (!TREE.take(WT.WN_TREE, X, x.id, f).ok) break; } }
+// 칭호: 고정(wn_tree.js WN_TITLES) + 장르 Lv5·7·10 + 내가 연 장르의 시조. 얻은 달을 R.ttl 에 적는다(효과 없음)
+export function titleFacts(s) {
+  const W = s.webnovel, R = W.rpg, lv = Object.keys(R.gxp).filter((g) => GENRES[g]).map((g) => RPG.gLv(R, g)), gs = new Set([...(W.works || []).map((x) => x.g), ...(W.work ? [W.work.g] : [])].filter((g) => GENRES[g]));
+  return { lv5: lv.filter((x) => x >= 5).length, genres: gs.size, lost: R.lost || 0, unsigned: R.c1 === null && W.t0 !== null && W.t0 !== undefined ? s.t - W.t0 : 0, bU: R.tc?.bU || 0, bD: R.tc?.bD || 0, rev: W.stat?.revHit || 0, mix: R.lt?.n || 0, combos: Object.keys(R.combos || {}).length, walls: R.pt || 0, done: W.done || 0 };
+}
+const titleNow = (s) => { // 지금 조건이 되는 칭호 id 들
+  const R = RR(s), v = titleFacts(s), out = WT.WN_TITLES.filter((t) => t.ok(v)).map((t) => t.id);
+  for (const g of Object.keys(R.gxp)) if (GENRES[g]) { const l = RPG.gLv(R, g); for (const n of [5, 7, 10]) if (l >= n) out.push(`g${n}:${g}`); }
+  for (const f of R.lt?.nf || []) out.push(`nf:${f.k}`);
+  for (const g of Object.keys(R.mn || {})) if (GENRES[g]) out.push(`mn:${g}`);
+  return out;
+};
+export function titleInfo(s, id) { // { id, n, d } · 모르는 id 면 null
+  const F = WT.WN_TITLES.find((t) => t.id === id); if (F) return { id, n: F.n, d: F.d };
+  const m = /^g(5|7|10):(.+)$/.exec(id); if (m && GENRES[m[2]]) return { id, n: WT.G_TITLE[m[1]](gN(m[2])), d: WT.G_TITLE_D[m[1]] };
+  if (id.startsWith("mn:") && GENRES[id.slice(3)]) return { id, n: `${gN(id.slice(3))} 부흥의 주역`, d: "한산하던 장르에 독자를 불러들였다" };
+  if (id.startsWith("nf:")) { const f = (s.webnovel?.rpg?.lt?.nf || []).find((x) => x.k === id.slice(3)); if (f) return { id, n: `'${f.n}'의 시조`, d: `${jo(gN(f.a), "과", "와")} ${gN(f.b)} 사이에 새 장르를 열었다` }; }
+  return null;
+}
+function titleTick(s, notes) {
+  const R = RR(s), got = titleNow(s).filter((id) => R.ttl[id] === undefined); if (!got.length) return;
+  for (const id of got) R.ttl[id] = s.t + 1; const N2 = got.map((id) => titleInfo(s, id)).filter(Boolean);
+  if (N2.length) { notes.push(`웹소설 칭호: '${N2[0].n}'${N2.length > 1 ? ` 외 ${N2.length - 1}개` : ""}`); log(s, `웹소설 칭호 '${N2[0].n}'`, "work"); }
+}
+export function titleList(s) { const R = s.webnovel?.rpg; if (!rpgOn(s) || !R.ttl) return []; return Object.keys(R.ttl).map((id) => { const x = titleInfo(s, id); return x ? { ...x, t: R.ttl[id] } : null; }).filter(Boolean).sort((a, b) => b.t - a.t); }
+export function titleOn(s) { const L = titleList(s), R = s.webnovel?.rpg; return L.find((x) => x.id === R?.ttlOn) || L[0] || null; } // 내건 칭호(고르지 않았으면 가장 최근)
+export function setTitle(s, id) { const R = s.webnovel?.rpg; if (!rpgOn(s) || R.ttl[id] === undefined) return { ok: false, msg: "아직 없는 칭호예요" }; R.ttlOn = id; const x = titleInfo(s, id); return { ok: true, msg: `내건 칭호: '${x?.n || ""}'` }; }
+// ───────── 12-16 묶음 F: 10년 뒤 장르 섞기 · 내가 연 장르(손잡이 wn_rpg.js WN_LATE) ─────────
+const LT = RPG.WN_LATE;
+export const bornMax = (s) => LT.born.max + tx(s, "bornMax"); // 12-16 묶음 G '장르를 짓는 사람'
+export const wnAge = (s) => { const W = s.webnovel; return W && W.t0 !== null && W.t0 !== undefined ? s.t - W.t0 : -1; }; // 첫 1화 뒤 달 수
+export function lateOn(s) { if (!rpgOn(s) || wnAge(s) < LT.age) return false; const R = RR(s), L = Object.keys(R.gxp).map((g) => RPG.gLv(R, g)).sort((a, b) => b - a); return L[0] >= LT.lv && L[1] >= LT.lv2; }
+// g 와 섞을 수 있는 장르(경험치 많은 순): 둘 가운데 하나는 Lv(lv), 다른 하나는 Lv(lv2) 이상
+export function mixList(s, g) { if (!GENRES[g] || !lateOn(s)) return []; const R = RR(s), lg = RPG.gLv(R, g); if (lg < LT.lv2) return []; return Object.keys(R.gxp).filter((x) => x !== g && GENRES[x] && RPG.gLv(R, x) >= (lg >= LT.lv ? LT.lv2 : LT.lv)).sort((a, b) => R.gxp[b] - R.gxp[a]); }
+export const nfOf = (s, a, b) => (s.webnovel?.rpg?.lt?.nf || []).find((x) => x.k === RPG.pairKey(a, b)) || null; // 두 장르로 연 장르(없으면 null)
+export const mixName = (s, w) => { if (!w?.mx || !GENRES[w.mx]) return ""; const f = nfOf(s, w.g, w.mx); return f ? f.n : `${gN(w.g)} × ${gN(w.mx)}`; };
+function wxp(s, w, n) { return w.mx && GENRES[w.mx] ? [...gxpAdd(s, w.g, n * LT.xp[0]), ...gxpAdd(s, w.mx, n * LT.xp[1])] : gxpAdd(s, w.g, n); } // 섞은 작품은 두 장르가 같이 받는다(섞은 쪽이 더 많이)
+const ltFill = (t, a, b, w) => String(t).replace(/\{A\}/g, gN(a)).replace(/\{B\}/g, gN(b)).replace(/\{T\}/g, w?.n || "");
+export function lateScene(s) {
+  const R = RR(s), X = RPG.WN_LATE_X.open, gs = Object.keys(R.gxp).filter((g) => GENRES[g]).sort((a, b) => R.gxp[b] - R.gxp[a]), F = (t) => ltFill(t, gs[0], gs[1]).replace(/\{Y\}/g, Math.max(1, Math.floor(wnAge(s) / 12)));
+  return { kind: "event", tag: "웹소설", title: X.title, text: F(X.x), best: [], choices: X.c.map((c) => ({ t: c.t, eff: c.eff, text: F(c.text) })) };
+}
+export function bornScene(s, w) {
+  const X = RPG.WN_LATE_X.born, names = RPG.mixNames(w.g, w.mx);
+  return { kind: "event", tag: "웹소설", title: X.title, text: ltFill(X.x, w.g, w.mx, w), onChoose: "wn_born", best: [], lt: { a: w.g, b: w.mx, names, w: w.n }, choices: names.map((n) => ({ t: `${jo(`'${n}'`, "이라고", "라고")} 부른다`, eff: { mental: 5 }, text: X.ok })) };
+}
+function late20(s, w, flop, big, notes) {
+  const R = RR(s), X = RPG.WN_LATE_X, pk = (L) => ltFill(L[Math.floor(u01(`${lifeKey(s)}:lt20:${w.n}`) * L.length)], w.g, w.mx, w);
+  if (flop) { R.lt.flop++; const had = !!imageOf(s); R.im = []; notes.push(`웹소설 '${w.n}' 20화 댓글: ${pk(X.flop)}${had ? " 필명 이미지가 흔들렸다" : ""}`); }
+  else if (big) notes.push(`웹소설 '${w.n}' 20화 댓글: ${pk(X.hit)}`);
+}
+function late50(s, w, notes) { // 섞은 작품이 터졌다: 아직 안 연 조합이면 이름 붙이는 장면을 돌려준다
+  const R = RR(s); R.lt.hit++; if (nfOf(s, w.g, w.mx) || R.lt.nf.length >= bornMax(s) || !RPG.mixNames(w.g, w.mx).length) return null;
+  return bornScene(s, w);
+}
+export function lateRename(s, i, n) { // 화면: 내가 연 장르 이름 고치기
+  const R = s.webnovel?.rpg, f = R?.lt?.nf?.[i]; n = String(n ?? "").replace(/[<>&"'\n{}]/g, "").trim().slice(0, LT.born.nmax); /* 12-16 QA: 중괄호는 대화창이 꼬리표로 읽어 떼어 낸다 */
+  if (!rpgOn(s) || !f) return { ok: false, msg: "지금은 고칠 수 없어요" }; if (!n) return { ok: false, msg: "이름을 적어 주세요" };
+  f.n = n; return { ok: true, msg: `장르 이름: '${n}'` };
+}
+// 20화 판정 앞: 이미지가 굳었는데 다른 장르면 쪽박 쪽으로 · 장인(Lv7)이면 쪽박을 면할 수도
+function rpgFlop(s, r, w, notes) {
+  const m0 = baseM(w), F = WN_CH.flop; if (!(m0 > 0)) return;
+  if (w.fl > 0 && m0 > F && r.chance(w.fl)) { w.hit = R2(clamp(w.hit * F * 0.95 / m0, 0.2, 9)); notes.push(`웹소설 '${w.n}' 20화 댓글: "이 작가가 ${jo(gN(w.g), "을", "를")}?" 필명을 보고 온 독자들이 고개를 갸웃했다`); }
+  else if (w.fl < 0 && m0 <= F && r.chance(-w.fl)) { w.hit = R2(clamp(w.hit * F * 1.1 / m0, 0.2, 9)); notes.push(`웹소설 '${w.n}': 손에 익은 장르라 20화의 벽을 버텼다`); }
+}
+function rpgFin(s, w, notes) {
+  notes.push(...wxp(s, w, RPG.WN_G.xp.fin * (isShort(w) ? LN.sh.xp : 1)).map((x) => `웹소설 ${x}`)); imPush(s, w.g); if (w.bm < 1) RR(s).tc.bD++; // tc.bD: 12-16 칭호 셈(끝물에 탄 작품 완결)
+  if (!isShort(w)) for (const g of w.mx ? [w.g, w.mx] : [w.g]) { const I = wallInfo(s, g); if (I && I.n >= 1 && I.slots[0].ok && (s.webnovel.works || []).filter((x) => x.done && !isShort(x) && (x.g === g || x.mx === g)).length === (I.n === 1 ? 1 : 3)) notes.push(`웹소설 ${gN(g)} '${I.name}' 재료: ${I.slots[0].n}`); } // 12-16 묶음 F: 섞은 작품 완결은 섞은 쪽 장르의 재료로도 알린다(세는 법은 wallInfo 와 같게)
+}
+// 달 마감: 벽 장면(한 달에 하나) · 대가의 공모전 심사료
+// 12-16 묶음 3 장르 붐: 유행형 장르 하나가 len 달 동안 뜬다. 끝나면 gap 달 쉬고 다른 장르가 뜬다(같은 장르가 연달아 뜨지 않는다)
+// 굴림은 판의 난수(r)를 쓰지 않고 인생 씨앗으로 한다(붐 차례는 인생마다 정해져 있고, 켰을 때 다른 난수 흐름을 밀지 않는다)
+function boomTick(s, r, notes) {
+  const R = RR(s), M = RPG.WN_MK, u = (k) => u01(`${lifeKey(s)}:bm:${R.bmC || 0}:${k}`), gap = () => M.gap[0] + Math.floor(u("gap") * (M.gap[1] - M.gap[0] + 1));
+  if (R.bm && s.t - R.bm.t0 >= M.len) { notes.push(`웹소설: ${gN(R.bm.g)} 붐이 가라앉았다. 랭킹이 다시 섞인다`); R.bmL = R.bm.g; R.bm = null; R.bmN = s.t + gap(); }
+  if (R.bm) return;
+  if (R.bmN === null || R.bmN === undefined) { R.bmN = s.t + gap(); return; }
+  if (s.t < R.bmN) return;
+  const L = M.boom.filter((x) => x !== R.bmL && GENRES[x]), g = L[Math.floor(u("g") * L.length)]; R.bm = { g, t0: s.t }; R.bmC = (R.bmC || 0) + 1;
+  notes.push(`웹소설: 독자 게시판이 ${gN(g)} 이야기로 덮였다. 랭킹 열 개 중 넷이 ${gN(g)}다`); log(s, `웹소설: ${gN(g)} 붐이 일었다`, "work");
+}
+function rpgTick(s, r, notes, scenes) {
+  const R = RR(s), G = RPG.WN_G; boomTick(s, r, notes);
+  titleTick(s, notes); // 12-16 묶음 G
+  if (!R.lt.seen && lateOn(s)) { R.lt.seen = s.t + 1; scenes.push(lateScene(s)); notes.push(RPG.WN_LATE_X.open.note); log(s, "웹소설: 두 장르를 섞어 쓸 수 있게 됐다", "work"); } // 12-16 묶음 F
+  for (const g of wallsNow(s)) { const I = wallInfo(s, g); if (I && I.ready && !I.wait) { (R.wl[g] = R.wl[g] || { n: 0, m: {}, re: 0 }).re = s.t + 1; scenes.push(wallScene(s, g, I)); break; } }
+  if (s.cal === 11 && R.jY !== s.year) { const L = Object.keys(R.gxp).filter((g) => RPG.gLv(R, g) >= 10); if (L.length) { R.jY = s.year; const fee = Math.round(G.judge * Math.min(2, L.length) * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "웹소설 상금·선인세", fee); notes.push(`웹소설: ${L.slice(0, 2).map(gN).join("·")} 공모전 심사를 맡았다 · 심사료 +${won(fee)}`); log(s, `웹소설 공모전 심사 ${won(fee)}`, "work"); } }
+}
+// 보이는 궁합: Lv4 숙련 = 그 장르의 찰떡·상극 소재 하나씩(인생마다 섞인 순서로 처음 찾은 것) · Lv8 명장 = 그 장르 × 소재 궁합 전부. 주인공 궁합은 여전히 숨김
+export function fitSeen(s, g) {
+  const R = s.webnovel?.rpg; if (!rpgOn(s) || !R || !GENRES[g]) return null; const lv = RPG.gLv(R, g); if (lv < 4) return null; if (lv >= 8) return { all: true };
+  const ks = SUB_KEYS.map((k) => [k, u01(`${lifeKey(s)}:fs:${g}:${k}`)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]); let good = null, bad = null;
+  for (const k of ks) { const t = fitTier(s, g, k); if (t === 0 && !good) good = k; if (t === 4 && !bad) bad = k; if (good && bad) break; }
+  return { good, bad, all: false };
+}
+export function fitWord(s, g, sub) { const F = fitSeen(s, g); if (!F || !SUBS[sub]) return null; return F.all || sub === F.good || sub === F.bad ? WN_CH.fitN[fitTier(s, g, sub)] : null; }
+// 책·영상·합평 고를 장르: 연재 중인 장르 → 벽 앞 장르 → 경험치가 가장 많은 장르
+export function focusG(s) { const W = s.webnovel, R = W?.rpg; if (!R) return null; if (W.work && GENRES[W.work.g]) return W.work.g; const gs = Object.keys(R.gxp).filter((g) => GENRES[g]).sort((a, b) => (RPG.atWall(R, b) - RPG.atWall(R, a)) || R.gxp[b] - R.gxp[a]); return gs[0] || R.note[0]?.g || null; }
+export const knownG = (s, g) => { const W = s.webnovel, R = W?.rpg; return !!R && !!GENRES[g] && ((R.gxp[g] || 0) > 0 || (R.bag.g[g] || 0) > 0 || R.note.some((x) => x.g === g) || W.work?.g === g); };
+export const readLeft = (s) => { const R = s.webnovel?.rpg; return !R ? 0 : RPG.WN_G.per.read - (R.rd?.t === s.t ? R.rd.n : 0); };
+export const videoLeft = (s) => { const R = s.webnovel?.rpg; return !R ? 0 : RPG.WN_G.per.video - (R.vd?.t === s.t ? R.vd.n : 0); };
+const bump = (o, t) => ({ t, n: (o?.t === t ? o.n : 0) + 1 });
+function rpgRead(s, r, arg) {
+  const R = RR(s), g = GENRES[arg] ? arg : focusG(s); R.rd = bump(R.rd, s.t); gainStat(s, "sense", 0.15);
+  const up = xpLines(s, g, RPG.WN_G.xp.read), mat = wallMat(s, g, "b"), rd = RPG.WN_WALL[g].rd;
+  return { lines: [`${gN(g)} 책 읽기`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`도서관 구석에서 '${rd}'를 펼쳤다. 밑줄 긋다가 문을 닫는다는 방송을 들었다.`, `전자책으로 ${gN(g)} 랭킹 1위부터 10위까지 1권씩 읽었다. 잘 팔리는 이유가 하나씩 보였다.`, `서점 ${gN(g)} 매대 앞에서 두 시간. 표지만 봐도 요즘 독자가 뭘 원하는지 보인다.`]) };
+}
+function rpgMeet(s, r, arg) {
+  const R = RR(s), g = GENRES[arg] ? arg : focusG(s), n = RPG.wallN(R, g), at = RPG.atWall(R, g); R.mt = s.t; gainStat(s, "write", 0.15);
+  const up = xpLines(s, g, RPG.WN_G.xp.meet), mat = at && n !== 1 ? wallMat(s, g, "r") : null;
+  const msg = at && n === 0 ? `${RPG.WN_WALL[g].rel}. 그 자리에서 들은 이야기를 메모장에 옮겼다. ${gN(g)} 원고에 쓸 문장이 생겼다.` : at && n === 2 ? `같은 장르를 오래 쓴 선배와 마주 앉았다. 라이벌 작가 신작 이야기가 나오자 둘 다 말이 빨라졌다.` : r.pick([`작가 모임에서 ${gN(g)} 원고를 돌려 읽었다. 빨간 줄이 스무 개 그어져 돌아왔다.`, `합평 모임 막차를 놓쳤다. 남은 사람들끼리 ${gN(g)} 이야기를 새벽까지 했다.`]);
+  R.mtN = (R.mtN || 0) + 1; let h = null; // 12-16 합평 세 번마다 명조합 귀띔 한 칸(그 장르에 줄 것이 없으면 경험치가 많은 다른 장르로)
+  if (R.mtN % RP.hint.meet === 0) for (const x of [g, ...Object.keys(R.gxp).filter((y) => y !== g && GENRES[y]).sort((a, b) => R.gxp[b] - R.gxp[a])]) { h = RPG.hintStep(R, s.ng, x); if (h) break; }
+  return { lines: [`${gN(g)} 합평·작가 모임`, ...up, ...(mat ? [mat] : []), ...(h ? [hintLine(h)] : [])], msg: h ? `${msg} 뒤풀이에서 누가 말했다. "${GENRES[h.c.g].n}에 #${SUBS[h.c.sub].n}${h.n >= 2 ? `, 주인공은 ${PROS[h.c.pro].n}` : ""}. 그 조합은 터진다니까." 메모장에 적어 두었다.` : msg };
+}
+// 영상 보기(행동력 없음, 달 2번). 화면·봇에서 부른다
+export function watchVideo(s, g) {
+  const R = s.webnovel?.rpg; if (!R || !rpgOn(s)) return { ok: false, msg: "지금은 볼 수 없어요" }; g = GENRES[g] ? g : focusG(s);
+  if (!g || !knownG(s, g)) return { ok: false, msg: "아직 써 본 적 없는 장르예요" }; if (videoLeft(s) <= 0) return { ok: false, msg: `이번 달 영상은 ${RPG.WN_G.per.video}번 다 봤어요` };
+  R.vd = bump(R.vd, s.t); const up = xpLines(s, g, RPG.WN_G.xp.video), mat = wallMat(s, g, "b");
+  return { ok: true, msg: [`${gN(g)} 영상 보기`, ...up, ...(mat ? [mat] : [])].join(" · ") };
+}
+
+// 12-16 습작기 코치 글(달마다 돌아간다. 화면 보드 머리와 monthStart 가 쓴다)
+export const prepTip = (s) => RPG.WN_PREP_COACH[(s.t || 0) % RPG.WN_PREP_COACH.length];
+// 12-16 조합 도감 회차 이월: 판이 끝날 때 화면(ui.js)이 불러 meta.wnCb 에 넣는다. 끈 판이면 null(메타를 건드리지 않는다). 다음 판은 s.ng.wnCb 로 받는다
+export function cbEndRec(s, prev) { const R = s.webnovel?.rpg; if (!WN_RPG_ON || !R) return null; const L = [...new Set([...(Array.isArray(prev) ? prev : []), ...(s.ng?.wnCb || []), ...Object.keys(R.combos || {})])].filter((id) => RPG.COMBO[id]); return L.length ? L : null; }
+// 봇(balance_bot.mjs 의 웹소설 봇 맨 앞에서 부른다): 습작기엔 취재 2번 + 시험 연재 1번/달, 조각이 모이면 컨셉(무작위 주인공), 14개가 되면 별 높은 컨셉으로 첫 작품.
+// 연재 중에는 노트가 거의 비었고 원고가 넉넉할 때만 달에 한 번 취재. 스위치가 꺼져 있으면 rnd 를 건드리지 않고 false.
+export function rpgBot(s, tryA, rnd, c) {
+  if (!rpgOn(s) || !s.sj?.active?.includes(K)) return false;
+  const W = s.webnovel, R = W.rpg, pk = (L) => L[Math.floor(rnd() * L.length)]; treeBot(s); // treeBot: 12-16 묶음 G 포인트가 남으면 찍는다(행동력 없음)
+  if (R.note.length >= noteMax(s) && R.made < RP.need) { const w = R.note.filter((x) => x.tr !== 2).sort((a, b) => a.star - b.star || (a.tr === 1) - (b.tr === 1))[0]; if (w) dropConcept(s, w.id); } // 12-14 노트가 차면 별 낮은 컨셉 하나를 지운다(첫 화 문 14 > 노트 12)
+  for (let k = 0; k < 8 && R.note.length < noteMax(s); k++) { const gs = Object.keys(R.bag.g).filter((x) => R.bag.g[x] > 0), ss = Object.keys(R.bag.s).filter((x) => R.bag.s[x] > 0 && SUBS[x]); if (!gs.length || !ss.length) break; makeConcept(s, pk(gs), pk(ss), pk(Object.keys(PROS))); }
+  const B = RPG.WN_G.bot, tg = Object.keys(R.gxp).sort((x, y) => R.gxp[y] - R.gxp[x])[0], tpl = tg ? openPlaces(s).filter((p) => p.g.includes(tg)) : []; // 12-14 묶음 2: 주력 장르(경험치가 가장 많은)
+  const left = scoutLeft(s), place = () => (tpl.length && rnd() < B.place ? pk(tpl) : pk(openPlaces(s))).id;
+  // 12-14 묶음 2: 벽 앞이면 재료(영상 · 합평 · 그 장소 취재), 남은 영상은 주력 장르로(행동력 없음)
+  const wg = wallsNow(s)[0], I = wg ? wallInfo(s, wg) : null, miss = (k) => !!I && I.slots.some((x) => x.k === k && !x.ok), room = !W.work || W.bank >= W.sched + 2;
+  if (I && !I.wait && miss("b") && videoLeft(s) > 0) watchVideo(s, wg);
+  for (let k = 0, fg = focusG(s); k < 3 && fg && videoLeft(s) > 0 && knownG(s, fg); k++) watchVideo(s, fg);
+  if (I && !I.wait && room) {
+    if (miss("r") && I.n !== 1 && R.mt !== s.t && tryA(s, "wn_meet", wg)) return true;
+    if (miss("e") && left > 0 && placeOpen(s, RPG.PLACE[RPG.WN_WALL[wg].ex]) && tryA(s, "wn_scout", RPG.WN_WALL[wg].ex)) return true;
+  }
+  if (W.work || W.plan) { if (W.work && R.note.length < 2 && left >= RP.scout.perMonth && W.bank >= W.sched + 2 && tryA(s, "wn_scout", place())) return true; return false; }
+  const untried = R.note.filter((x) => !x.tr);
+  if (untried.length && !c.wnTry && (R.made < RP.need || !R.note.some((x) => x.tr === 2))) { c.wnTry = 1; if (tryA(s, "wn_try", String(untried.sort((a, b) => b.star - a.star)[0].id))) return true; }
+  if (R.made >= RP.need && R.note.length) {
+    const im = imageOf(s), sc = (x) => (x.tr === 2 ? B.sprout : 0) + x.star + (x.tr === 1 ? 0.1 : 0) + B.lv * RPG.gLv(R, x.g) + (im ? (im.g === x.g ? B.img : -B.img * im.lv) : 0) + (R.bm && R.bm.g === x.g ? (RPG.boomMul(s.t - R.bm.t0) - 1) * RPG.WN_MK.bot : 0); // 12-14 묶음 2: 손에 익은 장르 · 필명 이미지를 본다 · 12-16 묶음 3: 뜬 장르는 일찍이면 더, 끝물이면 덜
+    const best = R.note.slice().sort((a, b) => sc(b) - sc(a))[0], ga = GENRES[best.g].aud;
+    const aud = rnd() < 0.7 ? (ga === "x" ? pk(["m", "f"]) : ga) : rnd() < 0.6 ? "b" : ga === "m" ? "f" : "m";
+    const ML = mixList(s, best.g), mxb = ML.length && u01(`${lifeKey(s)}:ltb:${(W.works || []).length}`) < LT.bot ? ML.find((x) => !nfOf(s, best.g, x)) || ML[0] : ""; // 12-16 묶음 F: 조건이 맞으면 절반쯤 섞는다(아직 안 연 조합 먼저)
+    if (tryA(s, "wn_new", `c:${best.id}:${aud}${LEN_ON ? `:${mxb}:${lenBot(s)}` : mxb ? `:${mxb}` : ""}`)) return true;
+  }
+  if (left > 0 && tryA(s, "wn_scout", place())) return true;
+  return false;
 }
 
 // ───────── 연재 중: 단계별 반응 · 쪽박 뒤 세 갈래 · 역주행 ─────────
@@ -616,7 +1090,7 @@ function comments5(r, w) {
 function revCheck(s, r, w, scenes, fin) {
   const W = s.webnovel, C = WN_CH.rev; if (w.rev || w.sc === undefined || baseM(w) > C.under) return false;
   W.stat.revTry++;
-  const p = Math.min(C.max, C.base + C.ep * Math.min(1, w.ep / 100) + (w.pk ? 0 : C.noPunk) + (trendOf(s, w).hot ? C.trend : 0));
+  const p = Math.min(C.max, C.base + C.ep * Math.min(1, w.ep / 100) + (w.pk ? 0 : C.noPunk) + (trendOf(s, w).hot ? C.trend : 0)) + tx(s, "rev"); // tx: 12-16 묶음 G '숨은 명작 추천 글'(끈 판 +0)
   if (!r.chance(p)) return false;
   w.rev = R2(r.range(C.x[0], C.x[1])); W.revY = s.year; W.stat.revHit++;
   if (!fin) { w.fans *= C.jump; W.expo = { x: C.expo[0], left: C.expo[1] }; }
@@ -636,10 +1110,12 @@ function stageCheck(s, r, w, notes, scenes) {
   const W = s.webnovel; if (w.sc === undefined) return; // 예전 방식 작품은 그대로
   if (!w.s5 && w.ep >= 5) { w.s5 = 1; w.react = comments5(r, w); notes.push(`웹소설 '${w.n}' 5화 첫 반응: "${w.react[0]}"`); }
   if (!w.s20 && w.ep >= 20) {
-    w.s20 = 1; const m = baseM(w), flop = m <= WN_CH.flop, big = m >= 1.6, favs = Math.round(w.fans), sj = w.ser ? s2Judge(s, w) : ""; // sj: 12-01 시리즈 다음 부의 연독 판정(글 끝에 붙는다)
+    w.s20 = 1; if (w.fl && rpgOn(s)) rpgFlop(s, r, w, notes); // 12-14 묶음 2: 필명 이미지 · 장인
+    const m = baseM(w), flop = m <= WN_CH.flop, big = m >= 1.6, favs = Math.round(w.fans), sj = w.ser ? s2Judge(s, w) : ""; // sj: 12-01 시리즈 다음 부의 연독 판정(글 끝에 붙는다)
     w.shape = flop ? "쪽박" : big ? "대박 조짐" : "중박";
+    if (w.mx && rpgOn(s)) late20(s, w, flop, big, notes); // 12-16 묶음 F: 섞은 작품의 20화
     if (flop) {
-      const c = [{ t: "꾸준히 쓴다 (40화·70화·완결 때 역주행을 노린다)", eff: { mental: 2 }, text: "조회수 창을 닫고 원고 창을 열었다. 쌓인 화수는 배신하지 않는다고들 한다." }];
+      const c = [{ t: isShort(w) ? `꾸준히 쓴다 (${w.goal}화까지 얼마 안 남았다)` : "꾸준히 쓴다 (40화·70화·완결 때 역주행을 노린다)", eff: { mental: 2 }, text: "조회수 창을 닫고 원고 창을 열었다. 쌓인 화수는 배신하지 않는다고들 한다." }];
       if (!w.rw) c.push({ t: `고쳐 쓴다 (소재 한 장 교체 · 독자 ${Math.round(reworkKeep(s) * 100)}% 유지)`, eff: {}, text: "작업실에서 바꿀 소재 카드를 고르자. 비축분 절반을 버리고 한 달 쉰다." });
       c.push({ t: "접고 새로 쓴다 (독자 일부만 따라온다)", eff: { mental: -3 }, text: "연재 중단 공지를 올렸다. 댓글 하나. \"다음 작품에서 봬요.\"" });
       scenes.push({ kind: "event", tag: "웹소설", title: "20화의 벽 · 쪽박", onChoose: "wn_flop", text: `'${w.n}' 20화. 선호작 ${favs}. 같은 날 시작한 옆 작품은 네 자리다. ${GENRES[w.g].n}에 ${SUBS[w.sub].n}, 이 조합은 아니었던 걸까. 댓글창 맨 위: "${fill(pickH(CMT.bad, w.n + "20"), w)}"${sj}`, choices: c });
@@ -652,17 +1128,19 @@ function stageCheck(s, r, w, notes, scenes) {
   if (!w.rv70 && w.ep >= 70) { w.rv70 = 1; revCheck(s, r, w, scenes, false); }
   if (!w.s50 && (w.ep >= 50 || w.paid)) {
     w.s50 = 1; const m = baseM(w) * (w.rev || 1);
-    w.shape = m >= WN_CH.jack ? "대박" : m <= WN_CH.flop ? "쪽박" : m >= 1.3 ? "중박 이상" : "중박";
+    const jk = w.mx && rpgOn(s) ? LT.hit : WN_CH.jack, born = jk !== WN_CH.jack && m >= jk ? late50(s, w, notes) : null; // 12-16 묶음 F: 섞은 작품은 대박 기준이 낮다 · 처음 터진 조합이면 이름 붙이는 장면
+    w.shape = m >= jk ? "대박" : m <= WN_CH.flop ? "쪽박" : m >= 1.3 ? "중박 이상" : "중박";
+    if (m >= jk && rpgOn(s)) minorHit(s, w, notes); // 12-16 마이너 장르 부흥
     notes.push(`웹소설 '${w.n}' 50화 성적 확정: ${w.shape}${w.aud === "b" ? (w.audV > 0 ? " · 둘 다 잡았다" : " · 어중간했다(둘 다 놓침)") : isOpp(w) ? (w.audV > 0 ? " · 역발상이 통했다" : " · 역발상은 안 통했다") : ""}`);
-    if (m >= WN_CH.jack) scenes.push({ kind: "story", tag: "웹소설", title: "대박 확정", text: `'${w.n}' 표지가 노블리 메인 랭킹에 걸렸다. 선호작 ${Math.round(w.fans).toLocaleString()}. ${working(s) ? "회사 화장실 칸에서 순위를 세 번 새로고침했다. 옆자리 동료는 아직 모른다." : "편의점 앞에 서서 순위를 세 번 새로고침했다. 지나가는 사람들은 아무도 모른다."}`, choices: [{ t: working(s) ? "아무렇지 않은 얼굴로 자리에 돌아간다" : "아무렇지 않은 얼굴로 집에 간다", eff: { mental: 6 }, text: "입꼬리가 말을 안 듣는다." }] });
+    if (born) scenes.push(born); else if (m >= WN_CH.jack) scenes.push({ kind: "story", tag: "웹소설", title: "대박 확정", text: `'${w.n}' 표지가 노블리 메인 랭킹에 걸렸다. 선호작 ${Math.round(w.fans).toLocaleString()}. ${working(s) ? "회사 화장실 칸에서 순위를 세 번 새로고침했다. 옆자리 동료는 아직 모른다." : "편의점 앞에 서서 순위를 세 번 새로고침했다. 지나가는 사람들은 아무도 모른다."}`, choices: [{ t: working(s) ? "아무렇지 않은 얼굴로 자리에 돌아간다" : "아무렇지 않은 얼굴로 집에 간다", eff: { mental: 6 }, text: "입꼬리가 말을 안 듣는다." }] });
   }
   if (w.s20) makeTrend(s, w, notes);
 }
 // 유행: 8~14달마다 바뀐다. 완결작 가운데 그 세부 장르로 쓴 쪽박작은 한 번 더 역주행 판정
 function trendTick(s, r, notes, scenes) {
   const W = s.webnovel, C = WN_CH.trend; if (W.tr && s.t < W.tr.until) return;
-  const old = W.tr, hot = r.shuffle(SUB_KEYS).slice(0, 2), gk = Object.keys(GENRES), cold = r.pick(gk);
-  const rum = [{ kind: "hot", k: r.chance(C.rumor) ? r.pick(hot) : r.pick(SUB_KEYS), i: r.int(0, 3) }, { kind: "cold", k: r.chance(C.rumor) ? cold : r.pick(gk), i: r.int(0, 3) }];
+  const old = W.tr, hot = r.shuffle(SUB_KEYS).slice(0, 2), gk = Object.keys(GENRES), cold = r.pick(gk), acc = rpgOn(s) && RPG.maxLv(W.rpg) >= RPG.WN_G.rumorLv ? RPG.WN_G.rumor : C.rumor; // acc: 12-14 묶음 2 어느 장르든 Lv5 면 소문이 더 맞는다(굴림 횟수는 같다)
+  const rum = [{ kind: "hot", k: r.chance(acc) ? r.pick(hot) : r.pick(SUB_KEYS), i: r.int(0, 3) }, { kind: "cold", k: r.chance(acc) ? cold : r.pick(gk), i: r.int(0, 3) }];
   W.tr = { hot, cold, until: s.t + r.int(C.len[0], C.len[1]), rum, t0: s.t };
   if (old) notes.push("웹소설: 독자 게시판 분위기가 바뀌었다(작업실의 '소문' 줄을 보세요)");
   const RV = WN_CH.rev;
@@ -678,20 +1156,21 @@ function trendTick(s, r, notes, scenes) {
 // 서재 한 줄(완결·중단 공통)
 function shelfRow(s, w, done, tail) {
   const m = baseM(w) * (w.rev || 1);
-  const star = done ? clamp(R1(3.1 + (w.retain - 0.75) * 5 + clamp(Math.log(Math.max(0.1, m)) * 0.45, -0.6, 0.7) - (w.pk || 0) * 0.06), 2.1, 4.9) : 0;
+  const star = done ? clamp(R1(3.1 + (w.retain - 0.75) * 5 + clamp(Math.log(Math.max(0.1, m)) * 0.45, -0.6, 0.7) - (w.pk || 0) * 0.06 + (LEN_ON ? (w.clap ? LN.ext.clap.star : 0) - (w.dr ? LN.ext.drag.star : 0) : 0)), 2.1, 4.9) : 0;
   const pool = !done ? REVIEW.drop : star >= 4.5 ? REVIEW.top : star >= 4 ? REVIEW.good : star >= 3.4 ? REVIEW.mid : REVIEW.low;
-  return { n: w.n, g: w.g, ep: w.ep, peak: Math.round(w.peak), paid: w.paid, tail, t: s.t, done, ret: R2(w.retain), sub: w.sub, pro: w.pro, aud: w.aud, sc: w.sc, m: R2(w.hit0 ?? w.hit), earn: Math.round(w.earn || 0), ...(w.deal && DEAL_N[w.deal] ? { deal: w.deal } : {}), ...(w.ser ? { ser: w.ser.p, serOk: w.ser.ok ? 1 : 0 } : {}), star, line: fill(pickH(pool, w.n + w.ep), w).replace("{ep}", w.ep), rev: w.rev ? 1 : 0, pk: w.pk || 0 };
+  return { n: w.n, g: w.g, ep: w.ep, peak: Math.round(w.peak), paid: w.paid, tail, t: s.t, done, ret: R2(w.retain), sub: w.sub, pro: w.pro, aud: w.aud, sc: w.sc, m: R2(w.hit0 ?? w.hit), earn: Math.round(w.earn || 0), ...(w.deal && DEAL_N[w.deal] ? { deal: w.deal } : {}), ...(w.ser ? { ser: w.ser.p, serOk: w.ser.ok ? 1 : 0 } : {}), star, line: fill(pickH(pool, w.n + w.ep), w).replace("{ep}", w.ep), rev: w.rev ? 1 : 0, pk: w.pk || 0, ...(w.mx ? { mx: w.mx } : {}), ...(LEN_ON && w.len ? { len: w.len, ...(w.ext ? { ext: 1 } : {}) } : {}) }; // mx: 12-16 묶음 F 섞은 장르(끈 판은 값이 없다)
 }
 // 고쳐 쓰기: 소재 한 장을 바꿔 궁합을 다시 본다(운·독자층 결과는 그대로). 작품에 한 번
 export function canRework(s) { const w = s.webnovel?.work; return !w ? "연재 중인 작품이 없어요" : w.sc === undefined ? "예전 방식으로 시작한 작품은 고쳐 쓸 수 없어요" : w.rw ? "이 작품은 이미 한 번 고쳐 썼어요" : w.ep < WN_CH.rework.minEp ? `${WN_CH.rework.minEp}화는 올리고 나서` : null; }
 export function rework(s, sub) {
   const W = ens(s.webnovel), w = W.work, why = canRework(s); if (why) return { ok: false, msg: why };
   if (!handKeys(s).includes(sub) || sub === w.sub) return { ok: false, msg: "손에 든 다른 소재 카드를 고르세요" };
-  const old = { sc: w.sc, n: w.n, sub: w.sub }, p = planScore(s, null, { g: w.g, sub, pro: w.pro, aud: w.aud }, { luck: w.luck, god: w.god, aud: w.audV });
-  w.hit = R2(clamp(w.hit * p.mult / Math.max(0.05, scoreMult(w.sc)), 0.2, 9)); w.hit0 = p.mult; w.sc = p.score; w.fx = p.fx; w.sub = sub; w.life = p.life; w.parts = p.parts;
+  const old = { sc: w.sc, n: w.n, sub: w.sub }, p = planScore(s, null, { g: w.g, sub, pro: w.pro, aud: w.aud, ...(w.mx ? { mx: w.mx } : {}) }, { luck: w.luck, god: w.god, aud: w.audV });
+  w.hit = R2(clamp(w.hit * lenHit(p.mult, lenOf(w)) / Math.max(0.05, lenHit(scoreMult(w.sc), lenOf(w))), 0.2, 9)); w.hit0 = lenHit(p.mult, lenOf(w)); w.sc = p.score; w.fx = p.fx; w.sub = sub; w.life = p.life; w.parts = p.parts;
   w.n = uniqTitle(W, autoTitle(w.g, sub, w.pro, W.drawN), { g: w.g, sub, pro: w.pro, ti: W.drawN });
   w.fans *= reworkKeep(s); W.bank = Math.floor(W.bank / 2); W.resume = W.sched || W.resume || 12; W.sched = 0; W.restT = s.t; W.rwBack = 1;
   w.rw = 1; w.s5 = 0; w.s20 = 0; w.shape = ""; W.drawN++; W.scouted = false;
+  if (rpgOn(s)) { const b = W.rpg.bag.s; b[sub]--; if (b[sub] <= 0) delete b[sub]; w.cmb = p.cmb || undefined; if (!w.cmb) delete w.cmb; } // 12-14 RPG: 고쳐 쓰면 소재 조각 하나를 쓴다
   W.note.push({ n: w.n, g: w.g, sub, pro: w.pro, aud: w.aud, sc: p.score, gf: p.parts.find((x) => x.id === "gfit")?.v ?? 0, pf: p.parts.find((x) => x.id === "pfit")?.v ?? 0, av: p.audV, t: s.t, rw: 1 });
   log(s, `웹소설 '${old.n}' → '${w.n}' 고쳐 쓰기(완성도 ${old.sc} → ${p.score})`, "work");
   return { ok: true, msg: `새 제목 '${w.n}' · 완성도 ${old.sc} → ${p.score} · 한 달 휴재, 비축분 절반`, from: old.sc, to: p.score };
@@ -766,10 +1245,12 @@ export function outSceneTest(s, r, shy = 3) { const W = ens(s.webnovel); if (!W.
 
 export default {
   key: K, prefix: "wn_", hubName: "웹소설",
-  init: () => ({ v: 3, note: [], awards: [], drawN: 0, drops: 0, carry: 0, nextFlat: 0, plan: null, draft: null, tr: null, stat: { plans: 0, scrap: 0, revTry: 0, revHit: 0, out: 0 }, lv: 1, work: null, works: [], bank: 0, sched: 12, ai: false, tired: 0, buzz: 0, plot: 0, expo: { x: 1, left: 0 }, done: 0, paidDone: 0, paidEver: false, ip: 0, ipPay: { left: 0, amt: 0 }, ipOffer: 0, audio: 0, pen: 0, bestPeak: 0, bestFans: 0, maxEp: 0, ups: 0, written: 0, seen: {}, hist: [], last: null, t0: null, contestSeason: "", contestT: -99, lunchT: -1, lecT: -1, nextBoost: 1, redeem: false, burnAsk: 0, newPen: 0, punk: 0, wrote: 0, ...(STG_ON ? { stg: { big: 0, sn: 0, lv: 1 } } : {}) }), // stg: 11-30 보드 두 가지(스위치를 켠 새 판만)
+  init: () => ({ v: 3, note: [], awards: [], drawN: 0, drops: 0, carry: 0, nextFlat: 0, plan: null, draft: null, tr: null, stat: { plans: 0, scrap: 0, revTry: 0, revHit: 0, out: 0 }, lv: 1, work: null, works: [], bank: 0, sched: 12, ai: false, tired: 0, buzz: 0, plot: 0, expo: { x: 1, left: 0 }, done: 0, paidDone: 0, paidEver: false, ip: 0, ipPay: { left: 0, amt: 0 }, ipOffer: 0, audio: 0, pen: 0, bestPeak: 0, bestFans: 0, maxEp: 0, ups: 0, written: 0, seen: {}, hist: [], last: null, t0: null, contestSeason: "", contestT: -99, lunchT: -1, lecT: -1, nextBoost: 1, redeem: false, burnAsk: 0, newPen: 0, punk: 0, wrote: 0, ...(LEN_ON ? { shN: 0, clap: 0 } : {}), ...(STG_ON ? { stg: { big: 0, sn: 0, lv: 1 } } : {}), ...(WN_RPG_ON ? { rpg: RPG.rpgInit() } : {}) }), // stg: 11-30 보드 두 가지(스위치를 켠 새 판만) · rpg: 12-14 장르 RPG(스위치를 켠 새 판만)
   actions: {
-    wn_new: { n: "새 작품 기획", ap: 1, hp: 2, desc: "장르·소재·주인공·독자층을 골라 기획을 확정한다", stat: { sense: 0.3 } },
-    wn_scout: { n: "취재", ap: 1, hp: 2, desc: "소재 카드 5장을 새로 뽑는다. 다음 기획 완성도 +", stat: { sense: 0.2 } },
+    wn_new: { n: "새 작품 기획", ap: 1, hp: 2, desc: WN_RPG_ON ? "컨셉 노트에서 하나를 골라 기획을 확정한다" : "장르·소재·주인공·독자층을 골라 기획을 확정한다", stat: { sense: 0.3 } },
+    wn_scout: { n: "취재", ap: 1, hp: 2, desc: WN_RPG_ON ? "장소를 골라 간다. 장르 조각 1 + 소재 조각 1~2(달 2번까지)" : "소재 카드 5장을 새로 뽑는다. 다음 기획 완성도 +", stat: { sense: 0.2 } },
+    ...(WN_RPG_ON ? { wn_try: { n: "시험 연재", ap: 1, hp: 2, desc: "컨셉 하나로 5화만 올려 반응을 본다. 무반응이면 날린다", stat: { write: 0.2 } },
+      wn_read: { n: "장르 책 읽기", ap: 1, hp: 1, desc: "한 장르 책을 읽는다. 그 장르 경험치 +8(달 2번까지)" }, wn_meet: { n: "합평·작가 모임", ap: 1, hp: 2, desc: "원고를 돌려 읽는다. 그 장르 경험치 +12(달 1번)" } } : {}), // 12-14 RPG(스위치를 켤 때만 등록) · wn_read·wn_meet: 묶음 2
     wn_write: { n: "원고 쓰기", ap: 1, hp: 4, desc: "밤마다 책상 앞. 비축분 +3~6화, 글쓰기 +" },
     wn_plot: { n: "플롯 다듬기·자료조사", ap: 1, hp: 2, desc: "연독률 회복, 이번 달 원고 품질 +. 감각 +" },
     wn_reader: { n: "독자 소통·홍보", ap: 1, hp: 2, desc: "댓글 답글·작가 SNS. 이번 달 독자 유입 +, 마케팅 +" },
@@ -777,16 +1258,21 @@ export default {
     wn_lunch: { n: "점심시간 몰래 쓰기", ap: 1, hp: 1, desc: "회사 자리에서 1~2화. 들키면 회사 눈치 +" },
     wn_lecture: { n: "작법 강의", ap: 1, hp: 4, desc: "IP 작가만. 강의료 +, 말빨 +" },
   },
-  mg: { wn_write: "write" },
+  mg: { wn_write: "write", ...(WN_RPG_ON ? { wn_try: "write" } : {}) }, // 12-16 RPG: 습작기에는 원고 쓰기가 없으니 시험 연재에도 그해 큰 일 미니게임이 붙는다
   money: { inc: ["웹소설 연재 수익", "웹소설 완결작 인세", "웹소설 상금·선인세", "웹소설 2차 판권", "웹소설 강의료"], exp: ["웹소설 비용"] },
   can(s, id, arg) {
     const W = s.webnovel, w = W.work;
-    if (id === "wn_new") { if (w) return "연재 중인 작품이 있어요(완결하거나 중단해야 새로 써요)"; if (W.plan) return "확정한 기획이 있어요(연재를 시작하거나 엎으세요)"; if (W.planLock === s.t) return "엎은 기획은 다음 달에 다시 짤 수 있어요"; if ((arg === "s2" || arg === "s2go") && !s2Cand(s)) return `시리즈로 이을 작품이 없어요(Lv5 · 유료 완결 · 최고 독자 ${WN_S2.hitPeak.toLocaleString()}명)`; const g0 = String(arg ?? "").split(":")[0]; if (GENRES[g0] && !genreOpen(s, g0)) return `${GENRES[g0].n} 장르는 Lv${GENRES[g0].lv}부터 열려요`; return null; }
+    if (id === "wn_new") { if (w) return "연재 중인 작품이 있어요(완결하거나 중단해야 새로 써요)"; if (W.plan) return "확정한 기획이 있어요(연재를 시작하거나 엎으세요)"; if (W.planLock === s.t) return "엎은 기획은 다음 달에 다시 짤 수 있어요"; if ((arg === "s2" || arg === "s2go") && !s2Cand(s)) return `시리즈로 이을 작품이 없어요(Lv5 · 유료 완결 · 최고 독자 ${WN_S2.hitPeak.toLocaleString()}명)`;
+      if (rpgOn(s) && arg !== "s2" && arg !== "s2go") { const R = W.rpg, a = String(arg ?? ""); if (R.made < RP.need) return `컨셉을 ${RP.need}개 만들어야 첫 화를 쓸 수 있어요(지금 ${R.made}개)`; if (!R.note.length) return "컨셉 노트가 비었어요. 취재로 조각을 모아 컨셉을 만들어요"; if (a.startsWith("c:")) return R.note.some((x) => x.id === +a.split(":")[1]) ? null : "그 컨셉이 노트에 없어요"; return a === "plan" || a === "" ? null : "컨셉 노트에서 골라요"; } // 12-14 RPG: 첫 화 문 · 컨셉 노트에서만
+      const g0 = String(arg ?? "").split(":")[0]; if (GENRES[g0] && !genreOpen(s, g0)) return `${GENRES[g0].n} 장르는 Lv${GENRES[g0].lv}부터 열려요`; return null; }
+    if (id === "wn_scout" && rpgOn(s)) { if (scoutLeft(s) <= 0) return `이번 달 취재는 ${RP.scout.perMonth}번 다 다녀왔어요`; if (arg !== undefined && arg !== "" && !(RPG.PLACE[arg] && placeOpen(s, RPG.PLACE[arg]))) return "아직 갈 수 없는 곳이에요"; return null; } // 12-14 RPG: 장소 고르기 · 달 2번
+    if (id === "wn_try") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; const R = W.rpg, c = arg !== undefined && arg !== "" ? R.note.find((x) => x.id === +arg) : R.note.find((x) => !x.tr); if (!c) return arg !== undefined && arg !== "" ? "그 컨셉이 노트에 없어요" : "시험해 볼 새 컨셉이 없어요"; if (c.tr) return "이미 시험해 본 컨셉이에요"; return null; }
+    if (id === "wn_read" || id === "wn_meet") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; const g = GENRES[arg] ? arg : focusG(s); if (!g || !knownG(s, g)) return "아직 써 본 적 없는 장르예요"; if (id === "wn_read") return readLeft(s) <= 0 ? `이번 달 책은 ${RPG.WN_G.per.read}번 다 읽었어요` : null; return W.rpg.mt === s.t ? "작가 모임은 한 달에 한 번이에요" : null; } // 12-14 묶음 2
     if (id === "wn_scout") return W.scoutT === s.t ? "이번 달 취재는 다녀왔어요" : W.plan ? "기획을 확정한 뒤예요" : null;
     if (!w && ["wn_write", "wn_plot", "wn_reader", "wn_lunch"].includes(id)) return "먼저 새 작품을 기획하세요";
     if (id === "wn_reader" && w.ep < 1 && W.bank < 1) return "1화부터 써야 독자가 생겨요";
     if (id === "wn_contest") {
-      if (!w) return "연재 중인 작품이 없어요";
+      if (!w) return "연재 중인 작품이 없어요"; if (isShort(w)) return "단편은 공모전·투고 대상이 아니에요(중편부터)";
       if (W.lv < 2) return "Lv2(20화 + 독자 50명)부터";
       if (CONTEST_M.includes(s.cal)) { if (W.contestSeason === seasonId(s)) return "이번 공모전은 이미 냈어요"; if (w.ep + W.bank < 25) return "공모전은 25화부터(올린 화 + 비축분)"; return null; }
       if (w.mgmt) return "이미 매니지먼트와 계약했어요(공모전은 5·6·10·11월)";
@@ -802,15 +1288,23 @@ export default {
     const W = s.webnovel, w = W.work;
     if (id === "wn_new") {
       const eps = Math.max(1, Math.round(1.5 * boost)), a = String(arg ?? "");
-      if (a === "plan") { const d = draftOf(s), p = makePlan(s, r, { g: d.g, sub: d.sub, pro: d.pro, aud: d.aud, title: d.title, ti: d.ti }, eps); return { lines: [`기획 확정: ${comboTag(p)}`, `가제 '${p.title}'`, "완성도는 작업실에서 확인"], msg: "기획서 마지막 줄에 마침표를 찍었다. 이제 이게 되는 기획인지 볼 차례다." }; } // 화면에서 온 기획: 완성도 연출 뒤에 연재 시작·엎기를 고른다
+      if (rpgOn(s) && a.startsWith("c:")) { // 12-14 RPG 봇: 컨셉 하나로 바로 연재 시작(c:<컨셉 id>:<독자층>)
+        const [, cid, au, mxa, ln] = a.split(":"), c = W.rpg.note.find((x) => x.id === +cid), p = makePlan(s, r, { g: c.g, sub: c.sub, pro: c.pro, aud: AUDS[au] ? au : audOf(c.g), ti: 0, con: c, cstar: c.star, ...(mxa ? { mx: mxa } : {}), len: ln }, eps), res = startPlan(s);
+        return { lines: [res.msg, `기획 완성도 ${p.score} · ${scoreWord(p.score)}`], msg: "컨셉 노트 한 줄이 1화 첫 문장이 됐다." };
+      }
+      if (a === "plan") { const d = draftOf(s), p = makePlan(s, r, { g: d.g, sub: d.sub, pro: d.pro, aud: d.aud, title: d.title, ti: d.ti, ...(d.con ? { con: d.con, cstar: d.star } : {}), ...(d.mx ? { mx: d.mx } : {}), len: d.len }, eps); return { lines: [`기획 확정: ${comboTag(p)}${p.mx ? ` · ${mixName(s, p)}` : ""}${LEN_ON ? ` · ${LN[p.len].n} ${LN[p.len].ep}화` : ""}`, `가제 '${p.title}'`, "완성도는 작업실에서 확인"], msg: "기획서 마지막 줄에 마침표를 찍었다. 이제 이게 되는 기획인지 볼 차례다." }; } // 화면에서 온 기획: 완성도 연출 뒤에 연재 시작·엎기를 고른다
       if (a === "s2" || a === "s2go") { // 12-01 시리즈 다음 부: 앞 부의 조합 그대로. s2 = 화면(완성도 연출 뒤 연재 시작·엎기), s2go = 봇(바로 연재 시작)
         const C = s2Cand(s), x = C.x, base = baseTitle(x.n), p = makePlan(s, r, { g: x.g, sub: x.sub, pro: x.pro, aud: x.aud, title: `${base} ${C.p}부`, ser: { p: C.p, i: C.i } }, eps);
         if (a === "s2go") { const res = startPlan(s); return { lines: [res.msg, `기획 완성도 ${p.score} · ${scoreWord(p.score)}`], msg: `'${base}' 설정 파일을 다시 열었다. ${C.p}부 1화 첫 문장은 1부 마지막 문장에서 시작한다.` }; }
         return { lines: [`시리즈 ${C.p}부 기획 확정: ${comboTag(p)}`, `'${p.title}'`, "완성도는 작업실에서 확인"], msg: `'${base}' 설정 파일을 다시 열었다. ${C.p}부 1화 첫 문장은 1부 마지막 문장에서 시작한다.` };
       }
-      const [g, sub, pro, aud] = a.split(":"), nw = newWork(s, r, GENRES[g] ? g : undefined, { sub, pro, aud }); W.bank += eps; // 그 밖(장르만 넘기는 예전 호출 · 봇): 바로 연재 시작
+      const [g, sub, pro, aud, ln] = a.split(":"), nw = newWork(s, r, GENRES[g] ? g : undefined, { sub, pro, aud, len: ln }); W.bank += eps; // 그 밖(장르만 넘기는 예전 호출 · 봇): 바로 연재 시작
       return { lines: [`새 작품 '${nw.n}'`, comboTag(nw), `기획 완성도 ${nw.sc} · ${scoreWord(nw.sc)}`, `비축 +${eps}화`, ...(nw.fans ? [`첫 독자 ${nw.fans}명이 따라왔다`] : [])], msg: r.pick(["제목을 열 번 바꿨다. 1화 첫 문장은 스무 번.", "\"눈을 떠 보니 입사 첫날이었다.\" 첫 문장이 정해졌다.", "장르 랭킹 1~20위 1화를 전부 읽고 나서 키보드에 손을 올렸다."]) };
     }
+    if (id === "wn_scout" && rpgOn(s)) return rpgScout(s, r, arg); // 12-14 RPG: 장소 고르기
+    if (id === "wn_try") return rpgTry(s, r, arg, boost); // 12-14 RPG: 시험 연재
+    if (id === "wn_read") return rpgRead(s, r, arg); // 12-14 묶음 2: 장르 책
+    if (id === "wn_meet") return rpgMeet(s, r, arg); // 12-14 묶음 2: 합평·작가 모임
     if (id === "wn_scout") {
       W.scoutT = s.t; W.scouted = true; W.drawN = (W.drawN || 0) + 1; if (W.draft) W.draft.sub = "";
       const h = hand(s);
@@ -830,16 +1324,17 @@ export default {
       return { lines: ["연독률 +", "이번 달 원고 품질 +", "감각 +"], msg: r.pick(["화이트보드에 인물 관계도를 그렸다. 악당이 셋이나 겹쳐 있었다.", "주말 도서관에서 조선 시대 관청 자료를 찾았다.", "2부 엔딩부터 거꾸로 짰다. 복선이 보이기 시작했다."]) };
     }
     if (id === "wn_reader") {
-      const add = Math.round(22 * boost * (SYN.on(s, "wn_insta") ? 1.35 : 1) * mod(s, "wnBuzz", 1) * (1 + (s.st.mkt || 0) / 250));
+      const add = Math.round(22 * boost * (SYN.on(s, "wn_insta") ? 1.35 : 1) * mod(s, "wnBuzz", 1) * (1 + (s.st.mkt || 0) / 250) * (1 + tx(s, "buzz"))); // tx: 12-16 묶음 G '답글 장인'(끈 판 ×1)
       W.buzz = Math.min(70, W.buzz + add); gainStat(s, "mkt", 0.3);
-      if (r.chance(0.18)) { s.mental = clamp(s.mental - 2, 0, 100); return { lines: ["독자 유입 +", "마케팅 +", "멘탈 −2"], msg: "답글을 달다가 \"작가 필력 처참\" 댓글을 봤다. 안 본 눈 삽니다." }; }
+      const rm = rpgOn(s) && RPG.wallN(W.rpg, w.g) === 1 ? wallMat(s, w.g, "r") : null, rl = rm ? [rm] : []; // 12-14 묶음 2: 두 번째 벽의 '독자 게시판 반응'
+      if (r.chance(0.18)) { s.mental = clamp(s.mental - 2, 0, 100); return { lines: ["독자 유입 +", "마케팅 +", "멘탈 −2", ...rl], msg: "답글을 달다가 \"작가 필력 처참\" 댓글을 봤다. 안 본 눈 삽니다." }; }
       s.mental = clamp(s.mental + 1, 0, 100);
-      return { lines: ["독자 유입 +", "마케팅 +", "멘탈 +1"], msg: r.pick(["\"작가님 답글 받았다!!\" 독자가 캡처해 자랑했다.", "작가 SNS에 인물 설정화를 올렸다. 저장 수가 꽤 된다.", "웹소설 커뮤니티에 '숨은 명작' 추천 글이 올라왔다. 내 작품이다."]) };
+      return { lines: ["독자 유입 +", "마케팅 +", "멘탈 +1", ...rl], msg: r.pick(["\"작가님 답글 받았다!!\" 독자가 캡처해 자랑했다.", "작가 SNS에 인물 설정화를 올렸다. 저장 수가 꽤 된다.", "웹소설 커뮤니티에 '숨은 명작' 추천 글이 올라왔다. 내 작품이다."]) };
     }
     if (id === "wn_contest") {
       if (CONTEST_M.includes(s.cal)) { contestEnter(s); gainStat(s, "write", 0.2); return { lines: ["노블리 공모전 참가", "두 달 동안 노출 ×1.5", "결과는 다음 달에"], msg: "공모전 전용 순위판에 내 제목이 올라갔다. 382위. 시작은 다 그렇다." }; }
       W.pitchT = s.t;
-      const p = clamp(0.15 + w.fans / 600 + (quality(s) - 0.8) * 0.4 + (boost - 1) * 0.2, 0.05, 0.75);
+      const p = clamp(0.15 + w.fans / 600 + (quality(s) - 0.8) * 0.4 + (boost - 1) * 0.2, 0.05, 0.75) * (rpgOn(s) ? RPG.tierOf(RP.gate.pitch, W.rpg.fame) * (sproutReady(s) ? 1 : RP.gate.early) : 1); // 12-14 RPG: 무명 작가의 투고는 잘 안 읽힌다(싹 장면 뒤 몇 달이 지나야 제대로 읽힌다)
       if (r.chance(p)) { w.mgmt = true; w.share = 0.42; log(s, `웹소설 '${w.n}' 매니지먼트 계약(투고)`, "work"); return { lines: ["투고 성공: 매니지먼트 계약", "51화부터 유료 전환"], msg: "\"원고 잘 봤습니다. 같이 해 보시죠.\" 답장이 왔다. 분배는 작가 7, 회사 3." }; }
       return { lines: ["투고 회신 없음"], msg: r.pick(["메일 다섯 곳. 회신은 자동응답 하나.", "\"아쉽지만 저희와 방향이 다릅니다.\" 정중한 거절이 제일 아프다."]) };
     }
@@ -864,30 +1359,31 @@ export default {
     if (W.ipPay.left > 0) { ipInc = W.ipPay.amt; W.ipPay.left--; }
     if (W.ai) cost += Math.round(5 * pi);
     ens(W); trendTick(s, r, notes, scenes);
+    if (rpgOn(s)) lifeSync(s); // 12-14 RPG: 새로 생긴 인생 소재 카드는 소재 조각으로
     const w = W.work; let up = 0, need = 0, newF = 0;
     if (w) {
-      need = W.sched; up = Math.min(need, W.bank); W.bank -= up;
+      need = needNow(s); up = Math.min(need, W.bank); W.bank -= up; // 12-16 단편은 기획한 화수에서 딱 멈춘다
       const miss = need - up, cons = need ? up / need : 0;
       w.ep += up; W.ups += up; W.maxEp = Math.max(W.maxEp, w.ep);
       // 연독률: 화가 쌓일수록 조금씩 빠진다(중반의 늪). 글쓰기 모임이면 덜 빠진다
-      w.retain = clamp(w.retain - up * 0.0016 * (SYN.on(s, "wn_club") ? 0.65 : 1) + (W.plot ? 0.01 : 0), 0.5, 0.98);
+      w.retain = clamp(w.retain - up * 0.0016 * (SYN.on(s, "wn_club") ? 0.65 : 1) * (rpgOn(s) && RPG.gLv(W.rpg, w.g) >= 6 ? 1 - RPG.WN_G.lv6.ret : 1) + (W.plot ? 0.01 : 0), 0.5, 0.98); // 12-16 장르 Lv6 노련: 15% 덜 빠진다
       // 노출
       if (W.expo.left > 0) W.expo.left--; else W.expo.x = 1;
       const dl = dealFx(w); if (w.exT > 0) w.exT--;
       const expo = dl.expo * (SCHED[W.sched]?.f || 0) * seas * (1 + W.buzz / 100) * W.expo.x * (hasTr(s, "writer") ? 1.25 : 1) * (w.title2 ? 1.12 : 1) * (w.cover ? 1.08 : 1) * (W.lv >= 3 && w.mgmt && !w.indie ? 1.1 : 1) * SJ.ramp(s, "webnovel") * SJ.skillRamp(s, "webnovel"); // v4.25b 배우는 기간 · 초반 고생: 독자 소통·플롯이 쌓일수록 1로
       const G = GENRES[w.g] || GENRES.hyun, cap = capOf(s, w), f0 = w.fans;
-      if (up > 0 && cap > w.fans) w.fans += (cap - w.fans) * clamp(G.rate * rateM(s, w) * expo * cons * dl.fans, 0, 0.6);
-      w.fans *= 1 - 0.02 - (need && miss ? 0.12 * (1 - cons) : 0) - (need === 0 ? 0.07 : 0) - (W.tired >= 80 ? 0.02 : 0);
+      if (up > 0 && cap > w.fans) w.fans += (cap - w.fans) * clamp(G.rate * lenV(w, "rate") * rateM(s, w) * expo * cons * dl.fans, 0, 0.6);
+      w.fans *= 1 - 0.02 - (need && miss ? 0.12 * (1 - cons) * (1 + tx(s, "punk")) : 0) - (need === 0 ? 0.07 : 0) - (W.tired >= 80 ? 0.02 : 0);
       w.fans = Math.max(0, w.fans * (1 + 0.04 * r.normal()));
       // 유료 전환: 매니지먼트 계약 + 50화
-      if (w.mgmt && !w.paid && w.ep >= 50) { w.paid = true; W.paidEver = true; const lost = Math.round(w.fans * 0.25); w.fans -= lost; notes.push(`웹소설 '${w.n}' 51화부터 유료 전환! 무료 독자 ${lost}명이 떠났다`); W.firstPaid = W.firstPaid || s.t + 1; log(s, `웹소설 '${w.n}' 유료 전환`, "work"); }
+      if (w.mgmt && !w.paid && w.ep >= 50) { w.paid = true; W.paidEver = true; const lost = Math.round(w.fans * (0.25 + tx(s, "paidKeep"))); w.fans -= lost; notes.push(`웹소설 '${w.n}' 51화부터 유료 전환! 무료 독자 ${lost}명이 떠났다`); W.firstPaid = W.firstPaid || s.t + 1; log(s, `웹소설 '${w.n}' 유료 전환`, "work"); }
       newF = Math.round(w.fans - f0);
       w.peak = Math.max(w.peak, w.fans); W.bestFans = Math.max(W.bestFans, w.fans);
-      if (w.paid) { rev = Math.round(up * w.fans * PER_FAN_EP * pi * (w.share / 0.42) * mod(s, "wnPay", 1) * dl.pay); w.rev3.push(rev); if (w.rev3.length > 3) w.rev3.shift(); w.earn = (w.earn || 0) + rev; }
+      if (w.paid) { rev = Math.round(up * w.fans * PER_FAN_EP * D.sideK("webnovel", W.lv) * pi * (w.share / 0.42) * mod(s, "wnPay", 1) * dl.pay * (w.nfP || 1) * (1 + tx(s, "pay"))); w.rev3.push(rev); /* nfP: 12-16 묶음 F 내가 연 장르(끈 판은 값이 없어 ×1) */ if (w.rev3.length > 3) w.rev3.shift(); w.earn = (w.earn || 0) + rev; }
       if (rev > 0 && w.adv > 0) { const cut = Math.min(w.adv, rev); w.adv -= cut; rev -= cut; w.advCut = (w.advCut || 0) + cut; if (w.adv <= 0) notes.push(`웹소설 '${w.n}' 선인세를 다 갚았다. 다음 달부터 연재 수익이 그대로 들어온다`); }
       // 피로·멘탈: 연재는 체력이다
-      W.tired = clamp(W.tired + dl.tired + (w.ser ? WN_S2.tired : 0) + up * 0.62 * mod(s, "wnTired", 1) - (need === 0 ? 28 : 9) - (s.fullJob === K ? 6 : 0), 0, 100);
-      const mc = need === 20 ? 3 : need === 12 ? 2 : need === 8 ? 1 : -2;
+      W.tired = clamp(W.tired + dl.tired + (w.ser ? WN_S2.tired : 0) + (LEN_ON && up > 0 ? LN[lenOf(w)].tired + (w.ext ? LN.ext.tired : 0) : 0) + up * 0.62 * mod(s, "wnTired", 1) * (1 + tx(s, "tired")) - (need === 0 ? 28 : 9) - (s.fullJob === K ? 6 : 0), 0, 100);
+      const mc = need === 20 ? 3 - tx(s, "daily") : need === 12 ? 2 : need === 8 ? 1 : -2; // tx: 12-16 묶음 G '연재 괴물'(끈 판 −0)
       s.mental = clamp(s.mental - mc - (W.tired >= 70 ? 3 : 0) + (newF > 30 ? 1 : 0), 0, 100);
       if (SYN.on(s, "wn_night")) { s.hp = clamp(s.hp - 3, 0, s.hpMax); }
       if (miss > 0 && need > 0) { W.punk++; w.pk = (w.pk || 0) + 1; notes.push(up ? `웹소설 연재 ${need}화 중 ${up}화만 올림(비축분 바닥). "작가 잠수?" 독자 이탈` : `웹소설 연재 펑크! 이번 달 0화. 선호작이 우수수 빠졌다`); }
@@ -896,6 +1392,7 @@ export default {
       // 필력 만회: 30화부터, 펑크 없이 올린 달마다 작품 배율이 조금씩 오른다(글쓰기가 높을 때만. 한도는 완성도가 준 배율의 +35%)
       if (w.sc !== undefined && w.ep >= WN_CH.grow.from && up > 0 && miss === 0) { const GR = WN_CH.grow, gq = clamp(((s.st?.write || 0) - GR.w0) / (GR.w1 - GR.w0), 0, 1), lim = GR.lim * gq; if (gq > 0 && (w.grow || 0) < lim) { if (!w.grow) notes.push(`웹소설 '${w.n}': 문장이 입소문을 탄다. 필력으로 조금씩 만회 중(한도 +${Math.round(lim * 100)}%)`); w.grow = Math.round(Math.min(lim, (w.grow || 0) + GR.per * gq) * 1000) / 1000; } }
       stageCheck(s, r, w, notes, scenes);
+      if (rpgOn(s)) rpgMonth(s, r, w, up, notes, scenes); // 12-14 RPG: 인지도 · 싹 · 조합 도감 · 첫 계약 달
       // 완결
       if (w.ep >= w.goal) finish(s, r, notes, scenes);
     } else W.tired = clamp(W.tired - 20, 0, 100);
@@ -907,14 +1404,16 @@ export default {
     if (cost) addMoney(s, "exp", "웹소설 비용", cost);
     // 공모전 결과(참가 다음 달)
     if (W.contestT === s.t - 1 && W.work) {
-      const ww = W.work, p = clamp(0.06 + (quality(s) - 0.75) * 0.35 + ww.fans / 2500 + (ww.hit - 1) * 0.08, 0.03, 0.55);
+      const ww = W.work, p = clamp(0.06 + (quality(s) - 0.75) * 0.35 + ww.fans / 2500 + (ww.hit - 1) * 0.08, 0.03, 0.55) * (rpgOn(s) ? RPG.tierOf(RP.gate.contest, W.rpg.fame) * (sproutReady(s) ? 1 : RP.gate.early) : 1); // 12-14 RPG: 무명 작가는 수상이 어렵다
       if (r.chance(p)) {
-        const prize = Math.round(r.pick([100, 100, 200, 300, 500]) * pi); s.cash += prize; addMoney(s, "inc", "웹소설 상금·선인세", prize); ww.fans *= 1.25; const sign = !ww.mgmt; ww.mgmt = true;
+        const prize = Math.round(r.pick([100, 100, 200, 300, 500]) * pi); s.cash += prize; addMoney(s, "inc", "웹소설 상금·선인세", prize); ww.fans *= 1.25; const sign = !ww.mgmt && !isShort(ww); if (!isShort(ww)) ww.mgmt = true; /* 12-16 단편은 상을 받아도 유료 계약이 없다 */
         scenes.push({ kind: "story", tag: "웹소설", title: "공모전 수상", text: `노블리 공모전 결과 발표. 내 필명이 있었다. 상금 ${won(prize)}${sign ? ", 그리고 매니지먼트 계약 제안까지. 51화부터 유료로 간다" : ""}. 화장실에서 소리 없이 주먹을 쥐었다.`, choices: [{ t: "계속", eff: {}, text: "" }] });
         log(s, `웹소설 공모전 수상 ${won(prize)}`, "work");
       } else notes.push(`웹소설 공모전 결과: 수상작 명단에 없었다. 대신 순위판 노출로 독자가 붙었다`);
     }
     awardCheck(s, scenes);
+    if (rpgOn(s)) rpgTick(s, r, notes, scenes); // 12-14 묶음 2: 벽 장면 · 심사료
+    if (rpgOn(s)) rpgPrep(s, scenes); // 12-16 습작기 장면(첫 1화 전, 한 달에 하나)
     lvCheck(s, notes, scenes);
     if (STG_ON) stageTick(s, notes, scenes); // 11-30 보드 두 가지(스위치가 꺼져 있으면 아무 일도 안 한다)
     UND.fxNote(s, K, W, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
@@ -923,7 +1422,7 @@ export default {
     let ev = null;
     if (wk && seen.e01 === undefined && wk.ep > 0) { seen.e01 = s.t; ev = { kind: "event", tag: "웹소설", title: "1화 조회수 7", onChoose: "wn_e01", text: (working(s) ? "퇴근 후" : "꼬박") + " 세 시간을 쏟은 1화를 올렸다. 다음 날 아침 조회수는 7. 그중 하나는 내가 새로고침한 것이다.",
       choices: [{ t: "그래도 매일 밤 10시에 올린다", eff: { hp: -4, wn_ret: 3 }, text: "알림 설정 독자가 하나 생겼다. 내일도 10시." }, { t: "1화를 뜯어고친다", eff: { stat: { write: 1 }, wn_bank: -1, wn_hit: 8 }, text: "첫 문단을 사건으로 바꿨다. 이탈이 줄었다." }, { t: "조용히 접는다", eff: { mental: 4 }, text: "폴더 속에 1화 하나가 남았다." }] }; }
-    else if (wk && !wk.mgmt && wk.ep >= 40 && wk.fans >= 80 && (s.t - (wk.mgmtNo || -99)) >= 4 && (wk.mgmtNo ? r.chance(0.5) : true)) { ev = { kind: "event", tag: "웹소설", title: "매니지먼트의 쪽지", onChoose: "wn_mgmt", text: `연재 ${wk.ep}화째, 쪽지가 왔다. "작가님, 유료화 같이 해 보시죠." 분배는 작가 7, 회사 3. 독점 여부와 선인세는 계약 뒤에 따로 정하자고 한다.`,
+    else if (wk && !wk.mgmt && wk.ep >= 40 && wk.fans >= 80 && (!rpgOn(s) || (W.rpg.fame >= RP.mgmt.fame && wk.fans >= RP.mgmt.fans && sproutReady(s))) /* 12-14 RPG: 인지도 40 + 독자 200명 + 싹 장면 뒤 3달 */ && (s.t - (wk.mgmtNo || -99)) >= 4 && (wk.mgmtNo ? r.chance(0.5) : true)) { ev = { kind: "event", tag: "웹소설", title: "매니지먼트의 쪽지", onChoose: "wn_mgmt", text: `연재 ${wk.ep}화째, 쪽지가 왔다. "작가님, 유료화 같이 해 보시죠." 분배는 작가 7, 회사 3. 독점 여부와 선인세는 계약 뒤에 따로 정하자고 한다.`,
       choices: [{ t: "계약한다", eff: {}, text: "표지와 홍보를 회사가 맡는다. 51화부터 유료 연재." }, { t: "더 큰 곳의 연락을 기다린다", eff: {}, text: "답장을 미뤘다. 쪽지함이 조용하다." }] }; wk.mgmtNo = s.t; }
     else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { wk.deal = "ask"; ev = dealScene(s); }
     else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; ev = { kind: "event", tag: "웹소설", title: "첫 정산서", onChoose: "wn_e08", text: `유료화 첫 달 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
@@ -932,8 +1431,9 @@ export default {
       choices: [{ t: "비축분 10화를 만들 때까지 휴재 공지", eff: { wn_fans: -4, wn_tired: -15 }, text: "\"충전하고 오겠습니다.\" 공지에 응원 댓글이 붙었다. 다음 달은 휴재." }, { t: "새벽 3시에 억지로 한 화 올린다", eff: { hp: -12, wn_bank: 1, wn_ret: -2 }, text: "오타가 열두 개. 그래도 올렸다." }] }; }
     else if (W.burnAsk && s.t >= W.burnAsk) { W.burnAsk = 0; seen.e16 = s.t; ev = { kind: "event", tag: "웹소설", title: "번아웃과 필명", onChoose: "wn_pen", text: "용두사미라는 평과 함께 작품이 끝났다. 차기작에 대한 기대 댓글이 없다. 필명을 버리고 새로 시작할지 고민이다.",
       choices: [{ t: "새 필명으로 처음부터", eff: { mental: 8, wn_tired: -20 }, text: "아무도 나를 모르는 곳에서 1화를 쓴다. 팬도 0, 부담도 0." }, { t: "같은 필명으로 명예 회복", eff: { mental: -6 }, text: "\"다음 작품은 다를 겁니다.\" 공지를 올렸다. 손이 떨렸다." }] }; }
-    if (!ev) ev = outScene(s, r);
-    if (!ev && r.chance(0.3)) ev = pickEvent(s, r);
+    const lsc = LEN_ON && wk ? lenMonth(s, r, wk, up) : null; if (lsc) scenes.push(lsc); // 12-16 이어 쓸지 · 늘어짐(그 달에는 다른 사건을 겹치지 않는다)
+    if (!ev && !lsc) ev = outScene(s, r);
+    if (!ev && !lsc && r.chance(0.3)) ev = pickEvent(s, r);
     if (ev) scenes.push(ev);
     W.last = { up, need, miss: need - up, rev, tail: tailInc, ip: ipInc, cost, newF, fans: wk ? Math.round(wk.fans) : 0 };
     const profit = rev + tailInc + ipInc - cost;
@@ -945,12 +1445,14 @@ export default {
   passive(s) { const W = s.webnovel; if (!W || !s.sj?.active?.includes(K)) return 0; return Math.round(W.works.reduce((a, x) => a + (x.tail || 0), 0) * SYN.pi(s) + (W.ipPay.left > 0 ? W.ipPay.amt : 0)); },
   todos(s) {
     const W = s.webnovel, t = [];
-    if (!W.work) { const C2 = W.plan ? null : s2Cand(s); t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지` } : C2 ? { lv: 1, text: `웹소설: '${baseTitle(C2.x.n)}' ${C2.p}부 또는 새 작품 기획` } : { lv: 1, text: "웹소설: 새 작품 기획(장르·소재·주인공·독자층)" }); return t; } // C2: 12-01 시리즈(스위치가 꺼져 있으면 null)
+    if (!W.work && !W.plan && rpgOn(s) && (W.rpg.made < RP.need || !W.rpg.note.length)) { t.push({ lv: 1, text: W.rpg.made < RP.need ? `웹소설: 취재하고 컨셉 만들기 · ${W.rpg.made}/${RP.need}` : "웹소설: 취재로 새 컨셉 만들기" }); return t; } // 12-14 RPG 습작기
+    if (!W.work) { const C2 = W.plan ? null : s2Cand(s); t.push(W.plan ? { lv: 2, text: `웹소설: 기획 완성도 ${W.plan.score} · 연재를 시작할지 엎을지` } : C2 ? { lv: 1, text: `웹소설: '${baseTitle(C2.x.n)}' ${C2.p}부 또는 새 작품 기획` } : { lv: 1, text: rpgOn(s) ? "웹소설: 컨셉 노트에서 새 작품 기획" : "웹소설: 새 작품 기획(장르·소재·주인공·독자층)" }); return t; } // C2: 12-01 시리즈(스위치가 꺼져 있으면 null)
     if (W.rwAsk && !W.work.rw && W.work.sc !== undefined) t.push({ lv: 1, text: "웹소설: 고쳐 쓸 소재 카드 고르기" });
     if (W.sched === 0) t.push({ lv: 1, text: `웹소설 휴재 중 · 비축분 ${W.bank}/10화 모이면 다시 연재` });
-    if (W.sched > 0 && W.bank < W.sched) t.push({ lv: W.bank < W.sched / 2 ? 2 : 1, text: `웹소설 이번 달 ${W.sched}화 연재 · 비축분 ${W.bank}화 (원고 쓰기)` });
+    const nd = needNow(s); if (nd > 0 && W.bank < nd) t.push({ lv: W.bank < nd / 2 ? 2 : 1, text: `웹소설 이번 달 ${nd}화 연재 · 비축분 ${W.bank}화 (원고 쓰기)` });
     if (W.work.retain < 0.82) t.push({ lv: 1, text: `웹소설 연독률 ${Math.round(W.work.retain * 100)}%: 플롯 다듬기` });
-    if (W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s)) t.push({ lv: 0, text: "노블리 공모전 시즌: 참가하면 두 달 노출 ×1.5" });
+    if (W.lv >= 2 && CONTEST_M.includes(s.cal) && W.contestSeason !== seasonId(s) && !isShort(W.work)) t.push({ lv: 0, text: "노블리 공모전 시즌: 참가하면 두 달 노출 ×1.5" });
+    if (rpgOn(s)) { const I = wallInfo(s, wallsNow(s)[0]); if (I && !I.ready) t.push({ lv: 0, text: `웹소설 ${gN(I.g)} '${I.name}' · 재료 ${I.got}/3` }); } // 12-14 묶음 2
     return t;
   },
   eff(s, eff, out) {
@@ -961,18 +1463,26 @@ export default {
     if (eff.wn_hit && w) { w.hit = R2(clamp(w.hit * (1 + eff.wn_hit / 100), 0.2, 9)); out.push(`작품 반응 ${eff.wn_hit > 0 ? "+" : ""}${eff.wn_hit}%`); }
     if (eff.wn_tired) { W.tired = clamp(W.tired + eff.wn_tired, 0, 100); out.push(`연재 피로 ${eff.wn_tired > 0 ? "+" : ""}${eff.wn_tired}`); }
     if (eff.wn_cost) { s.cash -= eff.wn_cost; addMoney(s, "exp", "웹소설 비용", eff.wn_cost); out.push(`돈 −${won(eff.wn_cost)}`); }
+    if (eff.wn_fame && W.rpg) { W.rpg.fame = clamp(W.rpg.fame + eff.wn_fame, 0, RP.fame.max); out.push(`인지도 ${eff.wn_fame > 0 ? "+" : ""}${eff.wn_fame}`); } // 12-14 RPG
   },
   choose: {
     wn_e01(s, r, i) { if (i !== 2) return []; const W = s.webnovel; if (W.work) W.works.push(shelfRow(s, W.work, false, 0)); W.work = null; W.plan = null; const res = SJ.stop(s, K); return [res.ok ? "웹소설 접음" : res.msg]; },
-    wn_flop(s, r, i) { const W = s.webnovel, w = W.work; if (!w) return []; const last = w.rw ? 1 : 2; if (i === 0) { w.steady = 1; return ["꾸준히 쓴다: 40화·70화·완결 때 역주행 판정"]; } if (i === last) { const res = dropWork(s); return [res.msg]; } W.rwAsk = s.t; return ["작업실에서 바꿀 소재 카드를 고르세요"]; },
-    wn_out(s, r, i) { const W = s.webnovel, w = W.work, o = s._wnOut || {}; s._wnOut = null; if (i === 0 && w && r.chance(0.35)) { const d = 3 + Math.round(w.fans * 0.01); w.fans += d; return [`${o.N || "그 사람"}도 독자가 됐다 · 독자 +${d}명`]; } if (i === 2 && !o.lite) { W.outT = s.t + 12; W.newPen = (W.newPen || 0) + 1; return ["필명을 바꿨다: 한동안은 들킬 일이 없다"]; } return []; },
+    wn_flop(s, r, i) { const W = s.webnovel, w = W.work; if (!w) return []; const last = w.rw ? 1 : 2; if (i === 0) { w.steady = 1; return isShort(w) ? [`꾸준히 쓴다: ${w.goal}화에서 완결`] : ["꾸준히 쓴다: 40화·70화·완결 때 역주행 판정"]; } if (i === last) { const res = dropWork(s); return [res.msg]; } W.rwAsk = s.t; return ["작업실에서 바꿀 소재 카드를 고르세요"]; },
+    wn_out(s, r, i) { const W = s.webnovel, w = W.work, o = s._wnOut || {}; s._wnOut = null; if (i === 0 && w && r.chance(0.35)) { const d = 3 + Math.round(w.fans * 0.01); w.fans += d; return [`${o.N || "그 사람"}도 독자가 됐다 · 독자 +${d}명`]; } if (i === 2 && !o.lite) { W.outT = s.t + 12; W.newPen = (W.newPen || 0) + 1; if (rpgOn(s)) W.rpg.im = []; /* 12-14 묶음 2 */ return ["필명을 바꿨다: 한동안은 들킬 일이 없다"]; } return []; },
     wn_title(s, r, i) { const w = s.webnovel.work; if (i === 0 && w) { w.title2 = true; const o = w.n; w.n = w.sub ? autoTitle(w.g, w.sub, w.pro, s.t, true) : r.pick(T2[w.g] || T2.hyun); return [`제목 변경: '${o}' → '${w.n}'`, "노출 +12%"]; } return []; },
     wn_mgmt(s, r, i) { const w = s.webnovel.work; if (!w) return []; if (i === 0) { w.mgmt = true; w.share = 0.42; log(s, `웹소설 '${w.n}' 매니지먼트 계약`, "work"); return ["매니지먼트 계약(작가 7 : 회사 3)", w.ep >= 50 ? "다음 달부터 유료" : "51화부터 유료 전환"]; } if (r.chance(0.35)) { w.mgmt = true; w.share = 0.48; log(s, `웹소설 '${w.n}' 큰 매니지먼트 계약`, "work"); return ["며칠 뒤 더 큰 회사에서 연락! 분배 작가 8 : 회사 2 수준"]; } return ["쪽지가 끊겼다(몇 달 뒤 다시 올 수도)"]; },
     wn_e08(s, r, i) { const W = s.webnovel; if (i === 0) { W.ai = true; return ["AI 집필 도구 구독(월 5만): 원고 +25%"]; } if (W.work) W.work.cover = true; return ["새 표지: 노출 +8%"]; },
     wn_e05(s, r, i) { const W = s.webnovel; if (i === 0) { W.resume = W.sched || 12; W.sched = 0; W.restT = s.t; return ["이번 달 휴재: 비축분 10화가 모이면 다음 달부터 다시 연재"]; } return []; },
     wn_contest_ev(s, r, i) { if (i === 0) { contestEnter(s); return ["노블리 공모전 참가: 두 달 노출 ×1.5"]; } return []; },
     wn_fin(s, r, i) { const W = s.webnovel; if (i === 0) { W.pen = Math.round(W.pen * 1.15); const x = W.works.at(-1); if (x) x.tail = Math.round(x.tail * 1.1); return ["필명 팬 +15%", "완결작 인세 +10%"]; } W.nextBoost = 1.3; return ["차기작 첫 독자 +30%"]; },
-    wn_pen(s, r, i) { const W = s.webnovel; if (i === 0) { W.pen = 0; W.newPen++; if (W.work) W.work.fans = 0; return ["새 필명: 필명 팬 0명"]; } if (W.work) W.work.hit = R2(W.work.hit * 1.2); else W.redeem = true; return ["다음 작품 반응 +20%(명예 회복의 칼)"]; },
+    wn_sfin(s, r, i) { const W = s.webnovel; if (i === 0) { W.pen = Math.round((W.pen || 0) * 1.1) + 2; return ["필명 팬 +10%"]; } return []; }, // 12-16 단편 완결(비축분은 장면 글의 eff)
+    wn_len(s, r, i, okv, sc) { // 12-16 이어 쓰기(ask) · 늘어짐(drag)
+      const W = s.webnovel, w = W.work, X = LN.ext; if (!w) return [];
+      if (sc?.wl === "drag") { if (i === 0) { w.goal = w.ep; return ["다음 달 정산 때 완결"]; } return []; }
+      if (i === 0) { w.ext = 1; w.goal = (w.gp || w.goal) + X.add[lenOf(w)]; log(s, `웹소설 '${w.n}' ${w.goal}화까지 이어 쓰기로`, "work"); return [`완결 ${w.gp}화 → ${w.goal}화`, ...(lenOf(w) === "s" ? ["이제 유료 연재도 할 수 있는 길이"] : [])]; }
+      w.clap = 1; log(s, `웹소설 '${w.n}' 계획대로 ${w.goal}화에 끝내기로`, "work"); return [`${w.goal}화에 완결`, `다음 작품 첫 독자 ×${X.clap.first}`, ...(w.paid ? [`완결작 인세 +${Math.round((X.clap.tail - 1) * 100)}%`] : [])];
+    },
+    wn_pen(s, r, i) { const W = s.webnovel; if (i === 0) { W.pen = 0; W.newPen++; if (rpgOn(s)) W.rpg.im = []; /* 12-14 묶음 2: 새 필명이면 이미지도 새로 */ if (W.work) W.work.fans = 0; return ["새 필명: 필명 팬 0명"]; } if (W.work) W.work.hit = R2(W.work.hit * 1.2); else W.redeem = true; return ["다음 작품 반응 +20%(명예 회복의 칼)"]; },
     wn_ip(s, r, i) {
       const W = s.webnovel, o = s._wnIp; if (!o) return [];
       const deal = (lump, mon) => { s.cash += lump; addMoney(s, "inc", "웹소설 2차 판권", lump); W.ip++; W.ipPay = { left: 24, amt: mon }; log(s, `웹소설 2차 판권(웹툰화) 계약 ${won(lump)}`, "work"); return [`원작 사용료 +${won(lump)}`, `원작료 월 ${won(mon)} × 24개월`]; };
@@ -1004,12 +1514,33 @@ export default {
       if (k === "gd") { const lump = Math.round(clamp(x.peak * 0.25, 60, 600) * SYN.pi(s)); s.cash += lump; addMoney(s, "inc", "웹소설 2차 판권", lump); x.tail = Math.round((x.tail || 0) * 1.25 * 10) / 10; W.s2 = W.s2 || { n: 0, ok: 0, fail: 0, gd: 0 }; W.s2.gd++; log(s, `웹소설 '${x.n}' 외전·굿즈 펀딩 ${won(lump)}`, "work"); return [`외전·굿즈 계약금 +${won(lump)}`, `'${x.n}' 인세 +25%`]; }
       W.nextBoost = 1.3; return ["차기작 첫 독자 +30%"];
     },
+    wn_prep(s, r, i, okv, sc) { // 12-16 습작기 장면: 조각을 주는 선택지만 여기서 처리한다(나머지 효과는 장면 글의 eff)
+      const R = s.webnovel?.rpg, c = RPG.WN_PREP[sc?.pz]?.c?.[i], gain = c?.gain; if (!R || !gain) return [];
+      if (gain === "g") { const g = Object.keys(R.gxp).filter((x) => GENRES[x]).sort((a, b) => R.gxp[b] - R.gxp[a])[0] || R.note[0]?.g || openGenres(s)[0]; if (!GENRES[g]) return []; R.bag.g[g] = (R.bag.g[g] || 0) + 1; return [`장르 조각: ${GENRES[g].n}`]; }
+      const k = gain.slice(2); if (!SUBS[k]) return []; R.bag.s[k] = (R.bag.s[k] || 0) + 1; return [`소재 조각: #${SUBS[k].n}`];
+    },
+    wn_born(s, r, i, okv, sc) { // 12-16 묶음 F: 내가 연 장르에 이름을 붙인다
+      const R = s.webnovel?.rpg, X = sc?.lt; if (!R || !X || !GENRES[X.a] || !GENRES[X.b] || nfOf(s, X.a, X.b) || R.lt.nf.length >= bornMax(s)) return [];
+      const n = X.names[i] || X.names[0]; R.lt.nf.push({ k: RPG.pairKey(X.a, X.b), n, a: X.a, b: X.b, t: s.t, w: X.w });
+      const w = s.webnovel.work; if (w && w.mx && RPG.pairKey(w.g, w.mx) === RPG.pairKey(X.a, X.b)) w.nfP = 1 + LT.born.pay;
+      log(s, `웹소설: ${jo(gN(X.a), "과", "와")} ${gN(X.b)} 사이에 '${n}' 장르를 열었다`, "work"); return [`새 장르 '${n}'`, `'${n}'의 시조`];
+    },
+    wn_wall(s, r, i, okv, sc) { // 12-14 묶음 2: 벽 장면. 0·1 판정(재료 셋이면 쉽다) · 2 한 달 묵힘
+      const R = s.webnovel?.rpg, g = sc?.wg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return [];
+      const L = (R.wl[g] = R.wl[g] || { n: 0, m: {}, re: 0 }), nm = RPG.wallName(g, L.n);
+      if (i === 2) return ["고비 앞에서 숨을 고른다"];
+      if (!okv) { L.re = s.t + Math.max(1, RPG.WN_G.wall.re + tx(s, "wallRe")); L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `웹소설 ${gN(g)} '${nm}'에 막혔다`, "work"); return [`${gN(g)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
+      L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `웹소설 ${gN(g)} ${jo(`'${nm}'`, "을", "를")} 넘었다`, "work");
+      return [`${gN(g)} ${jo(`'${nm}'`, "을", "를")} 넘었다`, `${gN(g)} Lv${RPG.gLv(R, g)} ${RPG.WN_G.lvN[RPG.gLv(R, g) - 1]}`, ...gxpAdd(s, g, RPG.WN_G.xp.wall)];
+    },
     wn_audio(s, r, i) { const W = s.webnovel, o = s._wnAu; if (!o) return []; const lump = i === 0 ? o.lump : Math.round(o.lump * 0.45); s.cash += lump; addMoney(s, "inc", "웹소설 상금·선인세", lump); const x = W.works.find((y) => y.n === o.n); if (x) x.tail = Math.round(x.tail * (i === 0 ? 1.25 : 1.12) * 10) / 10; return [`${i === 0 ? "오디오북·해외" : "해외 번역"} 계약금 +${won(lump)}`, `'${o.n}' 인세 +${i === 0 ? 25 : 12}%`]; },
   },
-  monthStart(s) { const W = s.webnovel; if (W.resume && W.sched === 0 && s.t > (W.restT ?? -1) && (W.bank >= 10 || W.rwBack)) { W.sched = W.resume; W.resume = 0; W.rwBack = 0; } },
+  monthStart(s) { const W = s.webnovel; { const cp = s.sj?.rp?.[K]; if (cp && prepNow(s)) cp.tip = prepTip(s); } /* 12-16 RPG 습작기: 코치가 연재 이야기(독자 소통·플롯) 대신 취재·컨셉 이야기를 한다 */ if (W.resume && W.sched === 0 && s.t > (W.restT ?? -1) && (W.bank >= 10 || W.rwBack)) { W.sched = W.resume; W.resume = 0; W.rwBack = 0; } },
   stopWhy: (s) => null,
-  onStart(s) { const W = s.webnovel; if (W.t0 === null || W.t0 === undefined) W.t0 = s.t; },
-  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); if (STG_ON) stg(s); }, // v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
+  onStart(s) { const W = s.webnovel; if (W.t0 === null || W.t0 === undefined) W.t0 = s.t; const cp = s.sj?.rp?.[K]; if (cp && prepNow(s)) cp.tip = prepTip(s); }, // 12-16 RPG 습작기: 첫 달 코치 글도 취재·컨셉 이야기로
+  rpgAct: (s) => rpgOn(s), // 12-16 core.js act(): 켠 판이면 취재·시험 연재·책·합평이 카페·공유오피스 버프를 쓰지 않는다
+  cbEndRec, // 12-16 조합 도감 회차 이월(화면 ui.js 가 REG.get("webnovel").cbEndRec 로 부른다)
+  migrate(s, W) { if (!W.v) W.v = 1; if (W.v < 2) { W.v = 2; if (W.work) { W.work.deal = W.work.deal || null; W.work.adv = W.work.adv || 0; } } W.seen = W.seen || {}; W.works = W.works || []; W.ipPay = W.ipPay || { left: 0, amt: 0 }; W.expo = W.expo || { x: 1, left: 0 }; if (W.v < 3) W.v = 3; ens(W); if (STG_ON) stg(s); if (WN_RPG_ON && !W.rpg) rpgAdopt(s, W); else if (WN_RPG_ON && W.rpg) rpgFix(s, W); }, // 12-14 RPG: 예전 저장은 습작기를 건너뛸지 본다 · v3(11-26 개편): 연재 중이던 작품은 sc 가 없어 예전 방식(평범 궁합) 그대로 간다
   milestones: [
     { key: "wn_first", title: "1화 업로드", test: (s) => (s.webnovel?.maxEp || 0) >= 1, lines: ["필명을 정하는 데 사흘, 1화를 올리는 데 3초.", "업로드 버튼을 누르고 휴대폰을 엎어 놓았다. 주변 사람들은 아무도 모른다."] },
     { key: "wn_wall", title: "20화의 벽을 넘었다", test: (s) => (s.webnovel?.lv || 0) >= 2, lines: ["연재를 시작한 사람 열에 일곱은 10화도 못 채운다.", "21화를 올리는 밤, 선호작 알림이 50개를 넘었다."] },
@@ -1037,5 +1568,5 @@ export default {
 export function setSched(s, v) { const W = s.webnovel; if (SCHED[v]) { W.sched = +v; W.resume = 0; } }
 export function toggleAi(s) { const W = s.webnovel; W.ai = !W.ai; return W.ai; }
 export function buyCover(s) { const W = s.webnovel, w = W.work; if (!w || w.cover) return { ok: false, msg: "이미 표지가 있어요" }; const c = Math.round(15 * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "웹소설 비용", c); w.cover = true; return { ok: true, msg: `표지 일러스트 ${won(c)}: 노출 +8%` }; }
-export function dropWork(s) { const W = s.webnovel, w = W.work; if (!w) return { ok: false, msg: "연재 중인 작품이 없어요" }; ens(W); W.works.push(shelfRow(s, w, false, w.paid ? Math.round((w.rev3.reduce((a, b) => a + b, 0) / Math.max(1, w.rev3.length)) * 0.1) : 0)); W.pen = Math.max(W.pen, Math.round(w.peak * 0.1)); const DR = WN_CH.drop, carry = Math.round(w.fans * (DR.carry[0] + (DR.carry[1] - DR.carry[0]) * u01(`${lifeKey(s)}:drop:${s.t}:${W.drops}`))); W.carry = carry; W.drops++; W.work = null; W.bank = 0; log(s, `웹소설 '${w.n}' ${w.ep}화에서 연재 중단`, "work"); return { ok: true, msg: `'${w.n}' ${w.ep}화에서 연재 중단. 비축분은 버렸다 · 다음 작품으로 ${carry}명이 따라온다${W.drops >= DR.lazyFrom ? " · '연중 작가' 딱지(첫 독자 감소)" : ""}` }; }
-export function finishNow(s) { const W = s.webnovel, w = W.work; if (!w || w.ep < 80) return { ok: false, msg: "80화부터 조기 완결할 수 있어요" }; w.goal = w.ep; w.retain = Math.max(0.5, w.retain - 0.06); return { ok: true, msg: "다음 달 정산 때 완결해요(급하게 끝내면 '용두사미' 소리를 들을 수 있어요)" }; }
+export function dropWork(s) { const W = s.webnovel, w = W.work; if (!w) return { ok: false, msg: "연재 중인 작품이 없어요" }; ens(W); W.works.push(shelfRow(s, w, false, w.paid ? Math.round((w.rev3.reduce((a, b) => a + b, 0) / Math.max(1, w.rev3.length)) * 0.1) : 0)); W.pen = Math.max(W.pen, Math.round(w.peak * 0.1)); const DR = WN_CH.drop; let carry = Math.round(w.fans * (DR.carry[0] + (DR.carry[1] - DR.carry[0]) * u01(`${lifeKey(s)}:drop:${s.t}:${W.drops}`))); W.carry = carry; W.drops++; if (lenOf(w) === "l") { W.pen = Math.round(W.pen * LN.drop.pen); W.carry = carry = Math.round(carry * LN.drop.carry); } /* 12-16 장편을 접으면 손해가 크다 */ W.work = null; W.bank = 0; log(s, `웹소설 '${w.n}' ${w.ep}화에서 연재 중단`, "work"); const gx = rpgOn(s) ? (imPush(s, w.g), gxpAdd(s, w.g, RPG.WN_G.xp.lost)) : []; /* 12-14 묶음 2: 날린 작품도 경험(+20) · 필명 이미지 */ return { ok: true, msg: `'${w.n}' ${w.ep}화에서 연재 중단. 비축분은 버렸다 · 다음 작품으로 ${carry}명이 따라온다${W.drops >= DR.lazyFrom ? " · '연중 작가' 딱지(첫 독자 감소)" : ""}${gx.length ? ` · ${gx.join(" · ")}` : ""}` }; }
+export function finishNow(s) { const W = s.webnovel, w = W.work; if (!w || w.ep < finFrom(w)) return { ok: false, msg: isShort(w) ? "단편은 기획한 화수에서 끝나요" : `${finFrom(w)}화부터 조기 완결할 수 있어요` }; w.goal = w.ep; if (w.ext) return { ok: true, msg: "다음 달 정산 때 완결해요" }; w.retain = Math.max(0.5, w.retain - 0.06); return { ok: true, msg: "다음 달 정산 때 완결해요(급하게 끝내면 '용두사미' 소리를 들을 수 있어요)" }; }

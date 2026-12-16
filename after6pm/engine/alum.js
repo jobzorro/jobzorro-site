@@ -46,9 +46,16 @@ const coKind = (s, cid) => (cid === "first" ? (s.cos?.hist?.[0]?.type || s.co?.t
 const roleOf = (c) => (c.team ? (CT.TX(c.id).us === false ? "other" : c.rank || "peer") : c.rank === "boss" ? "boss" : c.rank === "sasu" ? "sasu" : c.rank === "senior" ? "senior" : c.rank === "junior" ? "junior" : c.rank ? "peer" : "other");
 
 // 장면 하나(alum.json 꼴) → 게임 장면
+// 12-14 글 속 부모 낱말을 성별에 맞춘다: 팀장 자녀 글(팀장 성별) · 옛 동료 아이 글(그 사람 성별). "아빠"가 여성 팀장에게도 나오던 것
+const PAR_BOSS = new Set(["al_guest_tutoring_2", "al_guest_cs_2"]), PAR_WHO = new Set(["al_rumor_s3_6"]);
+const momOf = (T) => JSON.parse(JSON.stringify(T).replace(/아빠/g, "엄마").replace(/아버지/g, "어머니"));
+const ageOf = (s, id) => (CHAR[id]?.age || 0) + Math.floor((s.t || 0) / 12);
+const parentOk = (s, id) => CHAR[id]?.single === false && ageOf(s, id) >= 33; // 아이가 있을 만한 사람(기혼 · 서른셋 이상)
 function sc(s, T, V = {}, extra = {}) {
   if (!T) return null;
   const bid = extra.alCid ? CT.bossOf({ ...s, co: { ...s.co, cid: extra.alCid } }) : CT.bossOf(s); // 옛 동료 장면의 {boss}는 그 옛 회사 팀장
+  if ((PAR_BOSS.has(T.k) && CHAR[bid]?.gender === "F") || (PAR_WHO.has(T.k) && CHAR[extra.who]?.gender === "F")) T = momOf(T); // 12-14
+  if (CHAR[extra.who]?.gender === "F" && JSON.stringify(T).includes("넥타이")) T = JSON.parse(JSON.stringify(T).replace(/넥타이가 비뚤다/g, "옷깃이 비뚤다").replace(/넥타이를 반쯤 푼/g, "재킷을 벗어 든").replace(/넥타이/g, "사원증 줄")); // 12-14 여성 옛 동료에게 넥타이 묘사
   return CT.moveScene(s, T, { co: V.co ?? s.co?.name, boss: CHAR[bid]?.name || "팀장", place: (s.sj?.active || []).map((j) => D.SIDEJOBS[j]?.n).filter(Boolean)[0] || D.SIDEJOBS[s.fullJob]?.n || "투잡", ...V }, extra.onChoose || "al_x", { tag: extra.tag || "옛 동료", pace: "keep", ...extra });
 }
 // 까톡 꼴(keep.chat) → 장면(까톡 창 연결 전까지는 장면으로 띄운다)
@@ -246,11 +253,11 @@ function thirdMonth(s, notes, scenes) {
   }
   x0Month(s, scenes);
 }
-function famPick(s, id) { const F = A().fam || {}; const rom = CHAR[id]?.roles?.includes("romance") && CHAR[id]?.single !== false, k = !clientOk(s, id) ? null : pickH(s, `fk|${id}|${s.t}`, rom ? ["promo", "sad"] /* 12-13 연애할 수 있는 사람이 청첩장을 보내지 않게 */ : ["wed", "baby", "promo", "promo", "sad"]); const L = (F[k] || []).filter((x) => !(x.needs && /내 결혼식/.test(x.needs) && !s.fam?.wedT)); return pickH(s, `fm|${id}|${s.t}`, L); }
+function famPick(s, id) { const F = A().fam || {}, c = CHAR[id], a = ageOf(s, id); const rom = c?.roles?.includes("romance") && c?.single !== false, k = !clientOk(s, id) ? null : pickH(s, `fk|${id}|${s.t}`, rom ? ["promo", "sad"] /* 12-13 연애할 수 있는 사람이 청첩장을 보내지 않게 */ : [...(c?.single !== false && a < 40 ? ["wed"] : []), ...(a < 46 ? ["baby"] : []), "promo", "promo", "sad"]); /* 12-14 기혼·마흔 넘은 사람은 청첩장, 마흔여섯 넘은 사람은 돌잔치를 보내지 않는다 */ const L = (F[k] || []).filter((x) => !(x.needs && /내 결혼식/.test(x.needs) && !s.fam?.wedT) && !(x.k === "al_fam_baby_3" && c?.gender !== "F") /* 12-14 출산 휴가는 여성만 */); return pickH(s, `fm|${id}|${s.t}`, L); }
 // 옛 동료가 내 투잡 손님으로(D): 하고 있는 투잡 · 한 사람 투잡마다 한 번
 // 12-06 고객 거르개: 연인·배우자·전 연인은 옛 동료 손님으로 안 온다. 글의 호칭이 맞는 사람만(alum.json guest 의 need: junior "옛 후배" · senior "옛 선배" · notboss 글에 팀장님이 따로 나온다)
 const elderOf = (s, id) => { const c = CHAR[id]; if (["boss", "sasu", "senior"].includes(c?.rank)) return true; if (["junior", "peer"].includes(c?.rank)) return false; return (c?.age || 0) > Math.floor((s.startAge ?? 27) + 1e-9); };
-const guestFit = (s, id, T) => T?.cal && !T.cal.includes(s.cal) ? false : !T?.need ? true : T.need === "old40" ? (s.startAge ?? 27) + s.t / 12 >= 40 : (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
+const guestFit = (s, id, T) => T?.cal && !T.cal.includes(s.cal) ? false : T?.k === "al_guest_buying_2" && !parentOk(s, id) ? false /* 12-14 '그 사람의 아이' 글은 아이가 있을 만한 사람만 */ : !T?.need ? true : T.need === "old40" ? (s.startAge ?? 27) + s.t / 12 >= 40 : (T.need === "junior" ? !elderOf(s, id) : T.need === "senior" ? elderOf(s, id) : T.need === "notboss" ? CHAR[id]?.rank !== "boss" : true);
 function guestFor(s, id) {
   const e = book(s)[id]; if (e.tier === "acq" || !clientOk(s, id)) return null;
   const fit = (j) => (A().guest?.[j] || []).filter((T) => guestFit(s, id, T));
@@ -313,7 +320,7 @@ function rumorMonth(s, notes, scenes) {
     let pool = A().rumor?.["s" + st] || [];
     const holdBoss = s.flags?.boom?.[cid] != null; // 붙잡던 팀장(문을 열어 둔 팀장) 판
     pool = pool.filter((x) => !(x.k === "al_rumor_s3_4" && !holdBoss));
-    pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && (!x.need || rumFit(s, who, x.need))); if (!pool.length) continue; // 12-13 내 가게 소문은 가게가 있을 때만, 글의 노릇(후배·동기·팀장 아님)에 맞는 사람만
+    pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && ((!x.need && x.k !== "al_rumor_s3_6") || rumFit(s, who, x.need, x))); if (!pool.length) continue; // 12-13 내 가게 소문은 가게가 있을 때만, 글의 노릇(후배·동기·팀장 아님)에 맞는 사람만
     const T = st === 3 && holdBoss && pool.find((x) => x.k === "al_rumor_s3_4") ? pool.find((x) => x.k === "al_rumor_s3_4") : pickH(s, `rs|${cid}|${st}`, pool.filter((x) => x.k !== "al_rumor_s3_4"));
     const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid, alSt: st }); if (!x) continue;
     const rk = reactKind(s, who, cid), line = pickH(s, `rr|${cid}|${st}`, A().react?.[rk]); if (line) x.text += "\n\n" + CT.fill(s, line, { n: CHAR[who].name });
@@ -321,7 +328,7 @@ function rumorMonth(s, notes, scenes) {
   }
 }
 // 소문을 전하는 사람: 그 회사의 깊은 인연 > 가까운 동료
-const rumFit = (s, id, need) => { const k = CHAR[id]?.rank; return need === "notboss" ? k !== "boss" : need === "peer" ? !["boss", "sasu", "senior"].includes(k) : need === "junior" ? !elderOf(s, id) : true; };
+const rumFit = (s, id, need, T) => { if (T?.k === "al_rumor_s3_6" && !parentOk(s, id)) return false; /* 12-14 '옛 동료의 아이' 숙제 */ const k = CHAR[id]?.rank; return need === "notboss" ? k !== "boss" : need === "peer" ? !["boss", "sasu", "senior"].includes(k) : need === "junior" ? !elderOf(s, id) : true; };
 function teller(s, cid) { return ppl(s).filter((id) => clientOk(s, id) && book(s)[id].cid === cid && book(s)[id].tier !== "acq").sort((a, b) => (book(s)[a].tier === "deep" ? 0 : 1) - (book(s)[b].tier === "deep" ? 0 : 1) || s.rel[b].aff - s.rel[a].aff)[0] || null; }
 function reactKind(s, who, cid) {
   const bid = CT.bossOf({ ...s, co: { ...s.co, cid } });

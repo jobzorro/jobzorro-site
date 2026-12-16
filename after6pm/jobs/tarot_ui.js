@@ -2,6 +2,7 @@
 import * as TR from "../engine/jobs/tarot.js";
 import { s2Card } from "../goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(책 내기)
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
+import * as TRU from "./tarot_rpg_ui.js"; // 12-15 상담 주제 RPG 화면(숨김 스위치 TR_RPG_ON 일 때만 부른다)
 
 const MON = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"];
 const UTAG = '<span class="tag gold" style="font-size:12px">업의 이해도 덕분</span>'; // 11-28 이해도 효과가 적용된 자리에 다는 꼬리표
@@ -16,7 +17,7 @@ export default {
     tr_lv2: ["home", "타로"], tr_paid: ["online", "타로"], tr_lv3: ["online", "타로"], tr_lv4: ["cafe", "타로"], tr_lv5: ["tarot", "타로"],
     tr_brand: ["popup", "타로"], tr_heavy: ["home", "타로"],tr_end_wait: ["tarot", "타로 엔딩"], tr_end_goods: ["popup", "타로 엔딩"], tr_end_witch: ["home", "타로 엔딩"],
   },
-  auto(c) { const T = c.S.tarot; Object.assign(T, { notes: 22, free: 10, reviews: 11, lv: 3, follow: 900, regulars: 3, rep: 45, queue: 12 }); },
+  auto(c) { const T = c.S.tarot; Object.assign(T, { notes: 22, free: 10, reviews: 11, lv: 3, follow: 900, regulars: 3, rep: 45, queue: 12 }); TRU.auto(c); /* 12-15 주제 RPG 시험(-trrpg-trsc_…) */ },
   page(c) {
     if (TR.STG_ON) return stagePage(c); // 12-01 보드 단계화(끄면 아래 예전 보드 그대로)
     const { S, esc, won, boardHead, actRow, meter } = c, T = S.tarot, L = T.last;
@@ -105,6 +106,7 @@ export default {
       if (k === "lease") { if (S.cash < all) return go2(); return bigAsk(c, { title: "상담실을 계약할까요?", cost: all, costNote: `보증금 ${won(dep)} · 인테리어 ${won(all - dep)}`, monthly: `월세 ${won(rent)}`, back: `해지하면 보증금 ${won(dep)}`, note: "인테리어값은 해지해도 못 돌려받아요. 단가 +30%.", yes: "계약하기", onYes: go2 }); }
       if (T.room === "lease") return bigAsk(c, { title: "상담실 계약을 끝낼까요?", back: `보증금 ${won(dep)}`, lose: `상담실(인테리어 ${won(all - dep)}) · 단가 +30%`, note: "다시 계약하면 보증금과 인테리어값을 또 내요.", irreversible: true, danger: true, yes: "해지하기", onYes: go2 });
       go2(); });
+    if (TRU.on(c.S)) TRU.bind(c); // 12-15 상담 주제 RPG
     if (TR.STG_ON) {
       document.querySelectorAll("[data-trnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.trnew.split(",")) TR.stageSeen(c.S, k); el.querySelectorAll(".trx-new").forEach((x) => x.remove()); c.save(); }, { once: true }));
       if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -trul: 해금 장면
@@ -137,7 +139,8 @@ function stagePage(c) {
   const nw = (k) => (N.nw[k] ? '<span class="trx-new">새로</span>' : ""), at = (...ks) => { const L2 = ks.filter((k) => N.nw[k]); return L2.length ? ` data-trnew="${L2.join(",")}"` : ""; };
   const unit = TR.unitPrice(S), cap = TR.capPerRead(S), dr = TR.drainPer(S);
   const mCol = S.mental < 30 ? "var(--red)" : S.mental < 50 ? "var(--gold)" : "var(--green)";
-  const tags = [T.niche ? `<span class="tag purple">${esc(TR.NICHES[T.niche].n)} 전문</span>` : "", T.brand ? '<span class="tag gold">브랜드</span>' : "", T.agent ? '<span class="tag blue">위탁 중</span>' : "", T.room !== "none" ? `<span class="tag green">${T.room === "lease" ? "상담실" : "주말 공간"}</span>` : ""].join("");
+  const RP = TRU.on(S); // 12-15 상담 주제 RPG(끄면 아래 예전 그대로)
+  const tags = [T.niche ? (RP ? TRU.nicheTag(S, esc) : `<span class="tag purple">${esc(TR.NICHES[T.niche].n)} 전문</span>`) : "", T.brand ? '<span class="tag gold">브랜드</span>' : "", T.agent ? '<span class="tag blue">위탁 중</span>' : "", T.room !== "none" ? `<span class="tag green">${T.room === "lease" ? "상담실" : "주말 공간"}</span>` : ""].join("");
   const dots = TR.STG_N.slice(1).map((x, i) => `<span class="tag ${i < g ? "gold" : ""}" style="font-size:12px">${i + 1}</span>`).join("");
   // 1) 머리: 지금 단계와 핵심 숫자(단계마다 늘어난다)
   const kv = g <= 2 ? `<div class="kv"><div><div class="k">후기</div><div class="v">${Math.floor(T.reviews)}개</div></div>${g >= 2 ? `<div><div class="k">팔로워</div><div class="v">${Math.round(T.follow).toLocaleString()}</div></div>` : `<div><div class="k">연습 노트</div><div class="v">${T.notes}건</div></div>`}</div>`
@@ -188,7 +191,7 @@ function stagePage(c) {
   const priceS = g >= 3 ? `<div class="card trx-stg"${at("price", "niche")}><h3>가격과 운영${nw("price")}</h3>
       <div class="pick">${TR.priceList(S).map((p, i) => `<button class="${pix === i ? "on" : ""}" data-trprice="${i}"><b>${p.n}</b>${i === 3 ? " " + UTAG : ""}<span class="tiny muted">단가 ×${p.m}${p.d ? " · " + p.d : ""}</span></button>`).join("")}</div>
       ${U.on && !U.deep ? `<div class="tiny muted" style="margin-top:4px;opacity:.7">잠김 · 업의 이해도 장인(1,000점)부터 '${TR.TR_UND.deep.n}'(단가 ×${TR.TR_UND.deep.m})이 열려요. 지금 ${Math.round(U.v).toLocaleString()}점</div>` : ""}
-      ${g >= 4 ? `<div class="sec" style="margin-top:8px">전문 분야${nw("niche")}${T.niche ? "" : ' <span class="bad small">· 다음 단계 조건</span>'}</div><div class="pick">${Object.entries(TR.NICHES).map(([k, n]) => `<button class="${T.niche === k ? "on" : ""}" data-trniche="${k}"><b>${esc(n.n)}</b><span class="tiny muted">${esc(n.d)}</span></button>`).join("")}</div>` : ""}
+      ${g >= 4 ? `<div class="sec" style="margin-top:8px">${RP ? "간판 주제" : "전문 분야"}${nw("niche")}${T.niche ? "" : ' <span class="bad small">· 다음 단계 조건</span>'}</div>${RP ? TRU.nichePick(c) : `<div class="pick">${Object.entries(TR.NICHES).map(([k, n]) => `<button class="${T.niche === k ? "on" : ""}" data-trniche="${k}"><b>${esc(n.n)}</b><span class="tiny muted">${esc(n.d)}</span></button>`).join("")}</div>`}` : ""}
       <div class="sec" style="margin-top:8px">상담 방식</div>
       <div class="pick">${tog("boundary", T.boundary, "상담 범위 안내문", "30분·질문 3개: 멘탈 소모 −35%, 문의 −8%")}${g >= 4 ? tog("tail", T.tail, "꼬리 질문 3,000원", "리딩당 수입 +, 평판 조금 −") : ""}${g >= 4 || T.subOn ? tog("sub", T.subOn, "월 구독 리딩", `월 3.5만 · 지금 ${T.subs}명 · 리포트마다 멘탈 −`) : ""}</div></div>` : "";
   // 6) 저절로 들어오는 돈(4단계) · 상담 공간(5단계)
@@ -201,5 +204,5 @@ function stagePage(c) {
   const more = [g >= 2 ? actRow("tr_practice") : "", g >= 3 ? actRow("tr_card") : "", g >= 3 ? actRow("tr_booth", undefined, T.brand ? "'타로의 밤' 워크숍" : "플리마켓·카페 부스") : "", g >= 4 ? actRow("tr_kit") : "", g >= 4 || T.agent ? actRow("tr_agent", undefined, T.agent ? "위탁 해지" : "후배 리더에게 위탁(투잡 칸 +1)") : ""].join("");
   const moreNw = g >= 3 && (N.nw.booth || N.nw.kit) ? '<span class="trx-new">새로</span>' : "";
   const moreS = more ? `<div class="sec"${at("booth", "kit")}>다른 할 일${moreNw}</div><div class="acts" style="padding:0">${more}</div>` : "";
-  return `${boardHead("tarot")}${hero}${main}${nextS}${NX ? "" : s2Card(S, "tarot", esc)}${f30}${priceS}${kitS}${moreS}`;
+  return `${boardHead("tarot")}${hero}${main}${RP ? TRU.topicCard(c, g) : ""}${nextS}${NX ? "" : s2Card(S, "tarot", esc)}${f30}${priceS}${kitS}${moreS}`;
 }

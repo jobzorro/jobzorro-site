@@ -250,13 +250,13 @@ export function render(c) {
   const nw = Math.round(c.E.netWorth(S)), rk = rankOf(c, S), g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
   const AX = [["cap", "역량", (v) => `능력치 높은 셋의 합 ${v}`], ["nw", "자산", (v) => `순자산 ${c.won(v)}`], ["ppl", "인연", (v) => `호감 10 이상 ${v}명`]];
   const board = rk ? `<div class="fk-rank">${AX.map(([k, n, f], i) => `<div class="fk-rk"><span class="k">${n}</span><div class="bar"><i style="width:${Math.max(3, rk.sc[k])}%;animation-delay:${0.15 + i * 0.2}s"></i></div><b>상위 ${rk.top[k]}%</b><span class="raw">${c.esc(f(rk.raw[k]))}</span></div>`).join("")}
-      <div class="fk-tot">당신은 1회차 플레이어 중<br><b>상위 ${rk.top.tot}%</b></div>
+      <div class="fk-tot">1회차 플레이어 중<br><b>상위 ${rk.top.tot}%</b></div>
       <div class="fk-grade"><span class="fk-sub">등급</span><b>${g}</b>${S.gradeUp && rk.g !== "S" ? `<span class="fk-sub">(순위 등급 ${rk.g} · S등급 보상으로 바꿈)</span>` : ""}</div></div>
     <div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div></div>`
     : `<div class="fk-kv"><div><div class="k">순자산</div><div class="v" style="color:#f6cf6b">${c.won(nw)}</div></div><div><div class="k">5년 등급</div><div class="v">${g}</div></div><div><div class="k">투잡</div><div class="v">${S.sj.active.length}개</div></div><div><div class="k">인연</div><div class="v">${Object.keys(S.rel || {}).length}명</div></div></div>
     <div class="fk-sub" style="font-size:11.5px">등급 기준: ${c.RD.RD.grades.map(([k, v]) => `${k} ${v / 10000}억`).join(" · ")}</div>`;
   c.$app.innerHTML = `<div class="fk"><div class="fk-sub" style="margin-top:8px;letter-spacing:.12em">${c.E.ageNow(S)}세 · ${Y === 3 ? "3년 결산" : "만 5년"}</div><h1>이제, 게임을 익히셨나요?</h1>
-    <div class="fk-sub">현재까지의 ${Y}년을 들고 고릅니다.<br>어느 쪽을 골라도 잠겨 있던 연애·결혼·큰 사건이 열립니다.</div>
+    <div class="fk-sub">현재까지의 ${Y}년을 들고 고릅니다.</div>
     ${board}
     <button class="fk-big gold" data-go="cont"><b>이 인생을 이어 간다</b><span>지금 가진 것 그대로 50세까지. ${Y}년을 버틴 보상으로 특성 하나를 골라 얻습니다.</span></button>
     <button class="fk-big" data-go="back" ${lock ? "disabled" : ""}><b>특전을 받고 다시 시작한다</b><span>${lock ? "다시 살기는 계정당 한 번이에요. 이미 한 번 돌아갔어요. 이어 가기는 언제든 됩니다." : "보상 하나와 기억 하나를 들고 27세로. 2회차는 처음부터 전부 열려 있습니다. 다시 살기는 계정당 한 번이에요."}</span></button>

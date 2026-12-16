@@ -1,6 +1,6 @@
 // 무인카페 보드: 기계가 일하고 나는 청소·재고·점검. 렌탈 vs 구매, 원두 등급, 한 잔 가격, 여름 아이스 성수기, 먹튀·고장·10대 아지트.
 import * as D from "./defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, helperPower, mod } from "./core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, helperPower, mod, pushUnl } from "./core.js"; // pushUnl: 12-16 보드 단계 해금 장면(함수 안에서만 쓴다)
 import * as SYN from "./syn.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
@@ -14,6 +14,7 @@ export const UC_BAL = { cups: 95, unit: 0.046, unitSp: 0.064, rental: 38 };
 // 세기 배율 K(봇 손잡이: 환경변수 UCK)는 경쟁 입점 확률과 기계 고장 증가에만 곱한다. 월세 인상폭은 화면에 보이는 숫자 그대로다
 const UCK_DEF = 1; // 11-26 봇 2회차 300판(옮기는 봇 / 한 번도 안 옮기는 봇): K 1·권리금 8달 → 파이어 21.3% / 4.7%, 파산 1.3% / 12.0%. K 0.8 → 21.7% / 5.0%. 권리금 10달이면 25.0%
 const envK = (k) => (typeof process !== "undefined" && +process.env?.[k]) || 0;
+const envOff = (k) => typeof process !== "undefined" && process.env?.[k] === "0"; // 12-16 견주기용 끄기(봇): UCEL=0 값 규칙 · UCEV=0 수시 사건 변주
 const K = envK("UCK") || UCK_DEF, KC = K * (envK("UCKC") || 1), KA = K * (envK("UCKA") || 1); // 따로 재 볼 때만: UCKC 경쟁 · UCKA 고장(기본 1)
 export const UC_CH = {
   k: K,
@@ -24,10 +25,23 @@ export const UC_CH = {
   sale: { mo: 8, perRival: 1, perAge: 0.5, ageFree: 3, min: 3, young: 0.6, clear: 8, mach: 700, machLife: 7, block: 12 }, // 양도: 권리금 = 최근 6달 평균 이익 × (8달 − 문 연 뒤 생긴 경쟁 1곳마다 1달 − 기계 3년 넘은 해마다 0.5달, 최소 3달). 적자면 철거비(평당 8만). 넘긴 상권은 12달 동안 다시 못 연다
   move: { at: 54, drop: 0.3, minM: 24 }, // 옮길 때 알림: 문 연 지 54달, 또는 1년 평균 이익이 고점보다 30% 넘게 줄었을 때 한 번
 };
+// 12-16 값의 답을 상권·경쟁에 묶는다(재미 검토 5-9 개선안 1, 대표 "추천대로"). 전에는 잔 수 ∝ (동네 한 잔 값 ÷ 내 값)^1.4 로 어디서나 같아, 이익이 가장 큰 값이 늘 원가 × 3.6 이었다.
+// el: 상권마다 손님이 값을 따지는 정도(지수. 클수록 값을 올리면 잔 수가 많이 준다). 문 연 뒤 옆에 가게가 하나 생길 때마다 +up(스페셜티면 절반 · 히든 길이면 거의 0: 체인 영향과 같은 규칙).
+// p0: 그 상권 가게들이 보통 받는 값(새 매장의 처음 값, 물가 반영). 전에는 어디서나 · 몇 년 차든 2,000원이었다. 끄기(봇 견주기): UCEL=0 → 지수 1.4 고정 · 처음 값 2,000원
+export const UC_PRICE = { on: !envOff("UCEL"), def: 1.4, el: { apt: 1.3, univ: 1.75, office: 1.15, academy: 1.6, newtown: 1.25 }, up: 0.08, lo: 1.05, hi: 2.2, p0: { apt: 0.2, univ: 0.17, office: 0.24, academy: 0.18, newtown: 0.2 }, lab: [[1.2, "둔감"], [1.45, "보통"], [1.75, "민감"], [9, "아주 민감"]] };
+export const priceEl = (st, U) => { const P = UC_PRICE; if (!P.on) return P.def; return clamp((P.el[st.ak] ?? P.def) + P.up * rivalN(st) * (st.bean ? UC_F30.chain.spHalf : 1) * (U?.hidOn ? UC_F30.chain.hid : 1), P.lo, P.hi); };
+export const startPrice = (s, ak) => { const P = UC_PRICE; return P.on ? clamp(Math.round((P.p0[ak] ?? 0.2) * SYN.pi(s) * 100) / 100, 0.1, 0.45) : 0.2; };
+export const elLabel = (el) => UC_PRICE.lab.find((x) => el <= x[0])[1];
+// 화면용: 값 민감도 이름 · 100원 올리면 줄어드는 잔 수 비율 · 동네 한 잔 값(체인이 들어오면 내려간다) · 한 잔 원가 · 한 잔에 남는 돈(수수료·원가를 뺀 값. 월세·렌탈·전기는 따로)
+export function priceInfo(s, st) {
+  const U = s.uc, pi = SYN.pi(s), el = priceEl(st, U), numF = clamp(1.03 - (s.st?.num || 0) / 2000, 0.95, 1.03);
+  const unit = (st.bean ? UC_BAL.unitSp : UC_BAL.unit) * pi * (U.beanUp ? 1.35 : 1) * stockOf(s).unit * (0.85 + 0.15 * D.scaleF(U.stores.length)) * numF;
+  return { on: UC_PRICE.on, el, lab: elLabel(el), up100: 1 - Math.pow(st.price / (st.price + 0.01), el), ref: 0.2 * pi * chainRef(st, U), unit, left: st.price * (1 - 0.025) - unit };
+}
 // 주말 손님 비율(평일=1). 오피스가는 주말에 거의 안 온다
 if (envK("UCFR")) UC_CH.crowd.fresh = envK("UCFR"); if (envK("UCMO")) UC_CH.sale.mo = envK("UCMO"); // 봇 손잡이: 새 상가 경쟁 상한 · 권리금 달 수
 export const weekendF = (A) => (22 + 8 * (A.weekend ?? 1)) / 30;
-export function init() { return { stores: [], listings: [], seq: 0, agent: false, hist: [], beanUp: 0, stock: "mid" }; }
+export function init() { return { stores: [], listings: [], seq: 0, agent: false, hist: [], beanUp: 0, stock: "mid", ...(D.UC_STAGE_ON ? { stg: { sg: 1, sn: 1 } } : {}) }; } // stg: 12-16 보드 단계(없는 예전 저장은 처음 잴 때 지금 단계까지 본 것으로)
 
 export function search(s, r, ak) {
   const A = D.UC_AREAS[ak], pi = SYN.pi(s), fresh = UC_CH.crowd.fresh > 0 && (s.t >= UC_CH.crowd.t || (s.uc.moves || 0) > 0); // 11-26 3년 차부터(또는 한 번 옮긴 뒤) 새로 보는 자리는 막 올라간 새 상가라 경쟁이 적다
@@ -39,8 +53,9 @@ export function search(s, r, ak) {
   s.uc.listings = s.uc.listings.filter((l) => l.ak !== ak).concat(ls);
   return ls;
 }
+export const CCTV_COST = 80; // CCTV·결제 경보: 개업비에 늘 들어간다(만원, 물가 반영)
 // machine: "rent"(월 렌탈) | "buy"(구매) · bean: 0 가성비 | 1 스페셜티
-export function quote(s, L, o) { const pi = SYN.pi(s), sf = D.scaleF(s.uc.stores.length + 1); const fit = Math.round((900 + L.size * 60) * pi * sf); const mach = o.machine === "buy" ? Math.round(2200 * pi) : Math.round(150 * pi); const gate = s.uc?.ch?.regT != null ? gateCost(s) : 0; /* 11-26 규제 뒤 새 매장은 출입 인증기가 개업비에 들어간다 */ return { fit, mach, gate, total: L.dep + L.key + fit + mach + gate }; }
+export function quote(s, L, o) { const pi = SYN.pi(s), sf = D.scaleF(s.uc.stores.length + 1); const fit = Math.round((900 + L.size * 60) * pi * sf); const mach = o.machine === "buy" ? Math.round(2200 * pi) : Math.round(150 * pi); const gate = s.uc?.ch?.regT != null ? gateCost(s) : 0; /* 11-26 규제 뒤 새 매장은 출입 인증기가 개업비에 들어간다 */ const cctv = Math.round(CCTV_COST * pi); /* 12-16 대표 "무인카페는 cctv가 생명이라 아예 만들때 CCTV 고정으로" */ return { fit, mach, gate, cctv, total: L.dep + L.key + fit + mach + gate + cctv }; }
 export function contract(s, id, o) {
   const U = s.uc, L = U.listings.find((x) => x.id === id); if (!L) return { ok: false, msg: "매물이 없어요" };
   { const w = leftWait(s, L.ak); if (w) return { ok: false, msg: `${D.UC_AREAS[L.ak].n}: 방금 넘긴 상권이에요. ${w}달 뒤에 다시 열 수 있어요` }; }
@@ -48,7 +63,7 @@ export function contract(s, id, o) {
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 4000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= q.total; addMoney(s, "exp", "무인카페 오픈", q.total);
   const n = U.stores.length + 1, A = D.UC_AREAS[L.ak];
-  const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: 0.2, rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: false, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0, t0: s.t, stV: 1, cum: 0, cupsT: 0 };
+  const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: startPrice(s, L.ak), rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: true, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0, t0: s.t, stV: 1, cum: 0, cupsT: 0 };
   U.stores.push(st); U.listings = U.listings.filter((x) => x !== L);
   log(s, `${st.name} 무인카페 오픈 (${o.machine === "buy" ? "기계 구매" : "기계 렌탈"}). ${won(q.total)}`, "work");
   return { ok: true, msg: `${st.name} 오픈! 다음 달부터 기계가 일해요`, store: st };
@@ -78,11 +93,10 @@ function fillStats(st, t) {
 // 화면용(저장을 건드리지 않음). t = 지금 달 번호(s.t)
 export function storeStats(st, t) { let c = st; if (!st.stV) { c = { hist: st.hist, last: st.last, months: st.months, t0: st.t0 }; fillStats(c, t); } return { cum: c.cum || 0, cumEst: !!c.cumEst, cups: c.cupsT || 0, bestM: c.bestM || null, worstM: c.worstM || null, t0: c.t0 ?? null }; }
 export function setPrice(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (st) st.price = clamp(Math.round(v * 100) / 100, 0.1, 0.45); }
-export function setBean(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (st) st.bean = v ? 1 : 0; }
-export function buyCctv(s, id) { const st = s.uc.stores.find((x) => x.id === id); if (!st || st.cctv) return { ok: false, msg: "이미 있어요" }; const c = Math.round(80 * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "무인카페 CCTV·결제 경보", c); st.cctv = true; return { ok: true, msg: `${st.name} CCTV·미결제 경보 설치(${won(c)})` }; }
+export function setBean(s, id, v) { const st = s.uc.stores.find((x) => x.id === id); if (!st) return { ok: false }; if (!st.bean && !stgOpen(s, "bean")) return { ok: false, msg: STG_LOCK }; st.bean = v ? 1 : 0; return { ok: true }; } // 12-16 잠긴 칸이면 안 바뀐다(보드 단계)
 export const needAp = (s, st) => (s.uc.agent ? 0.25 : Math.max(0.5, Math.round((1 + (st.last?.cups ?? 1800) / 2500 + stockOf(s).ap) * 2) / 2)); // v4.29 원두 재고 방식
 
-export function can(s, id, arg) { if (id === "uc_search") { const w = arg && D.UC_AREAS[arg] ? leftWait(s, arg) : 0; return arg && !D.UC_AREAS[arg] ? "없는 지역이에요" : w ? `방금 넘긴 상권이에요(${w}달 뒤)` : null; } if (!s.uc.stores.length) return "매장이 없어요"; if (id === "uc_agent" && s.uc.agent) { const U = s.uc; const why = SJ.slotLock(s, () => { U.agent = false; return () => { U.agent = true; }; }); if (why) return why; } if (id === "uc_agent" && s.uc.stores.length < 2) return "매장 2곳부터"; return null; }
+export function can(s, id, arg) { if (id === "uc_search") { const w = arg && D.UC_AREAS[arg] ? leftWait(s, arg) : 0; return arg && !D.UC_AREAS[arg] ? "없는 지역이에요" : w ? `방금 넘긴 상권이에요(${w}달 뒤)` : null; } if (!s.uc.stores.length) return "매장이 없어요"; if (id === "uc_agent" && s.uc.agent) { const U = s.uc; const why = SJ.slotLock(s, () => { U.agent = false; return () => { U.agent = true; }; }); if (why) return why; } if (id === "uc_agent" && !s.uc.agent && !stgOpen(s, "agent")) return STG_LOCK; if (id === "uc_agent" && s.uc.stores.length < 2) return "매장 2곳부터"; return null; }
 export function act(s, r, id, arg, boost = 1) {
   const U = s.uc;
   if (id === "uc_search") { const ls = search(s, r, arg || "apt"); return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: D.UC_AREAS[arg || "apt"].tip }; }
@@ -100,11 +114,12 @@ export function month(s, r, notes, scenes) {
   UND.fxNote(s, "ucafe", U, notes, [[UND.TH.숙련, "이제 자리를 보면 유동인구와 예상 잔 수가 숫자로 잡혀요(보던 자리에 표시)"], [UND.TH.장인, `매장을 넘길 때 권리금을 ${Math.round(UC_UND.key * 100)}% 더 받아 내요`]]);
   const CH = U.ch = U.ch || {}, ban = regOn(s); // 11-26 챌린지 상태(옛 저장엔 없다)
   for (const st of U.stores) {
+    if (!st.cctv) st.cctv = true; // 12-16 CCTV 기본 설치: 예전 매장도 달린 것으로 본다
     fillStats(st, s.t); // 12-05 성적표 평생 기록(옛 저장은 처음 한 번 채운다)
     const A = D.UC_AREAS[st.ak], seas = D.UC_SEASON[s.cal - 1], q = U.agent ? 1 : clamp(st.ap / needAp(s, st), 0, 1);
     st.clean = clamp(st.clean * 0.4 + q * 60, 0, 100);
     const quality = 0.85 + st.bean * 0.15 + (st.machine === "buy" ? 0.08 : 0) + (SYN.on(s, "cook_uc") ? 0.08 : 0) + 스크.q - oldQ(st); // 11-26 낡은 기계를 안 바꾸면 맛이 떨어진다
-    let cups = UC_BAL.cups * weekendF(A) * st.traffic * seas * quality * Math.pow(0.2 * pi * chainRef(st, U) / st.price, 1.4) * (1 - 0.06 * st.comp) * (1 + (st.rating - 4.3) * 0.7) * (1 + (st.buzz || 0) / 300) * (st.months === 0 ? 0.6 : st.months < 3 ? 0.85 : 1);
+    let cups = UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * st.traffic * seas * quality * Math.pow(0.2 * pi * chainRef(st, U) / st.price, priceEl(st, U) /* 12-16 상권·경쟁마다 다른 값 민감도(전에는 1.4 고정) */) * (1 - 0.06 * st.comp) * (1 + (st.rating - 4.3) * 0.7) * (1 + (st.buzz || 0) / 300) * (st.months === 0 ? 0.6 : st.months < 3 ? 0.85 : 1);
     if (st.broken) cups *= 0.5;
     if (st.night === false) cups *= NK.keep; // v4.29 밤에 닫으면 새벽 손님만큼 빠진다
     else if (ban && !st.gate) cups *= UC_CH.reg.keep; // 11-26 규제: 출입 인증기가 없으면 밤 영업 금지
@@ -113,7 +128,7 @@ export function month(s, r, notes, scenes) {
     if (s.era.winter) cups *= 0.9;
     cups = Math.max(0, Math.round(cups * 30 * (1 + 0.07 * r.normal())));
     const numF = clamp(1.03 - (s.st.num || 0) / 2000, 0.95, 1.03); // 숫자: 재고·원가·정산을 꼼꼼히 본다(숫자 60이면 1)
-    const theft = Math.round(cups * (st.cctv ? 0.01 : 0.035) * (st.night === false ? NK.theft : 1) * mod(s, "ucTheft", 1) * numF), rev = Math.round((cups - theft) * st.price);
+    const theft = Math.round(cups * (0.01) * (st.night === false ? NK.theft : 1) * mod(s, "ucTheft", 1) * numF), rev = Math.round((cups - theft) * st.price);
     const unit = (st.bean ? UC_BAL.unitSp : UC_BAL.unit) * pi * (U.beanUp ? 1.35 : 1) * 스크.unit * (0.85 + 0.15 * D.scaleF(U.stores.length)) * numF;
     const util = (22 + ([7, 8].includes(s.cal) ? 20 : s.cal === 6 ? 12 : [12, 1].includes(s.cal) ? 20 : s.cal === 2 ? 14 : [5, 9, 11].includes(s.cal) ? 5 : 0)) * pi /* 11-25 대표: 추울 때·더울 때 전기비가 오른다(겨울 난방도 여름 냉방만큼) */ * (st.night === false ? NK.util : 1);
     let cost = Math.round(st.rent + cups * unit + util + (st.machine === "rent" ? rentalOf(st) * pi : 0) + rev * 0.025 + (U.agent ? 40 * pi : 0) + 8 * pi);
@@ -124,6 +139,7 @@ export function month(s, r, notes, scenes) {
     st.mAge = machAge(st) + 1; st.months++; st.ap = 0; // 11-26 기계 나이(달). 옛 저장은 매장 나이로 본다
     // 사건
     const breakP = breakOf(s, st, q, dX); // 11-25 지점 하나 늘 때마다 고장 +30% · 11-26 기계 나이
+    if (U.agent && st.broken) { st.broken = 0; notes.push(`${st.name}: 관리 대행 기사가 고장 난 머신을 고쳤다`); } // 12-16 저녁: 대행 중에는 점검 단추가 없어 고장이 영영 안 풀리던 버그. 한 달 반만 팔고 다음 달부터 돌아온다
     if (r.chance(breakP)) { const fix = st.machine === "rent" ? 0 : Math.round(r.int(30, 120) * pi); cost += fix; st.broken = 1; notes.push(`${st.name}: 커피 머신 고장${fix ? `, 수리비 ${won(fix)}` : "(렌탈이라 수리는 무료, 대신 며칠 멈춤)"}`); }
     else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= 3 && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); } // 12-02 새벽 사고 장면은 매장을 합쳐 3달에 한 번(저장 칸 uc.nightT) // v4.29 24시간 매장의 새벽 사고
     else if (r.chance(0.06)) scenes.push(ucEvent(s, r, st, rev));
@@ -146,7 +162,7 @@ export function month(s, r, notes, scenes) {
   for (const st of U.stores) {
     if (rivalN(st) >= CR.max || !r.chance(crowdP(st))) continue;
     st.rivalN = rivalN(st) + 1; st.comp++;
-    if ((st.chain || 0) < UC_F30.chain.max) { st.chain = (st.chain || 0) + 1; scenes.push(chainScene(s, st)); } else notes.push(`${st.name} 옆 건물에 무인카페가 또 문을 열었다(주변 경쟁 ${st.comp}곳). 손님이 나뉜다`);
+    if ((st.chain || 0) < UC_F30.chain.max) { st.chain = (st.chain || 0) + 1; scenes.push(chainScene(s, st)); } else notes.push(`${st.name} 옆 건물에 무인카페가 또 문을 열었다(주변 경쟁 ${st.comp}곳). 손님이 나뉜다${UC_PRICE.on ? `. 값을 견주는 손님이 늘었다(값 민감도 ${elLabel(priceEl(st, U))})` : ""}`);
   }
   if (U.stores.length && late && CH.crowdT == null) { CH.crowdT = s.t; scenes.push(crowdScene(s, U.stores[0])); }
   const RG = UC_CH.reg;
@@ -157,17 +173,45 @@ export function month(s, r, notes, scenes) {
   U.hist.push(Math.round(total)); if (U.hist.length > 24) U.hist.shift();
   return total;
 }
-function ucEvent(s, r, st, rev) {
+// 12-16 수시 사건 4갈래 × 3벌(재미 검토 5-9 개선안 5). 전에는 네 글 가운데 무작위라 같은 글이 되풀이됐다(매장 3곳이면 6달에 한 번꼴).
+// 본 횟수를 적어(U.evN{갈래+번호: 횟수}) 덜 본 글부터 고르고, 바로 전 갈래(U.evK)는 피한다. 난수는 전처럼 한 번만 쓴다. 벌마다 제목이 달라 '세 번째부터 한 줄 처리'(core.js foldWide)도 벌마다 따로 센다.
+// 끄기(봇 견주기): UCEV=0 → 예전 네 글을 무작위로
+export const UC_EVX = { on: !envOff("UCEV") };
+function ucEvList(s, st, rev) {
+  const pi = SYN.pi(s), hot = [6, 7, 8].includes(s.cal), shut = st.night === false, nm = st.name;
+  return {
+    theft: [
+      { t: "먹튀 영상", x: `${nm} CCTV에 결제 안 하고 음료만 들고 가는 학생 셋이 찍혔다. 이번 달만 다섯 번째.`, c: [{ t: "가게에 경고문과 영상 캡처를 붙인다", eff: { mental: -2 }, text: "먹튀가 줄었다. 대신 동네 맘카페에 '무서운 카페' 글이 올라왔다." }, { t: "경찰에 신고한다", eff: { mental: -4 }, text: "부모님이 찾아와 사과하고 음료값을 냈다." }] },
+      { t: "한 컵으로 세 잔", x: `${nm} CCTV. 손님 한 명이 아메리카노 한 잔을 결제하고, 같은 컵을 들고 머신 앞에 세 번 섰다. 결제 한 번에 추출이 몇 번이고 되는 설정이었다.`, c: [{ t: "머신에 '결제 한 번에 한 잔' 잠금을 건다", eff: { cash: -Math.round(5 * pi) }, text: "설정 한 줄 바꾸는 데 기사 출장비가 들었다. 다음 날부터 정산이 맞는다." }, { t: "다음에 오면 직접 말한다", check: { stat: "talk", dc: 45 }, ok: { text: "\"아, 되는 줄 알았어요.\" 머쓱하게 웃고 두 잔 값을 더 냈다.", eff: { mental: 2 } }, ng: { text: "그 손님은 그 뒤로 새벽에만 온다. 화면으로만 본다.", eff: { mental: -4 } } }] },
+      { t: "일찍 뽑힌 카드", x: `${nm} 정산이 사흘째 몇천 원씩 빈다. CCTV를 돌려 보니 결제 화면에서 카드를 일찍 뽑고 음료만 들고 가는 손님이 여럿이다. 일부러인지 실수인지 화면만으로는 모른다.`, c: [{ t: "키오스크에 '결제 완료 소리가 난 뒤에 카드를 빼 주세요'를 크게 붙인다", eff: { mental: -1 }, text: "실수였던 손님은 줄었다. 일부러였던 손님은 여전하다." }, { t: "결제가 끝나야 추출되게 순서를 바꾼다", eff: { cash: -Math.round(8 * pi), mental: 1 }, text: "업체에 설정비를 냈다. 줄은 조금 느려졌지만 정산이 맞기 시작했다." }] },
+    ],
+    teen: [
+      { t: "10대 아지트", x: `밤마다 ${nm}에 중학생들이 모여 컵라면을 먹고 간다. 쓰레기와 소음 민원.`, c: [{ t: "밤 10시 이후 출입 제한(키오스크 설정)", eff: { cash: -Math.round(rev * 0.08) }, text: "조용해졌다. 야간 매출도 같이 줄었다." }, { t: "직접 가서 웃으며 정리 부탁", check: { stat: "talk", dc: 45 }, ok: { text: "\"네 사장님!\" 단골이 됐다.", eff: { mental: 2 } }, ng: { text: "무시당했다. 다음 날 더 많이 왔다.", eff: { mental: -6 } } }] },
+      { t: "테이블 붙인 생일 파티", x: `토요일 저녁 ${nm} CCTV. 중학생 열 명이 테이블을 붙이고 케이크에 초를 꽂는다. 주문은 아이스티 두 잔. 바닥에 폭죽 종이가 깔렸다.`, c: [{ t: "'여럿이 오면 한 사람 한 잔' 안내문을 붙인다", eff: { cash: -Math.round(rev * 0.05) }, text: "주말 저녁이 조용해졌다. 학생 손님도 같이 줄었다." }, { t: "가서 같이 치우고 다음엔 다 같이 시켜 달라고 한다", check: { stat: "talk", dc: 45 }, ok: { text: "\"다음엔 다 시킬게요!\" 케이크 한 조각을 받아 왔다.", eff: { mental: 3 } }, ng: { text: "치우는 건 혼자였다. 폭죽 종이가 그라인더 밑에서도 나왔다.", eff: { mental: -5, hp: -4 } } }] },
+      { t: "충전 원정대", x: `학원이 끝난 밤 11시, ${nm} 콘센트마다 보조 배터리와 킥보드 충전기가 꽂혀 있다. 주인들은 음료 없이 구석 자리에서 게임 중이다.`, c: [{ t: "밤 10시부터 콘센트 전원을 타이머로 끈다", eff: { cash: -Math.round(rev * 0.04) }, text: "충전 원정대는 사라졌다. 밤에 노트북을 펴던 손님 몇도 같이 사라졌다." }, { t: "'충전은 한 잔과 함께' 문구를 재치 있게 써 붙인다", check: { stat: "talk", dc: 40 }, ok: { text: "아이들이 문구 사진을 찍어 갔다. 다음 날부터 초코라떼가 팔린다.", eff: { mental: 2 } }, ng: { text: "문구 위에 낙서가 생겼다. '사장님 글씨 귀여워요.'", eff: { mental: -4 } } }] },
+    ],
+    ice: [
+      { t: "얼음 기계 멈춤", x: `${hot ? "35도 폭염 토요일" : "손님 많은 토요일 오후"}, ${nm} 제빙기가 멈췄다. 아이스 주문이 다 실패하고 있다.`, c: [{ t: "편의점 얼음을 사서 달려간다", eff: { hp: -10, cash: -3 }, text: "얼음 20봉지. 손이 얼었다. 매출은 지켰다." }, { t: "그냥 둔다", eff: { cash: -Math.round(rev * 0.1) }, text: "\"아이스 안 돼요\" 리뷰가 달렸다." }] },
+      { t: "한 덩어리가 된 얼음", x: `${hot ? "열대야가 이어진 주말" : "손님이 몰린 일요일 낮"}, ${nm} 얼음통 안에서 얼음이 한 덩어리로 붙었다. 버튼을 눌러도 헛도는 소리만 난다.`, c: [{ t: "달려가서 얼음을 깨고 통을 비운다", eff: { hp: -8 }, text: "국자로 얼음 덩어리를 깼다. 손목이 얼얼하다. 기다리던 손님이 박수를 쳤다." }, { t: "'아이스 잠시 품절'을 원격으로 띄운다", eff: { cash: -Math.round(rev * 0.08) }, text: "따뜻한 메뉴만 팔린 오후였다. 발길을 돌리는 뒷모습이 화면에 여럿 찍혔다." }] },
+      { t: "정수 필터 경고등", x: `${nm} 머신에 주황 불이 들어왔다. 정수 필터를 갈 때다. '얼음에서 수돗물 냄새가 나요' 리뷰가 하나 달렸다.`, c: [{ t: "오늘 밤에 필터를 갈러 간다", eff: { hp: -6, cash: -Math.round(6 * pi) }, text: "필터값보다 주차비가 아까웠다. 물맛이 돌아왔다." }, { t: "주말 점검 때 같이 간다", eff: { cash: -Math.round(rev * 0.06) }, text: "그사이 같은 리뷰가 둘 더 붙었다." }] },
+    ],
+    mom: [
+      { t: "동네 맘카페 후기", x: `동네 맘카페에 "${nm} 원두 바꿨나요? 요즘 맛있어요" 글이 올라왔다.`, c: [{ t: "감사 댓글과 쿠폰을 단다", eff: { mental: 3 }, text: "다음 주 매출이 확 뛰었다." }] },
+      { t: "아파트 단톡방 캡처", x: `지인이 캡처를 보내 줬다. 아파트 단톡방에 "${nm} ${shut ? "아침 7시면 딱 열려 있어서 출근길에 들러요" : "학원 차 기다리는 동안 앉아 있기 좋아요"}"라는 글, 밑에 엄지가 열두 개.`, c: [{ t: "매장에 손글씨 감사 메모를 붙인다", eff: { mental: 3 }, text: "며칠 뒤 메모 옆에 누가 하트를 그려 놓았다." }, { t: "단톡방에 첫 잔 쿠폰을 전해 달라고 부탁한다", eff: { mental: 1, ucs_buzz: 8 }, text: "쿠폰 스무 장이 하루 만에 다 쓰였다. 절반은 처음 보는 얼굴이었다." }] },
+      { t: "키오스크 옆 쪽지", x: `${nm} 키오스크 옆에 접힌 쪽지가 끼워져 있었다. "야간 근무 끝나고 여기서 마시는 한 잔이 제 하루 끝이에요. 오래 해 주세요."`, c: [{ t: "쪽지를 키오스크 옆에 붙여 둔다", eff: { mental: 4 }, text: "며칠 뒤 그 옆에 쪽지가 하나 더 붙었다." }, { t: "답장과 쿠폰 한 장을 그 자리에 둔다", eff: { mental: 2, ucs_buzz: 8 }, text: "쿠폰은 다음 날 사라졌고, 빈자리에 사탕 하나가 놓여 있었다." }] },
+    ],
+  };
+}
+export function ucEvent(s, r, st, rev) { // export: 시험(sim/qa/t_ucstg1216.mjs)에서 글이 골고루 도는지 본다
   s._ucEv = { id: st.id };
-  const L0 = [
-    { t: "먹튀 영상", x: `${st.name} CCTV에 결제 안 하고 음료만 들고 가는 학생 셋이 찍혔다. 이번 달만 다섯 번째.`, c: [{ t: "가게에 경고문과 영상 캡처를 붙인다", eff: { mental: -2 }, text: "먹튀가 줄었다. 대신 동네 맘카페에 '무서운 카페' 글이 올라왔다." }, { t: "경찰에 신고한다", eff: { mental: -4 }, text: "부모님이 찾아와 사과하고 음료값을 냈다." }] },
-    { t: "10대 아지트", x: `밤마다 ${st.name}에 중학생들이 모여 컵라면을 먹고 간다. 쓰레기와 소음 민원.`, c: [{ t: "밤 10시 이후 출입 제한(키오스크 설정)", eff: { cash: -Math.round(rev * 0.08) }, text: "조용해졌다. 야간 매출도 같이 줄었다." }, { t: "직접 가서 웃으며 정리 부탁", check: { stat: "talk", dc: 45 }, ok: { text: "\"네 사장님!\" 단골이 됐다.", eff: { mental: 2 } }, ng: { text: "무시당했다. 다음 날 더 많이 왔다.", eff: { mental: -6 } } }] },
-    { t: "얼음 기계 멈춤", x: `${[6, 7, 8].includes(s.cal) ? "35도 폭염 토요일" : "손님 많은 토요일 오후"}, ${st.name} 제빙기가 멈췄다. 아이스 주문이 다 실패하고 있다.`, c: [{ t: "편의점 얼음을 사서 달려간다", eff: { hp: -10, cash: -3 }, text: "얼음 20봉지. 손이 얼었다. 매출은 지켰다." }, { t: "그냥 둔다", eff: { cash: -Math.round(rev * 0.1) }, text: "\"아이스 안 돼요\" 리뷰가 달렸다." }] },
-    { t: "동네 맘카페 후기", x: `동네 맘카페에 "${st.name} 원두 바꿨나요? 요즘 맛있어요" 글이 올라왔다.`, c: [{ t: "감사 댓글과 쿠폰을 단다", eff: { mental: 3 }, text: "다음 주 매출이 확 뛰었다." }] },
-  ];
-  const L = L0.filter((e) => !(st.night === false && e.t === "10대 아지트")); // 밤에 닫은 매장엔 아지트가 없다
-  const e = r.pick(L);
-  return { kind: "event", tag: "무인카페", title: e.t, text: e.x, choices: e.c };
+  const U = s.uc, EV = ucEvList(s, st, rev), ks = Object.keys(EV).filter((k) => !(st.night === false && k === "teen")); // 밤에 닫은 매장엔 아지트가 없다
+  const out = (e) => ({ kind: "event", tag: "무인카페", title: e.t, text: e.x, choices: e.c, ucsSid: st.id }); // ucsSid: 입소문 같은 이야기 쪽 효과(ucs_)가 그 매장에 가게
+  if (!UC_EVX.on) return out(r.pick(ks.map((k) => EV[k][0])));
+  const N = (U.evN = U.evN || {}), all = []; for (const k of ks) EV[k].forEach((e, i) => all.push({ k, id: k + i, e, n: N[k + i] || 0 }));
+  let pool = all.filter((x) => x.k !== U.evK); if (!pool.length) pool = all;
+  const lo = Math.min(...pool.map((x) => x.n)), c = r.pick(pool.filter((x) => x.n === lo));
+  N[c.id] = (N[c.id] || 0) + 1; U.evK = c.k;
+  return out(c.e);
 }
 // 11-27 대표 결정: 순자산에는 "지금 넘기면 받는 돈"(보증금 + 권리금 + 머신 중고값, 적자면 철거비를 뺌)을 넣는다. 전에는 보증금과 머신 700만만 넣어, 흑자 매장을 넘기는 순간 순자산이 뛰었다
 export function value(s) { return s.uc.stores.reduce((a, st) => a + saleQuote(s, st).total, 0); }
@@ -187,14 +231,16 @@ export const UC_F30 = {
 };
 export const stockOf = (s) => UC_F30.stock[s.uc?.stock || "mid"] || UC_F30.stock.mid;
 export const chainRef = (st, U) => 1 - UC_F30.chain.ref * (st.chain || 0) * (st.bean ? UC_F30.chain.spHalf : 1) * (U?.hidOn ? UC_F30.chain.hid : 1);
-export function setStock(s, k) { if (!UC_F30.stock[k]) return { ok: false }; s.uc.stock = k; return { ok: true, msg: `원두 재고: ${UC_F30.stock[k].n}` }; }
-export function setNight(s, id, open24) {
+export function setStock(s, k, force) { if (!UC_F30.stock[k]) return { ok: false }; if (!force && !stgOpen(s, "ops")) return { ok: false, msg: STG_LOCK }; s.uc.stock = k; return { ok: true, msg: `원두 재고: ${UC_F30.stock[k].n}` }; }
+export function setNight(s, id, open24, force) { // force: 장면 선택에서 부를 때(보드 단계 잠금을 넘는다)
   const st = s.uc.stores.find((x) => x.id === id); if (!st) return { ok: false };
+  if (!force && !stgOpen(s, "ops")) return { ok: false, msg: STG_LOCK };
   if (!open24 && !st.lock) { const c = Math.round(UC_F30.night.lock * SYN.pi(s)); s.cash -= c; addMoney(s, "exp", "무인카페 비용", c); st.lock = true; st.night = false; return { ok: true, msg: `${st.name}: 밤 12시~아침 7시 닫기 · 자동문 잠금 설치 ${won(c)}` }; }
   st.night = open24 ? true : false; return { ok: true, msg: `${st.name}: ${open24 ? "24시간 영업" : "밤엔 닫기"}` };
 }
 function hoursAsk(s, scenes, n0) {
   const U = s.uc; if (U.hoursAsk || scenes.length > n0) return;
+  if (!stgOpen(s, "ops")) return; // 12-16 보드 단계: 영업 방식 칸이 열린 뒤에 묻는다(스위치가 꺼져 있으면 전처럼 2달째)
   const st = U.stores.find((x) => x.months >= 2 && x.night === undefined); if (!st) return;
   U.hoursAsk = s.t; scenes.push(hoursScene(s, st));
 }
@@ -221,7 +267,7 @@ function nightScene(s, r, st) {
 function chainScene(s, st) {
   const K = UC_F30.chain, p = Math.round(st.price * 10000), np = Math.round(Math.max(0.1, st.price - K.cut) * 10000);
   return { kind: "event", tag: "무인카페", title: "옆에 저가 커피 체인이 생겼다", onChoose: "uc_chain", f30: { id: st.id },
-    text: `${st.name} 건너편에 저가 커피 체인이 문을 열었다. 아메리카노 1,500원, 알바가 웃으며 내려 준다. 동네 사람들 머릿속 '한 잔 값'이 무너진다. 내 매장은 ${p.toLocaleString()}원.${st.bean ? " 그래도 스페셜티 원두라 덜 흔들린다." : ""}`,
+    text: `${st.name} 건너편에 저가 커피 체인이 문을 열었다. 아메리카노 1,500원, 알바가 웃으며 내려 준다. 동네 사람들 머릿속 '한 잔 값'이 무너진다.${UC_PRICE.on ? " 손님들이 값을 견주기 시작한다." : ""} 내 매장은 ${p.toLocaleString()}원.${st.bean ? " 그래도 스페셜티 원두라 덜 흔들린다." : ""}`,
     choices: [
       { t: `가격을 내린다 (${p.toLocaleString()}원 → ${np.toLocaleString()}원)`, eff: {}, text: "가격표를 새로 뽑았다. 마진이 얇아졌다." },
       { t: `품질로 버틴다 (스페셜티 원두 + 맛 홍보, 입소문 +${K.buzz})`, eff: {}, text: "\"여기 원두가 더 고소해요.\" 맘카페 댓글이 하나 달렸다." },
@@ -235,17 +281,17 @@ export function f30Scene(s, r, what) { // 시험용
 const ucStore = (s, sc) => s.uc.stores.find((x) => x.id === sc?.f30?.id);
 // 장면 선택(core.js 가 SCENE_FN 에 붙인다). 봇 기본 선택: 모두 0번
 export const UC_CHOOSE = {
-  uc_hours(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; if (i === 1) return [setNight(s, st.id, false).msg, "보드 '영업 방식'에서 매장마다 바꿀 수 있어요"]; st.night = true; return [`${st.name}: 24시간 영업`]; },
+  uc_hours(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; stgOpenBy(s, "ops"); if (i === 1) return [setNight(s, st.id, false, true).msg, "보드 '영업 방식'에서 매장마다 바꿀 수 있어요"]; st.night = true; return [`${st.name}: 24시간 영업`]; },
   uc_night(s, r, i, ok, sc) {
     const st = ucStore(s, sc), o = sc?.f30; if (!st || !o) return [];
     if (i === 0) { s.cash -= o.c; addMoney(s, "exp", "무인카페 비용", o.c); return [`정리·수리 −${won(o.c)}`, ...applyEffLite(s, { mental: -3 })]; }
     if (i === 1) { st.rating = clamp(st.rating + 0.03, 3.2, 4.95); return [...applyEffLite(s, { hp: -10 }), `${st.name} 별점 +0.03`]; }
-    return [setNight(s, st.id, false).msg];
+    stgOpenBy(s, "ops"); return [setNight(s, st.id, false, true).msg]; // 12-16 사건이 영업 방식 칸을 먼저 연다
   },
   uc_chain(s, r, i, ok, sc) {
     const st = ucStore(s, sc), K = UC_F30.chain; if (!st) return [];
     if (i === 0) { st.price = clamp(Math.round((st.price - K.cut) * 100) / 100, 0.1, 0.45); return [`${st.name} 한 잔 ${Math.round(st.price * 10000).toLocaleString()}원`]; }
-    if (i === 1) { const was = st.bean; st.bean = 1; st.buzz = Math.min(100, (st.buzz || 0) + K.buzz); return [was ? "이미 스페셜티: 맛 홍보만" : "스페셜티 원두로 바꿈(원가 ↑, 체인 영향 절반)", `입소문 +${K.buzz}`]; }
+    if (i === 1) { const was = st.bean; st.bean = 1; stgOpenBy(s, "bean"); st.buzz = Math.min(100, (st.buzz || 0) + K.buzz); return [was ? "이미 스페셜티: 맛 홍보만" : "스페셜티 원두로 바꿈(원가 ↑, 체인 영향 절반)", `입소문 +${K.buzz}`]; }
     const ak = st.ak, res = close(s, st.id), next = Object.keys(D.UC_AREAS).filter((k) => k !== ak); const nk = next[(s.t + st.size) % next.length]; search(s, r, nk);
     return [res.msg || "양도", `${D.UC_AREAS[nk].n} 매물 3곳을 받아 뒀어요(보드 '보던 자리')`];
   },
@@ -272,7 +318,7 @@ export const undSee = (s) => UND.at(s, "ucafe", UND.TH.숙련);
 export function undSurvey(s, l) {
   if (!l || !undSee(s)) return null;
   const A = D.UC_AREAS[l.ak]; if (!A) return null;
-  const cups = UC_BAL.cups * weekendF(A) * l.traffic * 0.85 * (1 - 0.06 * l.comp) * 30; // month() 의 잔 수 식에서 자리 몫만(하루 잔 × 30)
+  const cups = UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * l.traffic * 0.85 * (1 - 0.06 * l.comp) * 30 * (UC_PRICE.on ? Math.pow(0.2 * SYN.pi(s) / startPrice(s, l.ak), UC_PRICE.el[l.ak] ?? UC_PRICE.def) : 1); // month() 의 잔 수 식에서 자리 몫만(하루 잔 × 30) · 12-16 그 상권 처음 값으로 팔 때
   return { traffic: l.traffic, vs: Math.round((l.traffic / A.traffic - 1) * 100), cups: Math.round(cups / 10) * 10 };
 }
 export function saleQuote(s, st) {
@@ -368,3 +414,61 @@ function regScene(s) {
 }
 // 스태미너·멘탈만 바꾸는 가벼운 효과(core applyEff 를 부르지 않아 순환 import 를 늘리지 않는다)
 function applyEffLite(s, e) { const out = []; if (e.hp) { s.hp = clamp(s.hp + e.hp, 0, s.hpMax || 100); out.push(`스태미너 ${e.hp}`); } if (e.mental) { s.mental = clamp(s.mental + e.mental, 0, 100); out.push(`멘탈 ${e.mental}`); } return out; }
+// ───────── 12-16 보드 단계화(스위치 UC_STAGE_ON, 기본 켬. 재미 검토 5-9 개선안 2, 대표 "추천대로") ─────────
+// 단계는 새 숫자를 만들지 않고 이미 있는 화보 조건(story/ucafe.js f2~f5)으로 잰다:
+//   1 셔터 올린 날(개업) → 2 동네 단골(월매출 300만 석 달 + 지도 리뷰 30) → 3 흑자 사장님(월매출 450만 · 순익 150만) → 4 2호점(매장 2곳) → 5 무인 체인 오너(합쳐 월매출 1,000만)
+// 단계마다 열리는 칸: 1 점검 · 홍보 · 한 잔 값 / 2 운영 설정(영업 시간 · 원두 재고) / 3 원두 등급 · 한 잔 장부 / 4 매장 탭 · 관리 대행 / 5 매장 성적표
+// 저장 s.uc.stg = { sg 오른 단계(내려가지 않는다), sn 해금 장면을 본 단계, nw '새로' 표시가 남은 칸, op 사건이 먼저 연 칸(예: 저가 체인 장면에서 스페셜티를 고름), h { 단계: 오른 달 } }
+// 처음 재는 판(예전 저장 · 스위치를 켜기 전 저장)은 지금 단계까지 본 것으로 치고, 이미 쓰던 칸(영업 시간 · 스페셜티 · 대행)은 op 로 열어 둔다(장면을 몰아서 띄우지 않는다).
+// 잠긴 칸은 화면에서 안 보이고 엔진에서도 막힌다(setNight · setStock · setBean · uc_agent). 장면 선택이 부르는 길은 force 로 지나가며 그 칸을 연다(stgOpenBy).
+// 돈·확률·난수는 건드리지 않는다. 하나만 다르다: '밤에도 열어 둘까' 장면이 2달째가 아니라 영업 방식 칸이 열린 다음 달에 온다. 끄기: 봇 UCSTG=0 · 주소 -ucstgoff
+export const STG_N = ["", "셔터 올린 날", "동네 단골", "흑자 사장님", "2호점", "무인 체인 오너"];
+export const STG_U = {
+  2: { t: "지도 리뷰가 서른 개를 넘었다. 아침마다 같은 얼굴이 들른다. 이제 가게를 어떻게 굴릴지 정할 때다.", L: [["운영 설정", "영업 시간(24시간 · 밤엔 닫기)과 원두 재고 방식", "ops"]] },
+  3: { t: "월세·렌탈료·수수료를 다 빼고도 남았다. 한 잔에 얼마가 남는지 이제 숫자로 본다.", L: [["원두 등급", "가성비와 스페셜티를 매장마다 골라요", "bean"], ["한 잔 장부", "한 잔 원가와 남는 돈, 값을 올릴 때 줄어드는 잔 수", "book"]] },
+  4: { t: "매장이 둘이 됐다. 새벽 동선이 두 배로 길어졌다.", L: [["매장 탭", "매장마다 카드를 골라 봐요", "tabs"], ["관리 대행", "대행비를 내고 청소·재고를 맡겨요", "agent"]] },
+  5: { t: "매장을 다 합쳐 월매출 1,000만. 이제 가게 하나가 아니라 가게들을 본다.", L: [["매장 성적표", "모든 매장의 잔 수·별점·순익과 지금까지 쌓인 기록", "deck"]] },
+};
+const STG_NEED = { ops: 2, bean: 3, book: 3, tabs: 4, agent: 4, deck: 5 };
+const STG_LOCK = "아직 쓸 수 없는 칸이에요";
+export const stgOn = () => !!D.UC_STAGE_ON;
+export function stgNow(s) { const U = s.uc, X = s.sx?.ucafe; if (!U) return 1; return X?.f5 ? 5 : U.stores.length >= 2 || X?.f4 ? 4 : X?.f3 ? 3 : X?.f2 ? 2 : 1; }
+export function stg(s) {
+  const U = s.uc; if (!D.UC_STAGE_ON || !U) return null; const g = stgNow(s);
+  if (!U.stg || U.stg.sg == null) { // 처음 잰다: 지금 단계까지 본 것으로 · 이미 쓰던 칸은 열어 둔다
+    const L = U.stores, op = {};
+    if (g < 2 && (U.hoursAsk != null || L.some((x) => x.night !== undefined) || (U.stock || "mid") !== "mid")) op.ops = 1;
+    if (g < 3 && L.some((x) => x.bean)) op.bean = 1;
+    if (g < 4 && U.agent) op.agent = 1;
+    U.stg = { sg: g, sn: g, ...(Object.keys(op).length ? { op } : {}) };
+  } else if (g > U.stg.sg) U.stg.sg = g;
+  return U.stg;
+}
+export const stageOf = (s) => { const T = stg(s); return T ? T.sg : 9; }; // 스위치가 꺼져 있으면 늘 다 열린 보드(지금 라이브와 같다)
+export function stgOpen(s, k) { const T = stg(s); return !T || T.sg >= (STG_NEED[k] || 1) || !!T.op?.[k]; }
+export function stgOpenBy(s, k) { const T = stg(s); if (!T || T.sg >= (STG_NEED[k] || 1) || T.op?.[k]) return; T.op = { ...(T.op || {}), [k]: 1 }; T.nw = { ...(T.nw || {}), [k]: 1 }; } // 사건이 그 칸을 먼저 연다('새로' 표시)
+// 달마다(이야기 쪽 month 끝, 화보 조건을 잰 다음): 오른 단계가 있으면 해금 장면을 한 번(두 단계를 건너뛰면 열린 칸을 한 장면에 모은다). 같은 달 화보(ucs_lv2~5)와 합친다(core.js mergeUnlock)
+export function stageTick(s, notes, scenes) {
+  const T = stg(s); if (!T || (T.sn || 1) >= T.sg) return;
+  const from = (T.sn || 1) + 1, g = T.sg, L = []; T.sn = g; T.h = { ...(T.h || {}), [g]: s.t };
+  for (let k = from; k <= g; k++) for (const x of STG_U[k]?.L || []) { if (T.op?.[x[2]]) continue; L.push(x); T.nw = { ...(T.nw || {}), [x[2]]: 1 }; }
+  if (T.op) { for (const k of Object.keys(T.op)) if ((STG_NEED[k] || 1) <= g) delete T.op[k]; if (!Object.keys(T.op).length) delete T.op; }
+  log(s, `무인카페 ${g}단계 「${STG_N[g]}」에 올랐다.`, "work");
+  if (envK("UCSTGDBG")) console.error("UCSTG " + g + " " + s.t); // 봇으로 단계 오르는 달을 잴 때
+  if (!L.length) return;
+  if (notes) notes.push(`무인카페 ${g}단계 「${STG_N[g]}」 해금: ${L.map((x) => x[0]).join(" · ")}`);
+  if (scenes) pushUnl(scenes, stageScene(g, L));
+}
+// 제목은 다른 단계 보드와 같은 꼴(N단계 · 이름 해금). once "big" = 한 달 장면 수 상한에서 뺀다
+export function stageScene(g, L0) {
+  const L = (L0 || STG_U[g].L).map((x) => [x[0], x[1]]), title = `${g}단계 · ${STG_N[g]} 해금`;
+  return { kind: "story", tag: "해금", title, text: STG_U[g].t + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "ucafe", once: "big", unl: { title, L }, mergeCine: "ucs_lv" + g, ucUnlock: g, choices: [{ t: "확인", eff: {}, text: "" }] };
+}
+export function stageSeen(s, k) { const T = s.uc?.stg; if (T?.nw?.[k]) { delete T.nw[k]; if (!Object.keys(T.nw).length) delete T.nw; } } // '새로' 표시를 누르면 지운다
+// 화면용: 지금 단계 · 지나온 단계(오른 달) · '새로' 표시. 다음 단계의 조건과 열릴 칸은 내보내지 않는다(예고 금지)
+export function stageInfo(s) { const T = stg(s); if (!T) return null; return { g: T.sg, name: STG_N[T.sg], h: { ...(T.h || {}) }, nw: { ...(T.nw || {}) }, reviews: Math.floor(s.sx?.ucafe?.reviews || 0) }; }
+// 시험 화면용: 그 단계까지 본 것으로(unlock 이면 바로 앞 단계까지만 본 것으로 두고 해금 장면을 돌려준다). 화보 조건(f2~f5)은 부르는 쪽이 맞춘다
+export function stageTest(s, g, unlock) {
+  if (!D.UC_STAGE_ON || !s.uc) return null; s.uc.stg = { sg: g, sn: unlock ? Math.max(1, g - 1) : g };
+  if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
+}

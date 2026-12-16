@@ -298,7 +298,7 @@ export function act(s, r, id, arg, boost = 1) {
   }
   if (id === "pr_club") {
     pr.clubT = s.t; const hb = s.hb.joined.find((h) => D.CLUB_HOBBY[h]); const rm = pr.rooms.filter((x) => x.status === "open").sort((a, b) => b.size - a.size)[0];
-    const lvb = 1 + (s.hb.cnt[hb] || 0) / 30; const rev = Math.round(r.int(40, 90) * SYN.pi(s) * lvb); s.cash += rev; addMoney(s, "inc", "파티룸 매출", rev);
+    const lvb = Math.min(D.SIDECOST_ON ? +(typeof process !== "undefined" && process.env?.PRCLB) || 1.2 : 99, 1 + (s.hb.cnt[hb] || 0) / 30); /* 12-16 다닌 횟수만큼 끝없이 커지던 행사 매출에 상한 1.2배 */ const rev = Math.round(r.int(40, 90) * SYN.pi(s) * lvb); s.cash += rev; addMoney(s, "inc", "파티룸 매출", rev);
     rm.buzz = Math.min(100, (rm.buzz || 0) + 12); for (const id2 of s.spot["hb_" + hb] || []) if (s.rel[id2]) addAff(s, id2, 3);
     s.mental = clamp(s.mental + 3, 0, 100);
     return { lines: [`${D.CLUB_HOBBY[hb]} 매출 +${won(rev)}`, `${rm.name} 입소문 +12`, "모임 사람들 호감 +3", "멘탈 +3"], msg: `${D.HOBBIES[hb].n} 사람들이 ${rm.name}에 모였다. 다들 인별에 사진을 올렸다.` };
@@ -736,7 +736,7 @@ function settle(s, r, rm, ctx) {
   const RM = RVW.reviewMonth("pr", s.pr, bookings, bookings * pAvg, rm); // v4.28 후기 이벤트(페이백·할인)
   const noshow = DP ? Math.round(bookings * DP.noshow) : 0, nsLoss = DP ? Math.round(noshow * pAvg * (1 - DP.keep)) : 0; // 12월 노쇼·당일 취소
   const rev = Math.round(bookings * pAvg * DAYPR.perX(s)) - RM.disc - nsLoss; // 12-13 본업 길(낮의 일): 회사를 나오면 평일 낮 대관이 붙는다
-  if (Z.split && s.cal === 12 && bigN) notes.push(`12월 대형 단체 ${bigN}건(송년회·크리스마스, 최대 ${Z.cap}명) · 작은 모임 ${bookings - bigN}건`);
+  if (Z.split && s.cal === 12 && bigN) notes.push(`12월 대형 단체 ${bigN}건(송년회·크리스마스, 최대 ${pplOf(rm.size)}명) · 작은 모임 ${bookings - bigN}건`);
   if (noshow) notes.push(`12월 노쇼·취소 ${noshow}건 (${DP.n}${nsLoss ? ` · 날린 매출 ${won(nsLoss)}` : " · 위약금으로 메움"})`);
   // 비용
   const nAll = ctx.nAll;
@@ -814,6 +814,7 @@ export function rentFor(s, L, q = 0.5) {
 }
 // 받을 수 있는 인원(평수에서 센다): 15~20평 11~15명 · 30평 40명 · 50~60평 80명
 export const capOf = (size) => D.PR_SIZE.cap(size || 20);
+export const pplOf = (size) => D.PR_SIZE.ppl(size || 20); // 화면에 적는 최대 인원 · 내 모임 정원(17평 20명 · 30평 45명 · 50평부터 80명)
 // 지금 '보통' 월세 기준: 평당 lo~hi만, 32평까지 월세 min~cap만. 물가와 임대료 급등기만큼 같이 오른다
 export function rentNorm(s) { const K = D.PR_RENT, f = SYN.pi(s) * (s.era?.rentup ? 1.2 : 1); return { lo: K.per[0] * f, hi: K.per[1] * f, min: K.min * f, cap: K.cap * f, capSize: K.capSize }; }
 // 내가 찾아본 규칙: 평당 8만 초과, 또는 32평 이하인데 월세 160만 초과면 어긋난다. 어긋나면 { k, per, why }, 맞으면 null
@@ -1065,7 +1066,7 @@ const pcF = (x) => `${x >= 1 ? "+" : "−"}${Math.abs(Math.round((x - 1) * 100))
 function decScene(s) {
   const P = PR_F30.dec.pol, cur = s.pr.decPol || "half";
   const bigRm = s.pr.rooms.filter((x) => x.status === "open" && capOf(x.size) >= 40).sort((a, b) => b.size - a.size)[0]; // 11-25 큰 방: 12월에 대형 단체가 몰린다
-  const bigLine = bigRm ? ` ${bigRm.name}(${bigRm.size}평·최대 ${capOf(bigRm.size)}명)에는 송년회 단체 문의가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
+  const bigLine = bigRm ? ` ${bigRm.name}(${bigRm.size}평·최대 ${pplOf(bigRm.size)}명)에는 송년회 단체 문의가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
   return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec",
     text: `9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.${bigLine} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
     choices: [

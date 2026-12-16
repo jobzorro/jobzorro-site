@@ -16,6 +16,7 @@ import * as RD from "./round.js";
 import * as MVJ from "./move.js";
 import { G45 } from "./goal45.js";
 import { hashStr } from "./rng.js";
+import * as IT from "./items.js"; // 12-14 팀장 보직을 맡으면 기념품 '팀장 명패'
 
 export const SEAT = {
   stall: 2, newM: 12, p: 0.3, gap: [8, 13], toAge: 49.5, // 승진 정체(직급 연차, 12월마다 +1) · 새 회사 첫 1년은 쉼 · 조건이 맞는 달에 뜰 몫 · 자리 사건 사이 달 · 이 나이부터 안 띄움
@@ -143,7 +144,7 @@ export function choose(s, r, i, okv, sc) {
   if (x.team) { co.boss = Math.max(co.boss || 0, 55); co.perf = Math.max(co.perf || 0, 50); S.team = (S.team || 0) + 1; L.push("새 팀으로 옮겼다 · 직급·연봉은 그대로"); if (dropLead(s)) L.push("팀장 보직·보직 수당 끝"); } // 12-08 QA: 팀을 옮기면 옛 팀 팀장 보직은 끝
   if (o.ph === "v") {
     const a = o.k === "post" ? (c.check && okv ? "ok" : null) : c.key || null;
-    if (o.k === "lead" && a === "yes") { S.lead = s.t; L.push("팀장 보직 · 직급은 그대로"); }
+    if (o.k === "lead" && a === "yes") { S.lead = s.t; L.push("팀장 보직 · 직급은 그대로"); if (!IT.has(s, "m_plate")) { const g = IT.grant(s, "m_plate", "ms"); if (g.line) L.push(g.line); } }
     const P = a ? fuPool(o.k, a) : [];
     const seen = P.length ? fuSeen(S, o.k, a) : null, free = P.map((_, j) => j).filter((j) => !seen?.has(j)); // 남은 벌이 없으면 뒷장면 없음
     if (free.length) { const R = SEAT.fu[o.k], vi = free[hn(`${s.seed}|seat|fv|${o.k}|${a}|${s.t}`) % free.length]; S.fu.push({ k: o.k, a, at: s.t + R[0] + (hn(`${s.seed}|seat|fu|${o.k}|${s.t}`) % (R[1] - R[0] + 1)), cid: cidOf(s), vi }); fuMark(S, o.k, a, vi); }

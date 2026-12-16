@@ -4,6 +4,7 @@
 // 선택지 추가 효과 x(판정 선택지는 ok.x / ng.x): par 부모님 건강 ±, visit 부모님 뵘, famTime 가족과 보낸 달(아이 보며 힘내기 +1)
 import { CHAR, jo } from "./core.js";
 import * as SYN from "./syn.js"; import { spEmp, spWorks } from "./spouse.js";
+import * as CAR from "./car.js"; // 12-15 한밤 응급실: 차 있음/없음
 import { movedFam } from "./kids.js"; // 12-08 가족 개편: data/kids/events.json 으로 옮긴 k_ 사건(from "fv:k_*")은 여기서 빼고 아이마다 뜬다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -190,7 +191,7 @@ const EVS = [
     C("깨끗이 승복한다", { family: 3, mental: 3, aff: 3 }, `다음 날 "${meCall(s)}"도 나왔다. 사실 아무나 보고 다 그렇게 부른다.`),
   ] }; } },
   { id: "k_fever", g: false, ok: (s) => !!kidIn(s, 0, 7), mk: (s) => { const k = kidIn(s, 0, 7); return { title: "아이가 아픈 밤", text: `새벽 2시, ${kidI(k)} 이마가 뜨겁다. 체온계 숫자는 39.5.`, choices: [
-    C("응급실로 달린다", { hp: -8, cash: -M(s, 15), mental: -3, family: 6, ap: -1 }, "새벽 5시에 열이 내렸다. 아침은 왔다. 정신은 응급실에 두고 왔다."),
+    C("응급실로 달린다", CAR.erEff(s, { hp: -8, cash: -M(s, 15), mental: -3, family: 6, ap: -1 }, M), CAR.erText(s, "새벽 5시에 열이 내렸다. 아침은 왔다. 정신은 응급실에 두고 왔다.")), // 12-15 차가 있으면 덜 지치고, 없으면 택시비
     K("해열제 먹이고 밤새 곁을 지킨다", "body", 40, O(`아침에 ${kidIs(k)} 웃었다. 나는 좀비가 됐다.`, { hp: -6, family: 4 }), O("결국 아침에 소아과 오픈런. 대기 번호 31번.", { hp: -10, cash: -M(s, 10), mental: -5 })),
   ] }; } },
   { id: "k_daycare", g: false, ok: (s) => !!kidIn(s, 1.5, 4), mk: (s) => { const k = kidIn(s, 1.5, 4); return { title: "첫 등원", text: `어린이집 첫날. ${kidIs(k)} 문 앞에서 대성통곡을 한다. 나도 같이 울 뻔했다.`, choices: [

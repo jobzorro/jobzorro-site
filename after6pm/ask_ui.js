@@ -5,7 +5,7 @@
 // 틀은 기존 확인 창(숙소 정리 · 무인카페 양도 · 웹소설 연재 중단 · 투잡 접기)과 같다: 제목 + ✕ / 설명 / [취소] [확인]. CSS 는 style.css 맨 끝 .a6ask-
 // 쓰는 곳: ui.js doAct(행동 단추 공통. 투잡 화면 플러그인의 ask(c, id, arg) · ui.js ASK_OLD) + 행동이 아닌 단추(숙소·무인카페 계약, 타로 상담실·구독, 과외 수업 마무리, 웹소설 조기 완결 등)
 export const BIG = 100; // 만 원
-export const needAsk = (o) => !!o && (!!o.irreversible || (o.cost || 0) >= BIG);
+export const needAsk = (o) => !!o && (!!o.irreversible || !!o.must || (o.cost || 0) >= BIG); // 12-16 must: 돈이 작아도 꼭 묻는 일(구매대행 직접 매입 준비 · 여윳돈이 얇을 때). no: 취소 단추 글
 // 모자란 돈(현금이 0 아래로 내려가는 만큼). 대출이 실제로 어떻게 붙는지는 부르는 쪽이 loan 글로 적는다
 export const lackOf = (S, cost) => Math.max(0, Math.round((cost || 0) - (S?.cash || 0)));
 // 엔진의 큰돈 계약은 모자란 만큼 + 100만을 사업자대출(연 4.8%)로 빌린다(abnb·ucafe·petsit·carwash·buying 같은 식). 그 사실을 창에 적는 글. 안 모자라면 ""
@@ -25,6 +25,6 @@ export function bigAsk(c, o) {
   c.openWin(`<h2>${esc(o.title)} <button class="x" data-close>✕</button></h2>${o.desc ? `<div class="small">${esc(o.desc)}</div>` : ""}
     ${R.length ? `<div class="a6ask-l">${R.map(([k, v, cls, raw]) => `<div class="${cls || ""}"><span>${esc(k)}</span><b>${raw ? v : esc(v)}</b></div>`).join("")}</div>` : ""}
     ${note ? `<div class="a6ask-n">${esc(note)}</div>` : ""}
-    <div class="row a6ask-r" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn ${o.danger ? "danger" : "gold"} grow" data-yes>${esc(o.yes || "확인")}</button></div>`,
+    <div class="row a6ask-r" style="margin-top:12px"><button class="btn grow" data-close>${esc(o.no || "취소")}</button><button class="btn ${o.danger ? "danger" : "gold"} grow" data-yes>${esc(o.yes || "확인")}</button></div>`,
   (w) => { w.querySelector("[data-yes]").onclick = () => { c.closeWin(); o.onYes(); }; });
 }

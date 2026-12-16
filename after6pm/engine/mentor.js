@@ -101,10 +101,10 @@ const Q = {
     ["\"마지막.\"", ["\"수입차 동호회 같은 데는 어떻게 들어가요?\"", "히든 길 힌트: \"못 하는 걸 못 한다고 세 번 말해. 흠집 시비에서는 한 번도 우기지 말고. 그 동네는 잘하는 집보다 안 우기는 집을 적어 둬.\""], ["\"광택 가게는 언제 차려요?\"", "\"네 손을 기다리는 차가 줄을 설 때.\""], ["\"그냥 정비소를 차리면 더 벌죠?\"", "\"자격증부터 따.\""]],
   ],
   buying: [
-    ["영숙이 돋보기를 내려놓는다. \"서류 사이 10분이에요. 물어봐요.\"", ["\"통관에서 제일 자주 걸리는 게 뭐예요?\"", "\"이름이에요. 받는 사람과 번호 주인이 다르면 거기서 서요.\""], ["\"수수료는 얼마 받아야 해요?\"", "\"그건 장사하는 사람한테 물어요. 나는 서류만 알아요.\""], ["\"급하면 제 번호로 넣어도 되죠?\"", "\"그 순간 그건 남의 물건이 아니라 당신 물건이에요.\""]],
-    ["\"처음 하는 사람들이 꼭 하는 실수가 있어요.\"", ["\"대신 사 주는 것과 들여와 파는 것은 뭐가 달라요?\"", "\"책임이에요. 대신 사 주면 산 사람 물건이고, 들여와 팔면 처음부터 끝까지 당신 물건이에요.\""], ["\"인증은 꼭 받아야 해요?\"", "\"물건마다 달라요. 모르면 팔기 전에 물어요. 판 다음에 묻는 사람이 제일 많아요.\""], ["\"자가 사용이라고 적으면 다 되죠?\"", "\"…그 칸에 거짓말을 적은 사람은 내가 도울 수 없어요.\""]],
+    ["영숙이 돋보기를 내려놓는다. \"서류 사이 10분이에요. 물어봐요.\"", ["\"통관에서 제일 자주 걸리는 게 뭐예요?\"", "\"이름이에요. 받는 사람과 번호 주인이 다르면 거기서 서요.\""], ["\"수수료는 얼마 받아야 해요?\"", "\"그건 장사하는 사람한테 물어요. 나는 서류만 알아요.\""], ["\"급하면 제 번호로 넣어도 되죠?\"", "\"그 순간 그건 남의 물건이 아니라 그쪽 물건이에요.\""]],
+    ["\"처음 하는 사람들이 꼭 하는 실수가 있어요.\"", ["\"대신 사 주는 것과 들여와 파는 것은 뭐가 달라요?\"", "\"책임이에요. 대신 사 주면 산 사람 물건이고, 들여와 팔면 처음부터 끝까지 그쪽 물건이에요.\""], ["\"인증은 꼭 받아야 해요?\"", "\"물건마다 달라요. 모르면 팔기 전에 물어요. 판 다음에 묻는 사람이 제일 많아요.\""], ["\"자가 사용이라고 적으면 다 되죠?\"", "\"…그 칸에 거짓말을 적은 사람은 내가 도울 수 없어요.\""]],
     ["\"회사 다니면서 하죠?\"", ["\"밤에만 일해도 서류는 안 밀려요?\"", "\"밀려요. 그래서 표를 만들어요. 주문일, 도착일, 입금일. 안 적으면 다 잊어요.\""], ["\"주말에 몰아서 해도 돼요?\"", "\"돼요. 환율은 평일에 움직이지만요.\""], ["\"회사 택배로 받으면 편하죠?\"", "\"ㅎ 총무팀이 나보다 무서울 거예요.\"", 1]],
-    ["\"마지막이에요.\"", ["\"큰 서비스가 못 하는 일이 남아 있을까요?\"", "히든 길 힌트: \"한 분야 규격 설명을 끝까지 채우고, 등록을 잃은 적도 환불이 늦은 적도 없이 3년을 넘기면 수집가들이 먼저 찾아와요. 단종된 물건을 찾아 달라고요.\""], ["\"법인은 언제 세워요?\"", "\"거래처가 당신 이름 말고 회사 이름을 물을 때요.\""], ["\"관세사가 되면 더 벌죠?\"", "\"시험부터 봐요.\""]],
+    ["\"마지막이에요.\"", ["\"큰 서비스가 못 하는 일이 남아 있을까요?\"", "히든 길 힌트: \"한 분야 규격 설명을 끝까지 채우고, 등록을 잃은 적도 환불이 늦은 적도 없이 3년을 넘기면 수집가들이 먼저 찾아와요. 단종된 물건을 찾아 달라고요.\""], ["\"법인은 언제 세워요?\"", "\"거래처가 그쪽 이름 말고 회사 이름을 물을 때요.\""], ["\"관세사가 되면 더 벌죠?\"", "\"시험부터 봐요.\""]],
   ],
 };
 // 스승 한마디(장면 끝)
@@ -183,7 +183,7 @@ const Q_OUTJ = {
   cs: { 3: { 0: ["\"경력직 고객은 신입이랑 뭐가 달라요?\"", "히든 길 힌트: \"직장 5년은 다녀 본 사람이 해야 돼요. 커리어 120에 합격자 50명쯤 되면 문이 열려요.\""] } },
   airbnb: { 3: { 0: ["\"게스트 말고 장기 손님은 어디서 와요?\"", "히든 길 힌트: \"출장자요. 합법 숙소 세 채, 별점 4.8, 일하며 쌓은 인맥(커리어 100)이면 기업이 먼저 계약하자고 해요.\""] } },
   petsit: { 3: { 1: ["\"돌봄 업체는 언제 차려요?\"", "\"단골이 너를 기다리게 될 때.\""] } }, // 이 줄과 다음 줄은 내 가게 뜻의 '회사'지만 퇴사 판에서는 낱말을 비운다
-  buying: { 3: { 1: ["\"법인은 언제 세워요?\"", "\"거래처가 당신 이름 말고 상호를 물을 때요.\""] } },
+  buying: { 3: { 1: ["\"법인은 언제 세워요?\"", "\"거래처가 그쪽 이름 말고 상호를 물을 때요.\""] } },
   vibe: {
     0: { 0: ["\"첫 고객은 누구였어요?\"", "\"옆자리 차장님이요. 제 툴을 처음 써 준 사람이에요.\""] },
     1: { 2: ["\"남의 코드 가져다 쓰면 빠르죠?\"", "\"…그건 변호사가 더 빨라요.\""] },
@@ -293,7 +293,7 @@ export function mentorMonth(s, r, notes, scenes) {
   if (s.cal === 3 && M.letY !== s.year) {
     M.letY = s.year;
     for (const [job, m] of Object.entries(M.met)) {
-      if (!m.g || m.g === "C" || !CHAR[m.id]) continue;
+      if (!m.g || m.g === "C" || !CHAR[m.id] || s.rel?.[m.id]?.gone != null) continue; // 12-14 세상을 떠난 스승의 편지는 없다
       const E = SJ.ENTRY[job]; let extra = "";
       if ((m.g === "S" || m.g === "A") && E && SJ.isActive(s, job)) extra = ` (${D.STATS[E.st]} +${gainStat(s, E.st, 1, "mentor").toFixed(1)})`;
       else if (m.g === "B" && r.chance(0.5)) { const l = hidReveal(s, job, 1); if (l) extra = ` (${l})`; }
@@ -326,12 +326,13 @@ function sideMonth(s, r, scenes) {
   if (s.t - M.sideT < SIDE_P.gap || scenes.some((x) => x.kind === "event") || !r.chance(SIDE_P.p)) return;
   const act = s.sj.active || []; if (!act.length) return;
   const cand = [];
-  for (const c of Object.values(CHAR)) for (const sd of c.side || []) if (act.includes(sd.job) && !c.mentor && !s.rel[c.id]?.spouse && (!FIT.isCoWorker(c.id) || s.rel[c.id]) /* 12-13 모르는 옛 회사 사람은 빼고 */ && !FIT.frozen(s, c.id) && FIT.canMeet(s, c.id) && !(s.rel[c.id]?.sideDone || []).includes(sd.job)) cand.push([c, sd]);
+  for (const c of Object.values(CHAR)) for (const sd of c.side || []) if (act.includes(sd.job) && !c.mentor && !s.rel[c.id]?.spouse && !s.rel[c.id]?.lover && !s.rel[c.id]?.affair && s.rel[c.id]?.exT == null && s.rel[c.id]?.gone == null /* 12-14 연인·바람·전 연인·떠난 사람은 새 인연으로 소개하지 않는다 */ && (!FIT.isCoWorker(c.id) || s.rel[c.id]) /* 12-13 모르는 옛 회사 사람은 빼고 */ && !FIT.frozen(s, c.id) && FIT.canMeet(s, c.id) && !(s.rel[c.id]?.sideDone || []).includes(sd.job)) cand.push([c, sd]);
   if (!cand.length) return;
   const [c, sd] = r.pick(cand); M.sideT = s.t;
+  const known = (s.rel[c.id]?.aff || 0) >= 10, jb = FIT.jobNow(s, c), head = /[()]/.test(jb) ? `${c.name} · ${jb}` : `${c.name}(${jb})`; // 12-14 이미 아는 사이면 결과 글을 바꾼다 · 직업 글에 괄호가 있으면 겹치지 않게
   const line = sd.line || helloOf(c, s.rel[c.id]) || "반가워요."; // 11-23 새 역할(side)에 딸린 대사를 먼저. 없으면 인사말(3단계부터 hello3). 옛 조력자 대사(helper.line)는 다른 투잡 얘기라 쓰지 않는다
-  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${c.name}(${FIT.jobNow(s, c)}) · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
-    choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: { aff: 6 } }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: { aff: 2 } } }, { t: "인사만 하고 다음을 기약한다", eff: { aff: 2 }, text: "\"다음에 꼭 얘기해요.\"" }] });
+  scenes.push({ kind: "event", tag: "투잡 인연", title: `${JN(sd.job)} · ${c.name}`, who: c.id, expr: "smile", text: `${head} · ${sd.role}\n\n"${line}"`, onChoose: "ms_side", side: sd, pace: "soft", /* 12-05 붐비는 달에는 미룬다(core.js paceScenes) */
+    choices: [{ t: "이야기를 오래 나눈다(말빨)", check: { stat: "talk", dc: SIDE_P.dc }, ok: { text: known ? "알던 사이인데 이 일 얘기는 처음이었다. 쓸모 있는 이야기가 많았다." : "생각보다 쓸모 있는 이야기가 많았다. 연락처를 주고받았다.", eff: { aff: 6 } }, ng: { text: "대화가 자꾸 끊겼다. 그래도 인사는 나눴다.", eff: { aff: 2 } } }, { t: "인사만 하고 다음을 기약한다", eff: { aff: 2 }, text: "\"다음에 꼭 얘기해요.\"" }] });
 }
 
 // ───────── 선택 처리(core.js SCENE_FN) ─────────
@@ -368,6 +369,14 @@ export function botPick(s, sc, rnd) {
   const pg = clamp(0.35 + (s.st.talk || 0) / 250, 0.35, 0.75), x = rnd();
   const want = x < pg ? 0 : x < 0.9 ? 1 : 2;
   const i = sc.choices.findIndex((c) => c.q === want); return i < 0 ? 0 : i;
+}
+// 12-15 투잡 칸 새 도전(slot15.js): 15년을 버틴 사람은 고른 투잡의 스승을 바로 만난다(확률·탐색 없이, 4턴 질문은 그대로). 이미 제자(S·A·B)거나 만날 수 없으면 null
+export const banOf = (job) => M_BAN.has(job);
+export function veteranMeet(s, r, job, yrs) {
+  const id = MENTOR_OF[job], c = id && CHAR[id], M = msState(s); if (!c || !D.SIDEJOBS[job] || M.cur || s.rel?.[id]?.spouse || s.rel?.[id]?.gone != null) return null;
+  const m = M.met[job]; if (m && m.g !== "C") return null;
+  const ban = M_BAN.has(job);
+  return startMentor(s, r, job, `${yrs}년 차의 연락은 쉽게 닿았다. ${c.name}. 이 바닥에서 그 이름을 모르는 사람이 없다. 마주 앉자마자 ${jo(c.name, "이", "가")} 말했다. ${ban ? '"기초는 건너뛰자. 바로 본론."' : '"기초는 건너뛰죠. 바로 본론으로 가요."'}`);
 }
 // 시험(#...-mstest): 스승 장면을 바로 연다
 export function mentorDemo(s, r, job) { const M = msState(s); M.cur = null; M.monT = -99; delete M.met[job]; s.sj.int[job] = Math.max(s.sj.int[job] || 0, 40); return startMentor(s, r, job, ROUTE_PRE.seminar(CHAR[MENTOR_OF[job]])); }

@@ -90,7 +90,7 @@ const fmt = (v) => (Number.isInteger(v) ? v.toLocaleString("ko-KR") : String(v))
 const nm = (n) => String(n).replace(/\s*\([^)]*\)/g, "").trim() || String(n);
 const one = (x) => (x.t ? `${nm(x.n)} ${x.t}` : `${nm(x.n)} ${fmt(x.now)}/${fmt(x.need)}${x.u || ""}`);
 export function goalText(g, all) {
-  if (g.wait) return `조건을 다 채웠어요 · ${g.wait}달 뒤 열려요`;
+  if (g.wait) return `조건을 다 채웠어요 · 남은 기간 ${g.wait}달`;
   if (!g.items.length) return g.text || g.name || "";
   const un = g.items.filter((x) => !x.ok);
   if (all) return [...un, ...g.items.filter((x) => x.ok)].map(one).join(" · "); // 읽어 주는 글(aria)에는 다 적는다

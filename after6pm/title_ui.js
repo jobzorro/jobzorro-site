@@ -267,7 +267,7 @@ function quickWin(c, slot) {
   const { esc, u, D } = c, st = { gender: "M", name: "" };
   const paint = () => c.openWin(`<h2>추천 캐릭터로 시작 <button class="x" data-close>✕</button></h2><div class="small muted">성별과 이름만 정해 주세요. 나머지는 시작할 때 한 번 뽑아요. 뽑힌 결과는 '나' 화면에서 볼 수 있어요.</div>
     <div class="seg" style="margin-top:10px"><button class="${st.gender === "M" ? "on" : ""}" data-a6g="M">남자 · 27세</button><button class="${st.gender === "F" ? "on" : ""}" data-a6g="F">여자 · 27세</button></div>
-    ${u?.nick ? `<div class="card small" style="margin-top:8px">닉네임 <b class="gold">${esc(u.nick)}</b>${((w) => { w = String(w ?? ""); const ch = w.charCodeAt(w.length - 1); if (ch < 0xac00 || ch > 0xd7a3) return "로"; const f = (ch - 0xac00) % 28; return f && f !== 8 ? "으로" : "로"; })(u.nick)} 살아요.</div>` : `<input class="a6t-in" placeholder="이름 (비우면 '나')" value="${esc(st.name)}" data-a6name maxlength="8">`}
+    ${u?.nick ? `<div class="card small" style="margin-top:8px">닉네임 <b class="gold">${esc(u.nick)}</b>${((w) => { w = String(w ?? ""); const ch = w.charCodeAt(w.length - 1); if (ch < 0xac00 || ch > 0xd7a3) return "로"; const f = (ch - 0xac00) % 28; return f && f !== 8 ? "으로" : "로"; })(u.nick)} 살아요.</div>` : `<input class="a6t-in" placeholder="이름 (비우면 아무 이름)" value="${esc(st.name)}" data-a6name maxlength="8">`}
     <div class="row" style="margin-top:12px"><button class="btn grow" data-a6wiz style="padding:12px">직접 만들기</button><button class="btn gold grow" data-a6go style="padding:12px">이대로 시작</button></div>`, (w) => {
     const nm = w.querySelector("[data-a6name]"); if (nm) nm.oninput = () => (st.name = nm.value.trim());
     w.querySelectorAll("[data-a6g]").forEach((b) => (b.onclick = () => { st.gender = b.dataset.a6g; paint(); }));

@@ -51,7 +51,7 @@ export async function decoAutoQuiet(ctx, kind, id) {
   host.style.cssText = "position:fixed;left:-9999px;top:0;width:390px;height:760px;visibility:hidden";
   document.body.appendChild(host);
   try {
-    const api = M.openDeco(host, { space: sp, budget: DF.BUDGET[sp], size: kind === "pr" ? x.size : null, sound: false });
+    const api = M.openDeco(host, { space: sp, budget: DF.BUDGET[sp], owned: kind === "pr" && S.items?.pr_karaoke !== undefined ? ["karaoke"] : [], size: kind === "pr" ? x.size : null, sound: false });
     const { layout, result } = api.autoFill(autoStyle(kind, x)); api.close();
     const r = commit(ctx, kind, x, layout, result, true);
     ctx.toast(r.lines, "업체가 알아서 꾸며 줬어요");
@@ -91,6 +91,7 @@ export async function decoOpen(ctx, kind, id) {
   };
   api = M.openDeco(host, {
     space: sp, budget: DF.BUDGET[sp], size: kind === "pr" ? x.size : null, title: `${nameOf(kind, x)} 꾸미기`, sound: true,
+    owned: kind === "pr" && S.items?.pr_karaoke !== undefined ? ["karaoke"] : [], // 12-14 파티룸 장비 '노래방 기계'를 가지면 방 꾸미기에서 노래방 기계 한 대는 '가진 것'(값 0)
     layout: saved,
     autoStyle: autoStyle(kind, x),
     lines: (res) => fxLines(S, kind, x, res, capped),

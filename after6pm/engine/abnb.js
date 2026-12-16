@@ -9,6 +9,7 @@ import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁�
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
 import * as ABT from "./jobs/abnb_team.js"; // 12-12 같이 하는 사람들(AB_TEAM_ON)
+import { cutLess } from "./market.js"; // 12-16 순항·히든 길·연애가 덜어 주던 몫 → 단골로 채우는 박 수(함수 안에서만 쓴다)
 import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(대표 "추천대로": 에어씨앤씨 먼저)
 import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 
@@ -26,11 +27,19 @@ const fillA = (A) => { A.peak = A.peak || 1; A.revEv = A.revEv || "none"; if (A.
 
 // ───────── 가격: 성수기·주변 숙소 시세·탄력성 ─────────
 export const isPeakAb = (rk, cal) => D.AB_REGIONS[rk].peak.includes(cal);
-export const seasonKind = (rk, cal) => { const R = D.AB_REGIONS[rk]; if (R.peak.includes(cal)) return "peak"; return (R.off && R.off < 0.8) || D.AB_SEASON[cal - 1] < 0.95 ? "off" : "mid"; };
+export const seasonKind = (rk, cal) => { const R = D.AB_REGIONS[rk]; if (R.peak.includes(cal)) return "peak"; if (D.AB_SEAS2_ON) return D.AB_SEASON[cal - 1] >= 1 ? "mid" : "off"; return (R.off && R.off < 0.8) || D.AB_SEASON[cal - 1] < 0.95 ? "off" : "mid"; };
 export const elOf = (rk, cal) => D.PRICE_K.abEl[seasonKind(rk, cal)];
 export const peakAuto = (s) => !s.ab.peakSet; // 성수기 가격을 직접 고른 적이 없으면 동네 시세를 따라간다(11-26)
 export const adrNow = (s, u, cal = s.cal) => u.adr * (isPeakAb(u.rk, cal) ? (peakAuto(s) ? D.PRICE_K.abPkMkt : s.ab.peak || 1) : 1);
-export const refBase = (s, u) => D.AB_REGIONS[u.rk].adr * D.AB_TYPES[u.ty].adrF * SYN.pi(s);
+export const refBase = (s, u) => D.AB_REGIONS[u.rk].adr * D.AB_TYPES[u.ty].adrF * houseF(u) * SYN.pi(s);
+// 12-16 저녁 집 등급·조건(예전 숙소는 보통 집)
+export const gradeOf = (u) => D.AB_GRADE[D.AB_SEAS2_ON ? u.gr ?? 1 : 1];
+export const perkOf = (u) => D.AB_PERK[(D.AB_SEAS2_ON && u.pk) || "none"] || D.AB_PERK.none;
+export const houseF = (u) => gradeOf(u).adr * (1 + perkOf(u).adr);
+export const fairAdr = (s, u, cal) => Math.round(refBase(s, u) * (cal === "peak" ? D.PRICE_K.abPkMkt : 1)); // 이 집이 동네에서 받을 수 있는 1박 값
+export const capOf = (u, kind) => D.AB_SEAS2.cap[kind] + (kind === "off" ? gradeOf(u).off : 0);
+// 단골·입소문(0~1): 후기가 쌓이고, 슈퍼호스트를 지키고, 같은 투잡을 오래 할수록 찬다 → 달마다 더 채우는 박
+export function regF(s, u) { return clamp(0.5 * Math.min(1, (u.reviews || 0) / D.AB_SEAS2.revN) + (s.ab.super ? 0.15 : 0) + cutLess(s, "airbnb") * 0.8, 0, 1); }
 // 11-26 보드 성적표: 숙소마다 평생 기록(hist 는 24달 순익만 남아서 따로 센다). cum = 달마다 순익 합(쉬는 달 월세 포함), nightsT = 묵은 박 수 합,
 // bestM·worstM = 매출(rev)이 가장 높은·낮은 달 {t, v}, t0 = 계약한 달. 옛 저장은 처음 한 번 채운다(순익은 hist 24달, 박 수는 숙박 건수×평균 박, 매출은 지난달 것만)
 function fillStats(u, t) {
@@ -108,9 +117,10 @@ export function search(s, r, rk) {
   const R = D.AB_REGIONS[rk], pi = SYN.pi(s);
   const ls = Array.from({ length: 3 }, () => {
     const ty = r.pick(R.types), T = D.AB_TYPES[ty];
-    const rent = Math.round(r.range(R.rent[0], R.rent[1]) * T.rentF * pi * (s.era.rentup ? 1.15 : 1) / 5) * 5;
+    const S2 = D.AB_SEAS2_ON, g = S2 ? r.next() : 0, gr = S2 ? (g < D.AB_GRADE[0].w ? 0 : g < D.AB_GRADE[0].w + D.AB_GRADE[1].w ? 1 : 2) : 1, pk = S2 ? r.pick(Object.keys(D.AB_PERK)) : "none", G = D.AB_GRADE[gr];
+    const rent = Math.round(r.range(R.rent[0], R.rent[1]) * T.rentF * (S2 ? G.rent * (1 + D.AB_PERK[pk].rent) : 1) * pi * (s.era.rentup ? 1.15 : 1) / 5) * 5;
     const house = R.house && ty !== "officetel" && r.chance(AB_ENTRY.houseP); // 11-24 등록되는 집은 드물다
-    return { id: "A" + (++s.ab.seq), t: s.t, rk, ty, rent, dep: Math.round(rent * r.range(8, 15) / 100) * 100, setup: Math.round(T.setup * pi), owner: null /* 설득해 봐야 안다 */, house, trap: house && r.chance(AB_ENTRY.trapP) ? r.pick(Object.keys(AB_TRAPS)) : null, doc: false };
+    return { id: "A" + (++s.ab.seq), t: s.t, rk, ty, rent, dep: Math.round(rent * r.range(8, 15) / 100) * 100, setup: Math.round(T.setup * (S2 ? G.setup : 1) * pi / (S2 ? 10 : 1)) * (S2 ? 10 : 1), ...(S2 ? { gr, pk } : {}), owner: null /* 설득해 봐야 안다 */, house, trap: house && r.chance(AB_ENTRY.trapP) ? r.pick(Object.keys(AB_TRAPS)) : null, doc: false };
   });
   s.ab.listings = s.ab.listings.filter((l) => l.rk !== rk).concat(ls);
   return ls;
@@ -131,7 +141,7 @@ export function contract(s, id, reg) {
   if (lack > 0) { if (lack > creditRoom(s) * 0.6 + 2000) return { ok: false, msg: `돈이 ${won(lack)} 모자라요` }; addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; }
   s.cash -= total; addMoney(s, "exp", "에어씨앤씨 오픈", total);
   const n = A.units.length + 1, R = D.AB_REGIONS[L.rk];
-  const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n}${R.n.includes(D.AB_TYPES[L.ty].n) ? "" : " " + D.AB_TYPES[L.ty].n}` /* 12-02 '제주 독채 독채'·'경주 한옥 한옥' 겹침 */, reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * SYN.pi(s)), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
+  const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n}${R.n.includes(D.AB_TYPES[L.ty].n) ? "" : " " + D.AB_TYPES[L.ty].n}` /* 12-02 '제주 독채 독채'·'경주 한옥 한옥' 겹침 */, reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * houseF(L) * SYN.pi(s)), ...(D.AB_SEAS2_ON ? { piA: SYN.pi(s) } : {}), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
   if (reg === "legal" && L.owner === true && L.trap !== undefined) { u.regT = s.t + AB_ENTRY.regWait; u.trapSeen = !!L.doc; if (!L.trap) delete u.trap; } else delete u.trap; // 11-24 전입·등록에 한 달
   A.units.push(u); A.listings = A.listings.filter((x) => x !== L);
   if (A.t0 == null) A.t0 = s.t;
@@ -140,7 +150,7 @@ export function contract(s, id, reg) {
   return { ok: true, msg: `${u.name} 오픈! ${reg === "legal" ? (R.city ? "외국인 위주(내국인은 일부), 등록 숙소 노출 +8%" : "누구나 받아요, 등록 숙소 노출 +8%") : "누구나 받지만 노출이 줄고 단속 위험이 있어요"}`, unit: u };
 }
 export function close(s, id) { const A = s.ab, u = A.units.find((x) => x.id === id); if (!u) return { ok: false }; if (u.trap && u.trapDone && u.regT != null) u.dep = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); /* 11-24 등록이 막힌 채 정리하면 계약을 깬 것과 같다 */ s.cash += u.dep; addMoney(s, "inc", "보증금 회수", u.dep); A.units = A.units.filter((x) => x !== u); log(s, `${u.name} 정리`, "work"); return { ok: true, msg: `${u.name} 정리, 보증금 ${won(u.dep)} 회수` }; }
-export function setAdr(s, id, v) { const u = s.ab.units.find((x) => x.id === id); if (u) u.adr = clamp(Math.round(v), 3, 80); }
+export function setAdr(s, id, v) { const u = s.ab.units.find((x) => x.id === id); if (u) { u.adr = clamp(Math.round(v), 3, D.AB_SEAS2_ON ? 150 : 80); if (D.AB_SEAS2_ON) u.piA = SYN.pi(s); } }
 
 export const needAp = (s, u) => { const A = s.ab, far = D.AB_REGIONS[u.rk].far * 0.5, m = A.clean || "self"; if (A.cohost) return 0.25; const tw = ABT.workF(s); if (m !== "self") return Math.max(0.5, Math.round((far + AB_F30.clean[m].ap) * tw * 2) / 2); return Math.max(0.5, Math.round(((u.last?.shortStays ?? u.last?.stays ?? 8) / 4 + far) * tw * 2) / 2); }; // v4.29 청소 방식
 export function can(s, id, arg) {
@@ -206,8 +216,9 @@ export function month(s, r, notes, scenes) {
     const langF = clamp(0.45 + s.st.lang / 110, 0.4, 1.3) * mod(s, "abLang", 1);
     const foreignD = R.foreign * fx * intl * langF * (SYN.on(s, "ovs_ab") ? 1.1 : 1) * (SYN.on(s, "insta_ab") ? 1.06 : 1), domesticD = (u.reg === "legal" && R.city ? AB_LAW.cityDomestic : 1) * (1 - R.foreign) * (s.era.winter ? 0.8 : 1); // 서울 합법: 내국인은 공유숙박 특례로 절반만
     const dl = DF.lift(s, u); // 안 꾸민 숙소는 '알아서' 수준(거의 0)
+    if (D.AB_SEAS2_ON) { const up = Math.round(u.adr * pi / (u.piA || (u.piA = pi))); if (up > u.adr) { u.piA *= up / u.adr; u.adr = up; } } // 12-16 1박 값은 물가를 따라 오른다
     const pEff = adrNow(s, u) * (u.half && booming(u) ? AB_ENTRY.boom.half : 1), ref = refNow(s, u); // v4.28 성수기 가격·경쟁사 시세(성수기 인상·전쟁)
-    let occ = AB_LAW.occ * seas * (foreignD + domesticD) * (0.6 + u.photo / 250 + dl * DF.DECO.photo) * (1 + (u.rating - 4.6) * 0.8) * Math.pow(ref / pEff, elOf(u.rk, s.cal)) * (A.super ? 1.12 * (u.reg === "legal" ? AB_LAW.legalSuper : 1) : 1) * (u.reg === "legal" ? AB_LAW.legalShow : AB_LAW.illegalShow) * (1 - 0.03 * (s.pr?.mkt?.[u.rk]?.comp || 0));
+    let occ = AB_LAW.occ * D.sideK("abOcc") * seas * (foreignD + domesticD) * (0.6 + u.photo / 250 + dl * DF.DECO.photo) * (1 + (u.rating - 4.6) * (D.AB_SEAS2_ON ? gradeOf(u).star : 0.8)) * Math.pow(ref / pEff, elOf(u.rk, s.cal)) * (A.super ? 1.12 * (u.reg === "legal" ? AB_LAW.legalSuper : 1) : 1) * (u.reg === "legal" ? AB_LAW.legalShow : AB_LAW.illegalShow) * (1 - 0.03 * (s.pr?.mkt?.[u.rk]?.comp || 0));
     occ *= RVW.reviewMult("ab", u) * (1 + (RK.ev[A.revEv]?.rebook || 0)) * (1 + Math.min(0.2, (u.buzz || 0) / 300)); // v4.28 후기 수·상위 노출·단골·입소문
     if (u.months === 0) occ *= 0.6;
     occ *= boomF(u); if (u.half && !booming(u)) { u.half = false; notes.push(`${u.name}: 후기 ${AB_ENTRY.boom.n}개를 채웠어요. 반값 행사를 끝내고 정상 노출돼요`); } // 11-24 첫 후기 5개 전에는 검색에 잘 안 보인다
@@ -215,7 +226,11 @@ export function month(s, r, notes, scenes) {
     occ *= SJ.ramp(s, "airbnb"); // 첫 숙소 초반 고생(sj.js ENTRY)
     const q = A.cohost ? 1 : clamp(u.ap / needAp(s, u), 0, 1); occ *= 0.8 + 0.2 * q;
     const adLv = A.ad ?? 2, AD = D.PR_AD[adLv] || D.PR_AD[2]; occ *= adLv === 0 && (u.photoT === s.t || A.promoT === s.t) ? D.PR_AD_SELF : AD.occ; // 11-25 마케팅비(숙소마다): 안 쓰면 손님이 준다
-    occ = clamp(occ * (1 + 0.08 * r.normal()), 0.03, 0.97);
+    let regN = 0;
+    if (D.AB_SEAS2_ON) { // 12-16 저녁: 매력도(계절·값·충격·관리를 뺀 것)는 계절 상한까지만 채운다. 값·충격·관리는 바깥에서 곱한다
+      const sk = seasonKind(u.rk, s.cal), cap = capOf(u, sk), pf = Math.pow(ref / pEff, elOf(u.rk, s.cal)), qF = 0.8 + 0.2 * q, dom0 = domesticD / (s.era.winter ? 0.8 : 1), shock = (foreignD + domesticD) / (foreignD / intl + dom0), d0 = occ / (seas * pf * qF * shock);
+      regN = D.AB_SEAS2.reg[sk] * regF(s, u) * Math.min(1, shock) * Math.min(1, pf); occ = clamp((cap * (1 - Math.exp(-D.AB_SEAS2.k * d0)) * Math.min(1.1, pf) * qF * shock + regN) * (1 + 0.06 * r.normal()), 0.03, 0.97);
+    } else occ = clamp(occ * (1 + 0.08 * r.normal()), 0.03, 0.97);
     if (corp.includes(u)) occ = hOn ? Math.max(occ, AB_HID.occ) : occ * AB_HID.empty; // 11-25 히든 길: 출장자 장기 계약(가동률 고정) / 위기 달엔 한꺼번에 빔
     // v4.29 한 달 살기: 장기 비율 LR 만큼은 계절·외국인과 상관없이 꾸준히 차지만 1박 값이 싸다. 손님이 덜 바뀌니 청소·후기·민원도 적다
     const LR = u.longR || 0, 엘쥐 = AB_F30.long;
@@ -233,7 +248,7 @@ export function month(s, r, notes, scenes) {
     if ((u.unrep || 0) > RK.unrep.max) target -= RK.unrep.star; if (u.replyT === s.t) target += RK.reply.star + uRep;
     u.rating = clamp(u.rating + (target - u.rating) * 0.25 + 0.03 * r.normal(), 3.4, 4.99);
     u.stays += stays; u.months++; u.ap = 0; u.reviews += RM.add; u.unrep += RM.add; u.buzz = clamp(u.buzz * 0.9 + RM.photoBuzz * 0.3, 0, 100);
-    u.last = { occ, nights, stays, rev, cost, util, pay: RM.pay, disc: RM.disc, newRev: RM.add, foreign: Math.round(foreignD / (foreignD + domesticD + 1e-9) * 100), q, longN: nL, shortStays };
+    u.last = { occ, nights, stays, rev, cost, util, pay: RM.pay, disc: RM.disc, newRev: RM.add, foreign: Math.round(foreignD / (foreignD + domesticD + 1e-9) * 100), q, longN: nL, shortStays, ...(regN ? { regN: Math.round(regN * 300 * (1 - LR)) / 10 } : {}) };
     u.hist.push(rev - cost); if (u.hist.length > 24) u.hist.shift();
     u.cum += rev - cost; u.nightsT += nights; if (!u.bestM || rev > u.bestM.v) u.bestM = { t: s.t, v: rev }; if (!u.worstM || rev < u.worstM.v) u.worstM = { t: s.t, v: rev }; // 11-26 성적표 평생 기록
     s.cash += rev - cost; addMoney(s, "inc", "에어씨앤씨 매출", rev); addMoney(s, "exp", "에어씨앤씨 비용", costOther); addMoney(s, "exp", "전기·난방비", util); if (RM.pay) addMoney(s, "exp", "후기 페이백", Math.round(RM.pay)); total += rev - cost;

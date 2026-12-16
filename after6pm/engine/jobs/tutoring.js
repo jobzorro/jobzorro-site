@@ -4,7 +4,7 @@
 // 최대 장점은 시공간 파괴: 지방·섬·해외 학생도 받는다. 현실 고생: 학부모 민원, 야근과 수업 겹침(펑크), 목 상함, 수수료.
 // 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo } from "../core.js";
+import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo, R } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
@@ -79,7 +79,20 @@ export const maxOpen = (s) => (employed(s) ? 10 : D.TU2_ON ? TD.TU2_BAL.fullX.op
 export const used = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.pause || x.ta ? 0 : x.wk), 0); // ta: 조교가 맡는 반(11-28, 스위치 TU2_ON)
 export const usedAll = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.ta ? 0 : x.wk), 0); // 쉬는 학생 자리도 비워 둔다
 export const heads = (s) => (T_(s)?.studs || []).reduce((a, x) => a + (x.grp ? x.size : 1), 0);
-export const needAp = (s) => { const u = used(s); if (!u) return 0; const per = T_(s).agent ? 6 : 3; return Math.max(1, Math.ceil(u * (T_(s).ai ? 0.85 : 1) / per)); };
+export const needAp = (s) => { const u = used(s); if (!u) return 0; const per = T_(s).agent ? 6 : 3; return Math.max(1, Math.ceil(u * (T_(s).ai ? 0.85 : 1) / per)) + demAp(s); };
+// 12-16 저녁(D.TU_REAL): 학생마다 늘어나는 요구사항 · 흔들리는 때
+const RL = D.TU_REAL;
+export const DEM = ["주말에 한 번만 더 봐 주세요", "매주 진도표를 보내 주세요", "밤에도 질문에 답해 주세요", "다른 과목 숙제도 봐 주세요", "시간을 또 옮겨 주세요", "학교 프린트도 풀어 주세요"];
+export const demSum = (s) => (D.TU_REAL_ON ? (T_(s)?.studs || []).reduce((a, x) => a + (x.dm?.length || 0), 0) : 0);
+export const demAp = (s) => Math.floor(demSum(s) / RL.dem.ap);
+export const slumpOn = (s) => !!D.TU_REAL_ON && (T_(s)?.slump?.t ?? -1) > s.t;
+function slump(s, mo, why, notes) { if (!D.TU_REAL_ON) return; const T = T_(s), t = s.t + mo; if ((T.slump?.t ?? -1) < t) T.slump = { t, why }; if (notes) notes.push(`화상과외: ${why}. ${mo}달 동안 새 문의가 절반 밑으로 줄고 그만두는 학생이 늘어요`); }
+export function demLine(s, id) { // 선 긋기: 이 학생의 요구를 정리한다
+  const T = T_(s), st = T.studs.find((x) => x.id === id); if (!st?.dm?.length) return null; if (st.dmT === s.t) return "이번 달에는 이미 이야기했어요";
+  const n = st.dm.length; st.dm = []; st.dmT = s.t; st.par = clamp(st.par + RL.dem.par, 0, 100);
+  if (R(s).chance(RL.dem.gone * n)) { lose(s, st, null, null); return `"그럼 저희는 여기까지 할게요." ${studLabel(st)} 학부모가 그만뒀어요`; }
+  return `${studLabel(st)}: 수업 시간 안에서만 봐 드리기로 했어요 · 학부모 만족 ${RL.dem.par}`;
+}
 export const hourFee = (s) => { const T = T_(s); let h = LV[T.lv].hr * (T.lv >= 4 ? TU_BAL.hrLate : 1) * (T.exam ? 1.1 : 1) * (T.wait ? 1.08 : 1) * (T.feeUp ? 1.1 : 1) * ((T.ipUp || -1) > s.t ? TU_F30.ipsi.upFee : 1); if (s.me?.traits?.includes("nightconsult")) h *= 1.15; h *= feePop(s); return h * SYN.pi(s); };
 // 수업 적합도(0~100): 평가 개편이 오면 떨어진다. fitGap = 모자란 정도(0~1) × 세기, fitMul = 벌점 배율
 export const fitOf = (s) => T_(s)?.fit ?? 100;
@@ -97,10 +110,10 @@ export function evalInfo(s) {
 }
 // 학생 한 명(또는 그룹 한 반) 월 수업료(만원)
 export function feeOf(s, st) {
-  const R = REGION.find((x) => x.k === st.reg) || REGION[0];
-  if (st.grp) return Math.round(hrOf(s, st) * 4 * TU_BAL.grp * st.size * (st.ta ? TD.TU2_BAL.fullX.ta.share : 1) * 10) / 10; // 4인반: 1인당 1:1의 40%(TU_BAL)
+  const R = REGION.find((x) => x.k === st.reg) || REGION[0], K = D.tuK(T_(s)); // 12-16 단계가 오르면 수업료도 오른다
+  if (st.grp) return Math.round(hrOf(s, st) * K * 4 * TU_BAL.grp * st.size * (st.ta ? TD.TU2_BAL.fullX.ta.share : 1) * 10) / 10; // 4인반: 1인당 1:1의 40%(TU_BAL)
   const hours = st.wk === 2 ? 6 : 4; // 주 2회는 할인(월 8회 = 6시간 값)
-  return Math.round(hrOf(s, st) * hours * (GRADE_F[st.g] || 1) * R.f * (st.subj === "코딩 기초" ? 1.15 : 1) * (TU2 ? planFeeF(s, st) : 1) * 10) / 10;
+  return Math.round(hrOf(s, st) * K * hours * (GRADE_F[st.g] || 1) * R.f * (st.subj === "코딩 기초" ? 1.15 : 1) * (TU2 ? planFeeF(s, st) : 1) * 10) / 10;
 }
 const regionPick = (r) => { let x = r.range(0, 100); for (const R of REGION) { if ((x -= R.w) <= 0) return R.k; } return "seoul"; };
 const regionN = (k) => (REGION.find((x) => x.k === k) || REGION[0]).n;
@@ -230,11 +243,11 @@ function evList(s, r, rev) {
           { t: "이번 한 번만 한다", eff: { tu_par: 6 }, text: "다음 달엔… 아마 바쁠 거다." }] },
     { id: "e09", ph: "mid", ok: () => !T.ai && T.lv >= 2, t: "AI 튜터 광고",
       x: "\"월 1만 9천 원, 24시간 AI 수학 선생님.\" 학부모 한 분이 광고를 캡처해 보내며 물었다. \"이거랑 뭐가 달라요?\"",
-      c: [{ t: "동기부여·오답 관리가 강점이라고 설명", eff: { stat: { talk: 0.8 }, tu_par: 5 }, text: "\"AI는 애가 안 하면 그만이잖아요.\" 엄마가 먼저 결론을 냈다." },
+      c: [{ t: "동기부여·오답 관리가 강점이라고 설명", eff: { stat: { talk: 0.8 }, tu_par: 5, item: "tu_note" }, text: "\"AI는 애가 안 하면 그만이잖아요.\" 엄마가 먼저 결론을 냈다. 그날 밤 오답 노트 키트를 주문했다." },
           { t: "AI 교재를 수업에 끼워 넣어 효율화", eff: { tu_ai: 1, stat: { num: 0.5 } }, text: "숙제 채점을 AI에 맡겼다. 수업 준비가 15% 줄었다." }] },
     { id: "e10", ph: "late", ok: () => T.lv >= 3 && !T.series, t: "기말 출제경향 영상",
       x: "\"○○중 2학년 기말 수학 출제경향\" 1분짜리 영상을 올렸다. 조회수 3,200. 댓글에 상담 문의가 4개 달렸다.",
-      c: [{ t: "시즌마다 학교별 시리즈로 만든다", eff: { hp: -8, tu_series: 1, tu_buzz: 25 }, text: "시험 6주 전마다 영상 세 편. 시험 기간 문의가 눈에 띄게 늘었다." },
+      c: [{ t: "시즌마다 학교별 시리즈로 만든다", eff: { hp: -8, tu_series: 1, tu_buzz: 25, item: "tu_pad" }, text: "판서 태블릿을 들였다. 시험 6주 전마다 영상 세 편. 시험 기간 문의가 눈에 띄게 늘었다." },
           { t: "한 번으로 만족한다", eff: { tu_buzz: 8 }, text: "조회수는 일주일 만에 멈췄다." }] },
     { id: "e11", ph: "late", ok: () => T.lv >= 4 && usedAll(s) >= T.open - 1, t: "소그룹반 개설",
       x: "평일 저녁 시간표가 꽉 찼다. 같은 학년 넷을 묶으면 한 시간에 네 명분을 받는다. 대신 한 명 한 명 봐 주기는 어렵다.",
@@ -330,7 +343,7 @@ function ipsiScene(s, r) {
     text: `정시 발표가 끝났다. ${sum} 합격한 학생 어머니가 떡을 보냈다. 학부모 단톡에서 '그 화상 선생님' 대기 명단 얘기가 나온다.`,
     choices: [{ t: `조용히 축하만 한다 (대기 명단 ${I.upM}달)`, eff: {}, text: "\"선생님 덕분이에요.\" 문자 한 통이면 충분했다." },
       { t: `합격 수기를 받아 홍보한다 (대기 명단 ${I.upM2}달)`, check: { stat: "talk", dc: 45 }, ok: { text: "\"우리 애 이야기가 도움이 된다면요.\" 수기가 프로필 맨 위에 올라갔다.", eff: {} }, ng: { text: "\"애가 그런 거 싫어해서요.\" 정중히 거절당했다.", eff: {} } }] }; }
-  if (fail >= 1 && fail > big + ok) { T.ipDown = s.t + I.downM; return { kind: "event", tag: "화상과외", title: "입시 결과 발표", onChoose: "tu_ipsi",
+  if (fail >= 1 && fail > big + ok) { T.ipDown = s.t + I.downM; slump(s, RL.slump.ipsi, "입시 결과가 나빴다"); return { kind: "event", tag: "화상과외", title: "입시 결과 발표", onChoose: "tu_ipsi",
     text: `정시 발표가 끝났다. ${sum} 소개해 주던 어머니들 단톡이 조용하다. 당분간 소개는 기대하기 어렵다(${I.downM}달).`,
     choices: [{ t: "받아들이고 내신 학생에 집중한다", eff: {}, text: "고3은 한 해 농사다. 다음 해를 준비했다." },
       { t: "재수생 무료 진로 상담을 돌린다 (스태미너 −10, 소개 끊김 절반)", eff: {}, text: "떨어진 학생들과 한 명씩 통화했다. 마음이 무겁지만 어머니들 반응이 달라졌다." }] }; }
@@ -417,6 +430,7 @@ function evalTick(s, r, notes, room) {
     T.fit = to; T.evPrep = 0; T.evWarn = false; T.evNext = s.t + C.gap + r.int(-C.jit, C.jit);
     const nc = TU2 ? reformNotes(s, to) : null; // 11-27 노트 가운데 일부만 새 평가로 이어진다
     notes.push(TU2 ? `화상과외: 평가 개편 '${evalName(n)}'. 수업 노트 가운데 ${T.fit}%만 새 평가에 맞는다. '새 평가 연구'로 노트를 다시 맞추고, 수업안의 연습 칸을 살피세요${nc.length ? ` · 새 카드가 풀렸다: ${nc.join(", ")}` : ""}` : `화상과외: 평가 개편 '${evalName(n)}'. 수업 적합도 ${Math.round(to)} · '새 평가 연구'로 올리세요`);
+    slump(s, RL.slump.reform, "평가가 바뀌어 학부모들이 학원으로 몰린다", notes);
     log(s, `화상과외 평가 개편 ${n}차 '${evalName(n)}'`, "work");
     return reformScene(s, n, TU2 ? T.fit : to);
   }
@@ -1108,11 +1122,13 @@ export default {
       // 이탈: 학부모 만족이 낮을수록
       let churn = 0.015 + Math.max(0, 60 - st.par) / 120 + (1 - q) * 0.12 + (isVac(cal) ? 0.025 : 0) + (T.feeUp && T.feeUpT === s.t ? 0.06 : 0) + (P2 ? P2.churn : kid ? TU_CH.churn * gap : 0) + (PE ? PE.churn : 0);
       if (P2) churn = Math.max(0.004, churn * P2.churnMul);
+      if (slumpOn(s)) churn += RL.slump.churn; // 12-16 흔들리는 때
+      if (D.TU_REAL_ON && !st.grp && kid && st.months >= 3 && (st.dm?.length || 0) < RL.dem.max && r.chance(RL.dem.p * (st.par < 60 ? 1.4 : 1))) { const d = r.pick(DEM.filter((x) => !(st.dm || []).includes(x))); (st.dm ||= []).push(d); notes.push(`화상과외: ${studLabel(st)} 학부모 "${d}"`); }
       if (s.me?.traits?.includes("lecturer")) churn *= 0.75; // 명강사: 재등록 +
       if (st.months >= 2 && r.chance(churn)) { lose(s, st, P2?.why ? P2.why : st.par < 50 ? "학부모가 그만두기로 했다(만족 낮음)" : r.pick(["학원으로 옮긴다고 한다", "이사·전학으로 그만둔다"]), notes); continue; }
       // 후기·소개
       if (st.par >= 70 && r.chance(T.autoRep ? 0.1 : 0.06)) { T.reviews++; T.stars = clamp(T.stars + 0.01, 2.5, 5); }
-      if (T.lv >= 3 && st.par >= 75 && r.chance(0.05 * (st.grp ? 1.5 : 1) * mod(s, "tuRefer", 1) * ((T.ipDown || -1) > s.t ? TU_F30.ipsi.downRef : 1) * (kid ? fitMul(s, TU_CH.ref) : 1) * (P2 ? P2.ref : 1))) { newLead(s, r, "ref"); notes.push(`화상과외: ${studLabel(st)} 학부모가 친구 엄마를 소개해 줬다`); }
+      if (T.lv >= 3 && st.par >= 75 && r.chance(0.05 * (slumpOn(s) ? RL.slump.ref : 1) * (st.grp ? 1.5 : 1) * mod(s, "tuRefer", 1) * ((T.ipDown || -1) > s.t ? TU_F30.ipsi.downRef : 1) * (kid ? fitMul(s, TU_CH.ref) : 1) * (P2 ? P2.ref : 1))) { newLead(s, r, "ref"); notes.push(`화상과외: ${studLabel(st)} 학부모가 친구 엄마를 소개해 줬다`); }
     }
     // 4) 시험 결과
     const ex = examOf(cal);
@@ -1140,6 +1156,7 @@ export default {
         if (st.last <= J.leaveD && r.chance(J.leaveP)) { lose(s, st, null, null); gone++; }
         else if (st.last >= J.refD && T.lv < 3 && r.chance(J.refP)) { newLead(s, r, "ref"); refs++; }
       }
+      if (nDn >= 2 && nDn >= nUp) slump(s, RL.slump.exam, `${ex}에서 떨어진 학생이 더 많았다`, notes);
       if (nUp + nDn) notes.push(`화상과외 성적표 심판의 날: 오름 ${nUp} · 내림 ${nDn}${gone ? ` · 학원으로 ${gone}명` : ""}${refs ? ` · 소개 ${refs}건` : ""}${bst ? " (보강 효과)" : ""}`);
     }
     // 5) 학년 올라가기(3월) · 고3 졸업(12월 수능 뒤)
@@ -1174,7 +1191,8 @@ export default {
     const IP = TU_F30.ipsi, up = (T.ipUp || -1) > s.t, dn = (T.ipDown || -1) > s.t;
     const lam = (0.15 + (up ? IP.upLam : 0) - (dn ? IP.downLam : 0) + Math.min(1, T.reviews / 20) + (T.stars - 4.2) * 0.6 + T.buzz / 50 + (T.ad ? 0.8 : 0) + (T.lv >= 3 ? 0.3 : 0) + (T.series && [3, 5, 9, 11].includes(cal) ? 0.6 : 0))
       * SEASON[cal - 1] * T.expo * (SYN.on(s, "tu_insta") ? 1.2 : 1) * (T.exam ? 0.9 : 1) * pop * (TU2 ? inqF(xNow(s)) : 1) + (TU2 ? chanLam(s) * pop * inqF(xNow(s)) : 0); // 11-26 학령인구 감소 · 11-27 내 수업료
-    let nIn = Math.floor(Math.max(0, lam)) + (r.chance(Math.max(0, lam) % 1) ? 1 : 0); nIn = Math.min(nIn, 3);
+    const lamX = D.TU_REAL_ON ? lam * (slumpOn(s) ? RL.slump.lam : 1) * (1 - Math.min(RL.dem.lamMax, demSum(s) * RL.dem.lam)) : lam; // 12-16 흔들리는 때 · 요구를 들어주느라 모집할 시간이 없다
+    let nIn = Math.floor(Math.max(0, lamX)) + (r.chance(Math.max(0, lamX) % 1) ? 1 : 0); nIn = Math.min(nIn, 3);
     for (let i = 0; i < nIn; i++) newLead(s, r, T.buzz > 15 && r.chance(0.4) ? "sns" : "app");
     if (nIn) notes.push(`화상과외: 시범수업 문의 ${nIn}건${SEASON[cal - 1] >= 1.2 ? "(시험 대비 시즌)" : ""}`);
     T.buzz = Math.max(0, T.buzz * 0.8);
@@ -1324,7 +1342,7 @@ export default {
 // ───────── 보드에서 쓰는 조작(화면 플러그인이 부른다) ─────────
 export function setOpen(s, v) { const T = T_(s); T.open = clamp(Math.round(v), Math.max(1, usedAll(s)), maxOpen(s)); }
 export function toggleAd(s) { const T = T_(s); T.ad = !T.ad; return T.ad ? `유료 광고 켬: 월 ${won(Math.round(20 * SYN.pi(s)))}, 문의 +` : "유료 광고 끔"; }
-export function toggleAgent(s) { const T = T_(s); if (T.lv < (TU2 && !employed(s) ? FX.agentLv : 5) && !T.agent) return "조교는 5단계부터"; if (TU2 && !T.agent && agentWhy(s)) return `조교에게 넘길 수업 노트가 모자라요. ${agentWhy(s)}`; if (T.agent) { const why = SJ.slotLock(s, () => { T.agent = false; return () => { T.agent = true; }; }); if (why) return why; } T.agent = !T.agent; return T.agent ? `조교 채용: 월 ${won(Math.round(45 * SYN.pi(s)))}, 채점·질문 응대(투잡 칸 +1)` : "조교 계약 종료"; }
+export function toggleAgent(s) { const T = T_(s); if (T.lv < (TU2 && !employed(s) ? FX.agentLv : 5) && !T.agent) return "조교는 5단계부터"; if (TU2 && !T.agent && agentWhy(s)) return `조교에게 넘길 수업 노트가 모자라요. ${agentWhy(s)}`; if (T.agent) { const why = SJ.slotLock(s, () => { T.agent = false; return () => { T.agent = true; }; }); if (why) return why; } T.agent = !T.agent; return T.agent ? `조교 채용: 월 ${won(Math.round(45 * SYN.pi(s)))}, 채점·질문 응대${SJ.slotLocked(s) ? "" : "(투잡 칸 +1)"}` : "조교 계약 종료"; } // 12-15 투잡 칸 잠금 중엔 칸이 안 늘어 '칸 +1'을 말하지 않는다
 export function openGroup(s) {
   const T = T_(s); if (T.lv < 4) return false; if (usedAll(s) + 1 > T.open) return false;
   if (TU2 && grpWhy(s)) return false; // 11-27 그룹반은 수업 노트를 묶은 반 공통 수업안으로 연다(능력치 + 업의 이해도)

@@ -278,12 +278,12 @@ function scene(s, id, st, extra = {}) {
       c: [{ t: "주말마다 매장에 복귀해 직접 운영한다", eff: { hp: -10, eye: 3 }, text: "토요일 오후, 튀김기 앞에 다시 섰다. 직원들 눈빛이 달라졌다." },
         { t: "일별 목표 매출 인센티브 제도를 만든다", eff: { stat: { num: 1 } }, text: "\"하루 180만 넘으면 다 같이 보너스.\" 점장이 처음으로 매출표를 봤다." }] },
     e17: { t: "튀김기가 멈췄다", x: `금요일 오후 5시, ${nm} 튀김기 두 대 중 한 대가 온도를 못 올린다. 본사 수리 기사는 월요일에 온다고 한다. 주문 알림은 6시부터 몰린다.`,
-      c: [{ t: `사설 기사를 야간 출장으로 부른다 (${won(Math.round(E2.fryer.fix * pi(s)))})`, eff: {}, text: "밤 8시에 히터를 갈았다. 기사님이 치킨 한 마리를 들고 갔다." },
+      c: [{ t: `사설 기사를 야간 출장으로 부른다 (${won(Math.round(E2.fryer.fix * pi(s)))})`, eff: { item: "ch_fryer" }, text: "밤 8시에 기사님이 왔다. 고장 난 한 대를 압력 튀김기로 바꿔 달았다. 기사님이 치킨 한 마리를 들고 갔다." },
         { t: "남은 한 대로 메뉴를 줄여 버틴다", eff: { hp: -6 }, text: "순살과 사이드를 품절로 돌렸다. 대기 70분. \"다음엔 다른 데 시킬게요\" 리뷰가 달렸다." },
         { t: "주말 장사를 접고 월요일을 기다린다", eff: { hp: E2.fryer.hp }, text: "금요일 밤에 간판 불을 껐다. 몸은 쉬었고 통장은 못 쉬었다." }] },
     e18: { t: "라이더가 안 잡힌다", x: `비 오는 금요일, 배달 대행 호출이 20분째 '배차 중'이다. 포장대에 치킨 여섯 봉지가 식어 간다. 대행 기사들이 콜비를 더 주는 옆 동네로 옮겨 갔다고 한다.`,
       c: [{ t: "다른 대행사 지사장과 직접 담판한다 (말빨 판정)", check: { stat: "talk", dc: 50 }, ok: { text: "\"피크 시간엔 한 명을 붙여 드릴게요.\" 배차가 3분으로 줄었다.", eff: {} }, ng: { text: "\"저희도 기사가 없어요.\" 옮긴 대행사는 더 늦었다.", eff: { mental: -3 } } },
-        { t: "피크 시간엔 내가 오토바이를 탄다", eff: { hp: E2.rider.hp, eye: offCo(s) ? 0 : E2.rider.eye }, text: offCo(s) ? "헬멧을 쓰고 엘리베이터 거울을 봤다. 사장이 배달 가방을 멨다." : "헬멧을 쓰고 엘리베이터 거울을 봤다. 월요일 회의 자료는 아직 빈 문서다." },
+        { t: "피크 시간엔 내가 오토바이를 탄다", eff: { hp: E2.rider.hp, eye: offCo(s) ? 0 : E2.rider.eye, item: "ch_bag" }, text: offCo(s) ? "헬멧을 쓰고 엘리베이터 거울을 봤다. 사장이 새로 산 보온 배달 가방을 멨다." : "헬멧을 쓰고 새로 산 보온 배달 가방을 멨다. 월요일 회의 자료는 아직 빈 문서다." },
         { t: "배달 반경을 줄인다", eff: {}, text: "먼 아파트 단지를 배달 구역에서 뺐다. 식은 치킨은 줄었고 주문도 줄었다." }] },
     e19: { t: "닭이 안 들어온다", x: `조류독감 뉴스가 사흘째다. 본사 물류가 문자를 보냈다. "당분간 매장당 하루 60마리만 공급합니다." ${nm}은 금요일에 120마리를 튀긴다. 가맹 계약서에는 '원재료는 본사 공급분만 쓴다'고 적혀 있다.`,
       c: [{ t: "사이드·반마리 세트로 메뉴판을 바꾼다 (마케팅 판정)", check: { stat: "mkt", dc: 45 }, ok: { text: "'반반 세트+떡볶이'가 주문 1위에 올랐다. 닭은 덜 쓰고 매출은 거의 지켰다.", eff: {} }, ng: { text: "\"치킨집에 치킨이 없네요.\" 세트는 안 팔렸다.", eff: {} } },
@@ -623,7 +623,7 @@ export default {
       if (st.app) dem *= 0.985;
       dem *= flagMul(st) * (st.freshM > 0 ? 1 + CH_F30.renew.boost : 1) * (st.old ? 1 - CH_F30.renew.old : 1); // 11-22 깃발·리뉴얼
       dem = Math.max(0.2, dem * (1 + 0.05 * r.normal()));
-      const orders = Math.round(T.base * dem / 2.4), rev = Math.round(orders * 2.4 * P * st.price);
+      const orders = Math.round(T.base * D.sideK("chicken") * dem / 2.4), rev = Math.round(orders * 2.4 * P * st.price);
       const loyal = !indep && !st.old && age0 >= RL.loyal.from ? RL.loyal.mat : 0; // 장기 가맹점 물류 단가 인하
       const waste0 = st.vet || st.pre ? 0 : rev / st.price * RL.rookie.waste * CHRK * clamp(1 - age0 / RL.rookie.m, 0, 1), waste = waste0 * uW; // 초보 사장 로스
       const mat = rev / st.price * (matR - loyal) * (C.costUp ? 1.1 : 1) * (1 + C.cost) + (st.revEv ? rev * CH_F30.rev.cost : 0) + waste;

@@ -213,6 +213,23 @@ export const C2_BAL = {
   // 동시에 맡는 인원: 회사 다닐 때 · 본업(회사를 그만둔 상태). 등급마다 따로 센다
   cap: { emp: { mini: 3, std: 4, prem: 3, top: 1 }, full: { mini: 5, std: 10, prem: 7, top: 4 } }, pathB: 2, // pathB: 면접 전문(판 변화 길 B)이면 면접 프리미엄 +2
   units: { mini: 1, std: 1, prem: 1, top: 2 }, // 달마다 드는 손(처리 용량)
+  // 12-16 대표 "종합컨설팅이면 해당 컨설팅 끝날 때까지 행동력이 소모돼야": 결과가 날 때까지 달마다 손이 든다. ⚡1 = per 손. 표준 둘에 ⚡1 · 프리미엄 하나에 ⚡1 · 최고가 하나에 ⚡2
+  hands: { per: 2, mini: 1, std: 1, prem: 2, top: 4 },
+  // 12-16 대표 "단계가 오를수록 위로 올라가는 게 맞아, 대신 인원은 줄어들어": 동시에 맡는 인원을 보드 단계로(3단계는 표준 위주, 4단계는 비싼 고객 몇 명) · light: 가벼운 첨삭 고객 문의 배수(1~4단계)
+  stgCap: { 3: { emp: { mini: 3, std: 5, prem: 2, top: 1 }, full: { mini: 4, std: 6, prem: 3, top: 1 } }, 4: { emp: { mini: 1, std: 1, prem: 2, top: 1 }, full: { mini: 2, std: 1, prem: 4, top: 3 } } },
+  light: [1, 1, 0.8, 0.35],
+  lightFee: [1, 1, 1.2, 1.6], // 가벼운 첨삭 값 배수(1~4단계)
+  // 12-16 저녁 대표 "표준은 그대로인데 프리미엄이 200~360만, 최고가는 400~990만": 값 다섯 칸을 바로 적는다(CS_LECT2_ON). 아래 feeX 는 끈 판에서만 쓴다
+  fee2: { total: { prem: [200, 240, 280, 320, 360], top: [400, 540, 680, 830, 990] }, public: { prem: [190, 220, 250, 285, 320], top: [400, 490, 580, 690, 800] }, move: { prem: [220, 255, 290, 325, 360], top: [450, 585, 720, 855, 990] } },
+  // 본업이면 더 맡는다(4단계): 자리와 손. perFull: 본업은 하루 종일이라 ⚡1 로 이만큼의 손을 쓴다(회사 다니면 hands.per)
+  full2: { emp: { mini: 1, std: 1, prem: 1, top: 1 }, cap: { mini: 2, std: 2, prem: 6, top: 4 }, per: 4 },
+  // 강의 두 갈래. agP 업체 섭외가 올 확률(한 달, 명성·강의 경험만큼 +) · cut 업체 몫 · dayP 평일 낮 강의일 확률(회사를 다니면 못 간다) · lo~hi 강의료(+ 명성·후기는 lect 표와 같이)
+  //   go: 직접 구하기 — 제안서 ⚡1 + 강의 ⚡1. p = base + 마케팅(mk × min(1, 문의 ÷ mkAt)) + 채널 + 명성 + 말빨. mult 강의료 배수(업체를 안 끼고 내 이름값) · cost 대관·인쇄
+  //   bz 강의 인지도: 한 번에 + (ag·go·series·big), 달마다 × keep, 많아야 max. 전략 문의 × (1 + strat × bz), 첨삭 문의 × (1 + light × bz)
+  lect2: { agP: 0.3, agFame: 220, agMax: 0.85, cut: 0.35, dayP: 0.55, lo: 35, hi: 50, fame: { ag: 0.3, go: 0.5, series: 0.8, big: 1.5 },
+    go: { base: 0.15, mk: 0.35, mkAt: 10, ch: 0.04, fame: 0.35, talk: 300, min: 0.1, max: 0.75, mult: 1.15, cost: 6 },
+    bz: { ag: 0.7, go: 1.1, series: 1.6, big: 2.5, keep: 0.8, max: 5, strat: 0.06, light: 0.03 }, see: [6, 20, 45] },
+  feeX: [2, 2.3], // 프리미엄 · 최고가 값 배수(cs.js FEE_X)
   // 문의(한 달): 표준·프리미엄은 rate × 평판. 최고가는 300만에서 topA 명, 값이 오를수록 topK 로 준다(700만이면 topA × 1/6)
   rate: { std: 3.3, prem: 1.4 }, fullX: 3, topA: 1.5, topK: Math.log(6) / 400, waitMax: 2, waitMo: 3, // fullX: 본업이면 낮에도 상담을 받아 문의가 더 는다(엔진 공통 전업 배수에 더 곱한다)
   rep: { base: 0.4, notes: [12, 0.25], rev: [80, 0.2], fame: [60, 0.2], und: [960, 0.25], max: 1.3 }, // 평판: 사례집 · 후기 · 명성 · 업의 이해도
@@ -231,7 +248,7 @@ export const C2_BAL = {
   // per: "AI는 이렇게 말하던데요" 설득 −(같은 회사 유형 합격 사례집이 있으면 없음) · rev: 가짜 합격 후기로 후기의 힘 − · ref: 표준 고객의 환불 시비 +
   ai: { pre: 3, ramp: 9, doc: 0.2, int: 0.12, per: 0.1, rev: 0.5, ref: 0.06 },
   // 본업으로 가려면(11-28): 최고가가 열림 + 아래를 다 채움 + 최근 mo 달 컨설팅 수입이 월급보다 많음. 못 채우고 퇴사하면 본업 인원은 half 만큼만 더 열리고 본업 문의 배수(fullX)도 없다(채우면 그때 다 열린다)
-  fullReq: { und: 800, notes: 15, rev: 50, cases: 5, mo: 12, chan: 2, pay: 0.4 }, fullHalf: 0.5,
+  fullReq: { und: 800, notes: 15, rev: 50, cases: 3 /* 12-16 4단계 자리가 4명으로 줄어 5 → 3(끈 판은 5, cs.js) */, mo: 12, chan: 2, pay: 0.4 }, fullHalf: 0.5,
   // 강의·출강(11-28): 제안이 건별로 온다. 값을 보고 갈지 정한다. on: 0 이면 예전 방식(봇 비교용)
   // p: 한 달에 한 건 올 확률 = early(후기 rev0 개 전) 또는 base + rev × min(1, 후기 ÷ revAt) + 명성 ÷ fameDiv, max 까지 · two: 같은 달 한 건 더 올 확률 배수 · keep: 제안이 남아 있는 달 · maxQ: 쌓이는 건수
   // one: 단건 값 = lo~hi + 명성 × fame + min(후기, revCap) × rev, 본업이고 명성 fullFame 이상이면 × fullX · series: 연속 강의(강의 seriesLect 번 · 후기 seriesRev 개부터) 값 = 단건 × seriesX, 확률 seriesP + 명성 ÷ seriesFame(최대 seriesMax)

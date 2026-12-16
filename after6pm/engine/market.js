@@ -15,6 +15,7 @@ import { addMoney, log, jo, CHAR } from "./core.js";
 import { profitOf } from "./rival.js";
 import * as SJ from "./sj.js"; // 시작 달 거꾸로 채우기(backT0)
 import * as FP from "./fullprep.js"; // 12-06 전업 준비도 · 평일 수요(정리 줄에서 "평일 손님 부족")
+import * as SC from "./sidecost.js"; // 12-16 항목별 부대비용(스위치 SIDECOST)
 import * as LS from "./lovesyn.js"; // 12-06 연애·결혼 인물 × 투잡 시너지(정리 줄에서 "♥ 배우자·연인 시너지", 부대비용 cut)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -25,11 +26,16 @@ export const MK_BAL = { chance: 0.12, gap: 4, again: 24, lo: -0.4, hi: 0.3, rebo
 export const CUT_FLOOR = 0.6; // 11-23 결정: 순항·히든 길이 겹쳐도 부대비용은 기본값(SIDE_ADJ) − 0.6 아래로 안 내려간다
 export const MK_LABEL = "시장 영향", CUT_LABEL = "투잡 부대비용", CRUISE_LABEL = "단골·입소문";
 // v4.27 투잡별 부대비용(defs SIDE_ADJ) − 순항(defs CRUISE: 같은 투잡을 오래 할수록 덜 뗀다, 넘치면 보너스). 시작 달은 s.mk.t0 에 적는다
+export function cutLess(s, job) { // 12-16 항목별 부대비용 disc 방식: 순항·히든 길·연애·갈아타기가 덜어 주는 비율(−0.3 ~ CUT_FLOOR)
+  const V = st(s), t0 = ((V.t0 = V.t0 || {})[job] ??= SJ.backT0(s, job)), y = (s.t - t0) / 12, C = D.CRUISE, k = !C ? 0 : y >= C.full ? 1 : y > C.from ? (y - C.from) / (C.full - C.from) : 0;
+  return clamp(k * (C?.v || 0) + (s.hid?.cutNow?.[job] || 0) + (s.h2?.cut?.[job] || 0) + LS.cutOf(s, job) + (s.sj?.swc?.[job]?.cut || 0), -0.3, CUT_FLOOR);
+}
 export function sideCut(s, job) {
+  if (SC.scOn(job) && D.SIDECOST_MODE === "disc") return 0;
   const V = st(s), t0 = ((V.t0 = V.t0 || {})[job] ??= SJ.backT0(s, job)), y = (s.t - t0) / 12, C = D.CRUISE;
-  const base = job === "cs" && s.cs?.niches?.includes("career") && D.SIDE_ADJ?.cs_career !== undefined ? D.SIDE_ADJ.cs_career : (D.SIDE_ADJ?.[job] ?? D.SIDE_CUT ?? 0); // v4.28 컨설팅: 경력 이직 분야를 열면 따로
+  const base = SC.scOn(job) ? 0 /* 12-16 항목별 부대비용을 켠 투잡: 비율로는 안 뗀다(항목은 sidecost.js charge). 순항·히든 길이 덜어 주던 몫은 그대로 '단골·입소문'으로 간다 */ : job === "cs" && s.cs?.niches?.includes("career") && D.SIDE_ADJ?.cs_career !== undefined ? D.SIDE_ADJ.cs_career : (D.SIDE_ADJ?.[job] ?? D.SIDE_CUT ?? 0); // v4.28 컨설팅: 경력 이직 분야를 열면 따로
   const k = !C ? 0 : y >= C.full ? 1 : y > C.from ? (y - C.from) / (C.full - C.from) : 0;
-  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0) - LS.cutOf(s, job)).toFixed(3); // v4.30 다른 방식 히든 길(hidden2.js s.h2.cut, 음수면 비용↑) // v4.29 히든 길을 열면 부대비용을 줄인다(hidden.js HID_REW.cut)
+  return +Math.max(base - CUT_FLOOR, base - k * (C?.v || 0) - (s.hid?.cutNow?.[job] || 0) - (s.h2?.cut?.[job] || 0) - LS.cutOf(s, job) - (s.sj?.swc?.[job]?.cut || 0) /* 12-16 갈아타며 넘겨받은 것(slot15.js CARRY: 새는 돈을 아는 사람은 덜 뗀다) */).toFixed(3); // v4.30 다른 방식 히든 길(hidden2.js s.h2.cut, 음수면 비용↑) // v4.29 히든 길을 열면 부대비용을 줄인다(hidden.js HID_REW.cut)
 }
 const isOn = (s, job) => !!s.sj?.active?.includes(job);
 const ERA_HIT = { pr: ["winter", "pandemic", "slump", "bigcomp"], insta: ["winter", "algo"], airbnb: ["winter", "pandemic", "intl"], ucafe: ["winter"] }; // 엔진이 이미 깎는 시대
@@ -274,7 +280,7 @@ export function marketMonth(s, r, notes, scenes) {
   // 1) 지금 걸린 충격을 돈으로
   try { FP.month(s, notes, scenes); LS.month(s); } catch (e) { console.warn(e); } // 12-06 본업이 된 달 준비도·평일 수요 · 끝난 시너지 효과 정리
   for (const job of s.sj?.active || []) {
-    const mk = netOf(s, job), cut = sideCut(s, job);
+    const mk = netOf(s, job), cut = sideCut(s, job), scAmt = SC.charge(s, job, SC.scOn(job) && D.SIDECOST_MODE === "disc" && !(job === "airbnb" && D.AB_SEAS2_ON) /* 12-16 저녁: 에어씨앤씨는 덜 떼는 대신 박을 더 채운다(abnb.js regF) */ ? cutLess(s, job) : 0); // 12-16 항목별 부대비용은 이익이 없는 달에도 낸다
     const prof = profitOf(s, job); if (!(prof > 0)) { if (s.fp?.loss) s.fp.loss[job] = 0; continue; }
     const h = s.rv?.hit?.[job], rv = h && h.t === s.t ? h.net || 0 : 0;
     const amt = Math.round(prof * (1 + rv) * Math.abs(mk));
@@ -282,9 +288,10 @@ export function marketMonth(s, r, notes, scenes) {
     // 투잡 부대비용(defs SIDE_CUT): 라이벌·시장까지 반영한 남은 이익에 곱한다(곱셈으로 이어져 겹치지 않음)
     const c2 = Math.round(prof * (1 + rv) * (1 + mk) * cut);
     if (c2 > 0) { s.cash -= c2; addMoney(s, "exp", CUT_LABEL, c2); } else if (c2 < 0) { s.cash -= c2; addMoney(s, "inc", CRUISE_LABEL, -c2); }
-    const rem = prof * (1 + rv) * (1 + mk) * (1 - cut), fl = FP.settle(s, job, rem); // 12-06 평일 손님 부족(본업 초반) → 남은 이익에 연인·배우자 시너지
+    const rem = prof * (1 + rv) * (1 + mk) * (1 - cut) - scAmt, fl = FP.settle(s, job, rem); // 12-06 평일 손님 부족(본업 초반) → 남은 이익에 연인·배우자 시너지
     LS.settle(s, job, rem - fl);
   }
+  SC.equipMonth(s, r, scenes); // 12-16 장비 교체 장면(스위치 SIDECOST)
   // 2) 끝난 충격 정리 · 버틴 사람은 반등
   const done = V.list.filter((x) => x.until <= s.t && !x.over);
   for (const x of done) {
@@ -330,6 +337,7 @@ function evScene(s, r, e, job) {
 }
 
 export const MK_CHOOSE = {
+  ...SC.SC_CHOOSE, // 12-16 mk_equip
   mk_ev(s, r, i, okv, sc) {
     const e = BY_ID[sc?.mk]; if (!e) return [];
     const c = e.ch[i]; if (!c) return [];

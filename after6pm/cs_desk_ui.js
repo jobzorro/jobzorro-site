@@ -63,7 +63,7 @@ function slotsHtml(v) {
   while (L.length < v.n) L.push("");
   return `<div class="a6desk-slots" aria-label="오늘 칸">${L.slice(0, Math.max(v.n, L.length)).map((k) => `<i class="${k}"></i>`).join("")}</div>`;
 }
-const todoCard = (c) => `<div class="a6desk-card" data-card="${c.id}"><div class="a6desk-who"><b>${esc(c.who)}</b></div><div class="a6desk-meta">${metaLine(c)}</div>
+const todoCard = (c) => `<div class="a6desk-card" data-card="${c.id}"><div class="a6desk-who"><b>${esc(c.who)}</b>${c.sub ? `<span class="cs3-chip" title="${esc(c.famN || "")}">${esc(c.sub)}</span>` : ""}</div><div class="a6desk-meta">${metaLine(c)}</div>
   ${headTag(c)}<div class="a6desk-q">${esc(c.text)}</div>
   <div class="a6desk-p muted">합격 가능성 <b>${c.p0}%</b> · 처방을 하나 고르세요</div>
   <div class="a6desk-rx">${c.opts.map((o) => `<button data-rx="${c.id}:${esc(o.k)}">${esc(o.n)}</button>`).join("")}</div>
@@ -203,8 +203,8 @@ export function board2(S, h) {
   // 2) 전략 고객(3단계부터)
   const strat = g >= 3 && C ? card("strat", "전략 고객", `${C.n}명${C.wait ? ` · 대기 ${C.wait}` : ""}`,
     `${C.cases ? `<div class="c2l">${C.cases}</div>` : `<div class="a6cs-one">${C.any ? "지금 맡은 전략 고객이 없어요. 문의는 값과 평판을 따라 와요." : "종합컨설팅 고객이 오면 여기에 떠요."}</div>`}
-    ${C.due || C.pre ? `<div class="acts" style="padding:6px 0 0">${C.due ? h.actRow("cs_c2up", undefined, `이번 달 상담 ${C.due}명 한 번에`) : ""}</div>${C.pre ? `<button class="btn sm gold" style="width:100%;margin-top:6px" data-cspol="c2:goall">추천대로 모두 확정 (${C.pre}명)</button>` : ""}` : ""}
-    ${C.cases ? `<div class="a6cs-one">고객을 누르면 전략을 짜요. 달마다 상담은 [전략 고객 상담] 한 번으로 모두 챙겨요. 첨삭 책상 칸은 쓰지 않아요.</div>` : ""}${h.more("인원과 최근 결과", (C.cap ? `<div class="row wrap" style="gap:4px">${C.cap}</div>` : "") + (C.log || ""))}${C.pt ? box("strat", "ptnote", "고객 유형 노트 · 이런 사람은 이렇게", C.pt) : ""}`) + (C.edit || "") : "";
+    ${C.due || C.pre ? `<div class="acts" style="padding:6px 0 0">${C.due ? h.actRow("cs_c2up", undefined, D.CS_HANDS_ON ? `이번 달 상담 · 남은 ${C.due}명 ⚡${C.dueAp}` : `이번 달 상담 ${C.due}명 한 번에`) : ""}</div>${C.pre ? `<button class="btn sm gold" style="width:100%;margin-top:6px" data-cspol="c2:goall">추천대로 모두 확정 (${C.pre}명)</button>` : ""}` : ""}${CS.missLine ? CS.missLine(S, won) : ""}
+    ${C.cases ? `<div class="a6cs-one">고객을 누르면 전략을 짜요. ${D.CS_HANDS_ON ? "결과가 날 때까지 달마다 상담이 들어요. " + (D.CS_LECT2_ON && (S.co.quit || S.co.fired) ? "본업이라 ⚡1로 프리미엄 두 명이나 최고가 한 명을 챙겨요." : "표준 두 명에 ⚡1 · 프리미엄 한 명에 ⚡1 · 최고가 한 명에 ⚡2예요.") : "달마다 상담은 [전략 고객 상담] 한 번으로 모두 챙겨요."} 첨삭 책상 칸은 쓰지 않아요.</div>` : ""}${h.more("인원과 최근 결과", (C.cap ? `<div class="row wrap" style="gap:4px">${C.cap}</div>` : "") + (C.log || ""))}${C.pt ? box("strat", "ptnote", "고객 유형 노트 · 이런 사람은 이렇게", C.pt) : ""}`) + (C.edit || "") : "";
   // 3) 들어온 제안(4단계부터)
   const offer = (g >= 4 || C?.lect) && C ? card("offer", "들어온 제안", "", CS.lectCard ? CS.lectCard(S, esc, won) : C.lect || `<div class="a6cs-one">지금은 들어온 강의 제안이 없어요.</div>`) : "";
   const grp = g >= 4 ? grpCard(S, h) : ""; // 12-10 그룹 스터디 기수제
@@ -233,9 +233,57 @@ export function board2(S, h) {
   const rule = (g >= 4 || cs.formSeen || cs.cold?.on || cs.cold?.warned) && h.f30 ? box("rule", "rule", "운영 원칙 · AI와 전형 변화", h.f30) : "";
   // 9) 다음 단계까지(늘 맨 아래)
   const X = N.next, next = `<div class="card a6desk a6cs"><h3><span>${X ? `다음 ${g < 4 ? "단계" : "목표"}: ${esc(X.name)}` : "끝 단계예요"}</span><small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
-    ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · ${X.wait}달 뒤 열려요</div>` : ""}<div>${X.locks.map((n) => `<span class="a6cs-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
+    ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · 이 단계에서 ${CS.DESK_BAL.s2Wait - X.wait}/${CS.DESK_BAL.s2Wait}달</div>` : ""}<div>${X.locks.map((n) => `<span class="a6cs-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
-  return `${h.head || ""}${C?.css || ""}${desk}${strat}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
+  const jobT = CS.rpgView ? rpgCard(S, h, box) : ""; // 12-14 직무 RPG 직군 표(스위치를 켤 때만. 접힌 칸 하나)
+  return `${h.head || ""}${C?.css || ""}${desk}${strat}${jobT}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
+}
+// ───────── 12-14 직무 RPG 직군 표(스위치 CS_RPG_ON). 엔진은 engine/cs.js rpgView · 조작은 data-cspol="rpg:…" 와 cs_jstudy 행동 ─────────
+// 손님을 받아 본 직군과 본업 직군만 줄이 있다. 벽에 부딪힌 직군만 벽 칸을 연다. 미리 알리는 말은 쓰지 않는다.
+const CSS_RPG = `
+.cs3-chip{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11px;background:var(--panel3);color:var(--muted);border:1px solid var(--line);vertical-align:1px}
+.cs3-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.cs3-row:first-child{border-top:0}
+.cs3-n{font-size:13px;min-width:0}
+.cs3-n b{margin-right:4px}
+.cs3-lv{font-size:12px;color:var(--gold);white-space:nowrap}
+.cs3-bar{grid-column:1/-1;height:6px;border-radius:4px;background:var(--panel3);overflow:hidden}
+.cs3-bar i{display:block;height:100%;background:var(--gold)}
+.cs3-bar.wall i{background:var(--muted)}
+.cs3-sm{grid-column:1/-1;font-size:11px;color:var(--muted)}
+.cs3-wall{grid-column:1/-1;margin-top:4px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px dashed var(--line)}
+.cs3-mats{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 2px}
+.cs3-mats span{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+.cs3-mats span.ok{border-color:var(--gold);color:var(--gold)}
+.cs3-btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cs3-subs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.cs3-subs span{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--panel3)}
+.cs3-subs span.st{color:var(--gold)}
+`;
+let cssRpgDone = false;
+function cssRpg() { if (cssRpgDone || typeof document === "undefined") return; cssRpgDone = true; if (document.getElementById("a6cs3-css")) return; const st = document.createElement("style"); st.id = "a6cs3-css"; st.textContent = CSS_RPG; document.head.appendChild(st); }
+function rpgRow(V, x, h) {
+  const tags = `${x.home ? `<span class="cs3-chip">본업</span>` : ""}${x.focus ? `<span class="cs3-chip">간판</span>` : ""}`;
+  const W = x.wall;
+  const wall = !W ? "" : W.mats ? `<div class="cs3-wall"><b>${esc(W.n)}</b><div class="cs3-mats">${W.mats.map((m) => `<span class="${m.ok ? "ok" : ""}">${m.ok ? "✓ " : ""}${esc(m.n)}</span>`).join("")}</div>
+      ${W.wait ? `<div class="tiny muted">한 번 막혔다. 재료를 붙든 채 다시 볼 때를 기다리는 중</div>` : W.mats.every((m) => m.ok) ? `<div class="tiny good">재료가 다 모였다</div>` : ""}
+      <div class="cs3-btns">${W.mats.filter((m) => !m.ok && m.k !== "work").map((m) => (m.k === "video" ? (V.vidLeft > 0 ? `<button class="btn sm" data-cspol="rpg:vid:${x.k}">${esc(m.n)} 보기</button>` : "") : h.actRow("cs_jstudy", `${x.k}:${m.k}`, esc(m.n)))).join("")}</div></div>`
+    : `<div class="cs3-wall"><b>${esc(W.n)}</b><div class="tiny muted">${esc(W.need)}</div></div>`;
+  const subs = x.subs.length ? `<div class="cs3-subs">${x.subs.map((u) => `<span class="${u.c >= 3 ? "st" : ""}">${u.c >= 3 ? "★" : ""}${esc(u.n)} ${u.c}</span>`).join("")}</div>` : "";
+  return `<div class="cs3-row"><div class="cs3-n"><b>${esc(x.n)}</b>${tags}</div><span class="cs3-lv">Lv${x.L} 「${esc(x.lvN)}」</span>
+    <div class="cs3-bar ${W ? "wall" : ""}"><i style="width:${x.pct}%"></i></div>
+    <div class="cs3-sm">경험치 ${x.x}${x.nx ? `/${x.nx}` : ""} · 손님 ${x.cl}명 · 합격 ${x.fp}명${x.stars ? ` · ★${x.stars}` : ""}${x.focus ? ` · <button class="a6desk-link" data-cspol="rpg:focus:">간판 내리기</button>` : ` · <button class="a6desk-link" data-cspol="rpg:focus:${x.k}">간판으로</button>`}</div>${wall}${subs ? `<div class="cs3-sm">${subs}</div>` : ""}</div>`;
+}
+function rpgCard(S, h, box) {
+  const V = CS.rpgView(S); if (!V || !V.rows.length) return "";
+  cssRpg();
+  const top = V.rows.slice(0, 3), rest = V.rows.slice(3), wallN = V.rows.filter((x) => x.wall).length, best = V.rows[0];
+  const free = V.rows.find((x) => !x.wall && x.L <= 3) || V.rows[0];
+  const sk = (V.rows.find((x) => x.focus) || free).k, vid = V.vidLeft > 0 ? `<button class="btn sm" data-cspol="rpg:vid:${sk}">채용 설명회 영상 (${V.vidLeft})</button>` : ""; // 12-14 QA: 영상 단추는 직무 공부를 해도 남김 · ⚡ 겹침 뺌
+  const study = V.study ? `<div class="cs3-btns">${h.actRow("cs_jstudy", `${sk}:jd`, "직무 공부 · JD 10개 해부")}${vid}</div>` : `<div class="tiny muted" style="margin-top:6px">이번 달 직무 공부는 했다</div>${vid ? `<div class="cs3-btns">${vid}</div>` : ""}`;
+  const body = `${top.map((x) => rpgRow(V, x, h)).join("")}${rest.length ? h.more(`나머지 직군 ${rest.length}개`, rest.map((x) => rpgRow(V, x, h)).join("")) : ""}${study}
+    <div class="a6cs-one">같은 직군 손님을 볼수록 그 직군 눈이 트인다. 세부 직무 합격 3명이면 ★ (${V.stars}/${V.subN})${V.focus ? "" : " · 간판 직군을 정하면 그 직군 손님이 더 온다"}</div>`;
+  return box("rpg", "rpg", `직군 표 · ${V.rows.length}개 직군 · ${esc(best.n)} Lv${best.L}${wallN ? ` · 벽 ${wallN}` : ""}`, body, false);
 }
 // 조사 노트(켠 상태): 예전 규칙 글 네 줄을 지금 규칙으로 바꿔 보여 준다. 끈 상태 글(data/sj_tips.json)은 그대로
 const TIPS2 = { 1: ["첫 단계", "개업하면 지인 소개로 문의가 와요. 저녁마다 책상에서 첨삭해 후기 10개, 고객 20명부터 채워요."], 2: ["채널", "이름이 알려지면(2단계) 크멍·블로그·숨꼬가 열려요. 인별·오픈채팅·너튜브는 종합컨설팅을 시작한 뒤예요."], 4: ["실력과 가격", "가격보다 실력이 낮으면 환불과 혹평이 나와요. 책상에서 처방을 잘 맞히면 여섯 달 동안 합격이 늘고 환불이 줄어요."], 5: ["마케팅 대행", "마케팅 대행은 브랜드 단계(4단계)부터예요(광고는 3단계부터 광고 칸에서). 월 60~100만. 취업을 아는 곳인지, 이직을 아는 곳인지 등급부터 봐요."] };

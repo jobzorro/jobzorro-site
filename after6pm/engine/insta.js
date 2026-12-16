@@ -8,11 +8,19 @@ import * as SYN from "./syn.js";
 import * as BIG from "./big.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import { hashStr, makeRng } from "./rng.js";
+import * as IT from "./items.js"; // 12-15 아이템 자랑(크게 보기 → 인별에 자랑하기)
 import * as IGP from "./igpost.js"; // 12-09 게시물 그림·글(번호만 저장, 엔진 난수 안 씀)
 import * as GEN from "../gen/data.js"; // 12-10 플랫폼 화면·유리한 점(IG_PLAT)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 import * as GG from "./iggong.js"; // 12-13 공동구매 고르기(제안 3건 · 회사 · 숨은 품질)
 import * as CREW from "./igcrew.js"; // 12-13 인플루언서 이야기(찾아오는 사람·합방·싸우는 컨셉·모임)
+import * as RPG from "./ig_rpg.js"; // 12-14 분야 RPG 묶음 1(스위치 IG_RPG_ON 이 꺼져 있으면 아무것도 읽지 않는다)
+import * as TR from "./tree.js"; // 12-15 묶음 5: 공통 스킬 트리 틀(순수 함수)
+import * as IGT from "./ig_tree.js"; // 12-15 묶음 5: 인별 트리 데이터·칭호
+// 12-15 묶음 5: 찍은 트리 칸의 효과 합(스위치를 끄면 늘 0 → 아래 곱하기·더하기가 고치기 전과 같은 값)
+const tx = (s, k) => { const T = IG_RPG_ON ? s.ins?.rpg?.tr : null; return T ? TR.fx(IGT.IG_TREE, T, k) : 0; };
+const offCap = (s) => 4 + tx(s, "slots"); // 협찬함 칸(묶음 5 에이전시 계약 +2)
+const gongK = (s) => 1 + tx(s, "gong"); // 공구 수익 배수(묶음 5)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -30,6 +38,16 @@ export const TOPICS = {
   pet: { n: "반려동물", d: 1.05, c: 0.5, ic: "🐾" },
   fashion: { n: "패션", d: 1.25, c: 0.85, ic: "👗", hobby: ["photo"] },
 };
+// 12-14 분야 RPG 묶음 1(스위치를 켤 때만): 주제 이름 넓히기(커리어·재테크 · 패션·뷰티, 수요·경쟁 값은 그대로) · 촬영 행동 등록(defs.js 는 건드리지 않는다)
+export const IG_RPG_ON = RPG.IG_RPG_ON;
+export const rpgOn = (s) => IG_RPG_ON && !!s?.ins?.rpg;
+if (IG_RPG_ON) {
+  for (const [k, n] of Object.entries(RPG.TOPIC_RENAME)) if (TOPICS[k]) TOPICS[k].n = n;
+  if (D.ACTIONS && !D.ACTIONS.in_shoot) D.ACTIONS.in_shoot = { n: "촬영", sn: "촬영", track: "일", ap: 1, hp: RPG.IG_RPG.shoot.hp, desc: "컨셉 분야 장소에서 찍는다(인별 앱에서는 장소를 고를 수 있다). 조각이 콘텐츠 카드가 되어 노트에 들어간다(달 2번)" }; // QA 2차: 홈 빠른 창은 장소 자동
+  // 12-14 묶음 2: 분야 책(⚡1, 달 2번) · 분야 모임(⚡1, 달 1번). 레퍼런스 영상은 행동력이 없어 행동이 아니다(watchVideo)
+  if (D.ACTIONS && !D.ACTIONS.in_book) D.ACTIONS.in_book = { n: "분야 책", sn: "분야 책", track: "일", ap: 1, hp: 1, desc: "한 분야 책을 읽는다. 그 분야 경험치 +8(달 2번)" };
+  if (D.ACTIONS && !D.ACTIONS.in_meet) D.ACTIONS.in_meet = { n: "분야 모임", sn: "분야 모임", track: "일", ap: 1, hp: 2, desc: "같은 분야 사람들을 만난다. 그 분야 경험치 +10(달 1번)" };
+}
 // col: 피드 9칸 색(이 톤으로 맞춰진다)
 export const TONES = {
   pastel: { n: "파스텔", d: 0.05, c: 0.15, col: ["#f9d5e5", "#e3d5f9", "#d5f0f9", "#fbe7c6"] },
@@ -160,7 +178,7 @@ export function init() {
     feed: [], inbox: null, pile: 0, inbN: 0, dm: [], dmSeq: 0, offers: [], offSeq: 0, reveal: 0, hints: [], insT: -1,
     trend: null, seed: 0, rh: [], mo: null, ev: { seen: {}, t: -99 }, met: {}, hot: [], eraT: -99, brand: null, algoHit: null, fade: 0, scamClick: 0,
     hidAds: [], adHeat: 0, adPend: 0, ban: null, hackRisk: 0, sub: { f: 0, on: false }, meetT: -99, meetN: 0, loyal: 0,
-    pf: null, real: IG_CH.real.init, rmV: 0, rmAct: 0, fsT: -99 }; // 챌린지(11-26): pf 는 ens 에서 판 시드로 채운다
+    pf: null, real: IG_CH.real.init, rmV: 0, rmAct: 0, fsT: -99, ...(IG_RPG_ON ? { rpg: RPG.rpgInit() } : {}) }; // 챌린지(11-26): pf 는 ens 에서 판 시드로 채운다 · 12-14 rpg: 분야 RPG(스위치를 켤 때만)
 }
 // 챌린지 칸(예전 저장에도 채운다). pf: era 지금 대세 번호 · at 내가 있는 곳 · next 다음 이사 달 · holdT 버티기 시작한 달 · newM 갈아탄 뒤 고생 남은 달
 function ensCh(s, I) {
@@ -188,7 +206,7 @@ export function ens(s) {
   const I = s.ins; if (!I) return null;
   if ((I.v || 1) < 2) {
     const d = init();
-    for (const k of Object.keys(d)) if (I[k] === undefined) I[k] = d[k];
+    for (const k of Object.keys(d)) if (I[k] === undefined && k !== "rpg") I[k] = d[k]; // 12-14 rpg 는 아래 rpgAdopt 가 게시물 수를 보고 채운다
     if (I.niche && !I.cc) I.cc = { topic: OLD_TOPIC[I.niche] || "daily", tone: "film", fmt: "photo", face: I.face ? "face" : "hand" };
     I.plan = 2; I.cons = I.niche ? 55 : 50; I.ccAge = I.niche ? 8 : 0; I.v = 2;
   }
@@ -197,6 +215,8 @@ export function ens(s) {
   if (!I.met) I.met = {};
   ensF30(I);
   ensCh(s, I);
+  if (IG_RPG_ON && !I.rpg) rpgAdopt(s, I); // 12-14 분야 RPG: 스위치를 끈 채 저장한 판
+  else if (IG_RPG_ON && (I.rpg.v || 1) < 6) rpgFix(s, I); // 12-14 묶음 2: 묶음 1 꼴(v1) 저장 → v2(경험치는 첫 벽 앞에서 멈춘다) · 12-15 묶음 3: v3 칸 채움
   return I;
 }
 // ───────── 챌린지 계산(화면·봇도 쓴다) ─────────
@@ -209,14 +229,14 @@ export function moveKeep(s) {
   const I = s.ins, M = IG_CH.mv, P = I.pf || {};
   const q = clamp(0.5 * ((s.st?.sense || 0) - 30) / 60 + 0.5 * ((I.fan || 0) - 40) / 45, 0, 1);
   const keep = Math.max(M.keepMin, M.keepLo + (M.keepHi - M.keepLo) * q + (P.prep ? M.prep : 0) - M.lateStep * Math.floor(holdM(s) / 12));
-  return 1 - clamp((1 - keep) * IGK, 0.05, 0.9);
+  const kp = 1 - clamp((1 - keep) * IGK, 0.05, 0.9), tk = tx(s, "keep"); return tk ? Math.min(0.95, kp + tk) : kp; // 12-15 묶음 5: 이사 준비성
 }
 export const realOn = (s) => s.t >= IG_CH.real.onT;
 // 협찬 단가 하락폭(0~cap). 신뢰도가 방패
 export function aiDrop(s) {
   const A = IG_CH.ai; if (s.t < A.t0) return 0;
   const raw = Math.min(A.max, A.perY * (s.t - A.t0 + 1) / 12), tf = A.lo - (A.lo - A.hi) * clamp(s.ins?.real ?? IG_CH.real.init, 0, 100) / 100;
-  return clamp(raw * tf * IGK, 0, A.cap);
+  return clamp(raw * tf * IGK * (1 + tx(s, "ai")), 0, A.cap); // 12-15 묶음 5: AI와 다른 얼굴·출처가 있는 사람
 }
 export const mvShow = () => ({ late: +(IG_CH.mv.lateStep * IGK * 100).toFixed(1), min: Math.round((1 - (1 - IG_CH.mv.keepMin) * IGK) * 100) }); // 글에 쓰는 실제 값: 1년 늦을 때마다 줄어드는 %p, 따라오는 비율의 바닥
 export const aiShow = () => ({ perY: +(IG_CH.ai.perY * IGK * 100).toFixed(1), max: Math.round(IG_CH.ai.max * IGK * 100) }); // 글에 쓰는 실제 하락폭(손잡이를 곱한 값, %)
@@ -243,6 +263,7 @@ export function moveNow(s) {
 // 현장 촬영(⚡1, 한 달에 한 번): 얼굴·현장이 안 나오는 컨셉도 '진짜 사람' 신뢰도를 올릴 길
 export function canShoot(s) {
   const I = ens(s); if (!I?.cc) return "컨셉부터";
+  if (rpgOn(s)) return "현장 촬영은 '촬영'에 합쳐졌어요"; // 12-14 분야 RPG: 촬영(달 2번)이 신뢰도도 올린다
   if (!realOn(s)) return "아직은 필요 없어요";
   if (banned(s)) return "계정 정지 중이에요";
   if (I.fsT === s.t) return "현장 촬영은 한 달에 한 번";
@@ -270,7 +291,7 @@ export function market(s, cc, noise = true) {
   let d = T.d + to.d + fm.d + fa.d, c = T.c + to.c + fm.c + fa.c;
   const set = new Set([cc.topic, cc.tone, cc.fmt, cc.face]);
   for (const [a, b, dd, dc] of PAIRS) if (set.has(a) && set.has(b)) { d += dd; c += dc; }
-  if (noise && I) { const k = ccKey(cc); d += (h01(I.seed, k + "d") - 0.5) * 0.3; c += (h01(I.seed, k + "c") - 0.5) * 0.3; }
+  if (noise && I) { const k = ccKey(cc), nz = IG_RPG_ON && I.rpg ? 0.3 * RPG.IG_G4.noise : 0.3; /* 12-15 분야 RPG 묶음 4: 명조합이 생긴 만큼 숨은 값 폭 절반 */ d += (h01(I.seed, k + "d") - 0.5) * nz; c += (h01(I.seed, k + "c") - 0.5) * nz; }
   if (I?.trend && cc.topic === I.trend.topic) { d += 0.15; c += 0.1; } // 유행 주제는 수요도 경쟁도 크다
   return { d: clamp(d, 0.45, 1.8), c: clamp(c, 0, 1) };
 }
@@ -284,8 +305,8 @@ export function topicFit(s) {
   const T = TOPICS[s.ins?.cc?.topic]; if (!T) return false;
   return !!((T.hobby && (s.hb?.joined || []).some((h) => T.hobby.includes(h))) || (T.job && s.sj?.active?.includes(T.job)));
 }
-export function postAp(s) { const I = s.ins, F = FMTS[I?.cc?.fmt] || FMTS.photo; return Math.max(1, F.ap - (topicFit(s) ? 1 : 0)) + (I?.pf?.newM > 0 ? IG_CH.mv.newAp : 0); } // 갈아탄 뒤 석 달은 품 +1
-export function postHp(s) { const I = s.ins, F = FMTS[I?.cc?.fmt] || FMTS.photo; return Math.max(1, F.hp - (topicFit(s) ? 2 : 0)); }
+export function postAp(s) { const I = s.ins, F = FMTS[I?.cc?.fmt] || FMTS.photo; return Math.max(1, F.ap - (topicFit(s) ? 1 : 0) - (I?.cc?.fmt === "reels" || I?.cc?.fmt === "vlog" ? tx(s, "apVid") : 0)) + (I?.pf?.newM > 0 ? IG_CH.mv.newAp : 0); } // 갈아탄 뒤 석 달은 품 +1
+export function postHp(s) { const I = s.ins, F = FMTS[I?.cc?.fmt] || FMTS.photo; return Math.max(1, F.hp - (topicFit(s) ? 2 : 0) - tx(s, "hp")); } // 12-15 묶음 5: 첫 게시물의 용기
 
 // 노출 배수(올리기 한 번)
 export const REACH_K = { v: 0.31 }; // 전체 노출 배율(밸런스 손잡이)
@@ -293,19 +314,19 @@ export function reach(s) {
   const I = s.ins, cc = I.cc; if (!cc) return 0.5;
   const m = market(s, cc), st = stageOf(I);
   const consF = 0.5 + I.cons / 100;
-  const hotF = (I.trend && cc.topic === I.trend.topic ? 1.2 : 1) * (I.trend && cc.fmt === I.trend.fmt ? 1.1 : 1);
+  const hotF = (I.trend && cc.topic === I.trend.topic ? (IG_RPG_ON && I.rpg && I.rpg.trT >= 0 ? RPG.trendShare(s.t - I.rpg.trT) : 1.2) : 1) /* 12-15 분야 RPG 묶음 3: 유행 넉 달째부터 경쟁 몰림(1.2 ÷ √몰림) */ * (I.trend && cc.fmt === I.trend.fmt ? 1.1 : 1);
   const rhythm = (PLANS[I.plan] || PLANS[3]).mult * (1 + Math.min(0.45, I.streak * 0.03)) * (I.angry > 0 ? 0.5 : 1) * (I.miss ? 0.85 : 1);
   const temp = clamp(0.8 + I.fan / 250 - I.ctrv / 200, 0.55, 1.25);
   const faceF = cc.face === "face" ? (pfFx(s).noCharm ? 1 : clamp(1 + ((s.st.charm || 0) - 30) / 400, 1, 1.15)) : FACES[cc.face].g;
   const algoF = (s.era?.algo ? 0.55 : 1) * (I.algoHit && I.algoHit.fmt === cc.fmt && I.algoHit.until > s.t ? 0.5 : 1);
   const langF = clamp(1 + ((s.st.lang || 0) - 40) / 500, 0.95, 1.2);
-  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s) * pfMul(s);
+  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s) * pfMul(s) * (1 + tx(s, "reach")); // 12-15 묶음 5: 트리 칸
 }
 // 예전 이름 호환(다른 파일이 부를 수 있다)
 export function grow(s) { ens(s); return reach(s); }
 // 협찬비: 팔로워의 제곱근 × 참여율 × 물가
 // 브랜드는 컨셉이 분명한 계정에 더 준다(일관성 0 → ×0.55, 50 → ×1, 90 → ×1.36)
-export function dealPay(s) { const I = s.ins; return Math.round(Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
+export function dealPay(s) { const I = s.ins; return Math.round(D.sideK("insta", I.lv) * Math.max(5, Math.sqrt(I.f) * 0.2) * Math.sqrt(I.eng / 0.06) * clamp(0.55 + (I.cons ?? 50) * 0.009, 0.55, 1.45) * SYN.pi(s) * (1 + (s.fame || 0) / 250) * (1 - aiDrop(s)) * pfPay(s) * (1 + tx(s, "pay")) * ltPay(s)); } // 11-26: AI 계정 홍수(6년 차부터 단가 하락)
 // 포화 곡선(천장은 계정 체질 kx × 컨셉 수요 d)
 export const SAT_K = 30000;
 export function sat(f, kx = 1) { const K = SAT_K * (kx || 1); return K / (K + Math.max(0, f)); }
@@ -328,10 +349,12 @@ export function setConcept(s, cc) {
   for (const [ax, T] of Object.entries(AXES)) if (!T[nc[ax]]) return { ok: false, msg: "없는 컨셉" };
   if (!I.cc) { I.cc = nc; I.cons = 50; I.ccAge = 0; sync(I); return { ok: true, msg: `컨셉 확정: ${ccName(nc)}` }; }
   const ch = Object.keys(AXES).filter((ax) => I.cc[ax] !== nc[ax]); if (!ch.length) return { ok: true, msg: "그대로예요" };
-  if (s.t - I.rbT < 3) return { ok: false, msg: `리브랜딩은 석 달에 한 번(${3 - (s.t - I.rbT)}달 뒤)` };
+  if (s.t - I.rbT < 3) return { ok: false, msg: "리브랜딩은 석 달에 한 번(아직 석 달이 안 됐어요)" }; // 12-15 묶음 5·6 QA: 예고 없는 말로(라이브에도 있던 것)
   const lines = []; I.rbT = s.t;
-  if (ch.includes("topic")) { const d = fLoss(s, 25); I.cons = 35; I.ccAge = 0; I.fan = clamp(I.fan - 10, 0, 100); I.streak = Math.floor(I.streak / 2); lines.push(`주제를 바꿨다: 팔로워 −${fmt(d)}, 일관성 35`); }
-  else { const d = fLoss(s, 4 * ch.length); I.cons = clamp(I.cons - 12 * ch.length, 20, 100); I.ccAge = Math.min(I.ccAge, 5); lines.push(`리브랜딩(${ch.map((a) => ({ tone: "톤", fmt: "포맷", face: "얼굴" })[a]).join("·")}): 팔로워 −${fmt(d)}, 일관성 ${Math.round(I.cons)}, 컨셉이 다시 '성장'으로`); }
+  if (ch.includes("topic")) { const im = IG_RPG_ON && I.rpg ? RPG.imgOf(I.rpg) : null, d = fLoss(s, (im ? RPG.IG_G3.img.rb[im.st] : 25) * (1 - tx(s, "topicKeep"))); /* 12-15 묶음 3: 계정 이미지가 굳을수록 더 떠난다(15 · 25 · 35%) */ if (im && im.st) lines.push(`${RPG.fieldN(im.f)} 계정으로 ${im.st >= 2 ? "굳어 있던" : "굳어 가던"} 터라 더 많이 떠났다`); I.cons = 35; I.ccAge = 0; I.fan = clamp(I.fan - 10, 0, 100); I.streak = Math.floor(I.streak / 2); lines.push(`주제를 바꿨다: 팔로워 −${fmt(d)}, 일관성 35`); if (lines.length > 1) lines.push(lines.shift()); }
+  else { const d = IG_RPG_ON && I.rpg && RPG.gLv(I.rpg, I.cc.topic) >= 8 ? 0 : fLoss(s, 4 * ch.length); I.cons = clamp(I.cons - 12 * ch.length, 20, 100); /* 12-14 분야 RPG 묶음 2: 그 분야 Lv8 이면 같은 분야 안 리브랜딩에 팔로워 손해 없음 */ I.ccAge = Math.min(I.ccAge, 5); lines.push(`리브랜딩(${ch.map((a) => ({ tone: "톤", fmt: "포맷", face: "얼굴" })[a]).join("·")}): 팔로워 −${fmt(d)}, 일관성 ${Math.round(I.cons)}, 컨셉이 다시 '성장'으로`); }
+  if (IG_RPG_ON && I.rpg && !ch.includes("topic") && RPG.gLv(I.rpg, I.cc.topic) >= 8) lines[0] = lines[0].replace("팔로워 −0, ", `팔로워 그대로(${RPG.fieldN(I.cc.topic)} Lv8), `);
+  if (IG_RPG_ON && I.rpg?.lt?.mx && nc.topic !== I.rpg.lt.mx.a) { I.rpg.lt.mx = null; lines.push("분야 섞기를 멈췄다"); } // 12-15 묶음 6
   I.cc = nc; sync(I);
   return { ok: true, msg: lines.join(" · "), lines };
 }
@@ -436,6 +459,7 @@ function resolveInbox(s, r, picks) {
     res.push({ id: c.id, a, good, note });
   }
   fan = Math.round(fan * 0.6); ctrv = Math.round(ctrv * 0.7); // 한 판의 무게(밸런스 11-22)
+  { const ib = tx(s, "inbox"); if (ib) { if (fan > 0) fan = Math.round(fan * (1 + ib)); if (eng > 0) eng *= 1 + ib; } } // 12-15 묶음 5: 댓글 장인
   I.fan = clamp(I.fan + fan, 0, 100); I.ctrv = clamp(I.ctrv + ctrv, 0, 100); I.eng = clamp(I.eng + eng / 1000, 0.02, 0.16); I.pile = 0; I.inbN = (I.inbN || 0) + 1;
   B.done = true; B.res = res; B.sum = { fan, ctrv, eng };
   const good = res.filter((x) => x.good > 0).length;
@@ -462,8 +486,8 @@ const BRANDS = [
 ];
 const OFF_RECENT = 8; // 최근에 온 협찬 이 수만큼은 다시 안 온다(후보가 남아 있을 때)
 function addOffer(s, r, fromCm = false) {
-  const I = s.ins; if ((I.offers || []).length >= 4) return null;
-  const mine = I.cc?.topic, fitP = 0.5 + (I.cons - 50) / 200 + (fromCm ? 0.1 : 0);
+  const I = s.ins; if ((I.offers || []).length >= offCap(s)) return null;
+  const mine = I.cc?.topic, fitP = 0.5 + (I.cons - 50) / 200 + (fromCm ? 0.1 : 0) + (IG_RPG_ON && I.rpg && mine && RPG.gLv(I.rpg, mine) >= 7 ? RPG.IG_G.lv7.fit : 0); // 12-14 묶음 2: 그 분야 Lv7 맞는 협찬 제안 +5%p(12-16 밸런스: 예전 +15%p, 숫자는 ig_rpg.js IG_G.lv7)
   const cands = r.chance(fitP) ? BRANDS.filter((b) => b[1] === mine) : BRANDS.filter((b) => b[1] !== mine);
   const hist = I.offHist || [], pool0 = cands.length ? cands : BRANDS, fresh = pool0.filter((x) => !hist.includes(x[0]) && !(I.offers || []).some((o) => o.nm === x[0]));
   const b = r.pick(fresh.length ? fresh : pool0); I.offHist = [b[0], ...hist].slice(0, OFF_RECENT);
@@ -474,7 +498,7 @@ function addOffer(s, r, fromCm = false) {
 // 이야기 보강(ins_deal 효과)이 I.deals 숫자만 바꿨을 때 목록을 맞춘다
 function syncOffers(s, r) {
   const I = s.ins; I.offers = (I.offers || []).filter((o) => s.t - o.t <= 4);
-  while ((I.deals || 0) > I.offers.length && I.offers.length < 4) addOffer(s, r);
+  while ((I.deals || 0) > I.offers.length && I.offers.length < offCap(s)) addOffer(s, r);
   if ((I.deals || 0) < I.offers.length && I.dealsSyncT !== s.t) I.offers = I.offers.slice(0, Math.max(0, I.deals || 0));
   I.deals = I.offers.length;
 }
@@ -524,17 +548,17 @@ export function dmAnswer(s, r, id, i) {
     } else if (i === 1) { I.fan = clamp(I.fan + 1, 0, 100); lines.push("팬심 +1"); msg = "공식 채널에 물어보니 그런 제안은 없다고 했다. 신고 완료. 스토리에 사기 주의를 올렸더니 고맙다는 DM이 쏟아졌다."; }
     else msg = "조용히 삭제했다.";
   } else if (d.k === "deal") {
-    if (i === 0) { const mine = I.cc?.topic; const fit = d.cat === mine; if ((I.offers || []).length < 4) { I.offers.push({ id: ++I.offSeq, nm: d.from, cat: d.cat, fit, mul: fit ? 1.35 : 1.05, t: s.t }); I.deals = I.offers.length; lines.push(`협찬함 +1(${fit ? "컨셉과 맞음" : "컨셉과 안 맞음"})`); } msg = "계약서가 메일로 왔다. 광고 표기 조항도 꼼꼼했다."; }
+    if (i === 0) { const mine = I.cc?.topic; const fit = d.cat === mine; if ((I.offers || []).length < offCap(s)) { I.offers.push({ id: ++I.offSeq, nm: d.from, cat: d.cat, fit, mul: fit ? 1.35 : 1.05, t: s.t }); I.deals = I.offers.length; lines.push(`협찬함 +1(${fit ? "컨셉과 맞음" : "컨셉과 안 맞음"})`); } msg = "계약서가 메일로 왔다. 광고 표기 조항도 꼼꼼했다."; }
     else msg = "정중히 거절했다.";
   } else if (d.k === "revise") {
     if (i === 0) { I.cons = clamp(I.cons - 6, 0, 100); const c = Math.round(dealPay(s) * 0.2); s.cash += c; addMoney(s, "inc", "인별 수익", c); I.monthRev += c; lines.push("일관성 −6", `추가 원고료 +${won(c)}`); msg = "제품이 화면 반을 차지했다. 내 피드 같지 않다."; }
-    else if (i === 1) { const ok = r.chance(clamp(0.35 + (s.st.talk || 0) / 140, 0.35, 0.9)); if (ok) { I.fan = clamp(I.fan + 1, 0, 100); lines.push("조율 성공", "팬심 +1"); msg = "\"아, 계약서에 그렇게 돼 있었네요.\" 색감은 그대로 두기로 했다."; } else { I.cons = clamp(I.cons - 3, 0, 100); lines.push("조율 실패", "일관성 −3"); msg = "반쯤 고치는 걸로 끝났다."; } }
+    else if (i === 1) { const ok = r.chance(clamp(0.35 + (s.st.talk || 0) / 140 + tx(s, "revise"), 0.35, 0.9)); if (ok) { I.fan = clamp(I.fan + 1, 0, 100); lines.push("조율 성공", "팬심 +1"); msg = "\"아, 계약서에 그렇게 돼 있었네요.\" 색감은 그대로 두기로 했다."; } else { I.cons = clamp(I.cons - 3, 0, 100); lines.push("조율 실패", "일관성 −3"); msg = "반쯤 고치는 걸로 끝났다."; } }
     else { I.cons = clamp(I.cons + 2, 0, 100); I.offers = (I.offers || []).slice(1); I.deals = I.offers.length; lines.push("일관성 +2", "협찬 하나가 취소됐다"); msg = "\"그럼 이번 건은 없던 걸로 하죠.\" 아깝지만 피드는 지켰다."; }
   } else if (d.k === "hidead") {
     const A = F30.ad, o = (I.offers || []).find((x) => x.id === d.oid);
     if (!o) msg = "그 제안은 이미 사라졌다.";
     else if (i === 0) { o.hid = 1; o.mul = +(o.mul * A.mul).toFixed(3); lines.push(`협찬함: ${o.nm} · 광고 표시 없이(단가 ×${A.mul})`); msg = "\"감사합니다! 그럼 자연스럽게요 :)\" 답장이 1초 만에 왔다. 마음 한쪽이 찜찜하다."; }
-    else if (i === 1) { if (r.chance(A.walk)) { I.offers = I.offers.filter((x) => x !== o); I.deals = I.offers.length; I.dealsSyncT = s.t; lines.push("협찬 하나가 취소됐다"); msg = "\"아… 그럼 이번엔 어렵겠네요.\" 읽씹. 그래도 발 뻗고 잔다."; } else { lines.push("협찬은 그대로"); msg = "\"네, 그럼 표시해 주세요.\" 생각보다 쉽게 끝났다."; } }
+    else if (i === 1) { { const T = IG_RPG_ON ? I.rpg?.tr : null; if (T && T.rf >= 0) T.rf++; } if (r.chance(A.walk * (1 + tx(s, "walk")))) { I.offers = I.offers.filter((x) => x !== o); I.deals = I.offers.length; I.dealsSyncT = s.t; lines.push("협찬 하나가 취소됐다"); msg = "\"아… 그럼 이번엔 어렵겠네요.\" 읽씹. 그래도 발 뻗고 잔다."; } else { lines.push("협찬은 그대로"); msg = "\"네, 그럼 표시해 주세요.\" 생각보다 쉽게 끝났다."; } }
     else { o.hid = 2; o.mul = +(o.mul * A.softMul).toFixed(3); lines.push(`협찬함: ${o.nm} · '제품 제공'만 작게(단가 ×${A.softMul})`); msg = "캡션 맨 끝, 해시태그 사이에 작게. 이 정도면 괜찮겠지…?"; }
   } else if (d.k === "celeb") {
     const who = d.who; ensureRel(s, who); if (!s.cast.includes(who)) s.cast.push(who); I.met[who] = s.t;
@@ -549,6 +573,7 @@ export function can(s, id, arg) {
   const I = ens(s);
   if (!I.cc) return "인별 앱에서 컨셉부터 정하세요";
   if (banned(s)) return `계정 정지 중이에요(${I.ban.left}달 남음)`;
+  if (IG_RPG_ON && I.rpg) { const w = rpgWhy(s, I, id, arg); if (w) return w; } // 12-14 분야 RPG: 촬영 조건 · 첫 게시물 문
   if (id === "in_deal" && !(I.offers || []).length && !(I.deals > 0)) return "협찬함이 비어 있어요";
   if (id === "in_engage") { if (!I.inbox || I.inbox.t !== s.t) return "아직 쌓인 댓글이 없어요(다음 달부터)"; if (I.inbox.done) return "이번 달 댓글함은 정리했어요"; }
   if (id === "in_gong" && I.f < 10000) return "팔로워 1만부터";
@@ -566,6 +591,9 @@ function feedPush(s, k, g, hit, fmtK, hid, brand) {
 }
 export function act(s, r, id, arg, boost = 1) {
   const I = ens(s), lines = [];
+  if (id === "in_shoot") return rpgShoot(s, r, arg); // 12-14 분야 RPG(스위치를 켤 때만 등록된 행동)
+  if (IG_RPG_ON && id === "in_book") return rpgBook(s, r, arg); // 12-14 묶음 2: 분야 책
+  if (IG_RPG_ON && id === "in_meet") return rpgMeet(s, r, arg); // 12-14 묶음 2: 분야 모임
   if (id === "in_post" || id === "in_reel") {
     ensureKx(s, r);
     const kind = id === "in_reel" ? "drift" : POSTS[arg] ? arg : "on";
@@ -573,19 +601,29 @@ export function act(s, r, id, arg, boost = 1) {
     const uf = upFactor(s); countUp(s); I.postT = s.t;
     if (fk === "reels" || fk === "vlog") I.reels++; else I.posts++;
     const kindM = kind === "off" ? 0.6 : 1;
-    let g = (25 + I.f * 0.012 * sat(I.f, kxOf(s))) * reach(s) * boost * F.g * kindM * uf * Math.exp(F.vol * r.normal() - F.vol * F.vol / 2);
-    let hit = false;
+    const mxOn = kind === "on" && mixOn(s), vv = F.vol * (mxOn ? RPG.IG_LATE.vol : 1), z = r.normal(); // 12-15 묶음 6: 섞은 글은 운의 폭 ×1.6(끄면 F.vol 그대로)
+    let g = (25 + I.f * 0.012 * sat(I.f, kxOf(s))) * reach(s) * boost * F.g * kindM * uf * Math.exp(vv * z - vv * vv / 2);
+    const cu = IG_RPG_ON && I.rpg ? mgCard(s, I, id, kind) || useCard(s, I, kind) : null; if (cu) g *= (1 + RPG.IG_RPG.card.per * cu.st) * (cu.w ? 1 + RPG.IG_G.mate.per : 1); // 12-14 분야 RPG: 노트의 콘텐츠 카드 한 장(노출 +3%/★, 12-16 밸런스: 예전 +5%/★ · 함께 찍은 카드 +5% 더 · 미니게임 대성공이면 ★3 인생샷 카드). 난수는 쓰지 않는다
+    const imB = IG_RPG_ON && I.rpg ? RPG.imgOf(I.rpg) : null; // 12-15 묶음 3: 이 글을 올리기 전 계정 이미지
+    if (IG_RPG_ON && I.rpg) g *= memePost(s, I, fk, cu, kind, g, lines);
+    if (mxOn) g *= lateMul(s); // 12-15 묶음 6: 신분야 시장 ÷ √따라 하는 계정
+    if (IG_RPG_ON && I.rpg) g *= comboPost(s, I, fk, cu, kind, lines); // 12-15 묶음 4: 명조합(카드 꼬리표 + 포맷·톤) 셋 ×1.10 · 둘 ×1.04 · 밈 꼬리표면 ×1.2 더 // 12-15 묶음 3: 밈을 탄 글(뜬 달 ×1.49 · 둘째 달 ×1.19 · 셋째 달 ×0.92 + 철 지난 밈 댓글)
+    let hit = false, vir = false;
     if (kind === "drift" && r.chance(0.18)) { g *= 1.8; hit = true; lines.push("살짝 벗어난 글에 의외의 반응!"); }
-    const vp = 0.025 * mod(s, "instaViral", 1) * (1 + (s.st.sense || 0) / 150) * (fk === "reels" || fk === "vlog" ? 1.6 : 1) * (I.cons >= 70 ? 1.3 : 1) * uf * (pfFx(s).viral || 1);
-    if (r.chance(vp)) { g += 1500 + I.f * 0.12 * sat(I.f, kxOf(s)); I.kx = Math.min(3.5, I.kx * 1.02); hit = true; lines.push("터졌다! 탐색 탭에 떴다"); }
+    const vp = 0.025 * mod(s, "instaViral", 1) * (1 + (s.st.sense || 0) / 150) * (fk === "reels" || fk === "vlog" ? 1.6 : 1) * (I.cons >= 70 ? 1.3 : 1) * uf * (pfFx(s).viral || 1) * (1 + tx(s, "viral")); // 12-15 묶음 5: 9칸 퍼즐·무드 라이브
+    if (r.chance(vp)) { g += 1500 + I.f * 0.12 * sat(I.f, kxOf(s)); I.kx = Math.min(3.5, I.kx * 1.02); hit = true; vir = true; lines.push("터졌다! 탐색 탭에 떴다"); }
     g = Math.round(g); addF(s, g);
+    if (imB && imB.st >= 2 && (kind === "off" || (kind === "drift" && cu && cu.f !== imB.f && !RPG.isNear(imB.f, cu.f)) /* QA 2차: 굳은 분야(imB.f) 기준 */)) { const d = fLoss(s, RPG.IG_G3.img.far); lines.push(`"${RPG.fieldN(imB.f)} 계정이 왜 이걸?" 댓글 · 팔로워 −${fmt(d)}`); } // 12-15 묶음 3: 굳은 계정의 먼 분야 글
     // 일관성: 감각은 '컨셉대로'의 완성도에만
     const c0 = I.cons;
     if (kind === "on") I.cons = clamp(I.cons + (2.5 + (s.st.sense || 0) / 40) * (1 - I.cons / 130), 0, 100);
     else if (kind === "drift") { I.cons = clamp(I.cons - 4, 0, 100); s.mental = clamp(s.mental + 1, 0, 100); }
     else { I.cons = clamp(I.cons - 12, 0, 100); s.mental = clamp(s.mental + 3, 0, 100); }
+    if (IG_RPG_ON && I.rpg && kind === "on") I.cons = clamp(I.cons + RPG.IG_G.cons * RPG.lowLv(I.rpg, I.cc.topic) + tx(s, "cons"), 0, 100); /* 12-15 묶음 5: 톤 고정·룸인 액자 */ // 12-14 묶음 2: 분야 Lv1~3 컨셉대로 글의 일관성 +0.1/단계(12-16 밸런스: 예전 +0.3)
     if (id === "in_reel" && I.cc.fmt !== "reels") I.cons = clamp(I.cons - 2, 0, 100);
     lines.unshift(`팔로워 +${fmt(g)} → ${fmt(I.f)}`, `일관성 ${Math.round(I.cons)}(${I.cons >= c0 ? "+" : "−"}${Math.abs(Math.round(I.cons - c0))})`);
+    if (IG_RPG_ON && I.rpg) lines.push(...rpgPosted(s, I, cu, kind, vir)); // 12-14 쓴 카드 · 첫 게시물 · 묶음 2 분야 경험치
+    if (mxOn) lines.push(...mixPosted(s, I, z, vir)); // 12-15 묶음 6: 섞은 글 수 · 망함 · 신분야
     if (uf < 1) lines.push(`약속보다 더 올림: 효과 ${Math.round(uf * 100)}%`);
     else { const n = upsThisMonth(s), need = needOf(s); lines.push(n >= need ? `이번 달 약속 채움(${n}/${need})` : `이번 달 약속 ${n}/${need}`); }
     const M = mo(s); M.n++; M.g += g; M.sv += Math.round(g * (F.save ? 0.5 : 0.25) * (I.cons / 60)); M.sh += Math.round(g * (fk === "reels" ? 0.3 : 0.12)); if (!M.best || g > M.best.g) M.best = { g, kind, fk };
@@ -609,6 +647,7 @@ export function act(s, r, id, arg, boost = 1) {
     lines.push(...resolveInbox(s, r, picks)); gainStat(s, "talk", 0.3);
     const g = Math.round(I.f * 0.004 * sat(I.f, kxOf(s))) + 3; addF(s, g); lines.push(`팔로워 +${g}`);
     { const ef = pfFx(s).engFan; if (ef) { I.fan = clamp(I.fan + ef, 0, 100); lines.push(`팬심 +${ef}(손 든 사람에게 답함)`); } } // 12-10 소곤
+    if (IG_RPG_ON && I.rpg) lines.push(...xpLines(s, I.cc.topic, RPG.IG_G.xp.inbox)); // 12-14 묶음 2: 댓글함 +2
     return { lines, msg: "댓글 하나하나에 답을 골랐다. 손가락이 아프다." };
   }
   if (id === "in_deal") {
@@ -619,10 +658,11 @@ export function act(s, r, id, arg, boost = 1) {
     // 뒷광고 약속을 했어도 올릴 때 '표시하고 올리기'(how=lab)를 고르면 원래 단가로 돌아간다
     let hid = o.hid || 0, mul = o.mul;
     if (hid && how === "lab") { mul = o.mul / (hid === 1 ? F30.ad.mul : F30.ad.softMul); hid = 0; lines.push("결국 '광고' 표시를 넣었다(원래 단가)"); }
-    const pay = Math.round(offerPay(s, { ...o, mul }) * SJ.ramp(s, "insta") * SJ.skillRamp(s, "insta"));
+    const pay = Math.round(offerPay(s, { ...o, mul }) * SJ.ramp(s, "insta") * SJ.skillRamp(s, "insta") * (IG_RPG_ON && I.rpg && o.fit && RPG.gLv(I.rpg, I.cc.topic) >= 7 ? RPG.IG_G.lv7.pay : 1)); // 12-14 묶음 2: 그 분야 Lv7 맞는 협찬 단가 ×1.03(다른 배율을 다 곱한 뒤, 12-16 밸런스: 예전 ×1.05)
     s.cash += pay; addMoney(s, "inc", "인별 수익", pay); I.monthRev += pay; lines.push(`협찬비 +${won(pay)}`);
-    if (o.fit) { I.cons = clamp(I.cons - 1, 0, 100); I.eng = clamp(I.eng - 0.002, 0.02, 0.16); lines.push("컨셉과 맞는 협찬: 일관성 거의 그대로"); }
-    else { const k = hid ? F30.ad.hideCtrv : 1; I.cons = clamp(I.cons - 12, 0, 100); I.fan = clamp(I.fan - Math.round(3 * k), 0, 100); I.ctrv = clamp(I.ctrv + Math.round((o.cat === "any_bad" ? 8 : 3) * k), 0, 100); I.eng = clamp(I.eng - 0.005, 0.02, 0.16); lines.push(`컨셉과 안 맞는 협찬: 일관성 −12, 팬심 −${Math.round(3 * k)}`, hid ? "광고 표시가 없어 '광고충' 소리는 덜 들었다" : "\"광고충 됐네\" 댓글"); }
+    if (o.fit) { I.cons = clamp(I.cons - (tx(s, "fitCons") ? 0 : 1), 0, 100); I.eng = clamp(I.eng - 0.002, 0.02, 0.16); lines.push("컨셉과 맞는 협찬: 일관성 거의 그대로"); }
+    else { const k = hid ? F30.ad.hideCtrv : 1, nc = 12 - tx(s, "nofit"); I.cons = clamp(I.cons - nc, 0, 100); I.fan = clamp(I.fan - Math.round(3 * k), 0, 100); I.ctrv = clamp(I.ctrv + Math.round((o.cat === "any_bad" ? 8 : 3) * k), 0, 100); I.eng = clamp(I.eng - 0.005, 0.02, 0.16); lines.push(`컨셉과 안 맞는 협찬: 일관성 −${nc}, 팬심 −${Math.round(3 * k)}`, hid ? "광고 표시가 없어 '광고충' 소리는 덜 들었다" : "\"광고충 됐네\" 댓글"); }
+    if (IG_RPG_ON && I.rpg && o.fit) { const R = I.rpg, f = I.cc.topic; R.dl[f] = (R.dl[f] || 0) + 1; lines.push(...xpLines(s, f, RPG.IG_G.xp.spon)); } // 12-14 묶음 2: 맞는 협찬 +4 · 원조의 벽 재료(그 분야 협찬 수)
     if (hid) { I.hidAds.push({ t: s.t, p: F30.ad.catchP * (hid === 2 ? F30.ad.softRisk : 1), pay, nm: o.nm }); lines.push(`숨긴 광고 ${I.hidAds.length}건 · ${F30.ad.life}달 동안 들킬 수 있어요`); }
     countUp(s); I.postT = s.t; feedPush(s, hid ? "on" : "ad", 0, false, undefined, hid, o.nm); if (hid) I.feed[0].hid = 1; // 광고도 업로드 1회. 숨긴 광고는 피드에서 일반 글처럼 보인다
     if (hid) return { lines, msg: r.pick(["'#광고'가 없는 광고. 댓글에 \"어디 거예요?\"가 달릴 때마다 뜨끔하다.", "피드엔 평소 글처럼 섞였다. 통장엔 평소보다 두둑한 단가가 찍혔다."]) };
@@ -632,13 +672,13 @@ export function act(s, r, id, arg, boost = 1) {
   if (id === "in_gong") { // 12-13 공동구매 고르기: 제안 3건 중 하나(arg = 번호). 인자가 없으면(봇) 컨셉 맞는 오래된 회사부터
     const L = GG.offers(s, I), k = arg != null && L[+arg] ? +arg : GG.defaultIdx(L), o = L[k];
     I.gongT = s.t; I.gongN = (I.gongN || 0) + 1;
-    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o));
+    const rev = Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * r.range(0.6, 1.4) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o) * gongK(s));
     s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; I.eng = clamp(I.eng - 0.01, 0.02, 0.16);
     const G = GG.GONG, dc = o.fit ? G.fitCons : G.nofitCons, df = o.fit ? G.fitFan : G.nofitFan; I.cons = clamp(I.cons + dc, 0, 100); I.fan = clamp(I.fan + df, 0, 100);
     I.gongRes = { t: s.t, q: o.q, co: o.co, cn: o.cn, item: o.item, rev, fit: o.fit ? 1 : 0 }; I.gq = null;
     if (o.fav && I.gongFav) I.gongFav.n = (I.gongFav.n || 1) + 1;
     log(s, `공동구매: ${o.item}(${o.cn}) +${won(rev)}`, "work");
-    return { lines: [`공구 수익 +${won(rev)}`, o.fit ? `컨셉과 맞는 상품: 일관성 +${dc}, 팬심 +${df}` : `컨셉과 안 맞는 상품: 일관성 −${Math.abs(dc)}, 팬심 −${Math.abs(df)}`, "참여율 −1%p", "멘탈 −3"], msg: o.fit ? "내 피드 톤 그대로 담았다. 주문 알림이 멈추지 않는다." : "\"이 계정 이런 것도 팔아요?\" 댓글이 먼저 달렸다." };
+    return { lines: [`공구 수익 +${won(rev)}`, o.fit ? `컨셉과 맞는 상품: 일관성 +${dc}, 팬심 +${df}` : `컨셉과 안 맞는 상품: 일관성 −${Math.abs(dc)}, 팬심 −${Math.abs(df)}`, "참여율 −1%p", "멘탈 −3", ...(IG_RPG_ON && I.rpg && o.fit ? xpLines(s, I.cc.topic, RPG.IG_G.xp.gong) : [])], /* 12-14 묶음 2: 맞는 공구 +8 */ msg: o.fit ? "내 피드 톤 그대로 담았다. 주문 알림이 멈추지 않는다." : "\"이 계정 이런 것도 팔아요?\" 댓글이 먼저 달렸다." };
   }
   return null;
 }
@@ -648,9 +688,10 @@ export function act(s, r, id, arg, boost = 1) {
 //   아주 가끔(UP.boomP) 떡상: 팔로워가 뛰고, 다음 달에 그 가게·모임에서 협찬 제안이나 감사 인사가 온다.
 export const UP = { boomP: 0.04, fitBoom: 1.5, fitCons: 1, offCons: -4, fan: 1, boom: { fp: 6, fcap: 4000, fan: 3 } };
 const HB_FIT = { run: ["fit"], climb: ["fit"], soccer: ["fit"], cook: ["food"], wine: ["food"], travel: ["travel"], camp: ["travel"], lingo: ["travel"], photo: ["fashion", "space"], flower: ["space"], board: ["space"], book: ["career"], write: ["career"], code: ["career"], mentor: ["career"], band: [], tarot: [] };
-export function upFits(s, src) { const I = s.ins, tp = I?.cc?.topic; if (!tp) return false; if (tp === "daily") return true; const [k, v] = String(src).split(":"); if (k === "hobby") return (HB_FIT[v] || []).includes(tp) || (TOPICS[tp]?.hobby || []).includes(v); if (k === "beauty") return tp === "fashion"; if (k === "drink") return tp === "food"; return false; }
+export function upFits(s, src) { const I = s.ins, tp = I?.cc?.topic; if (!tp) return false; if (tp === "daily") return true; const [k, v] = String(src).split(":"); if (k === "hobby") return (HB_FIT[v] || []).includes(tp) || (TOPICS[tp]?.hobby || []).includes(v); if (k === "beauty") return tp === "fashion"; if (k === "drink") return tp === "food"; if (k === "item") return (IT_FIT[IT.slotOf(v) || IT.BY[v]?.cat] || []).includes(tp); return false; }
+const IT_FIT = { cloth: ["fashion"], wrist: ["fashion"], ring: ["fashion"], scent: ["fashion"], bag: ["career"], gear: ["career"], ride: ["travel"], final: ["career"], memo: [], pocket: [], life: [] }; // 12-15 아이템 자랑이 컨셉과 맞는가(칸·갈래 → 주제)
 export const bragPic = (s, src) => IGP.bragPic(s, src); // 결과 창 작은 화보
-export const upOn = (s) => !!(s.ins?.cc && (s.sj?.active || []).includes("insta") && !banned(s));
+export const upOn = (s) => !!(s.ins?.cc && (s.sj?.active || []).includes("insta") && !banned(s)) && !(IG_RPG_ON && s.ins?.rpg && !RPG.gateDone(s.ins.rpg)); // 12-14 분야 RPG: 첫 게시물 전에는 바로 올리기도 없다
 // 올릴까? 작은 장면(행동 결과 뒤에 뜬다). where = 가게·모임 이름(떡상 이벤트에 쓴다)
 export function upScene(s, src, where, title, text) { if (!upOn(s) || !IGP.hasBrag(src)) return null; const fit = upFits(s, src);
   return { kind: "event", tag: "인별그램", title, text, onChoose: "ig_up", src, where, pic: IGP.bragPic(s, src), choices: [{ t: `인별에 올린다${fit ? " (컨셉과 맞음)" : ""}`, eff: {}, text: "" }, { t: "올리지 않고 나만 본다", eff: {}, text: "사진첩에만 남겼다. 이런 날도 있어야지." }], rec: 0 }; }
@@ -660,8 +701,30 @@ export function quickPost(s, r, src, where) {
   countUp(s); I.postT = s.t; I.posts++; feedPush(s, fit ? "on" : "drift", 1, false); if (ig) Object.assign(I.feed[0], ig);
   if (fit) { I.cons = clamp(I.cons + UP.fitCons, 0, 100); I.fan = clamp(I.fan + UP.fan, 0, 100); out.push(`인별에 올렸다 · 컨셉과 맞음: 일관성 +${UP.fitCons}, 팬심 +${UP.fan}`); }
   else { I.cons = clamp(I.cons + UP.offCons, 0, 100); out.push(`인별에 올렸다 · 결이 조금 다른 글: 일관성 −${Math.abs(UP.offCons)}`); }
+  if (IG_RPG_ON && I.rpg) { const R = I.rpg, f = I.cc.topic; if (fit) R.pc[f] = (R.pc[f] || 0) + 1; imPush(R, fit ? f : "x"); out.push(...xpLines(s, f, fit ? RPG.IG_G.xp.on : RPG.IG_G.xp.drift)); if (String(src).startsWith("beauty:")) { const m = wallMat(s, "fashion", "e"); if (m) out.push(m); } } // 12-14 묶음 2: 바로 올리기도 한 편 · 꾸미기는 패션·뷰티 첫 벽의 경험 재료
   if (r.chance(UP.boomP * (fit ? UP.fitBoom : 1))) { applyIg(s, r, UP.boom, {}, out); I.upBoom = { t: s.t, src, where: where || "" }; out.push("이 글이 떡상했다!"); log(s, `인별: ${where || "그날"} 사진이 떡상했다`, "work"); }
   return out;
+}
+// 12-15 아이템 자랑(대표 "인별그램은 자랑하기 가능하게, 우리 게임 일반적인 룰처럼"): 크게 보기 창의 '인별에 자랑하기'.
+//   규칙은 바로 올리기(quickPost)와 같다: 행동력 없음 · 업로드 1회 · 컨셉과 맞으면 일관성·팬심 +, 안 맞으면 일관성 − · 가끔 떡상. 사진은 아이템 그림(없으면 자랑 사진)
+//   막기: 물건 자랑은 한 달에 한 번(I.itUpT) · 최근 8칸(자랑 사진 겹침 막기와 같은 폭)에 있는 물건은 다시 못 올린다(feed 칸 itId)
+export const ITEM_UP = { recent: 8 };
+export function itemBragWhy(s, id) {
+  if (!upOn(s)) return "인별그램을 하고 있지 않아요"; const I = ens(s), x = IT.BY[id];
+  if (!x || !IT.owned(s, id) || x.cat === "cons") return "없는 물건이에요";
+  if (!IGP.itemCan("item:" + id, IT.imgKey(id))) return "올릴 사진이 없어요";
+  if (I.itUpT === s.t) return "이번 달에는 이미 물건 자랑을 했어요";
+  if ((I.feed || []).slice(0, ITEM_UP.recent).some((f) => f.itId === id)) return "얼마 전에 자랑한 물건이에요";
+  return "";
+}
+export function itemBrag(s, r, id) {
+  const why = itemBragWhy(s, id); if (why) return { ok: false, msg: why };
+  const I = ens(s), x = IT.BY[id], src = "item:" + id, key = IT.imgKey(id);
+  const grp = IT.vehOf?.(id) ? "car" : x.cat === "gear" ? "gear" : x.cat === "memo" ? "memo" : x.cat === "final" ? "final" : "life";
+  const lines = quickPost(s, r, src, x.n); const f = I.feed[0];
+  if (f) { if (!IGP.hasBrag(src)) { const ig = IGP.itemPost(s, I, src, key, x.n, grp); if (ig) Object.assign(f, ig); } f.it = key; f.itId = id; }
+  I.itUpT = s.t;
+  return { ok: true, lines, msg: `인별에 ${x.n} 자랑 글을 올렸다` };
 }
 // 떡상 다음 달: 그 가게·모임에서 협찬 제안이나 감사 인사
 function upBoomScene(s, r) {
@@ -677,13 +740,13 @@ function upBoomScene(s, r) {
 // 12-13 공동구매 화면: 제안 3건 · 내 몫 예상(난수 빼고)
 export const gongOffers = (s) => GG.offers(s, ens(s));
 export const GONG = GG.GONG, GONG_QN = GG.QN;
-export function gongEst(s, o) { const I = ens(s); return Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o)); }
+export function gongEst(s, o) { const I = ens(s); return Math.round(Math.sqrt(I.f) * 1.2 * (I.eng / 0.06) * clamp(0.7 + I.fan / 150, 0.7, 1.4) * clamp(0.55 + I.cons * 0.009, 0.55, 1.45) * (s.era.winter ? 0.6 : 1) * (pfFx(s).gong || 1) * GG.mulOf(o) * gongK(s)); }
 // 12-13 공동구매 다음 달: 좋음 = 재구매 요청(팬심 +5, 그 회사가 단골로 다시 온다) · 보통 = 무난 · 나쁨 = 불량 문의 장면(도매상이면 환불·논란이 먼저 붙는다)
 function gongAfter(s, r, notes, scenes) {
   const I = s.ins, g = I.gongRes; if (!g || g.t >= s.t) return; I.gongRes = null;
-  if (g.q === "good") { I.fan = clamp(I.fan + 5, 0, 100); I.gongFav = { cn: g.cn, co: g.co, n: I.gongFav?.cn === g.cn ? I.gongFav.n || 1 : 1 }; notes.push(`인별 공구 후기: "${g.item} 재구매 열어 주세요" 댓글 · 팬심 +5 · ${g.cn}와 다음에도 같이 하기로 했다`); return; }
+  if (g.q === "good") { const gf = 5 + tx(s, "gongGood"); I.fan = clamp(I.fan + gf, 0, 100); I.gongFav = { cn: g.cn, co: g.co, n: I.gongFav?.cn === g.cn ? I.gongFav.n || 1 : 1 }; notes.push(`인별 공구 후기: "${g.item} 재구매 열어 주세요" 댓글 · 팬심 +${gf} · ${g.cn}와 다음에도 같이 하기로 했다`); return; }
   if (g.q === "mid") { notes.push(`인별 공구 후기: ${g.item}, 무난하게 지나갔다`); return; }
-  if (g.co === "cheap") { const v = Math.round(g.rev * GG.GONG.refund); s.cash -= v; addMoney(s, "exp", "인별 공구 환불", v); I.ctrv = clamp(I.ctrv + 15, 0, 100); I.fan = clamp(I.fan - 10, 0, 100); notes.push(`인별 공구 사고: ${g.item} 환불 −${won(v)} · 논란 +15 · 팬심 −10`); }
+  if (g.co === "cheap") { const v = Math.round(g.rev * GG.GONG.refund * (1 + tx(s, "refund"))); s.cash -= v; addMoney(s, "exp", "인별 공구 환불", v); I.ctrv = clamp(I.ctrv + 15, 0, 100); I.fan = clamp(I.fan - 10, 0, 100); notes.push(`인별 공구 사고: ${g.item} 환불 −${won(v)} · 논란 +15 · 팬심 −10`); }
   if (I.gongFav?.cn === g.cn) I.gongFav = null;
   scenes.push(EV("gongbad", "공구 불량 문의", `${g.item}에서 불량이 나왔다는 DM이 하루 40개.${g.co === "cheap" ? " \"이거 도매 사이트에서 3분의 1 가격이던데요?\" 캡처까지 돈다." : " 샘플은 멀쩡했는데, 두 번째 물량이 문제였다."} 댓글창이 먼저 끓는다.`, [
     C("고정 공지로 교환·환불을 직접 안내한다", { hp: -6, fan: 4, ctrv: -4 }, "주말 내내 DM에 답했다. \"끝까지 책임지네\" 후기가 남았다."),
@@ -697,7 +760,7 @@ function applyIg(s, r, ig, sc, out) {
   { const b = {}; for (const k of ["eye", "hp", "mental", "ap"]) if (ig[k]) b[k] = ig[k]; if (Object.keys(b).length) out.push(...applyEff(s, b)); }
   if (ig.cons) { I.cons = clamp(I.cons + ig.cons, 0, 100); out.push(`일관성 ${ig.cons > 0 ? "+" : "−"}${Math.abs(ig.cons)}`); }
   if (ig.fan) { I.fan = clamp(I.fan + ig.fan, 0, 100); out.push(`팬심 ${ig.fan > 0 ? "+" : "−"}${Math.abs(ig.fan)}`); }
-  if (ig.ctrv) { I.ctrv = clamp(I.ctrv + ig.ctrv, 0, 100); out.push(`논란 ${ig.ctrv > 0 ? "+" : "−"}${Math.abs(ig.ctrv)}`); }
+  if (ig.ctrv) { const cu = tx(s, "ctrvUp"), cv = cu && ig.ctrv > 0 ? Math.max(1, Math.round(ig.ctrv * (1 + cu))) : ig.ctrv; I.ctrv = clamp(I.ctrv + cv, 0, 100); out.push(`논란 ${cv > 0 ? "+" : "−"}${Math.abs(cv)}`); } // 12-15 묶음 5: 출처 달기
   if (ig.fp > 0) { const g = addF(s, fGain(s, ig.fp, ig.fcap || 4000, ig.fadd || 0)); out.push(`팔로워 +${fmt(g)} → ${fmt(I.f)}`); }
   if (ig.fp < 0) { const d = fLoss(s, -ig.fp); out.push(`팔로워 −${fmt(d)} → ${fmt(I.f)}`); }
   if (ig.eng) { I.eng = clamp(I.eng + ig.eng / 100, 0.02, 0.16); out.push(`참여율 ${ig.eng > 0 ? "+" : "−"}${Math.abs(ig.eng)}%p`); }
@@ -709,12 +772,12 @@ function applyIg(s, r, ig, sc, out) {
   if (ig.tired !== undefined) I.tired = Math.max(0, ig.tired < 0 ? I.tired + ig.tired : ig.tired);
   if (ig.face) { I.cc.face = ig.face; sync(I); out.push(`얼굴: ${FACES[ig.face].n}`); }
   if (ig.twist) { const T = I.trend; if (T && I.cc.fmt !== T.fmt) { I.cc.fmt = T.fmt; out.push(`포맷을 ${jo(FMTS[T.fmt].n, "으로")}`); } else { const ks = Object.keys(TONES); I.cc.tone = ks[(ks.indexOf(I.cc.tone) + 1) % ks.length]; out.push(`톤을 ${jo(TONES[I.cc.tone].n, "으로")}`); } I.ccAge = Math.min(I.ccAge, 5); out.push("컨셉 수명이 다시 '성장'으로"); }
-  if (ig.switch && I.trend) { I.cc.topic = I.trend.topic; I.ccAge = 0; I.cons = 40; sync(I); out.push(`주제를 ${jo(TOPICS[I.trend.topic].n, "으로")} 갈아탔다`, "일관성 40"); }
+  if (ig.switch && I.trend) { I.cc.topic = I.trend.topic; I.ccAge = 0; I.cons = 40; sync(I); out.push(`주제를 ${jo(TOPICS[I.trend.topic].n, "으로")} 갈아탔다`, "일관성 40"); if (IG_RPG_ON && I.rpg?.lt?.mx && I.cc.topic !== I.rpg.lt.mx.a) { I.rpg.lt.mx = null; out.push("분야 섞기를 멈췄다"); } } // 12-15 묶음 5·6 QA: 트렌드 갈아타기도 섞기 끝
   if (ig.fmtTo) { I.cc.fmt = ig.fmtTo; I.ccAge = Math.min(I.ccAge, 5); out.push(`포맷을 ${jo(FMTS[ig.fmtTo].n, "으로")}`); }
   if (ig.algo) { I.algoHit = { fmt: I.cc.fmt, until: s.t + 7 }; out.push(`${FMTS[I.cc.fmt].n} 노출 반토막(반년)`); }
   if (ig.age !== undefined) I.ccAge = ig.age;
-  if (ig.upOffer && (I.offers || []).length >= 4) { const old = I.offers.shift(); out.push(`협찬함이 꽉 차서 오래된 제안(${old.nm})을 정리했다`); } // 12-13 QA: 꽉 차 있으면 조용히 안 들어가던 것
-  if (ig.upOffer && (I.offers || []).length < 4) { const fit = ig.upOffer.cat === I.cc?.topic; I.offers.push({ id: ++I.offSeq, nm: ig.upOffer.nm, cat: ig.upOffer.cat || "daily", fit, mul: fit ? 1.35 : 0.95, t: s.t }); I.deals = I.offers.length; out.push(`협찬함 +1(${ig.upOffer.nm}${fit ? " · 컨셉과 맞음" : ""})`); }
+  if (ig.upOffer && (I.offers || []).length >= offCap(s)) { const old = I.offers.shift(); out.push(`협찬함이 꽉 차서 오래된 제안(${old.nm})을 정리했다`); } // 12-13 QA: 꽉 차 있으면 조용히 안 들어가던 것
+  if (ig.upOffer && (I.offers || []).length < offCap(s)) { const fit = ig.upOffer.cat === I.cc?.topic; I.offers.push({ id: ++I.offSeq, nm: ig.upOffer.nm, cat: ig.upOffer.cat || "daily", fit, mul: fit ? 1.35 : 0.95, t: s.t }); I.deals = I.offers.length; out.push(`협찬함 +1(${ig.upOffer.nm}${fit ? " · 컨셉과 맞음" : ""})`); }
   if (ig.offer) for (let k = 0; k < ig.offer; k++) { const o = addOffer(s, r); if (o) out.push(`협찬함 +1(${o.nm})`); }
   if (ig.brand) { I.brand = { t0: s.t, lv: 1 }; out.push("내 브랜드 런칭!"); log(s, `인별 브랜드를 런칭했다(팔로워 ${fmt(I.f)})`, "work"); }
   if (ig.meet) { const w = ig.meet; ensureRel(s, w); if (!s.cast.includes(w)) s.cast.push(w); I.met[w] = s.t; const g = addAff(s, w, ig.aff ?? 6); if (g) out.push(`${CHAR[w]?.name || ""} 호감 ${g > 0 ? "+" : "−"}${Math.abs(g)}`); }
@@ -724,6 +787,9 @@ function applyIg(s, r, ig, sc, out) {
   if (ig.hackRisk) I.hackRisk = (I.hackRisk || 0) + ig.hackRisk;
   // 챌린지(11-26): 진짜 사람 신뢰도 · 새 앱 미리 보기 · 갈아타기 · 버티기
   if (ig.real) out.push(...realAdd(s, ig.real));
+  if (ig.rare && rpgOn(s)) out.push(...rpgRare(s, ig.rare)); // 12-14 분야 RPG: 핫플 오픈 = 그 장소 드문 조각 확정
+  if (rpgOn(s) && (ig.cine === "in_collab" || ig.cw || ig.meetup)) out.push(...rpgBond(s, ig)); // 12-14 묶음 2: 콜라보·합방 +10 · 벽의 인연 재료(팬 모임·라이벌 장면도)
+  if (rpgOn(s) && ig.mm) rpgMemeAns(s, ig.mm, out); // 12-15 묶음 3: 밈 붐 첫 장면의 고른 길
   if (ig.pfPrep) { I.pf.prep = 1; out.push(`새 앱 감 잡기: 이사 때 따라오는 팔로워 +${Math.round(IG_CH.mv.prep * 100)}%p`); }
   if (ig.mvGo) out.push(...moveNow(s).lines);
   if (ig.mvStay) out.push(`버티는 중: 노출이 해마다 ${Math.round(IG_CH.mv.decayY * 100)}%씩 빠져요`, "인별 화면에서 언제든 갈아탈 수 있어요");
@@ -745,7 +811,7 @@ export function canMeet(s) {
   if (banned(s)) return "계정 정지 중";
   if (I.fan < M.minFan) return `팬심 ${M.minFan}부터(지금 ${Math.round(I.fan)})`;
   if (I.f < M.minF) return `팔로워 ${fmt(M.minF)}부터`;
-  if (s.t - (I.meetT ?? -99) < M.gap) return `팬 모임은 ${M.gap}달에 한 번(${M.gap - (s.t - I.meetT)}달 뒤)`;
+  if (s.t - (I.meetT ?? -99) < M.gap) return `팬 모임은 ${M.gap}달에 한 번(지난 모임 뒤 아직 ${M.gap}달이 안 됐어요)`; // 12-15 묶음 5·6 QA: 예고 없는 말로(라이브에도 있던 것)
   return null;
 }
 function fanMeet(s, r, size, sc) {
@@ -755,7 +821,7 @@ function fanMeet(s, r, size, sc) {
   const att = Math.max(0, Math.round(meetExpect(s) * r.range(0.55, 1.45))), seats = Z.seats, ratio = att / seats;
   I.lastMeet = { t: s.t, size, att: Math.min(att, seats), seats, ratio };
   const big = size === "big";
-  if (big) { const tk = Math.round(Math.min(att, seats) * Z.ticket * pi); if (tk) { s.cash += tk; addMoney(s, "inc", "인별 수익", tk); I.monthRev += tk; out.push(`티켓 +${won(tk)}`); } }
+  if (big) { const tk = Math.round(Math.min(att, seats) * Z.ticket * pi * (1 + tx(s, "ticket"))); if (tk) { s.cash += tk; addMoney(s, "inc", "인별 수익", tk); I.monthRev += tk; out.push(`티켓 +${won(tk)}`); } }
   out.push(`온 사람 ${Math.min(att, seats)}/${seats}명`);
   if (ratio >= M.ok) {
     const lo = big ? 8 : 3; I.loyal += lo; I.fan = clamp(I.fan + (big ? 15 : 12), 0, 100); I.ctrv = clamp(I.ctrv - 5, 0, 100);
@@ -783,10 +849,14 @@ export const CHOOSE = {
     const ig = ch.check ? (ok ? ch.ok?.ig : ch.ng?.ig) : ch.ig;
     applyIg(s, r, ig, sc, out);
     if (sc.ev === "era" && i === 0 && sc.big) { const k = s.sceneQ.findIndex((x) => x.cine === "in_era"); s.sceneQ.splice(k + 1, 0, brandScene(s)); }
+    if (IG_RPG_ON && I.rpg && sc.ev === "cv_copy" && (i === 0 || (i === 1 && ok))) { const f = I.cc?.topic; if (f && I.rpg.cp[f] === undefined) { I.rpg.cp[f] = s.t; out.push(`${RPG.fieldN(f)} 카피 계정을 넘어섰다`); } } // 12-14 묶음 2: 원조의 벽 재료
     I.ev.t = s.t;
     return out;
   },
 };
+if (IG_RPG_ON) CHOOSE.ig_wall = (s, r, i, okv, sc) => rpgWallPick(s, r, i, okv, sc); // 12-14 묶음 2: 분야 벽 장면(스위치를 켤 때만 등록)
+if (IG_RPG_ON) CHOOSE.ig_late = (s, r, i, okv, sc) => latePick(s, i, sc); // 12-15 묶음 6: 신분야 개척 · 10년 전 오늘
+if (IG_RPG_ON) CHOOSE.ig_cls = (s, r, i, okv, sc) => clsPick(s, i, sc); // 12-15 묶음 5: 1·2차 전직 장면(스위치를 켤 때만 등록)
 // 봇·시험용: 이 장면에서 무난한 선택(장면을 만들 때 rec 를 적어 둔다)
 export function pickFor(s, sc) { if (typeof sc?.rec === "number") return sc.rec; return 0; }
 const EV = (ev, title, text, choices, extra = {}) => ({ kind: "event", tag: "인별그램", ev, title, text, onChoose: "ig_ev", choices, ...extra });
@@ -800,6 +870,7 @@ export const crewHi = (s, id) => CREW.hi(s, id);
 export const crewAsk = (s, r, id) => (banned(s) ? { ok: false, msg: "계정 정지 중이에요" } : CREW.ask(s, r, id, (ig, out) => applyIg(s, r, ig, {}, out)));
 export { CREW };
 export const __addOffer = (s, r) => addOffer(s, r); // 시험용
+export const __mixPostedTest = (s, z, vir) => (s.ins?.rpg?.lt?.mx ? mixPosted(s, s.ins, z, vir) : []); // 12-15 묶음 6 시험용(망함 · 신분야 조건)
 
 function collabScene(s, r, who) {
   const c = CHAR[who], I = s.ins, u = Math.round(dealPay(s) * 0.4);
@@ -958,7 +1029,7 @@ function evList(s, r) {
     // ── 인별 전용 ──
     { id: "hot", w: 1.4, ok: () => f >= 300, mk: () => { const k = r.pick(Object.keys(HOTS).filter((x) => HOTS[x].tp.includes(cc.topic)).concat([hotK])); const H = HOTS[k], fitH = H.tp.includes(cc.topic), cost = Math.round(H.cost * pi); const meet = celeb && r.chance(0.35) ? celeb : null;
       return EV("hot", `핫플 오픈 · ${H.n}`, `${jo(H.n, "이", "가")} 요즘 난리다. 오픈 시간 전부터 줄이 섰다고 한다. ${fitH ? "내 컨셉이랑 딱 맞는 곳." : "내 컨셉이랑은 조금 결이 다르다."}`, [
-        C(`촬영하러 간다(−${won(cost)}, 스태미너 −4)`, { cost, hp: -4, fp: fitH ? 6 : 3, fcap: 3500, fadd: 80, cons: fitH ? 3 : -3, real: 5, cine: H.cine, cineTitle: H.n, cineText: fitH ? "줄 서서 찍은 한 장이 오늘의 저장 1위가 됐다." : "예쁜 곳이었다. 내 피드에선 조금 튀었다.", ...(meet ? { meet, aff: 8 } : {}) }, meet ? `줄 앞쪽에 ${jo(CHAR[meet].name, "이", "가")} 있었다. 눈이 마주쳐 인사를 나눴다.` : "사람에 치였지만 사진은 건졌다."),
+        C(`촬영하러 간다(−${won(cost)}, 스태미너 −4)`, { cost, hp: -4, fp: fitH ? 6 : 3, fcap: 3500, fadd: 80, cons: fitH ? 3 : -3, real: 5, cine: H.cine, cineTitle: H.n, cineText: fitH ? "줄 서서 찍은 한 장이 오늘의 저장 1위가 됐다." : "예쁜 곳이었다. 내 피드에선 조금 튀었다.", ...(meet ? { meet, aff: 8 } : {}), ...(rpgOn(s) && RPG.HOT_SPOT[k] ? { rare: RPG.HOT_SPOT[k] } : {}) }, meet ? `줄 앞쪽에 ${jo(CHAR[meet].name, "이", "가")} 있었다. 눈이 마주쳐 인사를 나눴다.` : "사람에 치였지만 사진은 건졌다."),
         C("사람 빠지면 평일에 간다", { cons: 1 }, "한 주 늦게 갔다. 조용해서 좋았다."),
       ], { rec: 0, hot: k }); } },
     { id: "celeb", w: 1.2, ok: () => !!celeb, mk: () => { addDm(s, r, "celeb", { who: celeb, tx: CELEB_TX[celeb] }); return null; } },
@@ -971,7 +1042,7 @@ function evList(s, r) {
       C("기존 팬에게 손편지 추첨으로 대신한다", { cost: Math.round(cost / 3), fan: 6, eng: 0.5, real: 3 }, "\"이 계정은 진짜 사람이 하는구나.\""),
       C("안 한다", {}, "평소처럼 올렸다."),
     ], { rec: 1 }); } },
-    { id: "chal", w: 1, ok: () => f >= 500, mk: () => EV("chal", "챌린지 유행", `요즘 다들 같은 음악에 같은 동작을 올린다. 참여하면 노출은 좋겠지만 내 컨셉과는 상관없다.`, [
+    { id: "chal", w: 1, ok: () => f >= 500 && !rpgOn(s) /* 12-15 묶음 3: 켜면 밈 붐의 첫 장면(memeScene)이 대신 */, mk: () => EV("chal", "챌린지 유행", `요즘 다들 같은 음악에 같은 동작을 올린다. 참여하면 노출은 좋겠지만 내 컨셉과는 상관없다.`, [
       C("그대로 따라 한다", { fp: 3, fcap: 2500, cons: -6 }, "평범하게 묻혔다."),
       CK("내 컨셉으로 비틀어 올린다", "sense", 45, ["\"이걸 이렇게 바꾸네\" 탐색 탭에 걸렸다.", { fp: 8, fcap: 6000, fadd: 120, cons: 3 }], ["어정쩡했다. 둘 다 아닌 게시물.", { cons: -3 }]),
       C("패스한다", { cons: 2 }, "유행은 2주 만에 지나갔다."),
@@ -991,7 +1062,7 @@ function evList(s, r) {
       C("도구는 쓰되 마지막 문장은 내가 쓴다", { cons: 1 }, "티가 덜 났다."),
       C("신경 안 쓴다", { ctrv: 4, eng: -0.4, real: -5 }, "\"이 계정 영혼 없음\" 캡처가 돌았다."),
     ], { rec: 1 }) },
-    { id: "dry", w: 0.8, ok: () => I.posts + I.reels >= 12 && st.i >= 1, mk: () => EV("dry", "소재가 바닥났다", "올릴 게 없다. 같은 구도, 같은 메뉴, 같은 하늘. 메모장의 아이디어 목록이 비었다.", [
+    { id: "dry", w: IG_RPG_ON && I.rpg ? dryW(I.rpg) : 0.8, ok: () => I.posts + I.reels >= 12 && st.i >= 1, mk: () => EV("dry", "소재가 바닥났다", "올릴 게 없다. 같은 구도, 같은 메뉴, 같은 하늘. 메모장의 아이디어 목록이 비었다.", [
       CK("취미·다른 투잡에서 소재를 찾는다", "sense", 40 - (topicFit(s) ? 15 : 0), ["새 시리즈를 찾았다. '이 사람은 소재가 끝이 없네.'", { cons: 4, fan: 2 }], ["억지로 짜낸 티가 났다.", { cons: -3 }]),
       C("살짝 벗어난 글로 숨을 돌린다", { cons: -5 }, "가볍게 올렸다. 마음도 가벼워졌다."),
     ], { rec: 0 }) },
@@ -1006,7 +1077,7 @@ function evList(s, r) {
 const eraBrk = (big, ev) => { if (big && ev.choices?.[0]) ev.choices[0].eff = { ...(ev.choices[0].eff || {}), brk: ["mkt", "sense"], stat: { charm: 2 } }; return ev; }; // v4.28 시대의 컨셉 = 돌파 계기
 function eraJackpot(s, r) {
   const I = s.ins, T = I.trend; if (!T || !I.cc) return null;
-  if (!(I.cons >= 80 && I.cc.topic === T.topic && stageOf(I).i === 1 && I.f >= 2000 && s.t - I.eraT >= 36)) return null;
+  if (!(I.cons >= 80 - tx(s, "era") && I.cc.topic === T.topic && stageOf(I).i === 1 && I.f >= 2000 && s.t - I.eraT >= 36)) return null;
   if (!r.chance(0.08 * (I.cc.fmt === T.fmt ? 1.5 : 1))) return null;
   I.eraT = s.t; const big = r.chance(0.65);
   const g = big ? Math.round(Math.min(45000, 3000 + I.f * 0.6 * sat(I.f, kxOf(s)))) : Math.round(Math.min(9000, 800 + I.f * 0.25 * sat(I.f, kxOf(s))));
@@ -1040,9 +1111,11 @@ export function month(s, r, notes, scenes = []) {
   { const ub = upBoomScene(s, r); if (ub) scenes.push(ub); } // 12-13 바로 올리기 떡상 다음 달
   // 1) 업로드 약속
   const n = upsThisMonth(s), need = needOf(s), P = PLANS[I.plan] || PLANS[3];
+  const grace = IG_RPG_ON && I.rpg ? rpgGrace(s, I.rpg) : false; // 12-14 분야 RPG: 첫 게시물 전 · 문이 열린 달은 약속을 따지지 않는다
   if (n >= need) { I.streak++; I.bestStreak = Math.max(I.bestStreak || 0, I.streak); I.miss = 0; if (P.mental) s.mental = clamp(s.mental + P.mental, 0, 100); I.tired += P.tire; }
+  else if (grace) { /* 준비 중: 연속 기록·노출은 그대로 */ }
   else if (n === 0) { if (I.f > 200 || I.streak >= 2) notes.push("인별: 한 달을 쉬었다. 알고리즘의 신이 노하셨다(두 달간 노출 반토막)"); I.angry = 2; I.streak = 0; I.miss = 0; I.tired = Math.max(0, I.tired - 4); I.cons = clamp(I.cons - 3, 0, 100); }
-  else { notes.push(`인별: 약속(${P.n}) 못 지킴 ${n}/${need} · 연속 기록 끊김`); I.streak = 0; I.miss = 1; I.tired = Math.max(0, I.tired - 1); }
+  else { const sk = tx(s, "streak"); notes.push(`인별: 약속(${P.n}) 못 지킴 ${n}/${need} · 연속 기록 ${sk ? "절반" : "끊김"}`); I.streak = sk ? Math.floor(I.streak / 2) : 0; I.miss = 1; /* 12-15 묶음 5: 꾸준함 근육 */ I.tired = Math.max(0, I.tired - 1); }
   // 2) 팔로워 자연 변화(큰 계정일수록 이탈도 크다)
   const posted = I.postT === s.t;
   const AIc = IG_CH.ai, churnK = s.t >= AIc.t0 ? AIc.churnLo - (AIc.churnLo - AIc.churnHi) * clamp(I.real, 0, 100) / 100 : 1; // AI 홍수 뒤: 신뢰도가 높으면 덜 떠난다(50 = 그대로)
@@ -1050,8 +1123,8 @@ export function month(s, r, notes, scenes = []) {
   if (I.fade > 0) { I.fade--; fLoss(s, 4); }
   if (!posted && before > 300) notes.push(`인별: 이번 달 게시물이 없어 팔로워 −${fmt(before - I.f)}`);
   // 3) 컨셉 수명·팬심·논란
-  I.ccAge++;
-  I.fan = clamp(I.fan + (I.cons >= 70 ? 1 : I.cons < 35 ? -2 : 0) + (posted ? 0 : -2) + (50 - I.fan) * 0.1, 0, 100); // 팬심은 50 쪽으로 돌아온다
+  if (!grace || RPG.gateDone(I.rpg)) I.ccAge++; // 12-14 첫 게시물 전에는 컨셉 수명이 흐르지 않는다
+  I.fan = clamp(I.fan + (I.cons >= 70 ? 1 : I.cons < 35 ? -2 : 0) + (posted ? 0 : -2) + (50 - I.fan) * 0.1 * (I.fan > 50 ? 1 - tx(s, "fanHold") : 1), 0, 100); // 팬심은 50 쪽으로 돌아온다(묶음 5: 팬 이름 붙이기·라이브 Q&A 는 높을 때 덜 식는다)
   I.ctrv = clamp(I.ctrv * 0.85 - 1, 0, 100);
   chMonth(s, notes, posted); // 챌린지(11-26)
   // 4) 댓글함: 안 열면 쌓인다
@@ -1059,10 +1132,10 @@ export function month(s, r, notes, scenes = []) {
   I.inbox = I.f >= 30 ? makeInbox(s, r, s.t + 1) : null;
   // 5) 참여율: 팬심이 높을수록, 쌓인 댓글이 많을수록
   const engBase = 0.035 + I.fan * 0.0006 - (I.pile || 0) * 0.004 + Math.min(0.006, (I.loyal || 0) * F30.meet.loyalEng); // 충성 팬(팬 모임)은 참여율을 받친다
-  I.eng = clamp(I.eng + (engBase * mod(s, "instaSave", 1) - I.eng) * 0.12, 0.02, 0.16); // 12-09 instaSave(감각파 카드 · 특전 저장되는 계정)는 전엔 안 읽혔다
+  I.eng = clamp(I.eng + (engBase * mod(s, "instaSave", 1) * (1 + tx(s, "eng")) - I.eng) * 0.12, 0.02, 0.16); // 12-09 instaSave(감각파 카드 · 특전 저장되는 계정)는 전엔 안 읽혔다
   // 6) 협찬 제안·DM
   syncOffers(s, r);
-  if (I.f >= 1000) { const lam = Math.min(2.5, I.f / 7000 * (I.eng / 0.06) * clamp(0.3 + I.cons / 80, 0.4, 1.3) * (s.era.winter ? 0.6 : 1) * pfReach(s)); /* 컨셉이 흐린 계정엔 브랜드가 덜 온다. 대세를 떠난 곳엔 브랜드도 덜 온다 */ const k = r.poisson(lam); let a = 0; for (let i = 0; i < k; i++) if (addOffer(s, r)) a++; if (a) notes.push(`인별 협찬 제안 ${a}건(협찬함 ${I.offers.length})`); }
+  if (I.f >= 1000) { const lam = Math.min(2.5, I.f / 7000 * (I.eng / 0.06) * clamp(0.3 + I.cons / 80, 0.4, 1.3) * (s.era.winter ? 0.6 : 1) * pfReach(s) * (1 + tx(s, "offer"))); /* 컨셉이 흐린 계정엔 브랜드가 덜 온다. 대세를 떠난 곳엔 브랜드도 덜 온다 */ const k = r.poisson(lam); let a = 0; for (let i = 0; i < k; i++) if (addOffer(s, r)) a++; if (a) notes.push(`인별 협찬 제안 ${a}건(협찬함 ${I.offers.length})`); }
   I.dm = (I.dm || []).filter((d) => !d.done ? s.t - d.t <= 3 : s.t - d.t <= 1);
   if (I.f >= 300 && r.chance(0.35)) addDm(s, r, "fan");
   if (I.f >= 1500 && r.chance(0.22)) addDm(s, r, "scam");
@@ -1075,7 +1148,8 @@ export function month(s, r, notes, scenes = []) {
   // 숨긴 광고: 들킬까?
   const caught = adCheck(s, r);
   // 7) 내 브랜드: 매달 팔린다(팬심·참여율)
-  if (I.brand) { const rev = Math.round(Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.7, 1.3)); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
+  if (I.brand) { const rev = Math.round(Math.sqrt(I.f) * 0.55 * (I.eng / 0.06) * clamp(I.fan / 60, 0.5, 1.5) * SYN.pi(s) * r.range(0.7, 1.3) * (1 + tx(s, "brand"))); s.cash += rev; addMoney(s, "inc", "인별 수익", rev); I.monthRev += rev; }
+  { const ff = tx(s, "fixFee"); if (ff && I.f >= 1000 && I.postT === s.t) { const v = Math.round(dealPay(s) * ff); s.cash += v; addMoney(s, "inc", "인별 수익", v); I.monthRev += v; } } // 12-15 묶음 5: 장기 앰배서더(올린 달만)
   // 8) 트렌드: 6~12달마다 바뀐다
   let mine = caught ? adCaughtScene(s) : null; if (mine) { I.ev.t = s.t; I.adPend = 2; }
   if (!mine && !scenes.some((x) => x?.kind === "event")) { mine = chScene(s, r, notes); if (mine) I.ev.t = s.t; } // 챌린지: 예고·이사·AI 홍수
@@ -1090,6 +1164,8 @@ export function month(s, r, notes, scenes = []) {
   if (!mine && !scenes.some((x) => x?.kind === "event")) { try { mine = CREW.month(s, r, crewH(s)); if (mine) I.ev.t = s.t; } catch (e) { console.warn("[인플루언서]", e); } }
   if (!mine) mine = pickEvent(s, r, scenes);
   if (mine) scenes.push(mine);
+  if (IG_RPG_ON && I.rpg) rpgMeme(s, notes, scenes); // 12-15 분야 RPG 묶음 3: 유행 경쟁 몰림 · 밈 붐 · 붐 소문(분야 Lv5)
+  if (IG_RPG_ON && I.rpg) rpgTick(s, notes, scenes); // 12-14 분야 RPG 묶음 2: 취미·투잡 연결 Lv2 · Lv4 인사이트 · 벽 장면 · Lv10 강의·심사
   // 10) 기록
   if (SYN.on(s, "face") && !pfFx(s).noEye) applyEff(s, { eye: 1.5 }); // 12-10 소곤: 얼굴 공개여도 회사 눈치 없음
   const lv = lvOf(I.f); if (lv > I.lv) { notes.push(`인별 ${D.INSTA_LV[lv - 1].n} 계정 달성!`); log(s, `인별 팔로워 ${fmt(I.f)}명, ${D.INSTA_LV[lv - 1].n} 계정`, "work"); }
@@ -1102,7 +1178,7 @@ export function month(s, r, notes, scenes = []) {
 function subMonth(s, notes) {
   const I = s.ins, U = F30.sub; if (!I.sub?.on) return;
   const target = I.f * U.share; I.sub.f = Math.round(I.sub.f + Math.max(U.base, (target - I.sub.f) * U.rate));
-  s.mental = clamp(s.mental + U.mental, 0, 100); I.tired += U.tired;
+  { const sm = tx(s, "subM"); s.mental = clamp(s.mental + (sm ? Math.min(0, U.mental + sm) : U.mental), 0, 100); } I.tired += U.tired; // 12-15 묶음 5: 부캐 운영
 }
 // 들키면 true. 한 번 들키면 숨긴 광고가 한꺼번에 드러난다(장면은 다른 장면과 겹쳐도 다음 달로 미뤄 꼭 띄운다)
 function adCheck(s, r) {
@@ -1139,14 +1215,572 @@ export function todos(s) {
   else {
     const n = upsThisMonth(s), need = needOf(s);
     if (banned(s)) { t.push({ lv: 0, text: `인별 계정 정지 중(${I.ban.left}달)`, go: "insta" }); return t; }
-    if (n < need) t.push({ lv: n === 0 && I.f > 300 ? 2 : 1, text: `인별 약속 ${n}/${need}(${PLANS[I.plan].n})`, go: "insta" });
+    if (IG_RPG_ON && I.rpg && !RPG.gateDone(I.rpg)) t.push({ lv: 1, text: `인별 첫 게시물 준비: 촬영 ${I.rpg.n || 0}/${RPG.IG_RPG.gate}`, go: "insta" }); // 12-14 분야 RPG
+    else if (n < need) t.push({ lv: n === 0 && I.f > 300 ? 2 : 1, text: `인별 약속 ${n}/${need}(${PLANS[I.plan].n})`, go: "insta" });
     if (I.inbox && I.inbox.t === s.t && !I.inbox.done) t.push({ lv: 1, text: `인별 댓글함 ${I.inbox.total}개`, go: "insta" });
     if ((I.dm || []).some((d) => !d.done)) t.push({ lv: 0, text: `인별 DM ${(I.dm || []).filter((d) => !d.done).length}개`, go: "insta" });
     if (I.offers?.length) t.push({ lv: 0, text: `인별 협찬함 ${I.offers.length}건`, go: "insta" });
     if (holding(s)) t.push({ lv: holdM(s) >= 12 ? 1 : 0, text: `인별 대세 이사: 버티는 중(노출 −${Math.round((1 - pfReach(s)) * 100)}%)`, go: "insta" });
-    if (s.t >= IG_CH.ai.t0 && I.real < 40) t.push({ lv: 0, text: `인별 '진짜 사람' 신뢰도 ${Math.round(I.real)}(현장 촬영·팬 모임)`, go: "insta" });
+    if (s.t >= IG_CH.ai.t0 && I.real < 40) t.push({ lv: 0, text: `인별 '진짜 사람' 신뢰도 ${Math.round(I.real)}(${rpgOn(s) ? "촬영" : "현장 촬영"}·팬 모임)`, go: "insta" });
   }
   return t;
+}
+
+// ───────── 12-14 분야 RPG 묶음 1(IG_RPG_ON): 촬영 장소 · 조각 → 콘텐츠 카드 · 노트 6칸 · 첫 게시물 문(촬영 3번) · 현장 촬영 합침 ─────────
+// 흐름: 컨셉을 정하면 촬영(⚡1, 달 2번)으로 장소를 고른다 → 조각 1~2개(분야 + 꼬리표)가 그때 포맷과 묶여 카드(★1~3)가 된다 → 노트 6칸.
+//   촬영 3번이면 첫 게시물을 올릴 수 있다(그 전에는 올리기·바로 올리기가 없고, 약속도 따지지 않는다).
+//   올릴 때 컨셉 주제와 맞는 카드 중 별이 가장 높은 한 장을 쓴다(노출 +3%/★, 12-16 밸런스: 예전 +5%/★, 그 분야 경험치는 묶음 2). 카드가 없어도 올릴 수 있다.
+//   5년 차(60달)부터 그달 첫 촬영은 예전 '현장 촬영'처럼 신뢰도 +5 도 준다(12-16 밸런스: 촬영만으로는 신뢰도 80까지, IG_RPG.shoot.realCap). 핫플 오픈 장면에서 찍으러 가면 그 장소의 드문 조각이 확정으로 들어온다.
+// 저장: s.ins.rpg(꼴은 ig_rpg.js rpgInit). gxp(분야 경험치)·rare(장소 도감)의 효과는 아래 묶음 2(분야 Lv·벽).
+export const RPGD = RPG; // 화면·시험이 데이터를 읽는 입구
+// 12-15 묶음 3(QA): 홈 '투잡 활동' 빠른 창. 켜고 첫 게시물 전이면 촬영(장소는 컨셉 분야가 나오는 곳 중 덜 찍은 곳, 난수 없음)
+export function quickIds(s) { return rpgOn(s) && s.ins.cc && !RPG.gateDone(s.ins.rpg) ? ["in_shoot"] : ["in_post", "in_reel"]; }
+export function quickSpot(s) {
+  const I = s.ins, R = I?.rpg; if (!R) return null; const tp = I.cc?.topic, kid = (s.fam?.kids || []).length > 0;
+  const L = RPG.IG_SPOTS.filter((P) => spotOpen(s, P) && (P.ap || 1) === 1 && spotCost(s, P) <= (s.cash || 0));
+  const share = (P) => { const T = RPG.spotTags(P, kid); return T.length ? T.filter((k) => RPG.fieldOf(k) === tp).length / T.length : 0; }; // QA 2차: 컨셉 분야 꼬리표 비율(우리 집처럼 섞인 곳은 뒤로)
+  const fit = L.filter((P) => share(P) > 0);
+  const tier = (P) => (share(P) >= 0.5 ? 1 : 0); // 절반 넘게 컨셉 분야인 곳 먼저, 그 안에서는 덜 찍은 곳 → 싼 곳
+  return (fit.length ? fit : L).slice().sort((a, b) => tier(b) - tier(a) || (R.spot[a.id] || 0) - (R.spot[b.id] || 0) || spotCost(s, a) - spotCost(s, b))[0] || null;
+}
+export function spotOpen(s, P) {
+  if (!P) return false; const kid = (s.fam?.kids || []).length > 0;
+  if (P.kidOnly && !kid) return false;
+  const sp = P.spot ? D.SPOTS[P.spot] : null; if (!sp) return !P.spot;
+  const rg = (D.REGIONS || []).find((x) => x.id === sp.region); return !rg?.unlock || !!rg.unlock(s); // 지도에서 아직 안 열린 지역(신도시)은 못 간다
+}
+export const openSpots = (s) => RPG.IG_SPOTS.filter((P) => spotOpen(s, P));
+export const shootLeft = (s) => RPG.shootLeft(s.ins?.rpg, s.t);
+function rpgWhy(s, I, id, arg) {
+  const R = I.rpg;
+  if (id === "in_shoot") {
+    if (RPG.shootLeft(R, s.t) <= 0) return `이번 달 촬영은 ${RPG.IG_RPG.shoot.perMonth}번 다 했어요`;
+    const P = RPG.SPOT[arg] || (arg ? null : quickSpot(s)); if (!P) return "촬영 장소를 골라요"; // 12-15 묶음 3: 홈 빠른 창(장소 없이)이면 컨셉 분야 장소 중 하나
+    if (!spotOpen(s, P)) return P.kidOnly ? "아이와 함께 가는 곳이에요" : "아직 갈 수 없는 곳이에요";
+    if ((P.ap || 1) > (s.ap || 0)) return `행동력이 모자라요(${P.ap} 필요)`;
+    if ((P.hp || 0) > 0 && (s.hp || 0) - P.hp < 1) return "스태미너가 모자라요";
+    if (P.cost && (s.cash || 0) < spotCost(s, P)) return "돈이 모자라요"; // 12-15 묶음 3: 촬영비도 물가를 따른다
+    return null;
+  }
+  if ((id === "in_post" || id === "in_reel") && !RPG.gateDone(R)) return `첫 게시물까지 촬영 ${RPG.gateLeft(R)}번 남았어요`;
+  if (id === "in_book" || id === "in_meet") { // 12-14 묶음 2
+    const f = RPG.FIELDS[arg] ? arg : focusF(s); if (!f) return "분야가 아직 없어요";
+    if (id === "in_book" && bookLeft(s) <= 0) return `이번 달 분야 책은 ${RPG.IG_G.per.book}번 다 읽었어요`;
+    if (id === "in_meet" && R.mt === s.t) return "분야 모임은 한 달에 한 번이에요";
+  }
+  return null;
+}
+const mateOf = (s) => (s.fam?.spouse ? "배우자" : Object.values(s.rel || {}).some((x) => x?.lover) ? "연인" : null);
+// 12-14 묶음 2: 분야 경험치. 벽 앞(다음 단계 문턱)에서 멈춘다. 돌려주는 값: Lv 오름 · 벽 앞에 섬 줄
+function gxpAdd(s, f, v) {
+  const R = s.ins?.rpg, G = RPG.IG_G; if (!R || !RPG.FIELDS[f] || !(v > 0)) return [];
+  const w0 = RPG.wallN(R, f), cap = RPG.gxpCap(w0), x0 = R.gxp[f] || 0, l0 = RPG.gLv(R, f);
+  R.gxp[f] = Math.max(x0, Math.min(cap, x0 + v)); const l1 = RPG.gLv(R, f), out = [], fn = RPG.fieldN(f);
+  if (l1 > l0) { out.push(`${fn} Lv${l1} ${G.lvN[l1 - 1]}`); if (l1 >= 4) log(s, `인별 ${fn} Lv${l1} ${G.lvN[l1 - 1]}`, "work"); }
+  if (x0 < cap && R.gxp[f] >= cap) { const wn = RPG.wallName(f, w0); out.push(`${fn} '${wn}' 앞에 섰다`); log(s, `인별 ${fn} '${wn}' 앞에 섰다`, "work"); }
+  return out;
+}
+// 경험치 한 줄: 벽 앞이라 멈췄으면 그렇게 적는다(실제로 오른 만큼만)
+function xpLines(s, f, v) { const R = s.ins?.rpg; if (!R || !RPG.FIELDS[f]) return []; const x0 = R.gxp[f] || 0, up = gxpAdd(s, f, v), d = Math.round((R.gxp[f] || 0) - x0); return [d > 0 ? `${RPG.fieldN(f)} 경험치 +${d}` : `${RPG.fieldN(f)} 경험치는 벽 앞에서 멈춤`, ...up]; }
+// 노트에 카드 넣기. 꽉 차 있으면 별이 더 낮은 카드(같으면 오래된 것)와 바꾸고, 못 바꾸면 사진첩에만 남긴다
+function noteAdd(R, c, lines) {
+  const M = RPG.IG_RPG.noteMax;
+  if (R.note.length < M) { R.note.push(c); return true; }
+  const w = R.note.slice().sort((a, b) => a.st - b.st || a.t - b.t)[0];
+  if (w && w.st < c.st) { R.note.splice(R.note.indexOf(w), 1, c); lines.push(`노트가 꽉 차 '${RPG.cardName(w)}' ${RPG.STAR(w.st)} 자리에 넣었다`); return true; }
+  R.lost++; lines.push(`노트가 꽉 차 ${jo(`'${RPG.cardName(c)}'`, "은", "는")} 사진첩에만 남겼다`); return false;
+}
+function rpgShoot(s, r, arg) {
+  const I = s.ins, R = I?.rpg, P = RPG.SPOT[arg] || (arg ? null : quickSpot(s)); if (!R || !P) return { lines: ["촬영 장소를 골라요"], msg: "" };
+  const K = RPG.IG_RPG.shoot, lines = [], tp = I.cc?.topic;
+  if (R.scT !== s.t) { R.scT = s.t; R.scN = 0; } R.scN++;
+  const exAp = (P.ap || 1) - 1, exHp = Math.max(0, (P.hp ?? K.hp) - K.hp); // 행동력 1 · 스태미너 K.hp 는 core 가 이미 뺐다(여행만 더 든다)
+  if (exAp) s.ap = Math.max(0, s.ap - exAp);
+  if (exHp) { s.hp = clamp(s.hp - exHp, 0, s.hpMax); lines.push(`스태미너 −${exHp} 더`); }
+  if (P.cost) { const v = spotCost(s, P); s.cash -= v; addMoney(s, "exp", "인별 비용", v); lines.push(`촬영비 −${won(v)}`); } // 12-15 묶음 3: 물가(pi)
+  const v = R.spot[P.id] || 0; R.spot[P.id] = v + 1; R.n = (R.n || 0) + 1;
+  const pool = RPG.spotTags(P, (s.fam?.kids || []).length > 0), pk = () => r.weighted(pool.map((k) => [k, RPG.fieldOf(k) === tp ? K.fitW : 1]));
+  const ks = [pk()]; if (r.chance(K.sub2)) ks.push(pk());
+  const rare = v >= K.rareFrom && !!P.rare && r.chance(R.rare[P.id] === undefined ? K.rareP : K.rareP2);
+  if (rare) ks[0] = P.rare.t;
+  const mate = mateOf(s), withM = mate && r.chance(0.3) ? mate : null, ss = RPG.seasonOf(s.cal), fm = I.cc?.fmt || "photo";
+  const made = [];
+  ks.forEach((k, j) => {
+    const isR = rare && j === 0; let st = RPG.starOf(r.range(0, 1), s.st, RPG.IG_G.star3 * RPG.lowLv(R, RPG.fieldOf(k))); if (isR) st = Math.min(3, st + 1); // 묶음 2: 분야 Lv1~3 ★3 +3%p/단계
+    const c = { id: ++R.seq, k, f: RPG.fieldOf(k), st, fm, sp: P.id, t: s.t, ...(k === "daily.season" ? { ss } : {}), ...(isR ? { rare: 1, rn: P.rare.n } : {}), ...(withM && j === 0 ? { w: withM } : {}) };
+    if (noteAdd(R, c, lines)) made.push(c);
+  });
+  const xl = xpLines(s, RPG.fieldOf(ks[0]), K.gxp), wm = Object.keys(RPG.IG_WALL).filter((f) => RPG.IG_WALL[f].ex.includes(P.id)).map((f) => wallMat(s, f, "e")).filter(Boolean); // 묶음 2: 그 장소가 첫 벽의 경험 재료인 분야
+  const out = [`${P.n} 촬영${v ? ` · ${v + 1}번째` : ""}`, ...made.map((c) => `콘텐츠 카드: ${RPG.FIELDS[c.f]?.n || ""} #${RPG.cardName(c)} ${RPG.STAR(c.st)}${c.w ? ` · ${jo(c.w, "과", "와")} 함께` : ""}`), ...xl, ...wm];
+  if (rare && R.rare[P.id] === undefined) { R.rare[P.id] = s.t; out.push(`장소 도감: ${P.n} '${P.rare.n}'`); log(s, `인별: ${P.n}에서 ${jo(`'${P.rare.n}'`, "을", "를")} 찍었다`, "work"); }
+  if (R.n === RPG.IG_RPG.gate) { R.open = s.t; out.push("첫 게시물을 올릴 준비가 됐다"); log(s, "인별: 촬영 세 번, 첫 게시물 준비를 마쳤다", "work"); }
+  else if (R.n < RPG.IG_RPG.gate) out.push(`첫 게시물 준비 · 촬영 ${R.n}/${RPG.IG_RPG.gate}`);
+  if (realOn(s) && I.fsT !== s.t) { I.fsT = s.t; const cap = K.realCap ?? 100, v = cap >= 100 ? IG_CH.real.field : Math.min(IG_CH.real.field, cap - (I.real ?? 0)); if (v > 0) out.push(...realAdd(s, v)); } /* 12-16 밸런스 손잡이: 촬영만으로는 신뢰도가 realCap 까지만 오른다(100 이면 예전과 같은 계산) */ // 예전 현장 촬영(한 달 1번)의 신뢰도 몫: 그달 첫 촬영에만(팬심 +1 은 뺐다: 달마다 쌓여 팬심이 10쯤 높게 머물러 파이어율이 뛰었다)
+  return { lines: [...out, ...lines], msg: r.pick(P.L) };
+}
+// 핫플 오픈 장면에서 찍으러 가면: 그 장소 드문 조각 확정(난수 없음)
+function rpgRare(s, spotId) {
+  const I = s.ins, R = I.rpg, P = RPG.SPOT[spotId]; if (!R || !P?.rare) return [];
+  const lines = [], st = (s.st?.sense || 0) >= 50 ? 3 : 2, c = { id: ++R.seq, k: P.rare.t, f: RPG.fieldOf(P.rare.t), st, fm: I.cc?.fmt || "photo", sp: P.id, t: s.t, rare: 1, rn: P.rare.n, hot: 1 };
+  const ok = noteAdd(R, c, lines); lines.push(...xpLines(s, c.f, RPG.IG_RPG.shoot.gxp));
+  if (R.rare[P.id] === undefined) { R.rare[P.id] = s.t; lines.unshift(`장소 도감: ${P.n} '${P.rare.n}'`); }
+  return [...(ok ? [`드문 조각: ${RPG.FIELDS[c.f]?.n || ""} #${RPG.cardName(c)} ${RPG.STAR(c.st)}`] : []), ...lines];
+}
+// 올리기에 쓸 카드(컨셉대로 = 주제와 맞는 카드 · 살짝 벗어난 글 = 다른 분야 카드 · 내 얘기 = 안 쓴다). 노트에서 꺼낸다
+function useCard(s, I, kind) {
+  const R = I.rpg; if (!RPG.gateDone(R) || kind === "off" || !R.note.length) return null;
+  const tp = I.cc?.topic, mb = mixOn(s) ? R.lt.mx.b : null, L = R.note.filter((c) => (kind === "on" ? c.f === tp || c.f === mb : c.f !== tp)); if (!L.length) return null; // 12-15 묶음 6: 섞는 중이면 섞은 분야 카드도
+  const nr = (c) => (kind === "drift" && RPG.isNear(tp, c.f) ? 1 : 0); // 12-15 묶음 3: 살짝 벗어난 글은 가까운 분야 카드부터
+  const ma = memeAge(s), mT = ma >= 0 && ma <= 1 ? RPG.MEME[R.mm.id].tags : [], mk = (c) => (mT.includes(c.k) ? 1 : 0); // 지금 뜬 밈에 맞는 카드부터(뜬 달·둘째 달)
+  const cbk = (c) => { const m = RPG.comboOf(c.k, I.cc.fmt, I.cc.tone); return m && (RPG.comboKnown(R, s.ng, m.c.id) || R.cbH?.[m.c.id] !== undefined) ? m.n : 0; }; // 12-15 묶음 4: 아는 명조합(찾았거나 힌트)에 맞는 카드부터
+  const c = L.sort((a, b) => nr(b) - nr(a) || mk(b) - mk(a) || cbk(b) - cbk(a) || b.st - a.st || a.t - b.t)[0]; R.note.splice(R.note.indexOf(c), 1); R.used = (R.used || 0) + 1; // 카드 경험치는 rpgPosted 가 준다
+  return c;
+}
+function rpgPosted(s, I, c, kind, vir) {
+  const R = I.rpg, out = [], G = RPG.IG_G, tp = I.cc?.topic;
+  if (c) out.push(`${c.mg ? "미니게임 대성공 · 인생샷 카드" : "콘텐츠 카드"} #${RPG.cardName(c)} ${RPG.STAR(c.st)} · 노출 +${Math.round(RPG.IG_RPG.card.per * c.st * 100 + (c.w ? G.mate.per * 100 : 0))}%${c.w ? ` · ${jo(c.w, "과", "와")} 함께 찍은 사진` : ""}`);
+  if (c?.w) s.mental = clamp(s.mental + G.mate.mental, 0, 100); // 12-14 묶음 2: 함께 찍은 카드(작게)
+  // 12-14 묶음 2: 분야 경험치(컨셉대로 +2 · 살짝 벗어난 글 +1 · 카드 +1 · 터진 글 +10 · 미니게임 대성공 +10, 숫자는 IG_G). 같은 분야는 한 줄로
+  const add = {}, put = (f, v) => { if (f && v > 0) add[f] = (add[f] || 0) + v; };
+  if (kind === "on") { put(tp, G.xp.on); R.pc[tp] = (R.pc[tp] || 0) + 1; } else if (kind === "drift") put(tp, G.xp.drift);
+  { const i0 = RPG.imgOf(R).st; imPush(R, kind === "on" ? tp : kind === "drift" && c ? c.f : "x"); const i1 = RPG.imgOf(R); if (i1.st > i0) out.push(`계정 이미지: ${RPG.fieldN(i1.f)} 계정(${RPG.IMG_N[i1.st]})`); } // 12-15 묶음 3
+  if (c) put(c.f, c.mg ? G.xp.mg : RPG.IG_RPG.card.gxp);
+  if (vir) put(tp, G.xp.viral);
+  for (const f of Object.keys(add)) out.push(...xpLines(s, f, add[f]));
+  if (R.p1 === null || R.p1 === undefined) { R.p1 = s.t; if (R.lt && R.lt.t0 < 0) { R.lt.t0 = s.t; R.lt.f0 = tp; } out.push("첫 게시물을 올렸다"); log(s, "인별: 첫 게시물을 올렸다", "work"); } // 12-15 묶음 6: 10년 전 오늘의 첫 게시물
+  return out;
+}
+const rpgGrace = (s, R) => !RPG.gateDone(R) || R.open === s.t;
+const dryW = (R) => { const W = RPG.IG_RPG.dryW, n = R.note.length; return n === 0 ? W.empty : n < 3 ? W.some : W.full; };
+export function dropCard(s, id) { const R = s.ins?.rpg, i = R ? R.note.findIndex((c) => c.id === +id) : -1; if (i < 0) return { ok: false, msg: "그 카드가 노트에 없어요" }; const c = R.note.splice(i, 1)[0]; return { ok: true, msg: `노트에서 ${jo(`'${RPG.cardName(c)}'`, "을", "를")} 지웠다` }; }
+// 예전 저장(스위치를 끈 채 저장한 판): 이미 게시물이 있으면 첫 게시물 문을 건너뛰고, 노트 3칸을 컨셉 주제 카드로 채우고, 분야 경험치를 게시물 수로 채운다
+function rpgAdopt(s, I) {
+  const R = I.rpg = RPG.rpgInit(), ups = (I.posts || 0) + (I.reels || 0);
+  if (!(ups > 0 || (I.feed || []).length)) return;
+  R.n = RPG.IG_RPG.gate; R.open = -1; R.p1 = -1; R.old = 1; R.tr.rf = -1; ltFill(s, I); // 끈 채 키운 계정: 광고 숨김 거절 기록 없음 · 묶음 6 첫 게시물 달 어림
+  const tp = I.cc?.topic; if (!tp || !RPG.FIELDS[tp]) return;
+  R.gxp[tp] = Math.min(RPG.gxpCap(0), ups * RPG.IG_G.xp.on); R.pc[tp] = ups; // 12-14 묶음 2: 올린 글 수로 경험치를 채우고 첫 벽 앞에서 멈춘다
+  const tags = Object.keys(RPG.TAGS).filter((k) => RPG.TAGS[k].f === tp);
+  for (let i = 0; i < RPG.IG_RPG.adopt.note; i++) { const h = hashStr(`${I.seed || 7}:igadopt:${i}`); R.note.push({ id: ++R.seq, k: tags[h % tags.length], f: tp, st: (h >>> 8) % 10 < 3 ? 2 : 1, fm: I.cc.fmt || "photo", sp: "home", t: s.t || 0, old: 1 }); }
+}
+// ───────── 12-14 분야 RPG 묶음 2(IG_RPG_ON): 분야 Lv1~10 · 세 번의 벽 · 분야 책·모임·레퍼런스 영상 · 취미·투잡 연결 Lv2 ─────────
+// 경험치: 컨셉대로 1편 +2 · 살짝 벗어난 글 +1 · 카드 +1 · 터진 글 +10 · 촬영 +2 · 맞는 협찬 +2 · 맞는 공구 +8 · 댓글함 +1 · 합방·콜라보 +10 · 분야 모임 +10 · 분야 책 +8 · 영상 +2 · 벽 돌파 +40 · 미니게임 대성공 +10.
+//   숫자는 ig_rpg.js IG_G(계획서 표 +3·+2·+6·+2·+4 는 봇에서 한 판 주력 Lv10 이 90%라 자주 생기는 것만 낮췄다).
+// 벽(3→4 · 6→7 · 9→10): 문턱에서 경험치가 멈춘다. 첫 벽은 재료 세 칸 중 둘, 두·세 번째 벽은 앞 두 칸(글 수·협찬 + 팬 모임·합방·선배)을 채우면 달 마감에 벽 장면. 세 칸이면 판정이 쉽다. 판정에 지면 석 달 쉬고 다시.
+// 단계 힘(그 분야 = 컨셉 주제): Lv1~3 일관성·★3 · Lv4 인사이트 정보 1/3 · Lv7 맞는 협찬 제안 +5%p·단가 ×1.03(12-16 밸런스: 예전 +15%p·×1.05) · Lv8 같은 분야 안 리브랜딩 팔로워 손해 없음 · Lv10 해마다 강의·심사.
+// 장소 도감: 그 분야 드문 조각을 찍은 장소 한 칸마다 그 분야 벽 판정이 쉬워진다(두 칸까지). 미니게임 '인생샷 각' 대성공 → 그 게시물에 ★3 인생샷 카드.
+const FN = (f) => RPG.fieldN(f);
+// 취미·다른 투잡과 맞는 분야(TOPICS 의 hobby·job 연결 그대로. 육아는 연결 없음)
+function fieldLinked(s, f) { const T = TOPICS[f]; return !!T && !!((T.hobby && (s.hb?.joined || []).some((h) => T.hobby.includes(h))) || (T.job && s.sj?.active?.includes(T.job))); }
+// 묶음 1 꼴(v1) 저장 → v2: 새 칸을 채우고, 경험치는 첫 벽 앞에서 멈춘다
+function rpgFix(s, I) {
+  const R = I.rpg, v = R.v || 1; if (v >= 6) return; R.v = 6; // 12-15 묶음 6: v5 → v6 은 10년 뒤(lt)만 새로 // 12-15 묶음 4: v3 → v4 도 새 칸만 · 묶음 5: v4 → v5 는 트리(tr)만 새로(포인트는 지난 기록에서 다시 센다)
+  const z = RPG.rpgInit(); for (const k of Object.keys(z)) if (R[k] === undefined) R[k] = z[k];
+  if (v < 2) { // 12-15 묶음 3·4: v2 이상은 새 칸만 채운다
+    for (const f of Object.keys(R.gxp || {})) R.gxp[f] = Math.min(RPG.gxpCap(RPG.wallN(R, f)), R.gxp[f] || 0);
+    const tp = I.cc?.topic; if (tp && RPG.FIELDS[tp] && !R.pc[tp]) R.pc[tp] = (I.posts || 0) + (I.reels || 0);
+  }
+  if (v < 5 && R.tr) R.tr.rf = -1; // 묶음 5 QA: 광고 숨김 거절 기록이 없던 저장
+  if (v < 6) ltFill(s, I); // 묶음 6: 첫 게시물 달을 지난 기록에서
+  if (v < 4) for (const f of Object.keys(RPG.FIELDS)) if (RPG.gLv(R, f) >= RPG.IG_G4.hintLv) R.cbL[f] = 1; // QA 2차: 이미 Lv4 넘은 분야는 힌트를 받은 셈(불러온 첫 달 힌트 몰림 막기)
+}
+// 책·모임·영상을 고를 분야: 컨셉 주제(없으면 경험치가 가장 많은 분야)
+export function focusF(s) { const I = s.ins, R = I?.rpg; if (!R) return null; const tp = I.cc?.topic; if (tp && RPG.FIELDS[tp]) return tp; return Object.keys(R.gxp || {}).filter((f) => RPG.FIELDS[f]).sort((a, b) => R.gxp[b] - R.gxp[a])[0] || null; }
+const bump = (o, t) => ({ t, n: (o?.t === t ? o.n : 0) + 1 });
+export const bookLeft = (s) => { const R = s.ins?.rpg; return !R ? 0 : RPG.IG_G.per.book - (R.bk?.t === s.t ? R.bk.n : 0); };
+export const videoLeft = (s) => { const R = s.ins?.rpg; return !R ? 0 : RPG.IG_G.per.video - (R.vd?.t === s.t ? R.vd.n : 0); };
+const MAT_N = (f, n, k) => (n === 0 ? { r: RPG.IG_WALL[f].rel, e: RPG.IG_WALL[f].exN, b: RPG.IG_WALL[f].bk } : n === 1 ? { f: `${FN(f)} 게시물 ${RPG.IG_G.posts2}편`, r: "팬 모임·합방", b: "책·영상" } : { f: `카피 계정 · ${FN(f)} 협찬`, r: "라이벌·선배", b: "책·영상" })[k] || "";
+// 벽 재료 한 칸 채우기(그 분야가 벽 앞일 때만). 새로 채웠으면 한 줄. 정체기의 벽(두 번째)의 인연 칸은 분야 모임으로는 안 찬다(팬 모임·합방)
+function wallMat(s, f, k, src) {
+  const R = s.ins?.rpg; if (!R || !RPG.FIELDS[f] || !RPG.atWall(R, f)) return null; const n = RPG.wallN(R, f);
+  if ((k === "e" && n !== 0) || k === "f" || (k === "r" && n === 1 && src === "meet")) return null;
+  const L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }); L.m = L.m || {}; if (L.m[k]) return null; L.m[k] = 1;
+  return `${FN(f)} '${RPG.wallName(f, n)}' 재료: ${MAT_N(f, n, k)}`;
+}
+// 벽 카드 정보: 세 칸 { k, n 이름, how 채우는 법, ok } · ready 장면이 뜰 만큼 찼나 · wait 판정에 진 뒤 숨 고르는 중 · rare 판정을 쉽게 하는 장소 도감 칸
+export function wallInfo(s, f) {
+  const R = s.ins?.rpg; if (!R || !RPG.FIELDS[f] || !RPG.atWall(R, f)) return null;
+  const G = RPG.IG_G, n = RPG.wallN(R, f), L = R.wl[f] || {}, m = L.m || {}, X = RPG.IG_WALL[f];
+  const fOk = n === 1 ? (R.pc[f] || 0) >= G.posts2 : n === 2 ? R.cp?.[f] !== undefined || (R.dl[f] || 0) >= G.deals3 : false;
+  const S = n === 0 ? [["r", "분야 모임·합방"], ["e", `${X.exN} 촬영`], ["b", "분야 책·레퍼런스 영상"]]
+    : [["f", n === 1 ? `${FN(f)} 컨셉대로 올린 글 ${Math.min(R.pc[f] || 0, G.posts2)}/${G.posts2}편` : `카피 계정 장면을 넘기거나 ${FN(f)} 맞는 협찬 ${Math.min(R.dl[f] || 0, G.deals3)}/${G.deals3}건`], ["r", n === 1 ? "팬 모임·합방" : "분야 모임·합방"], ["b", "분야 책·레퍼런스 영상"]];
+  const slots = S.map(([k, how]) => ({ k, n: MAT_N(f, n, k), how, ok: k === "f" ? fOk : !!m[k] }));
+  const got = slots.filter((x) => x.ok).length;
+  return { f, n, name: RPG.wallName(f, n), slots, got, rare: Math.min(G.wall.rareMax, RPG.rareN(R, f)), ready: n === 0 ? got >= 2 : slots[0].ok && slots[1].ok, wait: (L.re || 0) > s.t, fails: L.f || 0 };
+}
+// 지금 벽 앞인 분야(컨셉 주제 먼저, 그다음 경험치 많은 순)
+export const wallsNow = (s) => { const I = s.ins, R = I?.rpg, tp = I?.cc?.topic; return !R ? [] : Object.keys(R.gxp || {}).filter((f) => RPG.FIELDS[f] && RPG.atWall(R, f)).sort((a, b) => (b === tp) - (a === tp) || R.gxp[b] - R.gxp[a]); };
+function wallScene(s, f, W) {
+  const G = RPG.IG_G, n = W.n, X = n === 0 ? RPG.IG_WALL[f] : RPG.IG_WALL2[n], dc = G.wall.dc[W.got >= 3 ? 1 : 0] + n * G.wall.tier - W.rare * G.wall.rare, F = (t) => t.replace(/\{F\}/g, FN(f));
+  const ng = `${FN(f)} 사진을 백 장 넘게 다시 골랐다. 고를수록 다 비슷해 보였다. 오늘은 휴대폰을 내려놓았다.`;
+  return { kind: "event", tag: "인별그램", title: `${FN(f)} · ${W.name}`, onChoose: "ig_wall", wf: f, best: [(s.st?.sense || 0) >= (s.st?.write || 0) ? 0 : 1], // 12-15 QA: 추천이 '묵혀 둔다'에 붙지 않게, 더 센 능력치 판정을 추천
+   
+    text: `${F(X.x)}\n\n모아 둔 재료: ${W.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}${W.rare ? ` · 장소 도감 ${W.rare}칸` : ""}`,
+    choices: [
+      { t: "사진을 처음부터 다시 고른다", check: { stat: "sense", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
+      { t: "캡션을 처음부터 다시 쓴다", check: { stat: "write", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
+      { t: "한 달 더 묵혀 둔다", eff: {}, text: "앱을 닫았다. 모아 둔 재료를 한 번 더 펼쳐 보기로 했다." },
+    ] };
+}
+// 벽 장면 고른 뒤(CHOOSE.ig_wall): 0·1 판정 · 2 한 달 묵힘. 막히면 석 달 쉬고 다시(재료는 남는다)
+function rpgWallPick(s, r, i, okv, sc) {
+  const R = s.ins?.rpg, f = sc?.wf; if (!R || !RPG.FIELDS[f] || !RPG.atWall(R, f)) return [];
+  const G = RPG.IG_G, L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }), nm = RPG.wallName(f, L.n);
+  if (i === 2) return ["벽 앞에서 한 달 더 숨을 고른다"];
+  if (!okv) { L.re = s.t + G.wall.re; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
+  L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'을 넘었다`, "work");
+  const lv = RPG.gLv(R, f);
+  return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${lv} ${G.lvN[lv - 1]}`, ...xpLines(s, f, G.xp.wall)];
+}
+// 달 마감(month 끝): 취미·투잡 연결 Lv2 · Lv4 인사이트 정보 · 벽 장면(한 달에 하나) · Lv10 강의·심사
+// ───────── 12-15 묶음 3: 밈 붐 · 유행 경쟁 몰림 · 붐 소문 · 계정 이미지 ─────────
+// 밈 일정은 판 씨앗 + 달로 만든 따로 난수(엔진 난수 차례를 건드리지 않는다)
+export const spotCost = (s, P) => Math.round((P?.cost || 0) * SYN.pi(s));
+function imPush(R, f) { (R.im = R.im || []).push(f || "x"); if (R.im.length > RPG.IG_G3.img.n) R.im.splice(0, R.im.length - RPG.IG_G3.img.n); }
+const mmRng = (s, k) => makeRng({ v: hashStr(`${s.ins.seed}:mm:${k}:${s.t}`) });
+function mmPick(rr, R) { const L = RPG.IG_MEME.filter((m) => m.id !== R.mm?.id && m.id !== R.mmLast); return rr.pick(L.length ? L : RPG.IG_MEME).id; }
+export const memeAge = (s) => { const R = s.ins?.rpg; return R?.mm && s.t >= R.mm.t0 && s.t <= R.mm.end ? s.t - R.mm.t0 : -1; }; // 12-15 QA 2차: t0 = 플레이어가 처음 보는 달(나이 0)
+// 올린 글이 지금 밈을 탔으면 배율을 돌려준다(아니면 1). 셋째 달부터는 '철 지난 밈' 댓글(밈마다 한 번)
+function memePost(s, I, fk, cu, kind, g, lines) {
+  const R = I.rpg, a = memeAge(s); if (a < 0 || kind === "off") return 1;
+  const M = RPG.MEME[R.mm.id]; if (!RPG.memeHit(M, fk, I.cc.topic, cu)) return 1;
+  const m = RPG.memeShare(a); R.ms.ride++; R.ms.g += Math.round(g * (m - 1)); if (a === 0) R.ms.a0 = (R.ms.a0 || 0) + 1; if (!R.mm.rd) { R.mm.rd = 1; R.ms.rm = (R.ms.rm || 0) + 1; } // QA 2차: a0 뜬 달에 탄 글 · rm 탄 밈 수(기록만)
+  lines.push(`'${M.n}'에 올라탄 글 · 노출 ${m >= 1 ? "+" : "−"}${Math.abs(Math.round((m - 1) * 100))}%`);
+  if (a >= 2 && !R.mm.late) { const L = RPG.IG_G3.meme.late; R.mm.late = 1; R.ms.late++; I.cons = clamp(I.cons + L.cons, 0, 100); I.ctrv = clamp(I.ctrv + L.ctrv, 0, 100); lines.push(`"이거 철 지난 밈 아니에요?" 댓글 · 일관성 −${-L.cons} · 논란 +${L.ctrv}`); }
+  return m;
+}
+function memeScene(s, M) {
+  const R = s.ins.rpg, heard = R.mmH === M.id, dc = 45 - (heard ? RPG.IG_G3.rumor.dc : 0), st = M.tw || "sense";
+  return EV("chal", "밈 붐", `${heard ? "귀띔받은 그 밈이 진짜로 떴다. " : ""}요즘 탐색 탭이 온통 '${M.n}'이다. 같은 음악, 같은 구도가 끝없이 올라온다. 따라 하면 노출은 좋겠지만, 내 컨셉과 어떻게 엮을지는 내 몫이다.`, [
+    C("그대로 따라 한다", { fp: 3, fcap: 2500, cons: -6, mm: "copy" }, "평범하게 묻혔다."),
+    CK("내 컨셉으로 비틀어 올린다", st, dc, ["\"이걸 이렇게 바꾸네\" 탐색 탭에 걸렸다.", { fp: 8, fcap: 6000, fadd: 120, cons: 3, mm: "tw" }], ["어정쩡했다. 둘 다 아닌 게시물.", { cons: -3, mm: "ng" }]),
+    C("패스한다", { cons: 2, mm: "pass" }, "밈은 그대로 흘러갔다. 내 피드는 평소대로."),
+  ], { rec: (s.st[st] || 0) >= dc - 5 ? 1 : 2 });
+}
+function rpgMemeAns(s, how, out) { const R = s.ins.rpg; if (how === "tw") R.ms.tw++; }
+function rpgMeme(s, notes, scenes) {
+  const I = s.ins, R = I.rpg, G3 = RPG.IG_G3, tp = I.cc?.topic, T = I.trend;
+  if (T) { const k = `${T.topic}.${T.fmt}.${T.n || 0}`; if (R.trK !== k) { R.trK = k; R.trT = s.t + 1; } else if (tp === T.topic && s.t - R.trT === G3.trend.from - 2) notes.push(`인별: '${TOPICS[T.topic].n}' 유행에 비슷한 계정이 몰리기 시작했다`); }
+  if (!RPG.gateDone(R)) return; // 첫 게시물 전에는 밈이 안 보인다
+  // 12-15 QA 2차: 월말(s.t)에 처리하고 s.t++ 하므로 밈·유행은 다음 달(s.t + 1)을 첫 달로 잡는다. 끝난 밈은 마지막 달 월말에 지운다
+  if (R.mm && s.t >= R.mm.end) { notes.push(`인별: ${jo(`'${RPG.MEME[R.mm.id].n}'`, "이", "가")} 탐색 탭에서 사라졌다`); R.mmLast = R.mm.id; R.mm = null; R.mmH = null; }
+  if (R.mmNx < 0) { const rr = mmRng(s, "nx"); R.mmNx = s.t + rr.int(G3.meme.gap[0], G3.meme.gap[1]); R.mmQ = mmPick(rr, R); }
+  const lv = tp && RPG.FIELDS[tp] ? RPG.gLv(R, tp) : 1;
+  if (!R.mm && s.t === R.mmNx - 1 && lv >= G3.rumor.lv && R.mmQ) { // 분야 Lv5: 한 달 먼저 소문(맞을 때가 많다)
+    const rr = mmRng(s, "rm"), acc = Math.min(G3.rumor.acc[1], G3.rumor.acc[0] + G3.rumor.step * (lv - G3.rumor.lv));
+    R.mmH = rr.chance(acc) ? R.mmQ : rr.pick(RPG.IG_MEME.filter((m) => m.id !== R.mmQ)).id;
+    notes.push(`인별: ${RPG.fieldN(tp)} 계정 단톡방에서 요즘 ${jo(`'${RPG.MEME[R.mmH].n}'`, "이", "가")} 돈다더라`);
+  }
+  if (!R.mm && s.t >= R.mmNx) {
+    const rr = mmRng(s, "go"), id = R.mmQ || mmPick(rr, R), M = RPG.MEME[id], life = rr.int(G3.meme.life[0], G3.meme.life[1]);
+    R.mm = { id, t0: s.t + 1, end: s.t + life, late: 0 }; R.ms.n++; R.mmNx = R.mm.end + rr.int(G3.meme.gap[0], G3.meme.gap[1]); R.mmQ = mmPick(rr, R);
+    if (I.f >= G3.meme.fMin && M.f.includes(tp) && s.t - (R.mmSc ?? -99) >= G3.meme.scGap && !scenes.some((x) => x?.kind === "event" && x.tag === "인별그램")) { scenes.push(memeScene(s, M)); I.ev.t = s.t; R.mmSc = s.t; } // 장면은 내 분야 밈일 때만, 예전 챌린지 장면처럼 10달에 한 번까지
+    else notes.push(`인별: 탐색 탭에 ${jo(`'${M.n}'`, "이", "가")} 돌기 시작했다${R.mmH === id ? "(단톡방에서 들은 그 밈)" : ""}`);
+  }
+}
+// ───────── 12-15 묶음 4: 명조합 · 조합 도감 · 힌트 ─────────
+// 조합 도감은 이번 판 R.cb 와 지난 인생 s.ng.igCb(회차 공용 기록 meta.igCb → 다음 판 시작 때 s.ng 로)를 합쳐 본다
+function comboPost(s, I, fk, cu, kind, lines) {
+  const R = I.rpg; if (kind === "off" || !cu) return 1;
+  const m = RPG.comboOf(cu.k, fk, I.cc.tone); if (!m) return 1;
+  const G4 = RPG.IG_G4, c = m.c; let x = m.n === 3 ? G4.c3 : G4.c2; R.cs[m.n === 3 ? "n3" : "n2"]++;
+  const a = memeAge(s), mm = m.n === 3 && a >= 0 && a <= 1 && RPG.MEME[R.mm.id].tags.includes(cu.k); // QA 2차: 셋 맞음만
+  if (mm) { x *= G4.meme; R.cs.mm++; }
+  if (m.n === 3) { R.cbc[c.id] = (R.cbc[c.id] || 0) + 1; if (R.cb[c.id] === undefined && R.cbc[c.id] >= G4.find) { R.cb[c.id] = s.t; log(s, `인별 명조합 ${jo(`'${c.n}'`, "을", "를")} 찾았다`, "work"); lines.push(`조합 도감: ${jo(`'${c.n}'`, "이", "가")} 적혔다(#${RPG.tagName(c.k)} × ${FMTS[c.fmt].n} × ${TONES[c.tone].n})`); } }
+  const kn = RPG.comboKnown(R, s.ng, c.id), pct = Math.round((x - 1) * 100);
+  lines.push(`${kn ? `명조합 '${c.n}'` : "잘 맞는 조합"} ${RPG.STARS2(m.n - 1)} · 노출 +${pct}%${mm ? " · 지금 도는 밈까지 겹쳤다" : ""}`);
+  return x;
+}
+// 힌트 하나: 그 분야에서 아직 모르는(이번 판·지난 인생 모두) · 힌트도 없는 조합 중 목록 앞의 것(난수 없음)
+function cbHint(s, f) { const R = s.ins.rpg, c = RPG.IG_COMBOS.find((x) => x.f === f && !RPG.comboKnown(R, s.ng, x.id) && R.cbH[x.id] === undefined); if (c) R.cbH[c.id] = s.t; return c || null; }
+// 다음 회차로 넘길 조합 도감(지난 기록 + 이번 판). 끈 판이면 null(기록을 그대로 둔다)
+export function cbEndRec(s, prev) { if (!rpgOn(s)) return null; const A = new Set([...(Array.isArray(prev) ? prev : []), ...(s.ng?.igCb || []), ...Object.keys(s.ins.rpg.cb || {})]); return [...A].filter((id) => RPG.COMBO[id]).sort(); }
+export function cbDex(s) { const R = s.ins?.rpg; if (!R) return []; return RPG.IG_COMBOS.map((c) => ({ c, here: R.cb?.[c.id] !== undefined, past: !!s.ng?.igCb?.includes?.(c.id), hint: R.cbH?.[c.id] !== undefined, n: R.cbc?.[c.id] || 0 })); }
+function rpgTick(s, notes, scenes) {
+  treeTick(s, notes, scenes); // 12-15 묶음 5: 포인트 재료·칭호·전직 장면
+  { const R = s.ins.rpg; for (const f of Object.keys(RPG.FIELDS)) if (!R.cbL[f] && RPG.gLv(R, f) >= RPG.IG_G4.hintLv) { R.cbL[f] = 1; const h = cbHint(s, f); if (h) notes.push(`인별: ${FN(f)} Lv${RPG.IG_G4.hintLv} · 조합 힌트 '${h.n}' #${RPG.tagName(h.k)} × ${FMTS[h.fmt].n} × ???`); } } // 12-15 묶음 4
+  const I = s.ins, R = I.rpg, G = RPG.IG_G, tp = I.cc?.topic;
+  for (const f of Object.keys(RPG.FIELDS)) if (!R.hb[f] && fieldLinked(s, f)) { R.hb[f] = 1; if ((R.gxp[f] || 0) < G.xp.hobby) { R.gxp[f] = Math.min(RPG.gxpCap(RPG.wallN(R, f)), G.xp.hobby); const lv = RPG.gLv(R, f); notes.push(`인별: ${FN(f)} Lv${lv} ${G.lvN[lv - 1]} · 취미·투잡에서 쌓인 감`); } }
+  if (tp && RPG.FIELDS[tp] && RPG.gLv(R, tp) >= 4 && (I.reveal || 0) < 1) I.reveal = 1; // Lv4: 내 컨셉 시장 정보 1/3 이 처음부터 보인다
+  for (const f of wallsNow(s)) { const W = wallInfo(s, f); if (W && W.ready && !W.wait) { (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }).re = s.t + 1; scenes.push(wallScene(s, f, W)); break; } }
+  if (s.cal === 11 && R.jY !== s.year) {
+    const L = Object.keys(R.gxp).filter((f) => RPG.FIELDS[f] && RPG.gLv(R, f) >= 10 - tx(s, "lecLv")); // 12-15 묶음 5: 강의 제안(Lv7부터)
+    if (L.length) { R.jY = s.year; const nm = L.slice(0, 2).map(FN).join("·"), fee = Math.round(G.lecture * Math.min(2, L.length) * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "인별 수익", fee); I.monthRev += fee; notes.push(`인별: ${nm} 강의·심사 제안을 받았다 · +${won(fee)}`); log(s, `인별 ${nm} 강의·심사 +${won(fee)}`, "work"); }
+  }
+  lateTick(s, notes, scenes); // 12-15 묶음 6: 10년 뒤(분야 섞기 알림 · 따라 하는 계정 · 신분야 장면 · 10년 전 오늘)
+  { const T = R.tr, bk = tx(s, "book"); if (T && bk && s.cal === 11 && T.bY !== s.year && Object.keys(RPG.FIELDS).some((f) => RPG.gLv(R, f) >= 10)) { T.bY = s.year; const fee = Math.round(G.lecture * IGT_BOOK * bk * SYN.pi(s)); s.cash += fee; addMoney(s, "inc", "인별 수익", fee); I.monthRev += fee; notes.push(`인별: 분야 책 인세 +${won(fee)}`); } } // 12-15 묶음 5: 분야 교과서
+}
+function rpgBook(s, r, arg) {
+  const R = s.ins.rpg, f = RPG.FIELDS[arg] ? arg : focusF(s); R.bk = bump(R.bk, s.t); gainStat(s, "sense", 0.15);
+  const up = xpLines(s, f, RPG.IG_G.xp.book), mat = wallMat(s, f, "b"), bk = `'${RPG.IG_WALL[f]?.bk || "책"}'`;
+  return { lines: [`${FN(f)} 분야 책`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`${bk}에서 밑줄 그은 문장을 캡션 메모장에 옮겼다.`, `도서관 구석에 ${FN(f)} 쪽 책을 세 권 쌓아 놓고 읽었다. 잘 저장되는 사진에는 이유가 있었다.`, `퇴근길 지하철에서 ${jo(bk, "을", "를")} 끝까지 봤다. 다음 사진의 구도가 떠올랐다.`]) };
+}
+function rpgMeet(s, r, arg) {
+  const R = s.ins.rpg, f = RPG.FIELDS[arg] ? arg : focusF(s), n = RPG.wallN(R, f), at = RPG.atWall(R, f), X = RPG.IG_WALL[f]; R.mt = s.t; gainStat(s, "talk", 0.15);
+  const up = xpLines(s, f, RPG.IG_G.xp.meet), mat = at ? wallMat(s, f, "r", "meet") : null;
+  const msg = at && n === 0 ? `${jo(X.rel, "과", "와")} 오래 이야기를 나눴다. ${FN(f)} 사진에 쓸 말이 생겼다.` : at && n === 2 ? "이 분야를 오래 한 선배와 마주 앉았다. 요즘 뜨는 계정 이야기가 나오자 둘 다 말이 빨라졌다." : r.pick([`${FN(f)} 계정을 하는 사람들 모임에 나갔다. 서로 피드를 넘겨 보며 한참 웃었다.`, `${FN(f)} 쪽 사람들과 저녁을 먹었다. 요즘 뭐가 저장되는지 이야기가 끝나지 않았다.`]);
+  return { lines: [`${FN(f)} 분야 모임`, ...up, ...(mat ? [mat] : [])], msg };
+}
+// 레퍼런스 영상(행동력 없음, 달 2번). 화면·봇에서 부른다
+export function watchVideo(s, f) {
+  const I = s.ins, R = I?.rpg; if (!R || !rpgOn(s) || !I.cc) return { ok: false, msg: "지금은 볼 수 없어요" }; f = RPG.FIELDS[f] ? f : focusF(s);
+  if (!f) return { ok: false, msg: "분야가 아직 없어요" }; if (videoLeft(s) <= 0) return { ok: false, msg: `이번 달 영상은 ${RPG.IG_G.per.video}번 다 봤어요` };
+  R.vd = bump(R.vd, s.t); const up = xpLines(s, f, RPG.IG_G.xp.video), mat = wallMat(s, f, "b");
+  return { ok: true, msg: [`${FN(f)} 레퍼런스 영상`, ...up, ...(mat ? [mat] : [])].join(" · ") };
+}
+// 미니게임 '인생샷 각' 대성공(cards.js mgReward 가 rpg.mg 에 그달을 적는다) → 그 게시물에 ★3 인생샷 카드(노트에서 꺼내지 않는다)
+function mgCard(s, I, id, kind) {
+  const R = I.rpg; if (id !== "in_post" || R.mg !== s.t || kind === "off" || !RPG.gateDone(R)) return null;
+  const tp = I.cc?.topic; if (!RPG.FIELDS[tp]) return null; R.mg = -1; R.used = (R.used || 0) + 1;
+  const tags = Object.keys(RPG.TAGS).filter((k) => RPG.TAGS[k].f === tp);
+  return { id: ++R.seq, k: tags[0], f: tp, st: 3, fm: I.cc.fmt || "photo", sp: "home", t: s.t, mg: 1, rn: "인생샷" };
+}
+// 콜라보·합방(+10) · 인플루언서 모임 · 팬 모임 · 라이벌 장면 → 컨셉 분야 벽의 인연 재료
+function rpgBond(s, ig) {
+  const I = s.ins, R = I.rpg, f = I.cc?.topic; if (!R || !RPG.FIELDS[f]) return [];
+  const out = [], k = ig.cw?.k, big = ig.cine === "in_collab" || k === "live";
+  if (big) out.push(...xpLines(s, f, RPG.IG_G.xp.collab));
+  if (big) { const h = cbHint(s, f); if (h) out.push(`합방 상대가 '${h.n}' 이야기를 꺼냈다: #${RPG.tagName(h.k)} × ${FMTS[h.fmt].n} × ???`); } // 12-15 묶음 4: 합방에서 조합 힌트
+  if (big || k === "moim" || k === "script" || k === "raw" || ig.meetup) { const m = wallMat(s, f, "r"); if (m) out.push(m); }
+  return out;
+}
+// ───────── 12-15 묶음 5(IG_RPG_ON): 전직형 스킬 트리·칭호 ─────────
+// 공통 틀 tree.js(찍기·반쯤 찍힌 칸·효과 합) + 인별 데이터 ig_tree.js. 상태는 s.ins.rpg.tr(저장 v5).
+// 포인트 = 계정 단계(나노·마이크로·매크로·메가, 1점씩) + 분야 벽 돌파(rpg.pt) + 업의 이해도 등급(견습~명인, 1점씩, 가장 높았던 등급) + 1·2차 전직(1점씩).
+//   모두 지난 기록에서 다시 셀 수 있는 값이라, 스위치를 끈 채 키운 계정도 켜고 불러오면 포인트가 채워진다.
+// 1차 전직: 첫 게시물 뒤 나노(1천) → 장면에서 주방향 하나. 2차 전직(플랫폼판): 1차 전직 다음 달부터, 첫 플랫폼 이사를 따라간 뒤 + 어느 분야 Lv5.
+// 칭호: 분야 Lv5·7·10 과 특별 칭호. 새로 받은 칭호를 프로필 위 칭호 띠에 건다(직접 고르면 그대로 둔다).
+const IGT_BOOK = 1.5; // 분야 교과서 책 인세 = 강의·심사 한 번 값 × 1.5
+export function treeOn(s) { return rpgOn(s) && !!s.ins?.rpg?.tr; }
+export function treePts(s) {
+  const I = s.ins, R = I?.rpg, T = R?.tr; if (!T) return 0;
+  return Math.min(4, Math.max(0, Math.max(I.lv || 1, lvOf(I.f || 0)) - 1)) + (R.pt || 0) + (T.uh || 0) + (T.c1 ? 1 : 0) + (T.c2 ? 1 : 0);
+}
+export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.ins.rpg.tr.sp || 0)) : 0);
+const lv5Any = (R) => Object.keys(RPG.FIELDS).some((f) => RPG.gLv(R, f) >= 5);
+const movedOnce = (I) => (I.pf?.n || 0) >= 1 || (I.pf?.at || 0) >= 1;
+function treeTick(s, notes, scenes) {
+  const I = s.ins, R = I.rpg, T = R.tr; if (!T) return;
+  const u = UND.score(s, "insta"), un = Object.values(UND.TH).filter((x) => u >= x).length; if (un > (T.uh || 0)) T.uh = un;
+  if ((I.hidAds || []).length || (I.adCaught || 0) > 0 || (I.offers || []).some((o) => o.hid)) T.hid = 1; // QA: 숨긴 광고가 지워진 예전 저장도 적발 기록·숨김 약속으로 잡는다
+  T.rm = (I.real ?? 0) >= 90 ? (T.rm || 0) + 1 : 0; // 이어진 달 수
+  if (I.cc?.fmt === "info" && I.mo?.t === s.t) T.sv = (T.sv || 0) + (I.mo.sv || 0);
+  { const m = I.lastMeet; if (m && m.size === "big" && m.att >= m.seats) T.full = 1; }
+  const nw = IGT.titlesNow(s, I, R, T).filter((id) => T.tt[id] === undefined);
+  if (nw.length) { for (const id of nw) T.tt[id] = s.t; if (!T.tm) T.ts = nw[nw.length - 1]; const nm = nw.map((id) => IGT.titleName(id, R)); notes.push(`인별: 칭호 「${nm.join("」 「")}」`); log(s, `인별 칭호 「${nm.join("」 「")}」`, "work"); }
+  if (scenes.some((x) => x?.onChoose === "ig_cls") || (s.sceneQ || []).some((x) => x?.onChoose === "ig_cls")) return;
+  const again = (q) => q < 0 || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  if (!T.c1 && RPG.gateDone(R) && Math.max(I.lv || 1, lvOf(I.f || 0)) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
+  if (T.c1 && !T.c2 && s.t >= T.c1.t && movedOnce(I) && lv5Any(R) && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+}
+function clsScene(s, n) {
+  const I = s.ins, T = I.rpg.tr, D = IGT.IG_TREE.dirs;
+  if (n === 1) {
+    const rec = IGT.recDir(I), order = [rec, ...IGT.DIRS.filter((d) => d !== rec)];
+    return { kind: "event", tag: "인별그램", title: "1차 전직 · 기다리는 사람이 생긴 계정", onChoose: "ig_cls", cls: 1, dirs: order, rec: 0, best: [0],
+      text: `${IGT.CLS_TXT.c1}\n\n고른 길이 스킬 트리의 주방향이 된다. 다른 방향도 세 칸까지는 찍을 수 있다.`,
+      choices: order.map((d) => ({ t: `${D[d].c1}(${D[d].n}) · ${IGT.CLS_TXT.pick[d]}`, eff: {}, text: `프로필 소개 첫 줄을 고쳐 썼다. '${D[d].c1}'.` })) };
+  }
+  const d = D[T.c1.d];
+  return { kind: "event", tag: "인별그램", title: `2차 전직 · ${d.c2}`, onChoose: "ig_cls", cls: 2, rec: 0, best: [0],
+    text: `${IGT.CLS_TXT.c2}\n\n${d.c1} → ${d.c2}. 스킬 트리에 플랫폼판이 생겼다. 1차판에서 찍은 칸은 플랫폼판 같은 자리에 반쯤 찍힌 채 넘어간다.`,
+    choices: [{ t: `${d.c2}로 간다`, eff: {}, text: "새 플랫폼의 문법으로 첫 기획서를 다시 썼다." }] };
+}
+function clsPick(s, i, sc) {
+  const I = s.ins, T = I?.rpg?.tr; if (!T) return []; const D = IGT.IG_TREE.dirs;
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || IGT.recDir(I); TR.classUp1(IGT.IG_TREE, T, d, s.t); log(s, `인별 1차 전직: ${D[d].c1}(${D[d].n})`, "work"); return [`1차 전직: ${D[d].c1}(${D[d].n})`, "스킬 포인트 +1"]; }
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(IGT.IG_TREE, T, s.t), d = D[T.c1.d]; log(s, `인별 2차 전직: ${d.c2}`, "work"); return [`2차 전직: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  return [];
+}
+// 화면에서 칸 찍기·주방향 바꾸기·칭호 고르기(행동력 없음)
+export function treeTake(s, id) {
+  if (!treeOn(s)) return { ok: false, msg: "지금은 찍을 수 없어요" };
+  const T = s.ins.rpg.tr, h = TR.find(IGT.IG_TREE, id), res = TR.take(IGT.IG_TREE, T, id, treeFree(s));
+  if (!res.ok) return { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
+  return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
+}
+export function treeDir(s, d) {
+  if (!treeOn(s)) return { ok: false, msg: "지금은 바꿀 수 없어요" }; const T = s.ins.rpg.tr;
+  const r = TR.setDir(IGT.IG_TREE, T, d); if (!r) return { ok: false, msg: T.c2 ? "2차 전직 뒤에는 주방향을 바꾸지 않아요" : "그대로예요" };
+  const D = IGT.IG_TREE.dirs[d]; return { ok: true, msg: `주방향: ${D.n}(${D.c1})${r.back.length ? ` · 옛 주방향 칸 ${r.back.length}개를 되돌려 포인트 +${r.refund}` : ""}` };
+}
+export function treeTitle(s, id) { if (!treeOn(s)) return { ok: false, msg: "" }; const T = s.ins.rpg.tr; if (id && T.tt[id] === undefined) return { ok: false, msg: "아직 없는 칭호예요" }; T.ts = id || null; T.tm = 1; return { ok: true, msg: id ? `칭호 띠: ${IGT.titleName(id, s.ins.rpg)}` : "칭호 띠를 내렸어요" }; }
+// 화면용 묶음
+export function treeView(s) {
+  if (!treeOn(s)) return null; const T = s.ins.rpg.tr;
+  return { def: IGT.IG_TREE, st: T, pts: treePts(s), free: treeFree(s), open: TR.open(IGT.IG_TREE, T, treeFree(s)), sub: TR.subUsed(IGT.IG_TREE, T) };
+}
+export const titleBand = (s) => { if (!treeOn(s)) return null; const T = s.ins.rpg.tr, ids = Object.keys(T.tt || {}); if (!ids.length) return null; return { cur: T.ts && T.tt[T.ts] !== undefined ? T.ts : null, ids: ids.sort((a, b) => T.tt[a] - T.tt[b]), name: (id) => IGT.titleName(id, s.ins.rpg), how: IGT.titleHow }; };
+function treeBot(s) {
+  const T = s.ins?.rpg?.tr; if (!T) return; const pref = IGT.SUB_PREF[T.c1?.d] || [];
+  for (let g = 0; g < 40; g++) { const id = TR.botPick(IGT.IG_TREE, T, treeFree(s), pref); if (!id) break; TR.take(IGT.IG_TREE, T, id, treeFree(s)); }
+}
+// ───────── 12-15 묶음 6(IG_RPG_ON): 10년 뒤 — 분야 섞기 · 신분야 개척 · 10년 전 오늘 ─────────
+// 숫자는 ig_rpg.js IG_LATE. 상태는 s.ins.rpg.lt(저장 v6). 조건이 맞는 달에 그때 생기고, 화면에 미리 알리지 않는다.
+// 장면(신분야 · 10년 전 오늘)은 그 달에 다른 사건 장면이 없을 때만 띄운다(판 변화·라이벌·히든 길·2부 목표 장면과 같은 달에 몰리지 않게).
+const LT = () => RPG.IG_LATE;
+// 첫 게시물 달·분야를 지난 기록에서(예전 저장): 첫 게시물 달이 있으면 그 달, 없으면 올린 글 수 ÷ 3달
+function ltFill(s, I) {
+  const R = I.rpg; if (!R) return; if (!R.lt) R.lt = RPG.ltInit(); const L = R.lt; if (L.t0 >= 0) return;
+  const ups = (I.posts || 0) + (I.reels || 0);
+  if (R.p1 !== null && R.p1 !== undefined && R.p1 >= 0) L.t0 = R.p1; else if (ups > 0) L.t0 = Math.max(0, (s.t || 0) - Math.ceil(ups / 3));
+  if (L.t0 >= 0 && !L.f0) L.f0 = I.cc?.topic || null;
+}
+export const ltAge = (s) => { const L = s.ins?.rpg?.lt; return L && L.t0 >= 0 ? s.t - L.t0 : -1; };
+const lv7s = (R) => Object.keys(RPG.FIELDS).filter((f) => RPG.gLv(R, f) >= LT().lv);
+// 분야 섞기가 생겼나(컨셉 화면 칩): 인별 10년 + 컨셉 주제 Lv7 + 다른 분야 Lv7
+export function mixOpen(s) {
+  if (!rpgOn(s)) return false; const I = s.ins, R = I.rpg, tp = I.cc?.topic; if (!R.lt || !tp || !RPG.FIELDS[tp]) return false;
+  return ltAge(s) >= LT().age && RPG.gLv(R, tp) >= LT().lv && lv7s(R).some((f) => f !== tp);
+}
+const mixOn = (s) => { if (!IG_RPG_ON) return false; const I = s.ins, M = I?.rpg?.lt?.mx; return !!M && I.cc?.topic === M.a; };
+const nfLive = (s) => { const L = s.ins?.rpg?.lt; return !!(L?.nf && L.mx && L.nf.a === L.mx.a && L.nf.b === L.mx.b && s.ins.cc?.topic === L.mx.a); };
+const lateMul = (s) => (nfLive(s) ? RPG.nfMul(s.ins.rpg.lt.nf, s.t) : 1);
+const ltPay = (s) => (IG_RPG_ON && nfLive(s) ? 1 + LT().pay : 1); // 끄면 1(곱해도 값이 같다)
+// 섞기 시작: 한 축 리브랜딩과 같은 값(그 분야 Lv8 이면 팔로워 손해 없음 · 석 달에 한 번)
+export function mixStart(s, b, ka, kb) {
+  if (!mixOpen(s)) return { ok: false, msg: "지금은 섞을 수 없어요" };
+  const I = s.ins, R = I.rpg, L = R.lt, a = I.cc.topic, Z = LT().start;
+  if (L.mx) return { ok: false, msg: "이미 섞는 중이에요" };
+  if (!RPG.FIELDS[b] || b === a || RPG.gLv(R, b) < LT().lv) return { ok: false, msg: `섞을 분야는 Lv${LT().lv} 이상이어야 해요` };
+  if (!RPG.TAGS[ka] || RPG.fieldOf(ka) !== a || !RPG.TAGS[kb] || RPG.fieldOf(kb) !== b) return { ok: false, msg: "두 분야 꼬리표를 하나씩 골라 주세요" };
+  if (s.t - I.rbT < 3) return { ok: false, msg: "리브랜딩한 지 석 달이 안 됐어요(섞기도 리브랜딩)" };
+  I.rbT = s.t; const d = RPG.gLv(R, a) >= 8 ? 0 : fLoss(s, Z.fp); I.cons = clamp(I.cons - Z.cons, 20, 100); I.ccAge = Math.min(I.ccAge, Z.age);
+  L.mx = { a, b, ka, kb, t: s.t, n: 0 }; L.mxN = (L.mxN || 0) + 1;
+  log(s, `인별 분야 섞기: #${RPG.tagName(ka)} × #${RPG.tagName(kb)}`, "work");
+  return { ok: true, msg: `분야 섞기: #${RPG.tagName(ka)} × #${RPG.tagName(kb)} · 팔로워 ${d ? `−${fmt(d)}` : "그대로"} · 일관성 ${Math.round(I.cons)}` };
+}
+export function mixStop(s) { const L = s.ins?.rpg?.lt; if (!rpgOn(s) || !L?.mx) return { ok: false, msg: "섞는 중이 아니에요" }; L.mx = null; return { ok: true, msg: "분야 섞기를 멈췄다. 한 분야로 돌아간다" }; }
+export function nfRename(s, nm) {
+  const L = s.ins?.rpg?.lt; if (!rpgOn(s) || !L?.nf) return { ok: false, msg: "" };
+  const v = String(nm || "").replace(/\s+/g, " ").trim(); if (v.length < 2 || v.length > RPG.IG_LATE.nmax) return { ok: false, msg: `이름은 2~${RPG.IG_LATE.nmax}자로 지어 주세요` };
+  L.nf.n = v; return { ok: true, msg: `신분야 이름: '${v}'` };
+}
+// 화면용 묶음(섞기가 생기기 전에는 null)
+export function mixView(s) {
+  if (!rpgOn(s)) return null; const I = s.ins, R = I.rpg, L = R.lt; if (!L || (!mixOpen(s) && !L.mx && !L.nf)) return null;
+  const nf = L.nf, live = nfLive(s);
+  return { open: mixOpen(s), a: I.cc?.topic, bs: lv7s(R).filter((f) => f !== I.cc?.topic), mx: L.mx, nf, live, mn: L.mn || 0, cool: Math.max(0, 3 - (s.t - I.rbT)),
+    mk: nf ? Math.round(RPG.nfMarket(s.t - nf.t) * 100) : 0, cp: nf ? RPG.nfCopy(nf, s.t) > 1 : false, mul: live ? +RPG.nfMul(nf, s.t).toFixed(2) : 1, pay: Math.round(LT().pay * 100), vol: LT().vol };
+}
+// 섞은 글 한 편: 수 · 섞은 분야 경험치 · 망함(석 달에 한 번까지) · 신분야 조건
+function mixPosted(s, I, z, vir) {
+  const R = I.rpg, L = R.lt, M = L.mx, Z = LT(), out = []; M.n++; L.mn = (L.mn || 0) + 1;
+  out.push(`섞은 글 #${RPG.tagName(M.ka)} × #${RPG.tagName(M.kb)}`, ...xpLines(s, M.b, RPG.IG_G.xp.drift));
+  if (z < Z.flop.z && s.t - (L.fl ?? -99) >= Z.flop.gap) {
+    L.fl = s.t; I.cons = clamp(I.cons - Z.flop.cons, 0, 100); I.fan = clamp(I.fan - Z.flop.fan, 0, 100);
+    for (let k = 0; k < Z.flop.wob; k++) imPush(R, "x");
+    out.push(`섞은 글이 망했다: "이 계정 원래 뭐 하던 데예요?" · 일관성 −${Z.flop.cons} · 팬심 −${Z.flop.fan} · 계정 이미지가 흔들렸다`);
+  }
+  if (!L.nf && !L.nq && (vir || M.n >= Z.born.posts)) L.nq = 1;
+  return out;
+}
+const busyMonth = (s, scenes) => scenes.some((x) => x?.kind === "event") || (s.sceneQ || []).some((x) => x?.kind === "event" && x.tag === "인별그램");
+function lateTick(s, notes, scenes) {
+  const I = s.ins, R = I.rpg, L = R.lt; if (!L) return;
+  if (L.t0 < 0 && R.p1 !== null && R.p1 !== undefined && R.p1 >= 0) { L.t0 = R.p1; L.f0 = L.f0 || I.cc?.topic || null; }
+  else if (L.t0 < 0 && (I.posts || 0) + (I.reels || 0) > 0) { L.t0 = s.t; L.f0 = L.f0 || I.cc?.topic || null; } // 12-15 묶음 5·6 QA: 글 0편으로 켠 계정도 첫 글 달부터
+  if (L.mx && I.cc?.topic !== L.mx.a) { L.mx = null; notes.push("인별: 주제가 바뀌어 분야 섞기를 멈췄다"); } // 12-15 묶음 5·6 QA: 주제가 바뀌는 모든 길
+  if (!L.seen && mixOpen(s)) { L.seen = 1; notes.push("인별: 컨셉 화면에 '분야 섞기'가 생겼다"); log(s, "인별: 분야 섞기", "work"); }
+  if (L.nf && !L.nf.cpN && s.t >= L.nf.cp) { L.nf.cpN = 1; notes.push(`인별: '${L.nf.n}' 결로 올리는 계정이 하나둘 늘었다`); }
+  if (busyMonth(s, scenes) || scenes.some((x) => x?.onChoose === "ig_late") || (s.sceneQ || []).some((x) => x?.onChoose === "ig_late")) return;
+  if (L.nq && !L.nf && L.mx && s.t - (L.nqT ?? -99) >= 3) { L.nqT = s.t; scenes.push(nfScene(s)); return; }
+  const age = ltAge(s), y = Math.floor(age / 12), y0 = Math.floor(LT().age / 12), ev = Math.max(1, LT().ago.every || 1), due = y0 + Math.floor((y - y0) / ev) * ev; // 12-16 밸런스: 해마다 → every 해마다(10·15·20년). 그해 내내 다른 장면에 밀렸으면 다음 조용한 달에 온다(제목은 그때 햇수)
+  if (age >= LT().age && due > (L.ag || 0) && (R.p1 !== null && R.p1 !== undefined)) { L.ag = y; scenes.push(agoScene(s, y)); }
+}
+function nfScene(s) {
+  const M = s.ins.rpg.lt.mx, nm = RPG.nfNames(M.ka, M.kb);
+  return { kind: "event", tag: "인별그램", title: "신분야 개척", onChoose: "ig_late", lt: "nf", names: nm, rec: 0, best: [0],
+    text: `#${RPG.tagName(M.ka)} × #${RPG.tagName(M.kb)}. 섞어 올린 글 아래에 처음 보는 말이 달렸다. "이런 계정 또 없어요? 이 장르 이름이 뭐예요?" 찾아봤다. 이 결로 올리는 계정은 나 하나다.\n\n이름을 붙이면 그게 이 분야의 이름이 된다.`,
+    choices: nm.map((n) => ({ t: `'${n}'(이)라고 부른다`, eff: {}, text: `프로필 소개에 한 줄을 더했다. '${n}'.` })) };
+}
+// 12-16 밸런스: 올 때마다 다른 글(첫 번째 · 두 번째 · 세 번째부터). 본문 b(y 햇수, f 첫 게시물 분야 이름, mv 플랫폼을 옮긴 적) · 고른 뒤 글 r[다시 올린다, 나란히 올린다, 덮는다]
+const AGO_TXT = [
+  { b: (y, f) => `알림이 하나 떴다. "${y}년 전 오늘의 게시물을 돌아보세요." 첫 게시물이다. ${f ? `${f} 사진 한 장, ` : ""}지금 보면 서툰 캡션. 그날 좋아요를 눌러 준 아이디 몇 개는 아직도 낯익다.`,
+    r: ["\"이때부터 봤어요\" 댓글이 줄줄이 달렸다.", "같은 구도, 다른 솜씨. 두 장 사이에 시간이 보였다.", "그날 밤 오랜만에 처음 계정을 만든 이유를 떠올렸다."] },
+  { b: (y, f) => `알림이 또 떴다. "${y}년 전 오늘의 게시물을 돌아보세요." 그 첫 게시물이다. 이번에는 댓글 창부터 열어 봤다. 그때 댓글을 달던 아이디 가운데 몇은 프로필 사진이 비어 있고, 몇은 지금도 새 글마다 제일 먼저 온다.${f ? ` ${f} 사진 한 장으로 시작한 계정이 여기까지 왔다.` : ""}`,
+    r: ["\"아직도 하시네요\" 오래된 아이디들이 댓글 창에 모였다.", "두 장을 붙여 놓으니 구도는 그대로인데 빛을 다루는 손이 달라져 있었다.", "휴대폰을 엎어 두고 그때 쓰던 캡션 말투를 한참 떠올렸다."] },
+  { b: (y, f, mv) => `"${y}년 전 오늘의 게시물을 돌아보세요." 이 알림도 이제 낯설지 않다. 첫 게시물은 화질부터 요즘 것이 아니다. ${mv ? "플랫폼을 옮길 때마다 이 한 장은 빠뜨리지 않고 챙겨 왔다. " : ""}캡션 끝에 붙인 해시태그 다섯 개가 그 시절 그대로다.`,
+    r: ["처음 보는 아이디들이 물었다. \"이게 첫 글이에요?\" 오래된 아이디들이 대신 답했다.", "나란히 놓은 두 장 아래에 \"이 계정이랑 같이 나이 먹었어요\"라는 댓글이 달렸다.", "저장만 눌러 두었다. 이 한 장은 다시 올리지 않아도 남는다."] },
+];
+function agoScene(s, y) {
+  const I = s.ins, L = I.rpg.lt, f0 = L.f0, far = !!(f0 && I.cc?.topic && !RPG.isNear(f0, I.cc.topic)), A = LT().ago;
+  const X = AGO_TXT[Math.min(AGO_TXT.length - 1, L.agN || 0)]; // 지금까지 본 수로 고른다
+  return { kind: "event", tag: "인별그램", title: `${y}년 전 오늘`, onChoose: "ig_late", lt: "ago", far, rec: 0, best: [0],
+    text: `${X.b(y, f0 ? RPG.fieldN(f0) : "", (I.pf?.n || 0) >= 1)}${far ? " 지금 계정과는 결이 꽤 다르다." : ""}`,
+    choices: [
+      { t: `그 글을 다시 올린다 ⚡${A.ap}`, eff: {}, text: X.r[0] },
+      { t: `그때와 지금을 나란히 올린다 ⚡${A.ap}`, eff: {}, text: X.r[1] },
+      { t: "혼자 보고 덮는다", eff: {}, text: X.r[2] },
+    ] };
+}
+function latePick(s, i, sc) {
+  const I = s.ins, L = I?.rpg?.lt; if (!L) return []; const A = LT().ago, out = [];
+  if (sc?.lt === "nf") {
+    if (L.nf || !L.mx) return []; const M = L.mx, n = sc.names?.[i] || sc.names?.[0] || RPG.nfNames(M.ka, M.kb)[0];
+    const at = LT().cp.at, cp = s.t + at[0] + (hashStr(`${I.seed || 7}:nfcp`) % (at[1] - at[0] + 1));
+    L.nf = { n, a: M.a, b: M.b, ka: M.ka, kb: M.kb, t: s.t, cp, cpN: 0 }; L.nq = 0; log(s, `인별 신분야 개척: '${n}'`, "work");
+    return [`신분야 '${n}' · 시장 ${Math.round(LT().mk.from * 100)}%에서 시작`, `이 분야로 섞는 동안 협찬 단가 +${Math.round(LT().pay * 100)}%`];
+  }
+  if (sc?.lt === "ago") {
+    L.agN = (L.agN || 0) + 1;
+    if (i === 0 || i === 1) {
+      s.ap = Math.max(0, (s.ap || 0) - A.ap); const fp = i === 0 ? A.fp : A.side.fp, g = addF(s, fGain(s, fp, A.fcap));
+      out.push(`팔로워 +${fmt(g)}`); I.fan = clamp(I.fan + (i === 0 ? A.fan : A.side.fan), 0, 100); out.push(`팬심 +${i === 0 ? A.fan : A.side.fan}`);
+      if (i === 0) { out.push(...realAdd(s, A.real)); if (sc.far) { I.ctrv = clamp(I.ctrv + A.ctrv, 0, 100); out.push(`그때 글이 지금 컨셉과 달라 캡처가 돌기 시작했다 · 논란 +${A.ctrv}`); } }
+      else { I.cons = clamp(I.cons + A.side.cons, 0, 100); out.push(`일관성 +${A.side.cons}`); }
+    } else { s.mental = clamp(s.mental + A.mental, 0, 100); out.push(`멘탈 +${A.mental}`); }
+    return out;
+  }
+  return [];
+}
+function lateBot(s) {
+  if (!LT().bot || !mixOpen(s)) return; const I = s.ins, R = I.rpg, L = R.lt; if (L.mx || s.t - I.rbT < 3) return;
+  const a = I.cc.topic, b = lv7s(R).filter((f) => f !== a).sort((x, y) => (R.gxp[y] || 0) - (R.gxp[x] || 0))[0]; if (!b) return;
+  const tagOf = (f) => { const c = {}; for (const x of R.note) if (x.f === f) c[x.k] = (c[x.k] || 0) + 1; return Object.keys(c).sort((p, q) => c[q] - c[p])[0] || `${f}.${Object.keys(RPG.FIELDS[f].tags)[0]}`; };
+  mixStart(s, b, tagOf(a), tagOf(b));
+}
+// 봇(sim/balance_bot.mjs 인별 봇 맨 앞 한 줄): 첫 게시물 전에는 촬영, 그 뒤에는 이번 달 남은 약속만큼 맞는 카드가 없을 때만 촬영.
+// 스위치가 꺼져 있으면 rnd 를 건드리지 않고 false(봇 출력이 그대로)
+export function rpgBot(s, tryA, rnd, c) {
+  if (!IG_RPG_ON || !s.sj?.active?.includes("insta") || s.pending) return false;
+  const I = ens(s); if (!I?.cc || !I.rpg || banned(s)) return false;
+  const R = I.rpg, tp = I.cc.topic;
+  lateBot(s); // 12-15 묶음 6: 조건이 맞으면 분야 섞기(행동력·난수 안 씀)
+  treeBot(s); // 12-15 묶음 5: 쌓인 포인트를 간단한 차례로 찍는다(행동력·난수 안 씀)
+  // 12-14 묶음 2: 영상(행동력 없음)은 벽 앞 분야의 공부 칸이 비었으면 거기, 남으면 컨셉 분야(벽 앞이면 안 본다). 벽 앞이면 분야 모임 · 그 장소 촬영으로 재료를 모은다
+  const wf = wallsNow(s)[0], W = wf ? wallInfo(s, wf) : null, miss = (k) => !!W && !W.wait && W.slots.some((x) => x.k === k && !x.ok);
+  if (miss("b") && videoLeft(s) > 0) watchVideo(s, wf);
+  for (let k = 0; k < RPG.IG_G.bot.video && videoLeft(s) > 0 && RPG.FIELDS[tp] && !RPG.atWall(R, tp); k++) watchVideo(s, tp);
+  if (W && !W.wait && RPG.gateDone(R) && s.hp >= 30 && (upsThisMonth(s) >= needOf(s) || (s.ap || 0) >= postAp(s) + 1)) {
+    if (miss("r") && W.n !== 1 && R.mt !== s.t && tryA(s, "in_meet", wf)) return true;
+    if (miss("e") && RPG.shootLeft(R, s.t) > 0) { const P = RPG.IG_WALL[wf].ex.map((id) => RPG.SPOT[id]).find((x) => x && spotOpen(s, x) && (x.ap || 1) === 1 && spotCost(s, x) <= Math.max(0, (s.cash || 0) - 50)); if (P && tryA(s, "in_shoot", P.id)) return true; }
+  }
+  if (RPG.shootLeft(R, s.t) <= 0) return bookBot(s, tryA, tp);
+  { const ma = memeAge(s), M = ma >= 0 && ma <= 1 ? RPG.MEME[R.mm.id] : null; // 12-15 묶음 3: 내 분야 밈이 뜨면(뜬 달·둘째 달) 그 꼬리표가 나오는 장소에서 한 번 더 찍는다
+    if (M && M.tags.length && M.f.includes(tp) && R.note.length < RPG.IG_RPG.noteMax && s.hp >= 30 && (s.ap || 0) >= postAp(s) + 1 && !R.note.some((x) => M.tags.includes(x.k))) {
+      const mt = openSpots(s).filter((P) => (P.ap || 1) === 1 && spotCost(s, P) <= Math.max(0, (s.cash || 0) - 50) && RPG.spotTags(P, (s.fam?.kids || []).length > 0).some((k) => M.tags.includes(k)));
+      if (mt.length && tryA(s, "in_shoot", mt[Math.floor(rnd() * mt.length)].id)) return true; } }
+  if (RPG.gateDone(R)) {
+    const ups = upsThisMonth(s), need = needOf(s), have = R.note.filter((x) => x.f === tp).length;
+    if (have >= Math.max(1, need - ups)) return bookBot(s, tryA, tp);
+    if (ups < need && (s.ap || 0) < postAp(s) + 1) return false; // 올리기 행동력은 남긴다
+    if (s.hp < 30) return false;
+    if (R.note.length >= RPG.IG_RPG.noteMax) { const w = R.note.filter((x) => x.f !== tp).sort((a, b) => a.st - b.st || a.t - b.t)[0]; if (!w) return false; dropCard(s, w.id); } // 노트가 다른 분야 카드로 차면 별 낮은 것부터 지운다
+  }
+  const L = openSpots(s).filter((P) => (P.ap || 1) === 1 && spotCost(s, P) <= Math.max(0, (s.cash || 0) - 50));
+  let fit = L.filter((P) => RPG.spotTags(P, (s.fam?.kids || []).length > 0).some((k) => RPG.fieldOf(k) === tp));
+  if (RPG.IG_G4.botCb) { const cc = I.cc, A = RPG.IG_COMBOS.filter((c) => c.f === tp && c.tone === cc.tone && (c.fmt === cc.fmt || c.fmt === "reels")).map((c) => c.k), F2 = fit.filter((P) => RPG.spotTags(P, (s.fam?.kids || []).length > 0).some((k) => A.includes(k))); if (F2.length) fit = F2; } // 12-15 묶음 4 측정용(IGG4 botCb): 조합을 노리는 봇은 명조합 꼬리표가 나오는 장소로. 기본은 꺼짐
+  const pick = (A) => A[Math.floor(rnd() * A.length)];
+  const P = fit.length && rnd() < RPG.IG_RPG.bot.fit ? pick(fit) : L.length ? pick(L) : null; if (!P) return false;
+  return tryA(s, "in_shoot", P.id);
+}
+
+// 12-15 묶음 7: 봇이 안 쓰던 '분야 책' — 이번 달 약속을 채웠고 행동력이 2 이상 남으면, 벽 앞이 아닌 컨셉 분야 책을 한 번(달 2번 한도 안)
+function bookBot(s, tryA, tp) {
+  const R = s.ins.rpg; if (!RPG.IG_G.bot.book || !RPG.FIELDS[tp] || RPG.atWall(R, tp) || bookLeft(s) <= 0) return false;
+  if (upsThisMonth(s) < needOf(s) || (s.ap || 0) < 2 || s.hp < 50) return false;
+  return tryA(s, "in_book", tp);
 }
 
 // ───────── 시뮬 봇용 자동 처리 ─────────

@@ -3,11 +3,19 @@
 // 현실 고생: 매달 바뀌는 도구·구독료, 끝없는 수정 요청, 새벽 장애, 보안 사고, 해외 반값 견적, 회사 겸직 눈치.
 // 규약: engine/jobs/README.md
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, mod, applyEff, R, jo, CHAR } from "../core.js";
+import { addMoney, log, won, gainStat, mod, applyEff, R, jo, CHAR, isGone } from "../core.js";
 import * as SYN from "../syn.js";
 import { hashStr } from "../rng.js"; // 12-01 앱 공방: 궁합표·기획 카드를 씨앗으로 계산
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as VBS from "./vibe_stage.js"; // 11-30 보드 단계화(스위치 VB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
+import * as VR from "../vb_rpg.js"; // 12-15 분야 RPG(숨김 스위치 VB_RPG_ON, 기본 꺼짐)
+import * as TR from "../tree.js"; // 12-15 분야 RPG 묶음 5: 공통 스킬 트리 틀(찍기·반쯤 칸·효과 합)
+import * as VT from "../vb_tree.js"; // 12-15 묶음 5: 바이브 트리·칭호 데이터
+// 12-15 분야 RPG 묶음 5: 스킬 트리 효과(찍은 칸의 같은 키 합). 끈 판·트리 없는 판은 0 이라 모든 식이 그대로다. 키마다 읽는 곳은 한 곳(vb_tree.js KEYS)
+const agentRate = (s) => 0.3 - tx(s, "agentCut"); // 하청 몫(반복 수입·한 번 판매의 30%, 트리 o7 이면 25%). 비용과 패시브가 같이 쓴다
+const tx = (s, k) => { const T = VR.VB_RPG_ON ? s.vibe?.rpg?.tr : null; return T ? TR.fx(VT.VB_TREE, T, k) : 0; };
+const redoTr = (s) => 1 + tx(s, "redo"); // 재작업 확률 배율(납품 판정과 화면 위험 표시가 같이 쓴다)
+const trN = (s, k) => { const T = VR.VB_RPG_ON ? s.vibe?.rpg?.tr : null; if (T) T[k] = (T[k] || 0) + 1; }; // 칭호용 세기(범위 밖 추가 견적 sc · 재심사 출시 rs · 서버 증설 sv · 역주행 rv)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. und.js 도 이 파일의 DOMS 를 읽으므로 맨 위에서 값을 꺼내 쓰지 않는다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -64,7 +72,7 @@ export const SEASON = [1.25, 1.2, 1.15, 1, 1, 0.95, 0.8, 0.8, 1, 1, 1.05, 1.15];
 // ───────── 계산 도우미 ─────────
 export function speed(s) {
   const V = s.vibe;
-  return TOOL[V.tool].sp * (V.tq || 1) * (1 + V.tech / 200) * (SYN.on(s, "vb_code") ? 1.15 : 1) * mod(s, "vbSpeed", 1); // 데이터 덕후 +30%는 defs 성향 카드(vbSpeed)에서 온다
+  return TOOL[V.tool].sp * (V.tq || 1) * (1 + V.tech / 200) * (SYN.on(s, "vb_code") ? 1.15 : 1) * mod(s, "vbSpeed", 1) * (1 + tx(s, "spd")); // 데이터 덕후 +30%는 defs 성향 카드(vbSpeed)에서 온다
 }
 export const maxProj = (s) => 2 + (s.vibe.lv >= 3 ? 1 : 0) + (s.vibe.agent ? 1 : 0);
 // 11-21 밸런스(10개 투잡 공통 비교, 기획 vibecode.json: 중위 월 100만·p75 200만·p95 500만, 리테이너 2~3건).
@@ -124,7 +132,7 @@ export const compOn = (k) => VB_COMP.includes(k);
 export const compYr = (s) => Math.max(0, (s.t - VB_COMP_K.a.t0) / 12);
 export function winP(s, o) {
   const A = VB_COMP_K.a, V = s.vibe; if (!compOn("a") || !o || o.ch === "friend") return 1;
-  return clamp(1 - A.yr * compYr(s) + V.rep / A.rep + (o.dom ? domU(s, o.dom) / A.dom : 0) + ((V.cases?.[o.ind] || 0) >= 3 ? A.case : 0), A.lo, A.hi);
+  return clamp(1 - (A.yr - tx(s, "compYr")) * compYr(s) + V.rep / A.rep + (o.dom ? domU(s, o.dom) / A.dom : 0) + ((V.cases?.[o.ind] || 0) >= 3 ? A.case : 0) - (VR.VB_RPG_ON && V.rpg && o.f ? rpgWinCut(s, o) : 0), A.lo, A.hi); // 12-15 분야 RPG 묶음 3: 몰림·포트폴리오 이미지(끄면 0)
 }
 const appClone = (A) => Math.max(VB_COMP_K.b.capLo, Math.pow(VB_COMP_K.b.cap, A?.clW || 0));
 const Kt = (s) => (s.t < 60 ? Math.min(1, K) : K); // 첫 5년에는 1보다 세지지 않는다(처음부터 있는 어려움은 기획 수치 그대로)
@@ -178,7 +186,7 @@ export const undFx = (s) => ({ on: UND.jobs().includes("vibe"), v: UND.score(s, 
 const undCreep = (s) => (UND.at(s, "vibe", UND.TH.전문) ? VB_UND.creep : 1), undRedo = (s) => (UND.at(s, "vibe", UND.TH.전문) ? VB_UND.redo : 1);
 // 한 의뢰(받기 전 · 만드는 중)의 달마다 범위가 늘 확률과 납품 때 재작업 확률. 엔진이 쓰는 식과 같다(화면의 견적 꼬리표용)
 export const creepP = (s, p) => ((p?.spec ? 0.05 : 0.14) + (p?.vague ? 0.2 : 0)) * scopeOf(s).creep * undCreep(s);
-export function redoP(s, p) { const E = VB_CH.err, tq = clamp(s.vibe.tech / 100, 0, 1); return Math.min(0.4, clamp(E.redoHi - (E.redoHi - E.redoLo) * (0.7 * tq + (p?.spec ? 0.3 : 0)) + (p?.vague ? 0.03 : 0), E.redoLo, E.redoHi) * Kt(s)) * undRedo(s); }
+export function redoP(s, p) { const E = VB_CH.err, tq = clamp(s.vibe.tech / 100, 0, 1); return Math.min(0.4, clamp(E.redoHi - (E.redoHi - E.redoLo) * (0.7 * tq + (p?.spec ? 0.3 : 0)) + (p?.vague ? 0.03 : 0), E.redoLo, E.redoHi) * Kt(s)) * undRedo(s) * redoTr(s); }
 export const domOutCut = (s) => Math.min(0.95, VB_CH.dom.outCut * K * (s && UND.at(s, "vibe", UND.TH.장인) ? VB_UND.out : 1)); // 도메인 밖 문의 감소폭(장인부터 조금 누그러진다)
 const UND_NOTE = [[600, "견적이 정확해졌어요. 의뢰마다 범위가 늘 위험이 보이고, 수정 요청과 재작업이 조금 줄어요."], [1000, "도메인 밖 문의가 덜 줄어요."]];
 const domOutMul = (s) => 1 - domOutCut(s); // 도메인 밖 문의 배율
@@ -230,7 +238,7 @@ export const retOutQuit = (s) => (domOn(s) ? Math.min(VB_CH.x.outQuitMax, VB_CH.
 const appOf = (s, A) => (A && typeof A === "object" ? A : A ? (s.vibe?.apps || []).find((x) => x.id === A) || null : mainApp(s));
 export const appIsDom = (s, a) => { const A = appOf(s, a); return domOn(s) && !!A?.dom && s.vibe.dom.picks.includes(A.dom); };
 export const appDomMul = (s, a) => { const A = appOf(s, a); return !domOn(s) || !A ? 1 : appIsDom(s, A) ? VB_CH.x.appLo + (VB_CH.x.appHi - VB_CH.x.appLo) * domU(s, A.dom) / 100 : VB_CH.x.appOutCap; }; // 사용자 한도 배율
-export const appPriceMax = (s, a) => { const A = appOf(s, a); return VB_CH.x.priceMax + (A && appIsDom(s, A) ? Math.round(VB_CH.x.priceUp * domU(s, A.dom) / 100 * 2) / 2 : 0); };
+export const appPriceMax = (s, a) => { const A = appOf(s, a); return VB_CH.x.priceMax + tx(s, "priceMax") + (A && appIsDom(s, A) ? Math.round(VB_CH.x.priceUp * domU(s, A.dom) / 100 * 2) / 2 : 0); };
 const domBest = (s) => domOf(s.vibe).picks.slice().sort((a, b) => domU(s, b) - domU(s, a))[0];
 export const canSpecApp = (s, a) => { const A = appOf(s, a); return !!A && A.st === "live" && !(A.hold > 0) && domOn(s) && s.vibe.dom.picks.length > 0 && !appIsDom(s, A); };
 function domAdd(s, k, v, notes) { const dm = domOf(s.vibe); if (!dm.picks.includes(k)) return 0; const a = dm.u[k] || 0, b = clamp(a + v, 0, 100); dm.u[k] = Math.round(b * 10) / 10; if (a < 100 && b >= 100 && notes) notes.push(`${DOMS[k].n} 이해도 100: 이제 이 업계 일은 제값을 받는다`); return b - a; }
@@ -238,7 +246,9 @@ const meetReady = (s, k) => s.t - (domOf(s.vibe).meetT?.[k] ?? -99) >= VB_CH.dom
 const meetPick = (s, arg) => { const dm = domOf(s.vibe), L = dm.picks.filter((k) => meetReady(s, k) && (dm.u[k] || 0) < 100); return dm.picks.includes(arg) ? (L.includes(arg) ? arg : undefined) : L.slice().sort((a, b) => (dm.u[a] || 0) - (dm.u[b] || 0))[0]; }; // 도메인을 짚으면 그 모임만, 안 짚으면 이해도가 낮은 쪽
 export const scopeOf = (s) => VB_F30.scope[s.vibe?.scope] || VB_F30.scope.std;
 export function setScope(s, k) { if (VB_F30.scope[k]) s.vibe.scope = k; return { ok: true, msg: `계약서 범위: ${VB_F30.scope[s.vibe.scope].n}` }; }
-export const maxRets = (s) => Math.min(VB_BAL.retMax + (s.vibe.lv >= 5 ? 1 : 0), s.vibe.lv);
+const pivNeed = (s) => Math.max(1, VB_APP.pivNeed - tx(s, "piv")); // 12-15 묶음 5: 방향 틀기 칸(트리)
+const offerK = (s) => VB_APP.offer + tx(s, "sellK"); // 12-15 묶음 5: 인수 제안 배수(트리)
+export const maxRets = (s) => Math.min(VB_BAL.retMax + (s.vibe.lv >= 5 ? 1 : 0), s.vibe.lv) + tx(s, "retMax");
 export function fixNeed(s) {
   const V = s.vibe; if (V.agent) return 0;
   const L = liveApps(s).filter((A) => A.st === "live").sort((a, b) => (b.users || 0) - (a.users || 0)), appN = L.reduce((a, A, i) => a + (i === 0 ? 1 : 0.25) + (A.users || 0) / 150, 0); // 앱마다: 가장 큰 앱 1칸, 그다음은 0.25칸(같은 코드 틀) + 사용자 150명마다 1칸. 쪽박 앱은 손을 놓는다
@@ -260,6 +270,7 @@ export const PROBS = {
   rsv: { n: "예약", w: "예약", need: 7 }, att: { n: "출결", w: "출석부", need: 6 }, settle: { n: "정산", w: "정산", need: 8 }, stock: { n: "재고", w: "재고 알림", need: 7 }, review: { n: "리뷰 답글", w: "리뷰 답장", need: 6 },
   report: { n: "자동 보고서", w: "보고서", need: 8, ai: 1 }, bot: { n: "AI 상담봇", w: "상담봇", need: 9, ai: 1 }, sms: { n: "마케팅 문자", w: "단골 문자", need: 6 }, cal: { n: "일정 공유", w: "일정판", need: 6 }, crm: { n: "고객 명부", w: "고객 장부", need: 7 },
 };
+PROBS.quiz = { n: "퀴즈·미니게임", w: "퀴즈", need: 7 }; // 12-15 분야 RPG 묶음 4: 새 문제 카드 → 게임 분야. 늘 두고(켠 채 만든 퀴즈 앱을 끈 채 불러와도 이름·캡션이 있게, QA 12-15) 기획 카드·방향 틀기는 quizOk(켬 + 게임 개척), 유행은 늘 뺀다 → 끈 판 목록·난수 그대로
 // 수익 방식: cap = 사용자 한도 배율, arpu = 사용자당 달 매출 배율(구독료 기준), once = 새 사용자 한 명이 한 번 내는 돈(구독료 배수), need = 만들기 칸 +
 export const PAYS = {
   sub: { n: "월 구독", tip: "매달 조금씩 들어온다. 해지만 막으면 쌓인다", cap: 1, arpu: 1, once: 0, need: 1 },
@@ -268,7 +279,7 @@ export const PAYS = {
   iap: { n: "무료 + 기능 결제", tip: "무료로 모으고 일부가 결제한다. 사용자도 돈도 중간", cap: 1.4, arpu: 0.7, once: 0, need: 1 },
 };
 // 문제 × 수익 궁합(고정: 겪어 보면 안다). 좋음 +, 나쁨 −
-const PAYFIT = { rsv: ["sub", "once"], att: ["sub", "ad"], settle: ["once", "ad"], stock: ["sub", "ad"], review: ["iap", "once"], report: ["once", "ad"], bot: ["iap", "ad"], sms: ["iap", "once"], cal: ["ad", "sub"], crm: ["once", "ad"] }; // [좋음, 나쁨]
+const PAYFIT = { rsv: ["sub", "once"], att: ["sub", "ad"], settle: ["once", "ad"], stock: ["sub", "ad"], review: ["iap", "once"], report: ["once", "ad"], bot: ["iap", "ad"], sms: ["iap", "once"], cal: ["ad", "sub"], crm: ["once", "ad"], quiz: ["ad", "sub"] }; // [좋음, 나쁨]
 export const VB_APP = {
   fitP: [0.08, 0.30, 0.70, 0.92], fitN: ["찰떡", "잘 맞음", "평범", "어색", "상극"], // 누구 × 문제 궁합 다섯 단계 비율(8·22·40·22·8%). 인생 카드는 두 번 굴려 좋은 쪽
   pt: { base: 20, fit: [30, 20, 10, 0, -10], pay: [10, 0, -8], life: 8, trend: 12, tech: 6, rep: 6, dom: 10, exp: 1.5, expMax: 3, copy: -10 }, // 기획 점수 칸
@@ -318,28 +329,32 @@ export function planCards(s) {
   while (rand.length < 5 && i < 80) { const k = keys[Math.floor(u01(`${K0}:${i++}`) * keys.length)]; if (!rand.includes(k)) rand.push(k); }
   const life = lifeWho(s), why = (k) => life.find((x) => x.k === k)?.why;
   const who = [...rand, ...life.map((x) => x.k).filter((k) => !rand.includes(k))].map((k) => ({ k, n: WHO[k].n, ...(why(k) ? { life: why(k) } : {}) }));
-  const prob = Object.entries(PROBS).map(([k, x]) => ({ k, n: x.n, ...(x.ai ? { ai: true } : {}), ...(V.trend?.k === k ? { trend: true } : {}) }));
+  const prob = Object.entries(PROBS).filter(([k]) => k !== "quiz" || quizOk(s)).map(([k, x]) => ({ k, n: x.n, ...(x.ai ? { ai: true } : {}), ...(V.trend?.k === k ? { trend: true } : {}) }));
   const pay = Object.entries(PAYS).map(([k, x]) => ({ k, n: x.n, tip: x.tip }));
+  if (rpgOn(s)) return { who, prob, pay, sk: Object.fromEntries(prob.map((x) => [x.k, VR.skCard(probF(x.k)).map((k) => ({ k, n: VR.stackN(k), ...(VR.WEB_STK.includes(k) ? { web: true } : {}) }))])), ...(mixOpen(s) ? { mx: Object.fromEntries(prob.map((x) => [x.k, mixOpts(s, { prob: x.k }).map((f) => ({ k: f, n: FN(f) }))])), vol: LT().vol } : {}) }; // 12-15 묶음 4: 스택 카드(문제마다 넷)
   return { who, prob, pay };
 }
 // 기획 점수: parts = 칸마다 기여(화면 연출용). r 을 주면 마지막에 운을 굴린다(startApp). 예고(hint)는 업의 이해도 숙련(300)부터
 // 일부만 고른 pick(who 만 · who+prob)에도 그때까지의 점수 줄을 돌려준다(화면이 칸마다 올린다). 순서: 기본기 → 누구 → 문제 → 수익 → 운
 export function planScore(s, pick, r) {
   const V = s.vibe, P = VB_APP.pt, parts = [], add = (id, n, v) => { v = Math.round(v); if (v || id === "luck" || id === "fit" || id === "pay") parts.push({ id, n, v }); }; // 궁합 두 칸과 운은 0 이어도 줄을 남긴다(칸마다 오르는 연출)
-  const hw = !!WHO[pick?.who], hp = hw && !!PROBS[pick?.prob], hy = hp && !!PAYS[pick?.pay], need = appNeed(pick), w = WHO[pick?.who];
+  const hw = !!WHO[pick?.who], hp = hw && !!PROBS[pick?.prob], hy = hp && !!PAYS[pick?.pay], need = Math.max(6, appNeed(pick) - tx(s, "appNeed")), w = WHO[pick?.who];
   const log0 = V.appLog || [];
   add("base", "기획서 한 장", P.base);
   add("tech", "개발 실력", (V.tech || 0) / 100 * P.tech); add("rep", "개발 평판", (V.rep || 0) / 100 * P.rep);
   const n = Math.min(P.expMax, log0.length); if (n) add("exp", "앱 내 본 경험", n * P.exp);
   let life = false, ft = 2, pf = 1, hot = false, copy = false;
   if (hw) { life = isLifeWho(s, pick.who); if (life) add("life", "내가 아는 사람들", P.life); if (w.dom && domOn(s) && V.dom.picks.includes(w.dom)) add("dom", "업계 이해도", domU(s, w.dom) / 100 * P.dom); }
-  if (hp) { ft = appFit(s, pick.who, pick.prob); hot = V.trend?.k === pick.prob; copy = log0.some((x) => x.who === pick.who && x.prob === pick.prob && x.id !== pick.self); add("fit", "누구 × 문제 궁합", P.fit[ft]); if (hot) add("trend", "유행을 탔다", P.trend); if (copy) add("copy", "자기 복제", P.copy); }
+  if (hp) { ft = appFit(s, pick.who, pick.prob); hot = V.trend?.k === pick.prob; copy = log0.some((x) => x.who === pick.who && x.prob === pick.prob && x.id !== pick.self); add("fit", "누구 × 문제 궁합", P.fit[ft]); if (hot) add("trend", "유행을 탔다", P.trend + tx(s, "trend")); if (VR.VB_RPG_ON && V.rpg && boomF(s) && VR.PROB_TAG[pick.prob]?.split(".")[0] === boomF(s)) add("boom", "분야 붐", VR.VB_BM.app); if (copy) add("copy", "자기 복제", P.copy); } // 12-15 묶음 3: 붐 분야 문제면 +6
   if (hy) { pf = payFit(pick.prob, pick.pay); add("pay", "문제 × 수익 궁합", P.pay[pf]); }
-  if (r && hy) { const L = VB_APP.luck; add("luck", "운", clamp(L.sd * r.normal(), L.lo, L.hi)); }
+  let cb = null; if (hp && rpgOn(s)) { const f = probF(pick.prob), sk = VR.skCard(f).includes(pick.sk) ? pick.sk : null, m = VR.comboOf(f, sk, pick.who), kn = !!m && m.n === 3 && VR.comboKnown(V.rpg, s.ng, m.c.id), st = !m ? 0 : m.n === 3 && !kn ? 1 : m.n - 1; cb = { st, ...(kn ? { nm: m.c.n } : {}) }; if (st) { const bx = st === 2 && boomF(s) === f ? VR.VB_CB.boom : 1; add("cb", `${kn ? `명조합 '${m.c.n}'` : "잘 맞는 조합"}${bx > 1 ? " · 붐" : ""}`, VR.VB_CB.app[st] * bx); } } // 12-15 묶음 4: 명조합(분야 × 스택 × 고객) 둘 +3 · 셋 +8, 붐 분야 셋이면 두 배 // QA·대표 12-15: 모르는 조합은 셋이 맞아도 ★☆(+3)까지만, 납품·출시해서 도감에 적혀야 ★★
+  if (hp && rpgOn(s)) { const tv = tx(s, "plan") + (probF(pick.prob) === "game" ? tx(s, "gPlan") : 0); if (tv) add("tree", "스킬 트리", tv); } // 12-15 묶음 5: 트리 기획 칸
+  const mx = hp && mixOk(s, pick), nf = mx ? s.vibe.rpg.lt.nf : null; if (mx && VR.samePair(nf, probF(pick.prob), pick.mx)) add("nf", `'${nf.n}'의 원조`, VR.VB_LATE.plan * (VR.nfMul(nf, s.t) - VR.VB_LATE.mul.base) / VR.VB_LATE.mul.k); // 12-15 묶음 6: 신분야 원조(시장이 크고 따라 하는 외주자가 적을수록)
+  if (r && hy) { const L = VB_APP.luck, vol = mx ? VR.VB_LATE.vol : 1; add("luck", "운", clamp(L.sd * vol * r.normal(), L.lo * vol, L.hi * vol)); } // 묶음 6: 섞은 앱은 운의 폭 ×1.6
   const total = Math.max(0, parts.reduce((a, x) => a + x.v, 0));
   let hint = null;
   if (hy && UND.at(s, "vibe", UND.TH.숙련)) { const f = P.fit[ft] + P.pay[pf] + (life ? P.life : 0) + (hot ? P.trend : 0) + (copy ? P.copy : 0); hint = f >= VB_APP.hint.good ? "대박 예감" : f <= VB_APP.hint.bad ? "쪽박 경고" : "무난"; }
-  return { total, parts, hint, need, done: hy };
+  return { total, parts, hint, need, done: hy, ...(cb ? { cb } : {}) };
 }
 // 기획 점수 → 판정 확률 [쪽박, 미지근, 입소문, 대박](보통 50 · 좋음 80 · 나쁨 20 사이를 잇는다)
 export function appOdds(total) {
@@ -361,7 +376,7 @@ const each = (s, a, f) => (a ? (onAir(appOf(s, a)) ? f(appOf(s, a)) : 0) : liveA
 export const appServer = (s, a) => each(s, a, (A) => Math.round((3 + (A.users || 0) * 0.03) * SYN.pi(s)));
 export const payUsers = (u, k = 1, e = VB_APP.payE) => { const U = VB_APP.payU0 * k; u = Math.max(0, u || 0); return u <= U ? u : U * Math.pow(u / U, e); };
 const hitK = (A) => (A?.vd === "hit" ? VB_APP.hitPay.k : 1), hitE = (A) => (A?.vd === "hit" ? VB_APP.hitPay.e : VB_APP.payE); // 12-02 대박 앱 유료 전환 // 돈을 내는 사용자(어림)
-export const mrr = (s, a) => each(s, a, (A) => Math.round(payUsers(A.users, (PAYS[A.pay]?.lin || 1) * hitK(A), hitE(A)) * (A.price || 2) * (PAYS[A.pay]?.arpu ?? 1) * SYN.pi(s))); // 반복 매출(한 번 구매의 새 사용자 매출은 달 마감에서 따로)
+export const mrr = (s, a) => each(s, a, (A) => Math.round(payUsers(A.users, (PAYS[A.pay]?.lin || 1) * hitK(A), hitE(A)) * (A.price || 2) * (PAYS[A.pay]?.arpu ?? 1) * D.sideK("vibe", s.vibe?.lv) * SYN.pi(s))); // 반복 매출(한 번 구매의 새 사용자 매출은 달 마감에서 따로)
 export const appAiCall = (s, a) => each(s, a, (A) => (A.ai ? (A.users || 0) * VB_APP.ai.call * SYN.pi(s) * (s.vibe.aiX || 1) : 0));
 export const appValue = (s, a, k = VB_APP.sell) => { const A = appOf(s, a); if (!onAir(A)) return 0; return Math.max(A.st === "flop" ? 0 : 30, Math.round((mrr(s, A) + (A.onceM || 0) - appServer(s, A) - appAiCall(s, A)) * k)); };
 // 이번 달 AI 비용 어림: 코디 구독 + 작업 사용량(이번 달 만든 칸) + 앱 AI 호출비. 요금 인상 배율(aiX) 반영
@@ -384,9 +399,367 @@ const newestPaid = (V) => V.projects.filter((p) => !p.own).at(-1);
 function income(s, name, v) { if (!v) return; s.cash += v; addMoney(s, "inc", name, v); }
 function expense(s, name, v) { if (!v) return; s.cash -= v; addMoney(s, "exp", name, v); }
 
+// ───────── 12-15 분야 RPG 묶음 1(VR.VB_RPG_ON 이고 V.rpg 가 있을 때만 부른다) ─────────
+// 의뢰 이름: 끈 상태의 r.pick(jobs) 자리에서 난수를 꼭 한 번(r.range)만 쓴다 → 켠 판도 난수 흐름 길이가 같다
+function rpgName(R, r, ind, dom, t) { const L = VR.namePool(R, dom ? DOMS[dom].jobs : INDS[ind].jobs, dom ? { dom } : { ind }); return `${dom ? DOMS[dom].n : INDS[ind].n} ${VR.pickName(R, L, r.range(0, 1), VR.boomW(R, t))}`; }
+// 납품·출시 한 건: 분야 경험치(쌓기만) · 기능·스택 세기 · 간판이 없으면 첫 의뢰 분야를 간판으로(cnt 가 거짓이면 경험치만)
+function rpgDone(s, p, xp, lines, cnt = true) {
+  const R = s.vibe.rpg; if (!R) return; if (!p.ft) VR.tagObj(p, s.seed ?? 0); const was = VR.atWall(R, p.f);
+  lines.push(...gxpAdd(s, p.f, xp)); if (!cnt) return; // 12-15 묶음 2: 단계가 오르거나 벽 앞에 서면 한 줄
+  VR.countDone(R, p.f, p.ft, p.sk); if (p.bmA != null) R.bt = (R.bt || 0) + 1; if (was) { const m = wallMat(s, p.f, "e"); if (m) lines.push(m); } // 묶음 2: 첫 벽 '경험' 재료는 벽 앞에 선 뒤의 납품·출시
+  if (!R.focus && VR.fieldOpen(R, p.f)) R.focus = p.f;
+  if ((R.ftN[p.ft] || 0) === VR.VB_RPG.star) lines.push(`${VR.featN(p.ft)} ★ 같은 기능 세 번째 납품`);
+}
+// 예전 저장(스위치를 끈 채 키운 판): 지난 납품 수를 업종별 사례 수와 일감 이름 비율로 분야에 나누고, 낸 앱은 문제 카드로 분야를 매긴다. 경험치는 첫 벽 앞에서 멈춘다
+function rpgAdopt(s, V) {
+  const R = V.rpg = VR.rpgInit(), X = VR.VB_RPG.xp, add = (f, n) => { if (n > 0) R.fd[f] = (R.fd[f] || 0) + n; };
+  const share = (names, n) => { const c = {}; for (const nm of names) { const f = VR.tagOf(nm).split(".")[0]; c[f] = (c[f] || 0) + 1; } const fs = Object.keys(c); let left = n; fs.forEach((f, i) => { const k = i === fs.length - 1 ? left : Math.round(n * c[f] / names.length); add(f, Math.min(left, k)); left -= Math.min(left, k); }); };
+  let indN = 0; for (const k of Object.keys(INDS)) { const n = V.cases?.[k] || 0; if (n > 0) { share(INDS[k].jobs, n); indN += n; } }
+  share(Object.values(DOMS).flatMap((d) => d.jobs), Math.max(0, (V.delivered || 0) - indN));
+  for (const A of V.apps || []) { const t = VR.PROB_TAG[A.prob]; if (t) { const f = t.split(".")[0]; add(f, 1); R.gxp[f] = (R.gxp[f] || 0) + X.launch; } }
+  for (const f of Object.keys(R.fd)) VR.addXp(R, f, R.fd[f] * X.deliver);
+  if ((V.delivered || 0) > 0 || (V.apps || []).length) { R.old = 1; R.focus = VR.topField(R); }
+  if (V.seen?.includes("e02") || (V.lv || 1) > 2) R.pk = 1; // 요가원 원장님을 이미 지났으면 '무엇을 만들까'는 없다
+  if (V.seen?.includes("e02")) R.f0 = "web"; // 묶음 7: 끈 채 지난 요가원 의뢰는 수업 예약 페이지(웹)였다 → 첫 코드 장면이 그 페이지로 뜬다
+  for (const o of [...(V.offers || []), ...(V.projects || []).filter((p) => !p.own)]) VR.tagObj(o, s.seed ?? 0);
+}
+function rpgOf(s, V) { if (!V.rpg) rpgAdopt(s, V); const R = V.rpg, z = VR.rpgInit(), v0 = R.v || 1; for (const k of Object.keys(z)) if (R[k] === undefined) R[k] = z[k]; if (v0 < 4) { for (const f of VR.FIELD_KEYS) if ((R.gxp[f] || 0) > 0 && VR.gLv(R, f) >= VR.VB_CB.hintLv) R.cbL[f] = 1; R.v = 4; } if (v0 < 5) { if ((V.apps || []).some((x) => x.rev)) R.tr.rv = 1; R.v = 5; } if (v0 < 6) R.v = 6; return R; } // 묶음 6(v6): 10년 뒤 칸(lt)만. 시작한 달은 lateTick 이 채운다 // 묶음 5(v5): 트리 칸(위 빈 칸 채우기)만. 역주행 앱이 남아 있으면 그 기록 // 묶음 4(v4): 조합 칸만. 이미 Lv4 넘은 분야는 힌트를 준 것으로(인별 QA: 불러온 첫 달 힌트가 한꺼번에 뜨지 않게) // 12-15 묶음 2: v1 저장은 새 칸만(경험치는 이미 첫 벽 문턱 150 앞에서 멈춰 있다)
+// 간판 분야 고르기(일 받기 카드, 행동력 없음): 그 분야 의뢰 이름이 ×1.5 더 자주 온다
+export function setFocus(s, f) { const R = s.vibe?.rpg; if (!VR.VB_RPG_ON || !R) return { ok: false, msg: "" }; if (!VR.fieldOpen(R, f)) return { ok: false, msg: "아직 의뢰가 오지 않는 분야예요" }; if (R.focus === f) return { ok: true, msg: `간판 분야: ${VR.fieldN(f)}` }; if (R.focus && !focusFree(s)) return { ok: false, msg: "간판을 바꾼 지 아직 석 달이 안 됐어요" }; R.focus = f; R.fT = s.t; return { ok: true, msg: `간판 분야: ${VR.fieldN(f)}` }; }
+export const focusFree = (s) => { const R = s.vibe?.rpg; return !R?.focus || s.t - (R.fT ?? -99) >= VR.VB_G.focusGap; }; // 12-15 묶음 2(대표 "추천대로"): 간판은 석 달에 한 번
+export { VR }; // 화면이 분야 데이터를 읽는다
+export const rpgOn = (s) => VR.VB_RPG_ON && !!s?.vibe?.rpg;
+// 화면 칩: 의뢰·프로젝트의 '무엇'(분야 · 기능 ★)
+export function whatChip(s, o) { const R = s.vibe?.rpg; if (!VR.VB_RPG_ON || !R || !o || !o.ft) return ""; return `${VR.fieldN(o.f)} · ${VR.featN(o.ft)}${VR.ftStar(R, o.ft) ? " ★" : ""}${o.bmA != null ? " · 붐" : ""}`; }
+// 봇(sim/balance_bot.mjs 바이브 봇 맨 앞 한 줄): 간판이 없으면 가장 많이 납품한 분야로. 행동·난수를 쓰지 않으므로 늘 false
+// 묶음 2: 벽 앞 분야의 재료가 비었으면 영상(행동력 없음) · 개발자 모임 · 분야 공부로 채우고, 남는 영상은 간판 분야(벽 앞이면 안 본다)
+export function rpgBot(s, tryA) {
+  if (!VR.VB_RPG_ON || !s.vibe?.rpg || !s.sj?.active?.includes("vibe") || s.pending) return false; const R = s.vibe.rpg; if (!R.focus) { const f = VR.topField(R); if (f) R.focus = f; } treeBot(s); // 묶음 5: 쌓인 포인트를 간단한 차례로 찍는다(행동력·난수 안 씀)
+  { const T = R.tr; if (tryA && VR.VB_G.bot.ag && T?.c1 && (VR.VB_G.bot.ag === 2 || (T.c1.d === "out" && !T.c2)) && s.vibe.lv >= 4 && !s.vibe.agent && tryA(s, "vb_agent")) return true; } // 묶음 5: 외주 장인 봇은 4단계에서 하청 개발자를 계약한다(2차 계기). 측정 손잡이 VB_G.bot.ag
+  // 측정 봇은 취미를 다니지 않는다. 바이브코딩을 보드게임 모임·코딩 스터디에서 알게 된 사람을 흉내 내 판 씨앗 해시로 VB_G.bot.hb 만큼의 판만 그중 하나에 가입한다(회비 포함)
+  const hk = `${s.seed ?? 0}:hb`; if (!BOT_HB.has(hk)) { BOT_HB.add(hk); const u = VR.u01(hk); if (u < VR.VB_G.bot.hb && !(s.hb?.joined || []).some((h) => VR.GAME_HOBBY.includes(h)) && s.hb.joined.length < SJ.hbMax(s)) SJ.hbJoin(s, u < VR.VB_G.bot.hb / 2 ? "board" : "code"); }
+  const wf = wallsNow(s)[0], W = wf ? wallInfo(s, wf) : null, miss = (k) => !!W && !W.wait && W.slots.some((x) => x.k === k && !x.ok);
+  { const bf = VR.u01(`${s.seed ?? 0}:surf`) < VR.VB_G.bot.boom ? boomF(s) : null, b = VR.boomNow(R, s.t); if (bf && b.a <= 1 && R.focus !== bf && VR.fieldOpen(R, bf) && focusFree(s)) setFocus(s, bf); } // 묶음 3: 붐을 타는 판(판 씨앗 해시로 VB_G.bot.boom 만큼)은 붐 첫 두 달에 간판을 붐 분야로
+  if (miss("b") && videoLeft(s) > 0) watchVideo(s, wf);
+  for (let k = 0; k < VR.VB_G.bot.video && videoLeft(s) > 0 && R.focus && !VR.atWall(R, R.focus); k++) watchVideo(s, R.focus);
+  if (W && !W.wait && tryA && (s.ap || 0) >= 2 && s.hp >= 30) { if (miss("r") && R.mt !== s.t && tryA(s, "vb_devm", wf)) return true; if (miss("b") && tryA(s, "vb_study", wf)) return true; }
+  return false;
+}
+const BOT_HB = new Set(); // 측정 봇 전용(저장하지 않는다)
+export const rpgPick = (s, sc) => (sc?.vbRpg === "pilot" ? VR.pilotBotPick(s.seed ?? 0) : Array.isArray(sc?.best) && sc.best.length ? sc.best[0] : 0); // 벽 장면은 확률이 높은 쪽 · 게임 문은 연다
+
+// ───────── 12-15 분야 RPG 묶음 2: 분야 Lv1~10 · 세 번의 벽 · 분야 공부·기술 영상·개발자 모임 · 본업·취미 연결 · 게임 개척 문 ─────────
+// 벽(3→4 · 6→7 · 9→10): 문턱에서 경험치가 멈춘다. 첫 벽은 재료 세 칸(인연·경험·공부) 중 둘, 두·세 번째 벽은 그 분야 납품 15·40건이 꼭 + 한 칸 더면 달 마감에 벽 장면. 판정에 지면 석 달 숨 고르기.
+// 단계 힘(그 분야 일에): Lv1~3 만들기 속도 +2%/단계 · 단계마다 그 분야 의뢰 이름 +5% · Lv7 새 의뢰 단가 ×1.05 · Lv10 해마다 출강·심사료. 숫자는 vb_rpg.js VB_G.
+const FN = (f) => VR.fieldN(f);
+export function gxpAdd(s, f, n) {
+  const R = s.vibe?.rpg; if (!R || !VR.FIELDS[f] || !(n > 0)) return [];
+  const w0 = VR.wallN(R, f), cap = VR.gxpCap(w0), x0 = R.gxp[f] || 0, l0 = VR.gLv(R, f);
+  VR.addXp(R, f, f === "game" ? n * (1 + tx(s, "gXp")) : n); const l1 = VR.gLv(R, f), out = [];
+  if (l1 > l0) { out.push(`${FN(f)} Lv${l1} ${VR.lvName(l1)}`); if (l1 >= 5) log(s, `바이브코딩 ${FN(f)} Lv${l1} ${VR.lvName(l1)}`, "work"); }
+  if (x0 < cap && (R.gxp[f] || 0) >= cap) { out.push(`${FN(f)} '${VR.wallName(f, w0)}' 앞에 섰다`); log(s, `바이브코딩 ${FN(f)} '${VR.wallName(f, w0)}' 앞에 섰다`, "work"); }
+  return out;
+}
+// 경험치 한 줄(벽 앞이라 멈췄으면 그렇게 적는다)
+function xpLines(s, f, n) { const R = s.vibe.rpg, x0 = R.gxp[f] || 0, up = gxpAdd(s, f, n), d = Math.round((R.gxp[f] || 0) - x0); return [d > 0 ? `${FN(f)} 경험치 +${d}` : `${FN(f)} 경험치는 벽 앞에서 멈춤`, ...up]; }
+// 벽 재료 한 칸(그 분야가 벽 앞일 때만). 새로 채웠으면 한 줄
+function wallMat(s, f, k) {
+  const R = s.vibe?.rpg; if (!R || !VR.FIELDS[f] || !VR.atWall(R, f)) return null; const n = VR.wallN(R, f);
+  if ((k === "e" && n !== 0) || k === "f") return null;
+  const L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }); L.m = L.m || {}; if (L.m[k]) return null; L.m[k] = 1;
+  return `${FN(f)} '${VR.wallName(f, n)}' 재료: ${VR.matName(f, n, k)}`;
+}
+// 벽 카드: 세 칸 { k, n 재료 이름, how 채우는 법, ok } · ready 장면이 뜰 만큼 찼나 · wait 막힌 뒤 숨 고르는 중
+export function wallInfo(s, f) {
+  const R = s.vibe?.rpg; if (!R || !VR.FIELDS[f] || !VR.atWall(R, f)) return null;
+  const n = VR.wallN(R, f), L = R.wl[f] || {}, m = L.m || {}, W = VR.VB_G.wall, need = n === 1 ? W.f2 : W.f3, done = R.fd[f] || 0;
+  const S = n === 0 ? [["r", "개발자 모임"], ["e", `${FN(f)} 일 납품·출시`], ["b", "분야 공부·기술 영상"]] : [["f", `${FN(f)} 납품·출시 ${Math.min(done, need)}/${need}건`], ["r", "개발자 모임"], ["b", "분야 공부·기술 영상"]];
+  const slots = S.map(([k, how]) => ({ k, n: VR.matName(f, n, k), how, ok: k === "f" ? done >= need : !!m[k] }));
+  const got = slots.filter((x) => x.ok).length;
+  return { f, n, name: VR.wallName(f, n), slots, got, ready: got >= 2 && (n === 0 || slots[0].ok), wait: (L.re || 0) > s.t, fails: L.f || 0 };
+}
+export const wallsNow = (s) => { const R = s.vibe?.rpg; return !R ? [] : Object.keys(R.gxp).filter((f) => VR.FIELDS[f] && VR.atWall(R, f)).sort((a, b) => (R.focus === b) - (R.focus === a) || R.gxp[b] - R.gxp[a]); };
+const chkP = (s, st, dc) => Math.max(0.05, Math.min(0.95, 0.5 + ((s.st?.[st] ?? 30) - dc) / 40));
+function wallScene(s, f, I) {
+  const G = VR.VB_G, n = I.n, X = n === 0 ? VR.VB_WALL[f] : VR.VB_WALL2[n], dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{F\}/g, FN(f));
+  const st2 = n === 0 ? VR.VB_WALL[f].st : "sense", dcN = dc + (n === 0 ? G.wall.num0 : 0); // QA 12-15: 두·세 번째 벽 둘째 선택지는 '쓰는 사람 눈' = 감각 판정 · 첫 벽 숫자 선택지는 +15
+  const ng = `${FN(f)} 화면을 열 번 고쳤다. 고칠수록 낯설어졌다. 오늘은 노트북을 덮었다.`;
+  return { kind: "event", tag: "바이브코딩", title: `${FN(f)} · ${I.name}`, onChoose: "vb_wall", vbF: f, vbW: n, best: [chkP(s, st2, dc) > chkP(s, "num", dcN) ? 1 : 0], // QA(인별 1차): 효과 점수로 추천을 달면 '묵혀 둔다'가 추천이 된다 → 확률이 높은 판정 쪽
+    text: `${F(X.x)}\n\n모아 둔 재료: ${I.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}`,
+    choices: [
+      { t: "로그를 처음부터 끝까지 읽는다", check: { stat: "num", dc: dcN }, ok: { text: F(X.okN), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } }, // QA 12-15: 선택지마다 성공 글을 따로
+      { t: n === 0 ? VR.VB_WALL[f].stT : "만드는 사람 말고 쓰는 사람 눈으로 다시 본다", check: { stat: st2, dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
+      { t: "한 달 더 묵혀 둔다", eff: {}, text: "노트북을 닫았다. 재료를 한 번 더 펼쳐 보기로 했다." },
+    ] };
+}
+// 분야 공부·영상·모임의 분야: 고른 분야(열린 분야) → 간판 → 가장 많이 한 분야
+const studyF = (s, arg) => { const R = s.vibe?.rpg; if (!R) return null; return VR.fieldOpen(R, arg) ? arg : R.focus || VR.topField(R) || null; };
+function rpgStudy(s, arg) { const f = studyF(s, arg); if (!f) return []; const up = xpLines(s, f, VR.VB_G.xp.study), m = wallMat(s, f, "b"); return [`${FN(f)} 공부`, ...up, ...(m ? [m] : [])]; }
+function rpgMeet(s, r, arg) {
+  const R = s.vibe.rpg, f = studyF(s, arg), n = VR.wallN(R, f), at = VR.atWall(R, f); R.mt = s.t; gainStat(s, "talk", 0.15);
+  const up = xpLines(s, f, VR.VB_G.xp.meet + tx(s, "meetXp")), m = at ? wallMat(s, f, "r") : null;
+  const msg = at && n === 0 ? `${VR.VB_WALL[f].rel} 자리에 끼었다. 그 사람들이 매일 겪는 걸 듣고 나니 ${FN(f)} 화면이 다르게 보였다.` : at && n === 2 ? "같은 일을 십 년 한 선배와 마주 앉았다. 서로 만든 걸 보여 주다 막차를 놓쳤다." : r.pick([`${FN(f)} 만드는 사람들 모임. 다들 코디한테 시키는 말버릇이 달랐다. 세 줄을 훔쳐 왔다.`, `발표 순서가 와서 지난달 납품 화면을 띄웠다. "그거 어떻게 했어요?" 질문이 다섯 개 나왔다.`, `옆자리 개발자가 내 프롬프트를 보더니 웃었다. "이건 이렇게 시키면 반으로 줄어요."`]);
+  const h = s.t - (R.cbT ?? -99) >= VR.VB_CB.meetGap ? cbHint(s, (c) => c.f === f, "s") : null; if (h) R.cbT = s.t; // 묶음 4: 개발자 모임 힌트(여섯 달에 한 번, 스택을 알려 준다)
+  return { lines: [`${FN(f)} 개발자 모임`, ...up, ...(m ? [m] : []), ...(h ? [`옆자리 사람 이야기: 조합 힌트 '${h.n}' ${FN(f)} × ${VR.stackN(h.sk)} × ???`] : [])], msg };
+}
+// 기술 영상(행동력 없음, 달 2번). 화면·봇에서 부른다
+export const videoLeft = (s) => { const R = s.vibe?.rpg; return !R ? 0 : VR.VB_G.per.video - (R.vd?.t === s.t ? R.vd.n : 0); };
+export function watchVideo(s, f) {
+  const R = s.vibe?.rpg; if (!VR.VB_RPG_ON || !R) return { ok: false, msg: "" }; if (videoLeft(s) <= 0) return { ok: false, msg: "이번 달 영상은 다 봤어요" };
+  f = studyF(s, f); if (!f) return { ok: false, msg: "아직 해 본 분야가 없어요" };
+  R.vd = R.vd?.t === s.t ? { t: s.t, n: R.vd.n + 1 } : { t: s.t, n: 1 };
+  const L = xpLines(s, f, VR.VB_G.xp.video), m = wallMat(s, f, "b"); if (m) L.push(m);
+  return { ok: true, msg: `${FN(f)} 기술 영상 · ${L.join(" · ")}`, lines: L };
+}
+// 본업·취미 연결: 그 분야 경험치를 Lv2 문턱까지(이미 넘었으면 그대로)
+function linkUp(s, f) { const R = s.vibe.rpg, need = VR.VB_G.xp.link - (R.gxp[f] || 0); if (!(need > 0)) return null; gxpAdd(s, f, need); return `Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}에서 시작`; }
+// 달 마감: 본업·취미 연결 · 게임 개척 문 · 벽 장면(한 달에 하나) · 장인 출강·심사료
+function rpgTick(s, r, notes, scenes) {
+  const V = s.vibe, R = rpgOf(s, V), G = VR.VB_G;
+  for (const f of VR.FIELD_KEYS) if (!R.cbL[f] && (R.gxp[f] || 0) > 0 && VR.gLv(R, f) >= VR.VB_CB.hintLv) { R.cbL[f] = 1; const h = cbHint(s, (c) => c.f === f, "w"); if (h) notes.push(`바이브코딩: ${FN(f)} Lv${VR.VB_CB.hintLv} · 조합 힌트 '${h.n}' ${FN(f)} × ??? × ${WHO[h.w].n}`); } // 묶음 4: 분야 Lv4마다 힌트 하나
+  for (const o of [...V.offers, ...V.projects.filter((p) => !p.own)]) if (!o.ft) VR.tagObj(o, s.seed ?? 0); // QA 12-15: 꼬리표는 엔진이 붙인다(화면은 읽기만, 판 씨앗 해시라 난수 안 씀)
+  const jf = VR.JOB_LINK[s.me?.job]; if (jf && !R.lk.job) { R.lk.job = 1; const L = linkUp(s, jf); if (L) notes.push(`바이브코딩: 본업(${D.JOBS[s.me.job]?.n || ""}) 덕분에 ${FN(jf)} ${L}`); }
+  for (const h of s.hb?.joined || []) { const hf = VR.HOBBY_LINK[h]; if (hf && !R.lk["h_" + h]) { R.lk["h_" + h] = 1; const L = linkUp(s, hf); if (L) notes.push(`바이브코딩: ${D.HOBBIES[h]?.n || ""} 덕분에 ${FN(hf)} ${L}`); } }
+  const busy = () => scenes.some((x) => x?.tag === "바이브코딩"); // QA 12-15: 그달 바이브 장면이 있으면 게임 문·벽은 다음 달로
+  if (!R.po.game && V.lv >= 2 && s.t - (R.gq ?? -99) >= G.gameRe && !busy()) { // 보드게임 모임·코딩 스터디 취미, 또는 게임을 좋아하는 가까운 사람(호감 ${G.gameAff} 이상)
+    const h = (s.hb?.joined || []).find((x) => VR.GAME_HOBBY.includes(x)), who = h ? null : Object.keys(s.rel || {}).find((id) => (s.rel[id]?.aff || 0) >= G.gameAff && !isGone(s, id) && s.rel[id].exT == null && (CHAR[id]?.likes || []).includes("게임")); // 세상을 떠난 사람·헤어진 사람은 빼고
+    if (h || who) { R.gq = s.t; scenes.push(VR.gameScene(h ? `${D.HOBBIES[h]?.n || "모임"} 뒤풀이에서` : `${jo(CHAR[who].name, "과", "와")} 밥을 먹다가`)); } }
+  if (!busy()) for (const f of wallsNow(s)) { const I = wallInfo(s, f); if (I && I.ready && !I.wait) { (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }).re = s.t + 1; scenes.push(wallScene(s, f, I)); break; } }
+  treeTick(s, notes, scenes, busy); // 12-15 묶음 5: 포인트 재료·칭호·전직 장면
+  lateTick(s, notes, scenes, busy); // 12-15 묶음 6: 10년 뒤(분야 섞기 알림 · 따라 하는 외주자 · 신분야 장면 · 첫 코드의 10년)
+  if (s.cal === 11 && R.jY !== s.year) { const L = Object.keys(R.gxp).filter((f) => VR.FIELDS[f] && VR.gLv(R, f) >= 10); if (L.length) { R.jY = s.year; const fee = Math.round(G.judge * Math.min(2, L.length) * SYN.pi(s)); income(s, "바이브코딩 강의", fee); notes.push(`바이브코딩: ${L.slice(0, 2).map(FN).join("·")} 출강·심사를 맡았다 · +${won(fee)}`); log(s, `바이브코딩 출강·심사 ${won(fee)}`, "work"); } }
+}
+// ── 묶음 5: 전직형 스킬 트리 · 칭호 ──
+// 공통 틀 tree.js(찍기·반쯤 찍힌 칸·효과 합) + 바이브 데이터 vb_tree.js. 상태는 s.vibe.rpg.tr(저장 v5).
+// 포인트 = 보드 단계(첫 외주~솔로프리너, 1점씩) + 분야 벽 돌파(rpg.pt) + 업의 이해도 등급(견습~명인, 가장 높았던 등급) + 1·2차 전직(1점씩). 모두 다시 셀 수 있는 값이라 저장하지 않는다.
+// 1차 전직: 2단계 '첫 외주' 해금 뒤 장면에서 주방향 하나. 2차 전직(운영판): 1차 전직 다음 달부터, 방향마다 다른 계기 + 어느 분야 Lv5(계기는 c2Due).
+export function treeOn(s) { return rpgOn(s) && !!s.vibe.rpg.tr; }
+export function treePts(s) {
+  const V = s.vibe, R = V?.rpg, T = R?.tr; if (!T) return 0;
+  return Math.min(4, Math.max(0, (V.lv || 1) - 1)) + (R.pt || 0) + (T.uh || 0) + (T.c1 ? 1 : 0) + (T.c2 ? 1 : 0);
+}
+export const treeFree = (s) => (treeOn(s) ? Math.max(0, treePts(s) - (s.vibe.rpg.tr.sp || 0)) : 0);
+// 2차 계기: 방향마다 다르다(지금 상태·지난 앱 기록에서 다시 볼 수 있는 값만)
+function c2Due(s, d) {
+  const V = s.vibe, R = V.rpg, L = [...(V.apps || []), ...(V.appLog || [])], up = (x) => x.vd === "buzz" || x.vd === "hit";
+  if (d === "out") return (V.delivered || 0) >= VT.VB_TREE.outDel; // 납품 outDel 건(12-15 대표 "추천대로 빼기": 하청 계약 계기는 뺌)
+  if (d === "prod") return L.some(up); // 내 앱이 입소문 이상(역주행도 입소문이 된다)
+  if (d === "auto") return (V.rets || []).length >= 3 || !!V.dom?.picks?.length; // 유지보수 3건 · 도메인을 골랐다
+  if (d === "game") return L.some((x) => probF(x.prob) === "game" && up(x)); // 게임 앱이 입소문 이상 · 역주행
+  return false;
+}
+function treeTick(s, notes, scenes, busy) {
+  const V = s.vibe, R = V.rpg, T = R.tr; if (!T) return;
+  const u = UND.score(s, "vibe"), un = Object.values(UND.TH).filter((x) => u >= x).length; if (un > (T.uh || 0)) T.uh = un;
+  const nw = VT.titlesNow(s, V, R, T).filter((id) => T.tt[id] === undefined);
+  if (nw.length) { for (const id of nw) T.tt[id] = s.t; if (!T.tm) T.ts = nw[nw.length - 1]; const nm = nw.map((id) => VT.titleName(id, R)); notes.push(`바이브코딩: 칭호 「${nm.join("」 「")}」`); log(s, `바이브코딩 칭호 「${nm.join("」 「")}」`, "work"); }
+  if (busy() || (s.sceneQ || []).some((x) => x?.onChoose === "vb_cls")) return; // 그달 바이브 장면이 있으면 다음 달로
+  const again = (q) => q < 0 || s.t - q >= 3; // 장면이 밀려 사라졌으면 석 달 뒤 다시
+  if (!T.c1 && (V.lv || 1) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
+  if (T.c1 && !T.c2 && s.t > T.c1.t && c2Due(s, T.c1.d) && VR.FIELD_KEYS.some((f) => VR.gLv(R, f) >= 5) && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
+}
+const dirLabel = (D) => (D.c1 === D.n ? D.n : `${D.c1}(${D.n})`);
+function clsScene(s, n) {
+  const R = s.vibe.rpg, T = R.tr, D = VT.VB_TREE.dirs;
+  if (n === 1) {
+    const rec = VT.recDir(R), order = [rec, ...VT.DIRS.filter((d) => d !== rec)];
+    return { kind: "event", tag: "바이브코딩", title: "1차 전직 · 내 이름으로 받은 첫 외주", onChoose: "vb_cls", cls: 1, dirs: order, rec: 0, best: [0],
+      text: `${VT.CLS_TXT.c1}\n\n고른 길이 스킬 트리의 주방향이 된다. 다른 방향도 ${KN[VT.VB_TREE.sub] || VT.VB_TREE.sub} 칸까지는 찍을 수 있다.`,
+      choices: order.map((d) => ({ t: `${dirLabel(D[d])} · ${VT.CLS_TXT.pick[d]}`, eff: {}, text: `견적서 서명 위에 한 줄을 고쳐 적었다. '${D[d].c1}'.` })) };
+  }
+  const d = D[T.c1.d];
+  return { kind: "event", tag: "바이브코딩", title: `2차 전직 · ${d.c2}`, onChoose: "vb_cls", cls: 2, rec: 0, best: [0],
+    text: `${VT.CLS_TXT.c2[T.c1.d]}\n\n${d.c1} → ${d.c2}. 스킬 트리에 운영판이 생겼다. 1차판에서 찍은 칸은 운영판 같은 자리에 반쯤 찍힌 채 넘어간다.`,
+    choices: [{ t: `${d.c2}로 간다`, eff: {}, text: "내 소개 사이트 맨 위 소개 글을 새로 썼다." }] };
+}
+const KN = ["영", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"]; // 칸 수를 글로(데이터 VB_TREE.sub 를 읽는다)
+// 켠 채 전직 장면이 떠 있던 저장을 끈 채 불러오면 그 장면을 치운다(고르면 아무 일도 없어서, 묶음 5 QA)
+function dropCls(s) { const no = (q) => ["vb_cls", "vb_late", "vb_wall", "vb_rpg"].includes(q?.onChoose); if (no(s.pending)) s.pending = null; for (const k of ["sceneQ", "sceneLater"]) if (Array.isArray(s[k]) && s[k].some(no)) s[k] = s[k].filter((q) => !no(q)); } // 묶음 6: 10년 뒤 장면도
+function clsPick(s, i, sc) {
+  const R = s.vibe?.rpg, T = R?.tr; if (!VR.VB_RPG_ON || !T) return []; const D = VT.VB_TREE.dirs;
+  if (sc?.cls === 1) { if (T.c1) return []; const d = sc.dirs?.[i] || sc.dirs?.[0] || VT.recDir(R); TR.classUp1(VT.VB_TREE, T, d, s.t); log(s, `바이브코딩 1차 전직: ${dirLabel(D[d])}`, "work");
+    const out = [`1차 전직: ${dirLabel(D[d])}`, "스킬 포인트 +1"]; if (d === "game" && !R.po.game) { R.po.game = 1; out.push("게임 의뢰도 받기 시작했다"); } return out; } // 인디 게임을 고르면 게임 분야를 개척한다
+  if (sc?.cls === 2) { if (T.c2 || !T.c1) return []; const h = TR.classUp2(VT.VB_TREE, T, s.t), d = D[T.c1.d]; log(s, `바이브코딩 2차 전직: ${d.c2}`, "work"); return [`2차 전직: ${d.c2}`, "스킬 포인트 +1", ...(h.length ? [`반쯤 찍힌 칸 ${h.length}개`] : [])]; }
+  return [];
+}
+// 화면에서 칸 찍기·주방향 바꾸기·칭호 고르기(행동력 없음)
+export function treeTake(s, id) {
+  if (!treeOn(s)) return { ok: false, msg: "지금은 찍을 수 없어요" };
+  const T = s.vibe.rpg.tr, h = TR.find(VT.VB_TREE, id), res = TR.take(VT.VB_TREE, T, id, treeFree(s));
+  if (!res.ok) return { ok: false, msg: res.why === "pt" ? "스킬 포인트가 모자라요" : "지금은 찍을 수 없는 칸이에요" };
+  return { ok: true, msg: `「${h.node.n}」 ${h.node.d}` };
+}
+export function treeDir(s, d) {
+  if (!treeOn(s)) return { ok: false, msg: "지금은 바꿀 수 없어요" }; const T = s.vibe.rpg.tr;
+  const r = TR.setDir(VT.VB_TREE, T, d); if (!r) return { ok: false, msg: T.c2 ? "2차 전직 뒤에는 주방향을 바꾸지 않아요" : "그대로예요" };
+  const D = VT.VB_TREE.dirs[d]; return { ok: true, msg: `주방향: ${dirLabel(D)}${r.back.length ? ` · 옛 주방향 칸 ${r.back.length}개를 되돌려 포인트 +${r.refund}` : ""}` };
+}
+export function treeTitle(s, id) { if (!treeOn(s)) return { ok: false, msg: "" }; const T = s.vibe.rpg.tr; if (id && T.tt[id] === undefined) return { ok: false, msg: "아직 없는 칭호예요" }; T.ts = id || null; T.tm = 1; return { ok: true, msg: id ? `칭호 띠: ${VT.titleName(id, s.vibe.rpg)}` : "칭호 띠를 내렸어요" }; }
+// 화면용 묶음
+export function treeView(s) {
+  if (!treeOn(s)) return null; const T = s.vibe.rpg.tr;
+  return { def: VT.VB_TREE, st: T, pts: treePts(s), free: treeFree(s), open: TR.open(VT.VB_TREE, T, treeFree(s)), sub: TR.subUsed(VT.VB_TREE, T) };
+}
+export const titleBand = (s) => { if (!treeOn(s)) return null; const T = s.vibe.rpg.tr, ids = Object.keys(T.tt || {}); if (!ids.length) return null; return { cur: T.ts && T.tt[T.ts] !== undefined ? T.ts : null, ids: ids.sort((a, b) => T.tt[a] - T.tt[b]), name: (id) => VT.titleName(id, s.vibe.rpg), how: VT.titleHow }; };
+// ── 묶음 6: 10년 뒤(분야 섞기 · 신분야 · 첫 코드의 10년) ──
+// 숫자는 vb_rpg.js VB_LATE. 상태는 s.vibe.rpg.lt(저장 v6). 조건이 맞는 달에 그때 생기고, 화면에 미리 알리지 않는다.
+// 장면(신분야 · 첫 코드의 10년)은 그달 다른 바이브 장면이 없을 때만 띄운다(있으면 다음 달로).
+const LT = () => VR.VB_LATE;
+// 바이브를 시작한 달: 투잡 시작 기록, 없으면(예전 저장) 납품·앱 수만큼 거슬러 어림
+function ltFill(s) { const V = s.vibe, L = V.rpg.lt; if (L.t0 != null) return; const t = s.sj?.tipT?.vibe; L.t0 = t != null && t <= s.t ? t : Math.max(0, s.t - (V.delivered || 0) - (V.appLog || []).length); }
+export const ltAge = (s) => { const L = s.vibe?.rpg?.lt; return L && L.t0 != null ? s.t - L.t0 : -1; };
+const lv7s = (R) => VR.FIELD_KEYS.filter((f) => VR.fieldOpen(R, f) && VR.gLv(R, f) >= LT().lv).sort((a, b) => (R.gxp[b] || 0) - (R.gxp[a] || 0));
+// 분야 섞기가 생겼나: 바이브 10년 + 두 분야 Lv7
+export function mixOpen(s) { if (!rpgOn(s)) return false; const R = s.vibe.rpg; return !!R.lt && ltAge(s) >= LT().age && lv7s(R).length >= 2; }
+// 앱 기획에서 섞을 수 있는 분야: 문제 카드의 분야가 Lv7 이면 다른 Lv7 분야들(경험치 많은 차례)
+export function mixOpts(s, pick) { if (!mixOpen(s) || !PROBS[pick?.prob]) return []; const L = lv7s(s.vibe.rpg), a = probF(pick.prob); return L.includes(a) ? L.filter((f) => f !== a) : []; }
+const mixOk = (s, pick) => !!pick?.mx && mixOpts(s, pick).includes(pick.mx);
+// 섞은 앱 출시 판정 뒤(방향을 틀어 문제 분야가 섞은 분야와 같아졌으면 섞은 앱이 아니다): 망하면 평판·이미지(석 달에 한 번까지), 대박이면 신분야 장면을 기다린다
+function mixLaunch(s, A) {
+  const V = s.vibe, R = V.rpg, L = R.lt, Z = LT(), a = probF(A.prob); L.mn = (L.mn || 0) + 1;
+  if (A.vd === "flop" && s.t - (L.fl ?? -99) >= Z.flop.gap) {
+    L.fl = s.t; V.rep = clamp(V.rep - Z.flop.rep, 0, 100); for (let k = 0; k < Z.flop.wob; k++) R.last.push(A.mx); if (R.last.length > VR.VB_RPG.recent) R.last.splice(0, R.last.length - VR.VB_RPG.recent);
+    return `섞은 앱이 망했다. "이 개발자 원래 뭐 만들던 사람이에요?" · 개발 평판 −${Z.flop.rep} · 포트폴리오 이미지가 흔들렸다`;
+  }
+  if (A.vd === "hit" && !L.nf && !L.nq) { L.nq = { a, b: A.mx }; return `${FN(a)} × ${FN(A.mx)}. 이런 조합은 처음 본다는 말이 돌기 시작했다.`; }
+  return null;
+}
+// 섞은 패키지 의뢰: 두 Lv7 분야 의뢰 중 일부(판 씨앗 해시라 난수 안 씀). 신분야 짝이면 더 자주 · 원조 단가
+function pkOffer(s, o) {
+  if (o.mx || !(o.price > 0) || !mixOpen(s)) return; const R = s.vibe.rpg, L = lv7s(R); if (!L.includes(o.f)) return;
+  const bs = L.filter((f) => f !== o.f), sd = s.seed ?? 0, b = bs[Math.floor(VR.u01(`${sd}:${o.id}:pkb`) * bs.length) % bs.length], nf = R.lt.nf, own = VR.samePair(nf, o.f, b), Z = LT().pk;
+  if (VR.u01(`${sd}:${o.id}:pk`) >= Z.p * (own ? VR.nfMul(nf, s.t) : 1)) return;
+  o.mx = b; o.nm = `${o.nm} + ${FN(b)} 패키지`; o.price = Math.max(5, r5(o.price * Z.price * (own ? 1 + LT().pay : 1))); o.need = Math.max(o.need + 1, Math.round(o.need * Z.need)); o.due = Math.ceil(o.need / 1.2) + 2;
+}
+function pkDone(s, p, lines) {
+  const L = s.vibe.rpg.lt; L.pk = (L.pk || 0) + 1; lines.push(...gxpAdd(s, p.mx, Math.round(VR.VB_RPG.xp.deliver / 2)));
+  if (!L.nf && !L.nq && L.pk >= LT().born.pk) L.nq = { a: p.f, b: p.mx };
+}
+function lateTick(s, notes, scenes, busy) {
+  const R = s.vibe.rpg, L = R.lt; if (!L) return; ltFill(s);
+  if (!L.seen && mixOpen(s)) { L.seen = 1; notes.push("바이브코딩: 앱 기획 창에 '분야 섞기'가 생겼다. 두 Lv7 분야를 섞은 패키지 의뢰도 들어온다"); log(s, "바이브코딩: 분야 섞기", "work"); }
+  if (L.nf && !L.nf.cpN && s.t >= L.nf.cp) { L.nf.cpN = 1; notes.push(`바이브코딩: '${L.nf.n}' 일을 하겠다는 외주자가 하나둘 늘었다`); }
+  if (busy() || (s.sceneQ || []).some((x) => x?.onChoose === "vb_late")) return; // 그달 바이브 장면이 있으면 다음 달로
+  if (L.nq && !L.nf && s.t - (L.nqT ?? -99) >= 3) { L.nqT = s.t; scenes.push(nfScene(s)); return; }
+  const age = ltAge(s), y = Math.floor(age / 12);
+  const m = Math.max(0, ...LT().ago.yrs.filter((k) => k <= y)); if (age >= LT().age && m > (L.ag || 0) && R.f0) { L.ag = m; scenes.push(agoScene(s, m)); } // 10·15·20년이 된 뒤 처음 맞는 한가한 달에 한 번(ag = 마지막으로 띄운 해)
+}
+function nfScene(s) {
+  const q = s.vibe.rpg.lt.nq, nm = VR.nfNames(q.a, q.b);
+  return { kind: "event", tag: "바이브코딩", title: "신분야 개척", onChoose: "vb_late", lt: "nf", names: nm, best: [], // 이름 고르기는 낫고 못한 게 없어 추천을 달지 않는다(봇은 첫 이름)
+    text: `${FN(q.a)} × ${FN(q.b)}. 견적 문의에 처음 보는 말이 섞여 왔다. "그거 하시는 분 맞죠? 그런 일은 뭐라고 불러요?" 찾아봤다. 이 둘을 섞어서 일하는 사람은 아직 나 하나다.\n\n이름을 붙이면 그게 이 분야의 이름이 된다.`,
+    choices: nm.map((n) => ({ t: `'${n}'(이)라고 부른다`, eff: {}, text: `내 소개 사이트 맨 위에 한 줄을 더했다. '${n}'.` })) };
+}
+function agoScene(s, y) {
+  const R = s.vibe.rpg, P = VR.PILOT.find((x) => x.tag.split(".")[0] === R.f0) || VR.PILOT[0], sk = VR.stackFor(R.f0, `${s.seed ?? 0}:pilot`), old = !VR.skStar(R, sk), A = LT().ago;
+  return { kind: "event", tag: "바이브코딩", title: `첫 코드의 ${y}년`, onChoose: "vb_late", lt: "ago", y, rec: 0, best: [0],
+    text: `요가원 원장님에게서 연락이 왔다. "그 ${P.t} 아직 잘 써요. 회원들이 이제 그거 없으면 못 살아요." ${y}년 전 처음 만든 ${P.nm}. 아직 돌아간다.${old && VR.OLD_SAY[sk] ? ` 옆에 있던 원장님 조카가 화면을 보더니 웃었다. "${VR.OLD_SAY[sk]}"` : ""}`,
+    choices: [
+      { t: `리뉴얼을 맡는다 ⚡${A.ap}`, eff: {}, text: "그때 코드를 열었다. 주석마다 서툰 내가 있었다." },
+      { t: "템플릿으로 공개한다", eff: {}, text: "개발 일지에 그때 코드를 정리해 올렸다." },
+      { t: "그대로 둔다", eff: {}, text: "돌아가는 건 건드리지 않는다. 그날 밤은 오래 잤다." },
+    ] };
+}
+function latePick(s, i, sc) {
+  const V = s.vibe, L = V?.rpg?.lt; if (!VR.VB_RPG_ON || !L) return []; const out = [];
+  if (sc?.lt === "nf") {
+    if (L.nf || !L.nq) return []; const q = L.nq, n = sc.names?.[i] || sc.names?.[0] || VR.nfNames(q.a, q.b)[0], at = LT().cp.at;
+    L.nf = { n, a: q.a, b: q.b, t: s.t, cp: s.t + VR.hashInt(`${s.seed ?? 0}:nfcp`, at[0], at[1]), cpN: 0 }; L.nq = null; log(s, `바이브코딩 신분야 개척: '${n}'`, "work");
+    return [`신분야 '${n}' · 시장 ${Math.round(LT().mk.from * 100)}%에서 시작`, `${FN(q.a)} × ${FN(q.b)} 패키지 단가 +${Math.round(LT().pay * 100)}% · 섞은 앱 기획에 원조 점수`];
+  }
+  if (sc?.lt === "ago") {
+    L.agN = (L.agN || 0) + 1; const A = LT().ago;
+    if (i === 0) { s.ap = Math.max(0, (s.ap || 0) - A.ap); if (V.rets.length < maxRets(s)) { const fee = r5(A.ret * SYN.pi(s)); V.rets.push({ id: "R" + (++V.seq), nm: "요가원 페이지 리뉴얼", ind: "fit", fee, t: s.t }); out.push(`유지보수 계약 월 ${won(fee)}`); } else { V.rep = clamp(V.rep + 1, 0, 100); out.push("유지보수 칸이 다 차서 리뉴얼만 해 드렸다", "개발 평판 +1"); } }
+    else if (i === 1) { V.rep = clamp(V.rep + A.rep, 0, 100); out.push(`개발 평판 +${A.rep}`, "\"이 템플릿으로 첫 외주 했어요\" 처음 보는 후배의 메일이 왔다"); }
+    else { s.mental = clamp(s.mental + A.mental, 0, 100); out.push(`멘탈 +${A.mental}`); }
+    return out;
+  }
+  return [];
+}
+export function nfRename(s, nm) {
+  const L = s.vibe?.rpg?.lt; if (!rpgOn(s) || !L?.nf) return { ok: false, msg: "" };
+  const v = String(nm || "").replace(/\s+/g, " ").trim(); if (v.length < 2 || v.length > LT().nmax) return { ok: false, msg: `이름은 2~${LT().nmax}자로 지어 주세요` };
+  L.nf.n = v; return { ok: true, msg: `신분야 이름: '${v}'` };
+}
+// 화면용 묶음(섞기가 생기기 전에는 null)
+export function lateView(s) {
+  if (!rpgOn(s)) return null; const R = s.vibe.rpg, L = R.lt; if (!L || (!mixOpen(s) && !L.nf)) return null; const nf = L.nf;
+  return { open: mixOpen(s), mn: L.mn || 0, pk: L.pk || 0, nf, mk: nf ? Math.round(VR.nfMarket(s.t - nf.t) * 100) : 0, cp: nf ? VR.nfCopy(nf, s.t) > 1 : false, vol: LT().vol, pay: Math.round(LT().pay * 100), nmax: LT().nmax };
+}
+export const _late = { mixLaunch, pkOffer, pkDone }; // 점검 도구(sim/vb/vb_rpg_check.mjs)만 쓴다
+// 봇: 섞기가 생겼으면 문제 카드를 Lv7 분야로 맞추고 가장 많이 쌓은 다른 Lv7 분야와 섞는다(판 씨앗 해시, 난수 안 씀)
+function mixBot(s, pick) {
+  if (!pick || !LT().bot || !mixOpen(s) || VR.u01(`${s.seed ?? 0}:${s.t}:mxb`) >= LT().bot) return pick;
+  const L7 = lv7s(s.vibe.rpg); let p = pick;
+  if (!L7.includes(probF(p.prob))) { const k = planCards(s).prob.map((x) => x.k).find((x) => L7.includes(probF(x))); if (!k) return pick; p = { ...p, prob: k }; p.sk = bestSk(s, p); }
+  const b = mixOpts(s, p)[0]; return b ? { ...p, mx: b } : pick;
+}
+function treeBot(s) {
+  const T = s.vibe?.rpg?.tr; if (!T) return; const pref = VT.SUB_PREF[T.c1?.d] || [];
+  for (let g = 0; g < 40; g++) { const id = TR.botPick(VT.VB_TREE, T, treeFree(s), pref); if (!id) break; TR.take(VT.VB_TREE, T, id, treeFree(s)); }
+}
+// ── 묶음 3: 붐 · 몰림 · 가격 붕괴 · 포트폴리오 이미지 ──
+export const boomF = (s) => { const b = VR.boomNow(s.vibe?.rpg, s.t); return b && !b.rev ? b.f : null; };
+// ── 묶음 4: 명조합 · 조합 도감 · 스택 카드 · 퀴즈 문제 카드 ──
+const probF = (k) => (VR.PROB_TAG[k] || "app.rsv").split(".")[0]; // 문제 카드 → 분야
+const quizOk = (s) => rpgOn(s) && VR.fieldOpen(s.vibe.rpg, "game"); // 퀴즈 카드: 게임을 개척한 판
+export function bestSk(s, pick) { const f = probF(pick?.prob), L = VR.skCard(f); let b = L[0], bn = -1; for (const k of L) { const n = (VR.comboOf(f, k, pick?.who)?.n || 1) * 2 + (VR.WEB_STK.includes(k) === !!VR.VB_G.bot.web ? 1 : 0); if (n > bn) { b = k; bn = n; } } return b; } // 조합이 가장 잘 맞는 스택, 같으면 앱 장터 쪽(지금 규칙의 기본 출시. 측정 갈래 VB_G.bot.web=1 이면 웹 쪽)
+// 조합 도감에 적기(셋이 맞은 첫 납품·출시). 지난 인생에서 찾은 조합이면 도감 줄 대신 별만
+function cbFound(s, c, lines) {
+  const R = s.vibe.rpg; if (R.cb[c.id] !== undefined) { lines.push(`명조합 '${c.n}' ★★`); return; } R.cb[c.id] = s.t;
+  if (s.ng?.vbCb?.includes?.(c.id)) { lines.push(`명조합 '${c.n}' ★★ · 지난 인생에서 찾은 조합`); return; }
+  log(s, `바이브코딩 명조합 ${jo(`'${c.n}'`, "을", "를")} 찾았다`, "work"); lines.push(`조합 도감: ${jo(`'${c.n}'`, "이", "가")} 적혔다(${FN(c.f)} × ${VR.stackN(c.sk)} × ${WHO[c.w].n})`);
+}
+function cbApp(s, A, lines) { const R = s.vibe.rpg, f = probF(A.prob), m = VR.comboOf(f, A.sk, A.who); if (A.prob === "quiz") R.cs.quiz++; if (!m) return; R.cs[m.n === 3 ? "n3" : "n2"]++; if (m.n === 3) cbFound(s, m.c, lines); }
+function cbJob(s, p, lines) { const R = s.vibe.rpg; if (!p.f) return 0; const m = VR.comboOf(p.f, p.sk, VR.whoOfJob(p)); if (!m) return 0; R.cs[m.n === 3 ? "n3" : "n2"]++; if (m.n === 3) cbFound(s, m.c, lines); return VR.VB_CB.ret[m.n - 1] * (m.n === 3 && boomF(s) === p.f ? VR.VB_CB.boom : 1); }
+// 힌트 하나: 조건에 맞고 아직 모르는(이번 판·지난 인생 모두) · 힌트도 없는 조합 중 목록 앞의 것(난수 없음). k: w 고객을 · s 스택을 알려 줌
+function cbHint(s, pred, k) { const R = s.vibe.rpg, c = VR.VB_COMBOS.find((x) => pred(x) && !VR.comboKnown(R, s.ng, x.id) && R.cbH[x.id] === undefined); if (c) R.cbH[c.id] = k; return c || null; }
+// 다음 회차로 넘길 조합 도감(지난 기록 + 이번 판). 끈 판·바이브를 안 한 판이면 null(기록을 그대로 둔다)
+export function cbEndRec(s, prev) { if (!rpgOn(s)) return null; const A = new Set([...(Array.isArray(prev) ? prev : []), ...(s.ng?.vbCb || []), ...Object.keys(s.vibe.rpg.cb || {})]); return [...A].filter((id) => VR.VB_COMBO[id]).sort(); }
+export function cbDex(s) { const R = s.vibe?.rpg; if (!R) return []; return VR.VB_COMBOS.map((c) => ({ c, here: R.cb?.[c.id] !== undefined, past: !!s.ng?.vbCb?.includes?.(c.id), h: R.cbH?.[c.id] || "" })); }
+// 봇(sim/balance_bot.mjs vbPick 끝): 알거나 힌트를 받은 조합의 고객·문제가 이번 달 카드에 있으면 판·달 해시로 VB_G.bot.cb 만큼 그 조합을 견줘 보고(점수가 낫거나 같을 때만), 스택은 bestSk. 난수 안 씀
+export function rpgPlan(s, pick) { return mixBot(s, rpgPlan0(s, pick)); } // 묶음 6: 조건이 맞으면 섞는다
+function rpgPlan0(s, pick) {
+  if (!rpgOn(s) || !pick) return pick; const R = s.vibe.rpg, C = planCards(s);
+  const c = VR.VB_COMBOS.find((x) => (VR.comboKnown(R, s.ng, x.id) || R.cbH[x.id] !== undefined) && C.who.some((y) => y.k === x.w) && C.prob.some((y) => probF(y.k) === x.f));
+  if (R.tr?.c1?.d === "game" && C.prob.some((y) => y.k === "quiz") && VR.u01(`${s.seed ?? 0}:${s.t}:gq`) < VR.VB_G.bot.gq) pick = { ...pick, prob: "quiz" }; // 묶음 5: 인디 게임 봇은 기획의 VB_G.bot.gq 만큼 퀴즈·미니게임(난수 안 씀)
+  const p0 = { ...pick, sk: bestSk(s, pick) }; if (!c || VR.u01(`${s.seed ?? 0}:${s.t}:cbp`) >= VR.VB_G.bot.cb) return p0;
+  const p1 = { ...pick, who: c.w, prob: C.prob.find((y) => probF(y.k) === c.f).k }; p1.sk = bestSk(s, p1);
+  return planScore(s, p1).total >= planScore(s, p0).total ? p1 : p0; // 사람처럼 기획 창 점수(운 빼고)를 보고 조합 쪽이 낫거나 같을 때만 바꾼다(궁합을 버리고 조합만 쫓지 않게)
+}
+// 의뢰 만들 때: 꼬리표 · 붐 나이 · 단가 배율(Lv7 × 몰림 × 가격 붕괴)을 한 번에 곱해 5만 단위로 한 번만 반올림 · 몰림이면 경쟁 견적 곳 수 +
+function rpgOffer(s, o, t = s.t, km = 1) {
+  const R = s.vibe.rpg, M = VR.VB_BM; VR.tagObj(o, s.seed ?? 0); o.sk = VR.jobStack(o, `${s.seed ?? 0}:${o.id}:${o.nm}`); // 묶음 4: 그 분야·고객에 명조합이 있으면 그 스택도 후보(같은 해시 열쇠라 후보가 같으면 묶음 3과 같은 스택)
+  const b = VR.boomNow(R, t); if (b && !b.rev && b.f === o.f) o.bmA = b.a; // QA 12-15: 보이는 달(t)의 붐 · 몰림 · 붕괴
+  const cw = o.ch === "friend" ? 1 : VR.crowdOf(R, t, o.f);
+  const m = VR.priceMul(R, t, o.f, o.ch); // 묶음 7: 식은 vb_rpg.js 한 곳(막 뜬 붐 단가 더함)
+  if (o.price > 0 && (m !== 1 || km !== 1)) { o.p0 = km !== 1 ? Math.max(5, r5(o.price * km)) : o.price; o.price = Math.max(5, r5(o.price * km * m)); } // QA 12-15: 직접 영업 초반 배율(km)도 여기서 한 번에 반올림
+  if (o.bid && cw > 1) o.bid += Math.round((cw - 1) * 2);
+  pkOffer(s, o); // 12-15 묶음 6: 섞은 패키지
+}
+const rpgWinCut = (s, o) => { const R = s.vibe.rpg; return VR.VB_BM.win.crowd * (VR.crowdOf(R, s.t, o.f) - 1) + VR.imgPen(R, o.f) - tx(s, "win"); }; // 묶음 5: 트리 견적 칸은 몰림 깎기에서 뺀다
+function boomTick(s, notes) {
+  const R = s.vibe.rpg, M = VR.VB_BM, sd = s.seed ?? 0;
+  if (R.bm && s.t >= R.bm.t0 + R.bm.n) { const X = VR.VB_BOOM[R.bm.k] || {}, e = R.bm.t0 + R.bm.n; R.bp = R.bm.k; R.bm = null; R.bq = s.t + 1 + VR.hashInt(`${sd}:bg:${R.bn}`, M.gap[0], M.gap[1]); // QA 12-15: 바이브를 쉬는 동안 끝난 붐은 돌아온 달에 마감(알림 한 번)
+    if (!X.rev) { R.cr = { f: X.f, t1: e + M.crash.len }; notes.push(`바이브코딩: 쉬는 사이 ${X.n}이 식었다. ${FN(X.f)} 견적이 내려앉았다`); } else notes.push(`바이브코딩: 쉬는 사이 ${X.n}이 잠잠해졌다`); }
+  const b = VR.boomNow(R, s.t);
+  if (R.bq == null) R.bq = s.t + 1 + VR.hashInt(`${sd}:bq0`, M.first[0], M.first[1]);
+  if (b && !b.rev && b.a === 2) notes.push(`바이브코딩: ${FN(b.f)} 일을 하겠다는 외주자가 몰려들었다. 견적마다 경쟁이 붙는다`); // 몰림은 일어난 달 마감에
+  if (b && b.a === b.n - 1) { // 이번 달이 붐 마지막 달 → 끝났다고 적고, 붕괴는 다음 달부터
+    R.bp = b.k; R.bm = null; R.bq = s.t + 1 + VR.hashInt(`${sd}:bg:${R.bn}`, M.gap[0], M.gap[1]);
+    if (!b.rev) { R.cr = { f: b.f, t1: s.t + 1 + M.crash.len }; notes.push(`바이브코딩: ${b.nm}이 식었다. ${FN(b.f)} 견적이 내려앉았다`); log(s, `바이브코딩 ${b.nm}이 식었다`, "work"); }
+    else notes.push(`바이브코딩: ${b.nm}이 잠잠해졌다`);
+  } else if (!b && s.t + 1 >= R.bq) { // 붐은 달 마감에 생기고 다음 달이 나이 0
+    const k = VR.boomPick(R, sd), B = VR.VB_BOOM[k]; R.bm = { k, t0: s.t + 1, n: VR.hashInt(`${sd}:bn:${R.bn}`, M.len[0], M.len[1]) }; R.bn = (R.bn || 0) + 1;
+    notes.push(`바이브코딩 · ${B.n}: ${B.x}`); log(s, `바이브코딩 ${B.n}`, "work");
+  }
+}
+// 만들기 1칸: Lv1~3 은 그 분야 일 속도 +2%/단계
+const rpgU = (s, p, u) => { const R = s.vibe.rpg; if (!p.ft) VR.tagObj(p, s.seed ?? 0); return u * (1 + VR.VB_G.spd * (Math.min(VR.gLv(R, p.f), VR.VB_G.upTo) - 1)) * (VR.skStar(R, p.sk) ? 1 + VR.VB_BM.stk : 1); }; // 묶음 3: 손에 익은 스택 ★ +10%
+
 // 의뢰 만들기
 // dom: 도메인 시대(6년 차~)에만 쓴다. 키 = 그 도메인 건, null = 도메인 밖, 안 주면 손님 풀 비율대로 정한다
-export function makeOffer(s, r, ch, dom) {
+export function makeOffer(s, r, ch, dom, t = s.t, km = 1) { // t: 의뢰가 보이는 달(달 마감 문의는 s.t + 1) · km: 직접 영업 초반 배율(켠 판에서 분야 RPG 배율과 한 번에 반올림)
   const V = s.vibe, pi = SYN.pi(s);
   if (domOn(s) && dom === undefined) { const pk = V.dom.picks, a = domOutMul(s), b = pk.length * VB_CH.dom.lead; dom = pk.length && r.chance(b / Math.max(0.01, a + b)) ? r.pick(pk) : null; }
   if (!domOn(s) || !DOMS[dom]) dom = null;
@@ -396,12 +769,13 @@ export function makeOffer(s, r, ch, dom) {
   else if (ch === "market") { price = r.range(50, 90) * (V.lv >= 3 ? 1.25 : 1) * marketMul(s); need = r.int(3, 4); }
   else if (ch === "post") { price = r.range(100, 220); need = r.int(5, 7); }
   else { price = r.range(200, 400); need = Math.max(5, r.int(6, 9) - Math.min(2, Math.floor((V.cases[ind] || 0) / 4))); }
-  price = r5(price * pi * (1 + V.rep / 400) * mod(s, "vbPrice", 1) * ((SYN.on(s, "vb_uc") || SYN.on(s, "vb_space")) && ch !== "pkg" ? 1.1 : 1));
+  price = r5(price * D.sideK("vibe", V.lv) * pi * (1 + V.rep / 400) * mod(s, "vbPrice", 1) * ((SYN.on(s, "vb_uc") || SYN.on(s, "vb_space")) && ch !== "pkg" ? 1.1 : 1));
   if (dom) price = r5(price * domPriceMul(s, dom));
   if (compOn("a") && (ch === "post" || ch === "pkg")) price = r5(price * Math.max(VB_COMP_K.a.cutLo, 1 - VB_COMP_K.a.cut * compYr(s))); // 12-01 4차 시안 a: 경쟁이 단가를 누른다(재능마켓은 marketMul 이 따로 누른다)
   if (price > 0) price += r5(need * VB_APP.ai.work * pi); // 12-01 견적서에 AI 사용료(만들기 한 칸 1만)를 얹는다
   const bid = compOn("a") && ch !== "friend" ? Math.round(VB_COMP_K.a.n0 + VB_COMP_K.a.nYr * compYr(s) + r.int(0, 2)) : 0;
-  const o = { id: "O" + (++V.seq), ch, ind, ...(bid ? { bid } : {}), nm: dom ? `${DOMS[dom].n} ${r.pick(DOMS[dom].jobs)}` : `${INDS[ind].n} ${r.pick(INDS[ind].jobs)}`, price, need, due: Math.ceil(need / 1.2) + 2, exp: 2, ...(dom ? { dom } : {}) };
+  const o = { id: "O" + (++V.seq), ch, ind, ...(bid ? { bid } : {}), nm: VR.VB_RPG_ON && V.rpg ? rpgName(V.rpg, r, ind, dom, t) : dom ? `${DOMS[dom].n} ${r.pick(DOMS[dom].jobs)}` : `${INDS[ind].n} ${r.pick(INDS[ind].jobs)}`, price, need, due: Math.ceil(need / 1.2) + 2, exp: 2, ...(dom ? { dom } : {}) };
+  if (VR.VB_RPG_ON && V.rpg) rpgOffer(s, o, t, km); // 12-15 분야 RPG: 분야·기능·스택 꼬리표 · Lv7 단가 · 묶음 3 붐·몰림·가격 붕괴
   V.offers.push(o); if (V.offers.length > 5) V.offers.shift();
   return o;
 }
@@ -436,8 +810,10 @@ export function canStartApp(s) {
 export function startApp(s, pick) {
   const V = s.vibe, no = canStartApp(s); if (no) return { ok: false, msg: no };
   if (!pick || !WHO[pick.who] || !PROBS[pick.prob] || !PAYS[pick.pay]) { const c = planCards(s), rr = R(s); pick = { who: WHO[pick?.who] ? pick.who : (c.who.find((x) => x.life) || rr.pick(c.who)).k, prob: PROBS[pick?.prob] ? pick.prob : rr.pick(c.prob).k, pay: PAYS[pick?.pay] ? pick.pay : "sub" }; } // 예전 호출(startApp(s)): 인생 카드 · 무작위 문제 · 월 구독
+  if (rpgOn(s) && !VR.skCard(probF(pick.prob)).includes(pick.sk)) pick = { ...pick, sk: bestSk(s, pick) }; // 12-15 묶음 4: 스택을 안 골랐으면(예전 호출·봇) 조합이 가장 잘 맞는 것, 같으면 첫 카드
   const sc = planScore(s, pick, R(s)), w = WHO[pick.who];
-  const plan = { who: pick.who, prob: pick.prob, pay: pick.pay, total: sc.total, parts: sc.parts, hint: sc.hint };
+  const mx = mixOk(s, pick); if (mx) s.vibe.rpg.lt.mxN++; // 12-15 묶음 6: 섞은 앱 기획
+  const plan = { who: pick.who, prob: pick.prob, pay: pick.pay, total: sc.total, parts: sc.parts, hint: sc.hint, ...(rpgOn(s) ? { sk: pick.sk } : {}), ...(mx ? { mx: pick.mx } : {}) };
   V.projects.push({ id: "P" + (++V.seq), own: "app", ind: w.ind || "biz", nm: `내 앱: ${w.n}용 ${PROBS[pick.prob].n} 앱`, need: sc.need, done: 0, price: 0, plan, ...(w.dom ? { dom: w.dom } : {}) });
   V.appMade = (V.appMade || 0) + 1;
   return { ok: true, msg: `기획 점수 ${sc.total}. 만들기 ${sc.need}칸, '코디로 만들기'로 완성해요`, plan };
@@ -472,29 +848,34 @@ function deliver(s, r, p, lines) {
     if (employed(s)) { s.co.perf = clamp((s.co.perf || 50) + 4, 0, 100); V.coRisk = 1; }
     V.projects.push({ id: "P" + (++V.seq), own: "site", ind: "shop", nm: "내 소개 사이트(포트폴리오)", need: 3, done: 0, price: 0 });
     lines.push("사내 자동화 완성: 매주 3시간 아꼈다", "다음: 내 소개 사이트");
+    if (VR.VB_RPG_ON && V.rpg) rpgDone(s, { id: p.id, nm: p.nm, f: "auto", ft: "auto.report", sk: "sheet" }, VR.VB_RPG.xp.own, lines, false); // 12-15 분야 RPG: 업무 자동화 첫 경험
     return;
   }
-  if (p.own === "site") { V.site = true; V.rep = clamp(V.rep + 5, 0, 100); lines.push("내 소개 사이트 오픈!", "지인·동네 의뢰가 늘어요"); return; }
+  if (p.own === "site") { V.site = true; V.rep = clamp(V.rep + 5, 0, 100); lines.push("내 소개 사이트 오픈!", "지인·동네 의뢰가 늘어요"); if (VR.VB_RPG_ON && V.rpg) rpgDone(s, { id: p.id, nm: p.nm, f: "web", ft: "web.home", sk: "web" }, VR.VB_RPG.xp.own, lines, false); return; }
   if (p.own === "app") {
     if (p.piv) { // 방향 틀기 끝: 문제를 바꿔 다시 판정
       const A = (V.apps || []).find((x) => x.id === p.piv); if (!A) return;
       A.prob = p.plan.prob; A.ai = !!PROBS[A.prob].ai; A.sc = p.plan.total; A.nm = appName(s, A.who, A.prob); A.pv = 0;
+      if (VR.VB_RPG_ON && V.rpg) { const t = VR.PROB_TAG[A.prob] || "app.rsv"; rpgDone(s, { id: A.id, nm: A.nm, f: t.split(".")[0], ft: t, sk: VR.stackFor(t.split(".")[0], `${s.seed}:${A.id}`) }, VR.VB_RPG.xp.pivot, lines, false); } // 12-15 분야 RPG: 방향 틀기
       V.ask = { k: "launch", id: A.id }; lines.push(`방향 튼 앱 '${A.nm}' 다시 출시`); return;
     }
     const A = newApp(s, p.plan || oldPlan(p));
-    if (r.chance(V.storeCg || (V.appLog || []).length ? VB_APP.reject2 : VB_F30.store.rejectP)) { A.hold = 99; V.ask = { k: "store", id: A.id }; lines.push(`내 앱 '${A.nm}' 완성! 그런데 앱 장터 심사에서 거절됐다`); return; }
+    if (VR.VB_RPG_ON && V.rpg) { const t = VR.PROB_TAG[A.prob] || "app.rsv"; rpgDone(s, { id: A.id, nm: A.nm, f: t.split(".")[0], ft: t, sk: A.sk || VR.stackFor(t.split(".")[0], `${s.seed}:${A.id}`) }, VR.VB_RPG.xp.launch, lines); cbApp(s, A, lines); if (A.mx) lines.push(...gxpAdd(s, A.mx, Math.round(VR.VB_RPG.xp.launch / 2))); } // 12-15 분야 RPG: 내 앱 출시(문제 카드로 분야) · 묶음 4 스택 카드·명조합
+    if (VR.VB_RPG_ON && V.rpg && VR.WEB_STK.includes(A.sk)) { A.web = true; V.rpg.cs.web++; V.ask = { k: "launch", id: A.id }; lines.push(`'${A.nm}' 완성! ${VR.stackN(A.sk)}로 만들어 웹에 바로 올렸다(심사 없음)`); return; } // 12-15 묶음 4: 웹·노코드는 처음부터 웹 출시(지금 웹 출시 규칙 그대로: 한도 ×0.85)
+    if (r.chance(Math.max(0, (V.storeCg || (V.appLog || []).length ? VB_APP.reject2 : VB_F30.store.rejectP) + tx(s, "rej")))) { A.hold = 99; V.ask = { k: "store", id: A.id }; lines.push(`내 앱 '${A.nm}' 완성! 그런데 앱 장터 심사에서 거절됐다`); return; }
     V.ask = { k: "launch", id: A.id }; lines.push(`앱 장터 심사 통과! '${A.nm}' 출시`); return;
   }
   // 11-26 납품 오류 판정(한 건에 한 번): 기술 이해가 높고 요구사항 정의서가 있으면 덜 난다
   if (!p.redo) {
     const E = VB_CH.err, tq = clamp(V.tech / 100, 0, 1);
     const failP = Math.min(0.12, Math.max(0.01, E.fail * (1.3 - 0.6 * tq) - (p.spec ? 0.01 : 0)) * Kt(s));
-    const redoP = Math.min(0.4, clamp(E.redoHi - (E.redoHi - E.redoLo) * (0.7 * tq + (p.spec ? 0.3 : 0)) + (p.vague ? 0.03 : 0), E.redoLo, E.redoHi) * Kt(s)) * undRedo(s); // 11-28 이해도 전문: 재작업 확률 ×0.9
+    const redoP = Math.min(0.4, clamp(E.redoHi - (E.redoHi - E.redoLo) * (0.7 * tq + (p.spec ? 0.3 : 0)) + (p.vague ? 0.03 : 0), E.redoLo, E.redoHi) * Kt(s)) * undRedo(s) * redoTr(s); // 11-28 이해도 전문: 재작업 확률 ×0.9
     const x = r.range(0, 1);
     if (x < failP) {
       V.fails = (V.fails || 0) + 1; V.rep = clamp(V.rep - E.failRep, 0, 100);
       if (p.dep) expense(s, "바이브코딩 환불", p.dep);
       lines.push(`${p.nm} 납품 실패: 실서버에서 돌지 않았다`, `${p.dep ? `착수금 ${won(p.dep)} 환불 · ` : ""}개발 평판 −${E.failRep}`);
+      if (VR.VB_RPG_ON && V.rpg) rpgDone(s, p, VR.VB_RPG.xp.fail, lines, false); // 12-15 분야 RPG: 실패에서도 배운다
       return;
     }
     if (x < failP + redoP) {
@@ -509,14 +890,17 @@ function deliver(s, r, p, lines) {
   if (rest) { income(s, "바이브코딩 외주", rest); if (fee) expense(s, "바이브코딩 수수료", Math.round(rest * fee)); }
   V.delivered++; V.refs++; V.cases[p.ind] = (V.cases[p.ind] || 0) + 1;
   const onTime = p.due >= 0;
-  V.rep = clamp(V.rep + (p.redo ? Math.min(VB_CH.err.redoRep, onTime ? 4 : 1) : onTime ? 4 : 1) + (p.logo ? 4 : 0), 0, 100);
+  V.rep = clamp(V.rep + (p.redo ? Math.min(VB_CH.err.redoRep, onTime ? 4 : 1) : onTime ? 4 : 1) + (p.logo ? 4 : 0) + (onTime && !p.redo ? tx(s, "onTime") : 0), 0, 100);
   if (p.dom && domAdd(s, p.dom, VB_CH.dom.deliver) > 0) lines.push(`${DOMS[p.dom].n} 이해도 +${VB_CH.dom.deliver}`);
   V.as += 1; // 무상 AS 30일
   lines.push(`${p.nm} 납품${rest ? ` · 잔금 ${won(rest)}` : ""}`, p.redo ? "재작업 끝에 납품(후기 ★★★)" : onTime ? "후기 ★★★★★" : "늦었지만 납품");
+  if (VR.VB_RPG_ON && V.rpg) rpgDone(s, p, p.redo ? VR.VB_RPG.xp.redo : Math.round((VR.VB_RPG.xp.deliver + (onTime ? VR.VB_RPG.xp.onTime : 0)) * (p.bmA != null ? VR.VB_BM.bxp : 1)), lines); // 12-15 분야 RPG: 분야·기능·스택 세기
+  if (p.mx && !p.redo && rpgOn(s)) pkDone(s, p, lines); // 12-15 묶음 6: 섞은 패키지 납품
+  const cbR = VR.VB_RPG_ON && V.rpg ? cbJob(s, p, lines) + tx(s, "ret") : 0; // 12-15 묶음 4: 명조합이면 유지보수가 붙을 확률 +(끈 판은 0)
   // 도메인 시대: 유지보수는 내 도메인 건에서만 제대로 이어지고, 월 유지보수비도 이해도를 따라간다
   const era = domOn(s), pd = era && p.dom && V.dom.picks.includes(p.dom) ? p.dom : null;
-  if (V.lv >= 2 && p.price > 0 && V.rets.length < maxRets(s) && (!pd || V.rets.filter((t) => t.dom === pd).length < retDomMax(s, pd)) && r.chance((0.35 + (onTime ? 0.1 : 0)) * (era && !pd ? VB_CH.x.retOut : 1))) {
-    const base = r5((V.lv >= 4 ? r.range(35, 60) : V.lv >= 3 ? r.range(25, 45) : r.range(20, 35)) * SYN.pi(s));
+  if (V.lv >= 2 && p.price > 0 && V.rets.length < maxRets(s) && (!pd || V.rets.filter((t) => t.dom === pd).length < retDomMax(s, pd)) && r.chance((0.35 + (onTime ? 0.1 : 0)) * (era && !pd ? VB_CH.x.retOut : 1) + cbR)) {
+    const base = r5((V.lv >= 4 ? r.range(35, 60) : V.lv >= 3 ? r.range(25, 45) : r.range(20, 35)) * SYN.pi(s) * (1 + tx(s, "retFee")));
     const fee2 = pd ? r5(base * domPriceMul(s, pd)) : base;
     V.rets.push({ id: "R" + (++V.seq), nm: p.nm, ind: p.ind, fee: fee2, t: s.t, ...(pd ? { dom: pd, base, rt: s.t } : {}) });
     lines.push(`유지보수 계약 월 ${won(fee2)}${pd && fee2 < base ? ` (이해도가 차면 재계약 때 ${won(base)}까지)` : ""}`);
@@ -543,13 +927,13 @@ function evPool(s) {
       c: [{ t: `월 ${won(r5(30 * pi))} 유지보수 계약을 제안한다`, check: { stat: "talk", dc: 45 }, ok: { text: "\"그게 맞죠.\" 매달 들어오는 돈이 생겼다.", eff: {} }, ng: { text: "\"그 정도는 서비스 아닌가요?\" 반값에 합의했다.", eff: { mental: -2 } } },
         { t: "관계를 위해 그냥 해 준다", eff: { hp: -8, mental: -3 }, text: "고맙다는 말과 함께 다음 요청 목록이 왔다." }] },
     { id: "e06", ph: "mid", ok: V.delivered >= 2 || !!A, t: "AI가 DB를 지웠다", x: "코디가 '스키마를 정리하겠습니다'라고 했고, 엔터를 눌렀다. 잘 돌던 서비스의 회원 데이터가 통째로 사라졌다." + (emp ? " 오후 3시, 회사 회의 중이다." : ""),
-      c: [{ t: "백업으로 복구하고 스테이징 서버를 만든다", check: { stat: "num", dc: clamp(75 - V.tech, 20, 75) }, ok: { text: "어젯밤 백업이 있었다. 복구 40분. 이제 실서버에 바로 명령하지 않는다.", eff: { hp: -8, vb_tech: 5, eye: emp ? 2 : 0 } }, ng: { text: "백업이 일주일 전 것이었다. 일주일 치 예약이 사라졌다.", eff: { hp: -8, vb_rep: -6, mental: -6 } } },
+      c: [{ t: "백업으로 복구하고 스테이징 서버를 만든다", check: { stat: "num", dc: clamp(75 - V.tech, 20, 75) }, ok: { text: "어젯밤 백업이 있었다. 복구 40분. 서버 크레딧을 충전해 스테이징 서버를 따로 띄웠다. 이제 실서버에 바로 명령하지 않는다.", eff: { hp: -8, vb_tech: 5, eye: emp ? 2 : 0, item: "vb_cloud" } }, ng: { text: "백업이 일주일 전 것이었다. 일주일 치 예약이 사라졌다.", eff: { hp: -8, vb_rep: -6, mental: -6 } } },
         { t: "고객에게 사실대로 알리고 같이 복구한다", eff: { vb_rep: -8, mental: -8, vb_tech: 3 }, text: "\"솔직하게 말해 줘서 고마워요. 근데 다음엔…\" 등에 식은땀이 흘렀다." }] },
     { id: "e07", ph: "mid", ok: V.lv >= 2, t: "해외 팀의 반값 견적", x: "재능마켓 입찰에 들어갔더니 해외 팀이 내 견적의 40% 가격을 써냈다. 포트폴리오도 화려하다. 고객이 가격을 맞춰 줄 수 있냐고 묻는다.",
       c: [{ t: "실시간 소통·국내 규정 이해·보안 문서를 앞세운다", check: { stat: "talk", dc: 50 }, ok: { text: "\"밤에도 메신저 답이 오는 게 크네요.\" 제값에 계약했다.", eff: { vb_rep: 2, stat: { mkt: 0.8 }, vb_offer: "market" } }, ng: { text: "\"고민해 볼게요.\" 일주일 뒤 해외 팀과 계약했다는 소식.", eff: { mental: -3 } } },
         { t: "가격을 깎아 맞춘다", eff: { vb_cut: 0.6, vb_rep: 1 }, text: "계약은 했다. 시급은 계산하지 않기로 했다." }] },
     { id: "e08", ph: "mid", ok: V.lv >= 2 && V.delivered >= 2, once: 1, onChoose: "vb_ev", t: V.lv >= 3 ? "개발 일지가 터졌다" : "후기 글이 터졌다", x: `${V.lv >= 3 ? `'${emp ? "퇴근 후 2시간 만에" : "2시간 만에"} 만든 학원 출결 앱' 글이` : "납품받은 학원 원장이 올린 출결 앱 후기가"} 커뮤니티 인기글에 올랐다. 하룻밤 사이 문의 DM이 11개 왔다.`, /* 12-05 개발 일지는 3단계에 열린다: 2단계에서는 손님 후기로 */
-      c: [{ t: "학원 전용 패키지를 바로 만든다", eff: { stat: { mkt: 1 } }, text: "같은 앱을 학원마다 고쳐 쓰는 구조. 업종 전문가의 시작이다." },
+      c: [{ t: "학원 전용 패키지를 바로 만든다", eff: { stat: { mkt: 1 }, item: "vb_mon" }, text: "같은 앱을 학원마다 고쳐 쓰는 구조. 모니터를 하나 더 들여 두 화면을 나란히 띄웠다. 업종 전문가의 시작이다." },
         { t: "문의마다 맞춤 견적을 낸다", eff: { hp: -6 }, text: "열한 통 답장을 쓰다 새벽 2시. 그래도 세 건이 남았다." }] },
     { id: "e09", ph: "mid", ok: AL || V.rets.length >= 1, t: "API 정책 변경", x: `새벽 1시, 서비스가 멈췄다는 알림이 왔다. 연동한 외부 서비스가 인증 방식을 바꿨다. ${AL ? `'${A.nm}' 사용자 ${Math.max(5, Math.round(A.users / 3))}명이 결제 중이었다.` : "고객 가게 예약이 막혔다."}`,
       c: [{ t: "새벽에 일어나 패치한다", eff: { hp: -12, eye: emp ? 3 : 0, vb_rep: 2 }, text: emp ? "새벽 4시에 고쳤다. 다음 날 회의 때 눈이 감겼다." : "새벽 4시에 고쳤다. 다음 날 낮에 눈이 감겼다." },
@@ -570,7 +954,7 @@ function evPool(s) {
     { id: "e10", ph: "late", ok: V.lv >= 3 && !canStartApp(s) && emp, once: 1, onChoose: "vb_ev", t: "나를 위한 SaaS", x: "회사에서 매주 3시간씩 하던 보고서 정리를 자동화 툴로 만들어 쓰고 있다. 같은 팀 선배가 이거 돈 주고 쓰고 싶다고 한다.",
       c: [{ t: "회사 데이터는 빼고 월 2만 원 구독 서비스로 출시한다", eff: { stat: { num: 0.8 }, eye: 4 }, text: "다른 회사 사람들도 쓸 수 있게 처음부터 다시 만들었다. 선배가 첫 결제자다." },
         { t: "회사 자산 문제가 될까 봐 혼자만 쓴다", eff: { mental: -1 }, text: "안전하다. 가끔 아깝다." }] },
-    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${VB_APP.offer}배, 약 ${won(mo * VB_APP.offer)}을 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
+    { id: "e11", ph: "late", ok: AL && A.users >= 100, onChoose: "vb_ev", t: "인수 제안 메일", x: `사용자 ${A?.users || 0}명인 내 앱 '${A?.nm || ""}'에 인수 제안이 왔다. 월 순이익의 ${offerK(s)}배, 약 ${won(mo * offerK(s))}을 주겠다고 한다. 실사 자료를 보내 달라고 한다.`,
       c: [{ t: "매각하고 목돈을 쥔다", eff: {}, text: "계약서에 서명했다. 서버 알림이 더는 오지 않는다." },
         { t: "더 키우겠다며 거절한다", eff: { hp: -3, mental: 2 }, text: "\"생각 바뀌면 연락 주세요.\" 메일함에 그대로 남겨 뒀다." }] },
     { id: "e12", ph: "late", ok: V.lv >= 4 || V.rep >= 55, t: "기업 출강 요청", x: "한 중견기업 교육팀이 '비개발자 바이브코딩 1일 워크숍'을 부탁했다. 강사료는 하루 150만 원." + (emp ? " 평일이라 연차를 써야 한다." : ""),
@@ -637,7 +1021,7 @@ function modelScene(s) {
 const xScene = (s, A, sc) => { s._vbX = { id: A.id }; return { kind: "event", tag: "바이브코딩", vbId: A.id, ...sc }; };
 function newApp(s, plan) {
   const V = s.vibe, w = WHO[plan.who] || WHO.biz; V.apps = V.apps || [];
-  const A = { id: "A" + (++V.appN), nm: appName(s, plan.who, plan.prob), who: plan.who, prob: plan.prob, pay: plan.pay, ai: !!PROBS[plan.prob]?.ai, st: "live", vd: null, users: 0, price: 2, buzz: 10, clW: 0, clN: 0, t0: s.t, best: 0, sc: plan.total, ind: w.ind || "biz", focus: false, ...(w.dom ? { dom: w.dom } : {}) };
+  const A = { id: "A" + (++V.appN), nm: appName(s, plan.who, plan.prob), who: plan.who, prob: plan.prob, pay: plan.pay, ai: !!PROBS[plan.prob]?.ai, st: "live", vd: null, users: 0, price: 2, buzz: 10, clW: 0, clN: 0, t0: s.t, best: 0, sc: plan.total, ind: w.ind || "biz", focus: false, ...(w.dom ? { dom: w.dom } : {}), ...(plan.sk && rpgOn(s) ? { sk: plan.sk } : {}), ...(plan.mx && rpgOn(s) ? { mx: plan.mx } : {}) };
   V.apps.push(A); return A;
 }
 // 예전 저장에서 만들던 앱(기획 없음): 보통 기획으로
@@ -649,14 +1033,14 @@ function launch(s, r, A) {
   if (vd === "hit") { A.srvQ = 1; V.hits = (V.hits || 0) + 1; }
   logApp(s, A);
   log(s, `바이브코딩: '${A.nm}' 출시 · ${VD[vd]}`, "work");
-  return launchScene(s, A);
+  const mn = A.mx && rpgOn(s) && probF(A.prob) !== A.mx ? mixLaunch(s, A) : null, sc = launchScene(s, A); if (mn) sc.text += `\n\n${mn}`; return sc; // 12-15 묶음 6: 섞은 앱
 }
 function launchScene(s, A) {
   const n = A.users, X = {
-    hit: ["대박이 터졌다", `${jo(`'${A.nm}'`, "이", "가")} 앱 장터 1위에 올랐다. 누가 커뮤니티에 "${WHO[A.who]?.n || "사장님"}들 이거 꼭 쓰세요"라고 올렸고, 하룻밤 사이 가입자가 ${n}명. 알림이 멈추지 않는다. 서버 그래프가 벽처럼 솟았다.`],
+    hit: ["대박이 터졌다", `${jo(`'${A.nm}'`, "이", "가")} ${A.web ? "검색 첫 줄에 떴다" : "앱 장터 1위에 올랐다"}. 누가 커뮤니티에 "${WHO[A.who]?.n || "사장님"}들 이거 꼭 쓰세요"라고 올렸고, 하룻밤 사이 가입자가 ${n}명. 알림이 멈추지 않는다. 서버 그래프가 벽처럼 솟았다.`],
     buzz: ["입소문이 돈다", `'${A.nm}' 출시 첫 주, 모르는 사람들이 서로 링크를 돌린다. 사용자 ${n}명. "이거 누가 만들었어요?" 문의가 온다.`],
     meh: ["조용한 출시", `'${A.nm}' 출시. 사용자 ${n}명. 쓰는 사람은 쓴다. 서버비 정도는 나올 것 같다.`],
-    flop: ["쪽박", `'${A.nm}' 출시 한 달. 사용자 ${n}명. 그중 절반은 내 가족이다. 앱 장터 검색 첫 페이지에 이름이 없다.`],
+    flop: ["쪽박", `'${A.nm}' 출시 한 달. 사용자 ${n}명. 그중 절반은 내 가족이다. ${A.web ? "공유한 링크는 단톡방 두 곳에서 멈췄다." : "앱 장터 검색 첫 페이지에 이름이 없다."}`],
   }[A.vd];
   return xScene(s, A, { title: X[0], text: X[1], onChoose: "vb_launch", vd: A.vd, ...(A.vd === "hit" ? { cine: "vb_hit" } : {}),
     choices: [
@@ -670,7 +1054,7 @@ function flopScene(s, A) {
     text: `'${A.nm}' 사용자는 ${A.users}명. 서버비가 매출보다 크다. 사용자 인터뷰를 해 보니 다들 다른 데서 불편하다고 한다.${canPiv ? " 문제를 하나 바꿔 다시 낼 수도 있다." : ""}`,
     choices: [
       { t: "접는다", eff: {}, text: "서버를 내렸다. 배운 건 남았다.", key: "close" },
-      ...(canPiv ? [{ t: `방향을 튼다 (문제 하나를 바꿔 만들기 ${VB_APP.pivNeed}칸, 다시 판정)`, eff: {}, text: "인터뷰 메모를 다시 읽었다. 진짜 불편한 건 따로 있었다.", key: "piv" }] : []),
+      ...(canPiv ? [{ t: `방향을 튼다 (문제 하나를 바꿔 만들기 ${pivNeed(s)}칸, 다시 판정)`, eff: {}, text: "인터뷰 메모를 다시 읽었다. 진짜 불편한 건 따로 있었다.", key: "piv" }] : []),
       { t: "그냥 둔다", eff: {}, text: "켜 두면 언젠가 누가 찾아 줄지도 모른다.", key: "keep" },
     ] });
 }
@@ -729,6 +1113,23 @@ export function f30Scene(s, r, what) {
 }
 // 12-01 앱 공방 시험용: what = launch-hit|launch-buzz|launch-meh|launch-flop|flop|server|clone|aiprice (화면 담당 시험 주소에서 부른다)
 export function appTestScene(s, r, what) {
+  if (what === "cb" && VR.VB_RPG_ON && s.vibe.rpg) { const R = s.vibe.rpg, V = s.vibe; V.lv = Math.max(V.lv || 1, 3); R.po.game = 1; R.gxp.web = Math.max(R.gxp.web || 0, 40); R.gxp.game = Math.max(R.gxp.game || 0, 30); R.cb.v01 = s.t; R.cb.v35 = s.t; s.ng = { ...(s.ng || {}), vbCb: ["v12"] }; R.cbH.v34 = "w"; R.cbH.v17 = "s"; return null; } // 12-15 묶음 4 시험: 조합 도감(찾은 것 둘 · 지난 인생 하나 · 힌트 둘) · 퀴즈 카드
+  if (what === "boom" && VR.VB_RPG_ON && s.vibe.rpg) { const R = s.vibe.rpg; R.bm = { k: "ai", t0: s.t - 2, n: 6 }; R.last = Array(10).fill("shop"); for (let i = 0; i < 3; i++) makeOffer(s, r, "market"); return null; } // 12-15 묶음 3 시험: 상담봇 붐 3달째(몰림) · 포트폴리오 커머스 전문 · 새 의뢰 셋(화면은 다음 그리기 때)
+  if ((what === "wall" || what === "game") && VR.VB_RPG_ON && s.vibe.rpg) { // 12-15 묶음 2 시험: 간판(없으면 웹) 분야를 첫 벽 앞에 세우고 재료 둘을 채운 장면 · 게임 개척 문
+    if (what === "game") return VR.gameScene("보드게임 모임 뒤풀이에서"); const R = s.vibe.rpg, f = R.focus || "web"; if (!VR.atWall(R, f)) R.gxp[f] = Math.max(R.gxp[f] || 0, VR.gxpCap(VR.wallN(R, f)));
+    const L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }); L.m = { ...L.m, r: 1, b: 1 }; L.re = 0; const I = wallInfo(s, f); return I ? wallScene(s, f, I) : null; }
+  if (what === "pilot") return VR.VB_RPG_ON && s.vibe.rpg ? VR.pilotScene((s.vibe.projects.find((p) => /^요가원 /.test(p.nm || "")) || s.vibe.projects.find((p) => !p.own) || {}).id) : null; // 12-15 분야 RPG 시험: 첫 파일럿 '무엇을 만들까'(#auto3-vibe-vbs2-vbrpg-vbsc_pilot)
+  if ((what === "late" || what === "nfsc" || what === "ago") && VR.VB_RPG_ON && s.vibe.rpg) { // 12-15 묶음 6 시험: 10년 뒤 카드(섞기 · 신분야 '웹 앱') · 신분야 장면 · 첫 코드의 10년 장면
+    const V = s.vibe, R = V.rpg, L = R.lt || (R.lt = VR.ltInit()); V.lv = Math.max(V.lv, 4); L.t0 = s.t - LT().age - 1; L.seen = 1; R.f0 = R.f0 || "web";
+    for (const f of ["web", "app"]) { R.gxp[f] = Math.max(R.gxp[f] || 0, VR.VB_G.lvXp[6]); R.wl[f] = { n: 2, m: {}, re: 0 }; }
+    if (what === "nfsc") { L.nf = null; L.nq = { a: "web", b: "app" }; return nfScene(s); } if (what === "ago") { L.ag = 0; return agoScene(s, 10); }
+    if (!L.nf) L.nf = { n: VR.nfNames("web", "app")[0], a: "web", b: "app", t: s.t - 8, cp: s.t - 2, cpN: 1 }; L.mn = Math.max(L.mn || 0, 2); L.pk = Math.max(L.pk || 0, 3); return null; }
+  if ((what === "tree" || what === "cls1" || what === "cls2") && VR.VB_RPG_ON && s.vibe.rpg) { // 12-15 묶음 5 시험: 트리 카드(4단계 · 제품 메이커 2차 · 반쯤 칸 · 칭호) · 1·2차 전직 장면
+    const V = s.vibe, R = V.rpg, T = R.tr || (R.tr = VR.trInit()); V.lv = Math.max(V.lv, 4); R.pt = Math.max(R.pt || 0, 3); R.gxp.app = Math.max(R.gxp.app || 0, 320); R.wl.app = { n: 1, m: {}, re: 0 }; R.gxp.web = Math.max(R.gxp.web || 0, 320); R.wl.web = { n: 1, m: {}, re: 0 };
+    if (what === "cls1") { T.c1 = null; T.c2 = null; return clsScene(s, 1); }
+    if (T.c1?.d !== "prod") { T.c1 = null; T.c2 = null; T.got = {}; T.sp = 0; TR.classUp1(VT.VB_TREE, T, "prod", s.t - 2); } if (what === "cls2") { T.c2 = null; return clsScene(s, 2); } // 자동 진행 중 다른 방향을 골랐어도 제품 메이커로
+    for (const id of ["b1", "b2", "p1", "p2", "m1"]) TR.take(VT.VB_TREE, T, id, 99); if (!T.c2) TR.classUp2(VT.VB_TREE, T, s.t - 1); T.tt = { f_app_0: s.t - 1, f_web_0: s.t, t_two: s.t }; T.ts = "t_two"; return null; }
+  if (what === "flopq") { const A = liveApps(s).find((x) => x.prob === "quiz"); return A ? flopScene(s, A) : null; } // QA 12-15 시험: 켠 채 만든 퀴즈 쪽박 앱(끈 채 불러와 방향 틀기)
   const V = s.vibe; V.lv = Math.max(V.lv, 3); if (what === "aiprice") return aiPriceScene(s);
   const vd = (/^launch-(flop|meh|buzz|hit)$/.exec(what) || [])[1] || (what === "flop" ? "flop" : "hit");
   const A = newApp(s, { who: "academy", prob: "att", pay: "sub", total: VB_APP.mid }); A.vd = vd; A.st = vd === "flop" ? "flop" : "live"; A.users = r.int(VB_APP.u0[vd][0], VB_APP.u0[vd][1]) * (what === "clone" || what === "server" ? 4 : 1); A.best = A.users; logApp(s, A);
@@ -761,14 +1162,15 @@ export default {
   init: () => ({ v: 4, dom: { pre: 0, on: 0, picks: [], u: {}, meetT: {} }, dry: 0, scope: "std", debt: 0, lv: 1, m: 0, tool: 0, tp: 1, tq: 1, tqT: 0, tech: 10, rep: 0, refs: 0, site: false, delivered: 0, builds: 0, fixes: 0, fx: 0, as: 0,
     projects: [{ id: "P0", own: "auto", ind: "shop", nm: "사내 보고서 자동화(내 업무)", need: 2, done: 0, price: 0 }],
     offers: [], rets: [], apps: [], appLog: [], appN: 0, appMade: 0, hits: 0, aiUse: 0, aiX: 1, trend: null, ask: null, cases: { academy: 0, fit: 0, shop: 0, salon: 0 }, niche: null, agent: false, seq: 1,
-    hist: [], revH: [], recH: [], recStreak: 0, goodM: 0, sold: 0, soldAmt: 0, closed: 0, outages: 0, bigFree: 0, ban: 0, bomb: 0, coRisk: 0, ok: 0, hide: 0, seen: [], seenT: {}, last: null }),
+    hist: [], revH: [], recH: [], recStreak: 0, goodM: 0, sold: 0, soldAmt: 0, closed: 0, outages: 0, bigFree: 0, ban: 0, bomb: 0, coRisk: 0, ok: 0, hide: 0, seen: [], seenT: {}, last: null, ...(VR.VB_RPG_ON ? { rpg: VR.rpgInit() } : {}) }), // 12-15 rpg: 분야 RPG(스위치를 켤 때만)
   actions: {
     vb_build: { n: "코디로 만들기", ap: 1, hp: 3, desc: "코딩 AI에게 말로 시켜 의뢰·내 앱을 만든다. 진도 +" },
     vb_fix: { n: "버그 잡기·유지보수", ap: 1, hp: 2, desc: "고객 문의·장애·무상 AS를 처리한다. 밀리면 계약이 끊긴다" },
     vb_sell: { n: "영업·견적 보내기", ap: 1, hp: 2, desc: "지인·재능마켓·개발 일지로 의뢰를 받아 온다" },
     vb_study: { n: "DB·API·보안 공부", ap: 1, hp: 2, desc: "코디가 만든 걸 이해한다. 기술 이해 +, 사고 −", stat: { num: 0.5 } },
     vb_meet: { n: "업계 모임", ap: 1, hp: 2, desc: "내 도메인 사람들을 만난다. 도메인 이해도 +3~4(도메인마다 석 달에 한 번)", stat: { talk: 0.3 } },
-    vb_agent: { n: "하청 개발자 계약/해지", ap: 0, hp: 0, desc: "유지보수와 작업 일부를 맡긴다(반복 수입 30% + 월 50만, 투잡 칸 +1)" },
+    vb_agent: { n: "하청 개발자 계약/해지", ap: 0, hp: 0, desc: "유지보수와 작업 일부를 맡긴다(반복 수입 30% + 월 50만, 투잡 칸 +1). 자는 동안 버는 돈은 유지보수·구독 수입에서 하청 몫을 뺀 만큼" },
+    ...(VR.VB_RPG_ON ? { vb_devm: { n: "개발자 모임", ap: 1, hp: 2, desc: "같은 분야 만드는 사람들을 만난다. 그 분야 경험치 +12(달 1번)" } } : {}), // 12-15 분야 RPG 묶음 2(스위치를 켤 때만 있는 행동)
   },
   mg: { vb_build: "num" },
   money: MONEY,
@@ -782,6 +1184,7 @@ export default {
     if (id === "vb_meet") { const dm = domOf(V); if (!dm.on) return "아직은 만들 줄만 알면 돼요"; if (!dm.picks.length) return "도메인을 먼저 고르세요"; if (dm.picks.includes(arg) ? (dm.u[arg] || 0) >= 100 : dm.picks.every((k) => (dm.u[k] || 0) >= 100)) return "이해도가 꽉 찼어요"; if (!meetPick(s, arg)) return `이번 분기 모임은 다녀왔어요(도메인마다 ${VB_CH.dom.meetGap}달에 한 번)`; return null; }
     if (id === "vb_sell") { const ch = arg && CH[arg] ? arg : "friend"; if (V.lv < CH[ch].lv) return `${jo(CH[ch].n, "은", "는")} Lv${CH[ch].lv}부터`; if (ch === "pkg" && !V.niche) return "업종을 먼저 정하세요(한 업종 사례 3건)"; if (V.offers.length >= 5) return "의뢰함이 꽉 찼어요"; return null; }
     if (id === "vb_fix") return fixNeed(s) > 0 || V.as > 0 ? null : "고칠 게 없어요(유지보수 계약·내 앱이 생기면)";
+    if (id === "vb_devm") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; if (V.rpg.mt === s.t) return "이번 달 개발자 모임은 다녀왔어요"; if (!studyF(s, arg)) return "아직 해 본 분야가 없어요"; } // 12-15 묶음 2
     if (id === "vb_agent") { if (V.agent) return SJ.slotLock(s, () => { V.agent = false; return () => { V.agent = true; }; }); return V.lv >= 4 ? null : "Lv4 업종 전문가부터"; }
     return null;
   },
@@ -805,10 +1208,11 @@ export default {
         return { lines: [`'${A.nm}' 기능 업데이트 (화제 +${Math.round(10 * u)})`], msg: r.pick(["\"정기 결제 알림 기능 넣어 줘.\" 코디가 20분 만에 만들었다. 테스트는 내가 두 시간.", "사용자 요청 게시판의 1등 기능을 넣었다. 댓글에 하트가 달렸다."]) };
       }
       const p = curProj(V, arg); const first = p.own === "site" && p.done === 0, firstPaid = !p.own && V.delivered === 0 && p.done === 0 && !V.seen.includes("e04");
-      p.done = Math.round((p.done + u) * 10) / 10;
+      p.done = Math.round((p.done + (VR.VB_RPG_ON && V.rpg && !p.own ? rpgU(s, p, u) : u)) * 10) / 10; // 12-15 묶음 2: Lv1~3 속도
       const lines = [`${p.nm} ${Math.min(p.done, p.need)}/${p.need}`];
+      if (VR.VB_RPG_ON && V.rpg && !p.own) lines.push(...gxpAdd(s, p.f, VR.VB_RPG.xp.build)); // 12-15 분야 RPG: 만들기 1칸
       if (p.done >= p.need) deliver(s, r, p, lines);
-      if (V.ask) { const k = V.ask.k, sc = askScene(s, r); if (sc) return { lines, msg: k === "store" ? "앱 장터에 올리고 사흘을 기다렸다." : "앱 장터에 올렸다. 이제 사람들이 정한다.", scene: sc }; }
+      if (V.ask) { const k = V.ask.k, sc = askScene(s, r); if (sc) return { lines, msg: k === "store" ? "앱 장터에 올리고 사흘을 기다렸다." : (V.apps || []).find((x) => x.id === V.ask?.id)?.web ? "주소를 열었다. 이제 사람들이 정한다." : "앱 장터에 올렸다. 이제 사람들이 정한다.", scene: sc }; }
       const msg = r.pick(["\"예약 버튼을 화면 아래에 크게. 색은 가게 간판처럼.\" 코디가 타자를 친다.", "코디가 300줄을 썼다. 나는 그중 세 줄을 고쳤다. 그 세 줄이 제일 오래 걸렸다.", employed(s) ? "퇴근 지하철에서 프롬프트를 다듬고, 집에 오자마자 실행." : "지하철에서 프롬프트를 다듬고, 집에 오자마자 실행.", "\"로그인 안 한 사람은 못 보게 해 줘.\" 이번엔 보안까지 말로 챙겼다."]);
       if (first) { V.seen.push("e01"); V.seenT.e01 = s.t; return { lines, msg, scene: firstSite() }; }
       if (firstPaid && p.ch !== "friend") { const sc = vbEvent(s, r, "e04"); if (sc) return { lines, msg, scene: sc }; }
@@ -824,22 +1228,24 @@ export default {
       const ch = arg && CH[arg] ? arg : "friend";
       const rf = SJ.ramp(s, "vibe"); // 레퍼런스 없는 초반: 답장이 잘 안 오고 단가도 깎인다
       if (!r.chance(Math.min(0.97, (0.3 + 0.7 * rf) * scopeOf(s).win) * domReach(s) * (V.dry > 0 ? VB_CH.dry.sell : 1))) { if (ch === "friend") gainStat(s, "talk", 0.3); else gainStat(s, "mkt", 0.3); return { lines: ["답장 없음", "레퍼런스가 쌓이면 나아져요"], msg: r.pick(["견적 세 군데. 읽음 표시만 떴다.", "\"포트폴리오 있으세요?\" 그 한 줄에 말문이 막혔다.", "해외 팀이 반값을 불렀다. 이번에도 밀렸다."]) }; }
-      const o = makeOffer(s, r, ch);
-      if (rf < 1 && o.price) o.price = Math.max(5, Math.round(o.price * (0.7 + 0.3 * rf) / 5) * 5);
-      { const sk = SJ.skillRamp(s, "vibe"); if (sk < 1 && o.price) o.price = Math.max(5, Math.round(o.price * sk / 5) * 5); } // v4.25b 배우는 기간: 실력이 쌓이기 전엔 단가가 낮다
+      const rOn = VR.VB_RPG_ON && !!V.rpg, skr = SJ.skillRamp(s, "vibe"), o = makeOffer(s, r, ch, undefined, s.t, rOn ? (rf < 1 ? 0.7 + 0.3 * rf : 1) * (skr < 1 ? skr : 1) : 1); // QA 12-15: 켠 판은 초반 배율까지 한 번만 반올림
+      if (!rOn && rf < 1 && o.price) o.price = Math.max(5, Math.round(o.price * (0.7 + 0.3 * rf) / 5) * 5);
+      { const sk = skr; if (!rOn && sk < 1 && o.price) o.price = Math.max(5, Math.round(o.price * sk / 5) * 5); } // v4.25b 배우는 기간: 실력이 쌓이기 전엔 단가가 낮다
       if (ch === "post") { V.rep = clamp(V.rep + 2, 0, 100); gainStat(s, "write", 0.4); for (const A of liveApps(s)) A.buzz = Math.min(60, (A.buzz || 0) + 6); }
       else if (ch === "friend") gainStat(s, "talk", 0.3); else gainStat(s, "mkt", 0.4);
       const extra = ch !== "friend" && r.chance(Math.min(0.95, (0.3 + V.rep / 300) * scopeOf(s).win)) ? makeOffer(s, r, ch) : null;
       return { lines: [`새 의뢰: ${o.nm} ${o.price ? won(o.price) : "(파일럿·무료)"}`, ...(extra ? [`하나 더: ${extra.nm}`] : [])], msg: { friend: "동네 단골 가게 사장님께 \"홈페이지 하나 만들어 드릴까요?\" 말을 꺼냈다.", market: "재능마켓 견적 요청 세 건에 답을 달았다. 해외 팀 견적이 늘 반값이다.", post: employed(s) ? "'퇴근 후 개발 일지 #' 글을 올렸다. 댓글이 달리기 시작했다." : "'1인 개발 일지 #' 글을 올렸다. 댓글이 달리기 시작했다.", pkg: `${INDS[V.niche || "shop"].n} 사장님 모임에 패키지 소개서를 돌렸다.` }[ch] };
     }
-    if (id === "vb_study") { V.tech = clamp(V.tech + 5 * (1 - V.tech / 110), 0, 100); const dz = V.debt > 0 ? (V.debt = Math.max(0, V.debt - 3), true) : false; return { lines: [`기술 이해 ${Math.round(V.tech)}`, ...(dz ? [V.debt ? `기술 부채 ${V.debt}달 남음` : "기술 부채 정리 끝"] : [])], msg: r.pick(["DB 인덱스가 뭔지 드디어 알았다. 코디가 왜 그렇게 짰는지 보인다.", "로그인·권한 점검표를 만들었다. 다음 납품부터 이걸 체크한다.", "API 요금표를 읽었다. 무료가 무료가 아니었다."]) }; }
+    if (id === "vb_study") { V.tech = clamp(V.tech + 5 * (1 - V.tech / 110), 0, 100); const dz = V.debt > 0 ? (V.debt = Math.max(0, V.debt - 3), true) : false; return { lines: [`기술 이해 ${Math.round(V.tech)}`, ...(dz ? [V.debt ? `기술 부채 ${V.debt}달 남음` : "기술 부채 정리 끝"] : []), ...(VR.VB_RPG_ON && V.rpg ? rpgStudy(s, arg) : [])], msg: r.pick(["DB 인덱스가 뭔지 드디어 알았다. 코디가 왜 그렇게 짰는지 보인다.", "로그인·권한 점검표를 만들었다. 다음 납품부터 이걸 체크한다.", "API 요금표를 읽었다. 무료가 무료가 아니었다."]) }; }
+    if (id === "vb_devm") return rpgMeet(s, r, arg); // 12-15 묶음 2: 개발자 모임(VB_RPG_ON 일 때만 있는 행동)
     if (id === "vb_meet") {
       const k = meetPick(s, arg), dm = domOf(V); if (!k) return { lines: ["이번 분기 모임은 이미 다녀왔다"], msg: "단체방이 조용하다." };
       dm.meetT = dm.meetT || {}; dm.meetT[k] = s.t; dm.meets = (dm.meets || 0) + 1;
-      const g = domAdd(s, k, Math.round(r.range(VB_CH.dom.meet[0], VB_CH.dom.meet[1]) * boost * 10) / 10);
-      return { lines: [`${DOMS[k].n} 이해도 +${Math.round(g * 10) / 10} (${Math.round(dm.u[k])}/100)`], msg: r.pick([`${DOMS[k].n} 실무자 모임 뒷자리에 앉았다. 반은 못 알아들었다. 모르는 말을 적어 왔다.`, `"그건 현장에선 그렇게 안 해요." ${DOMS[k].n} 10년 차의 한마디에 화면 설계를 다시 그렸다.`, `명함 다섯 장을 받았다. 다들 엑셀로 버티는 일이 하나씩 있었다.`]) };
+      const g = domAdd(s, k, Math.round(r.range(VB_CH.dom.meet[0], VB_CH.dom.meet[1]) * boost * (1 + tx(s, "meetU")) * 10) / 10);
+      const h = rpgOn(s) ? cbHint(s, (c) => WHO[c.w]?.dom === k, "w") : null; // 12-15 묶음 4: 업계 모임 힌트(그 업계 고객의 명조합, 고객을 알려 준다)
+      return { lines: [`${DOMS[k].n} 이해도 +${Math.round(g * 10) / 10} (${Math.round(dm.u[k])}/100)`, ...(h ? [`모임에서 들은 말: 조합 힌트 '${h.n}' ${FN(h.f)} × ??? × ${WHO[h.w].n}`] : [])], msg: r.pick([`${DOMS[k].n} 실무자 모임 뒷자리에 앉았다. 반은 못 알아들었다. 모르는 말을 적어 왔다.`, `"그건 현장에선 그렇게 안 해요." ${DOMS[k].n} 10년 차의 한마디에 화면 설계를 다시 그렸다.`, `명함 다섯 장을 받았다. 다들 엑셀로 버티는 일이 하나씩 있었다.`]) };
     }
-    if (id === "vb_agent") { V.agent = !V.agent; return { lines: [V.agent ? "하청 개발자 계약: 유지보수 전부 + 월 2칸 작업" : "하청 계약 해지"], msg: V.agent ? "\"코드 리뷰는 매주 금요일에 같이 봐요.\"" : "다시 새벽 알림은 내 휴대폰으로 온다." }; }
+    if (id === "vb_agent") { V.agent = !V.agent; if (V.agent && VR.VB_RPG_ON && V.rpg?.tr) V.rpg.tr.ag = 1; return { lines: [V.agent ? "하청 개발자 계약: 유지보수 전부 + 월 2칸 작업" : "하청 계약 해지"], msg: V.agent ? "\"코드 리뷰는 매주 금요일에 같이 봐요.\"" : "다시 새벽 알림은 내 휴대폰으로 온다." }; }
     return null;
   },
   monthStart(s) {
@@ -855,9 +1261,9 @@ export default {
     // 12-01 코디 무료 체험은 처음 3달: 그 뒤로는 기본 구독이 최소(무료를 골라 둔 저장도 여기서 바뀐다)
     if (V.tool === 0 && !freeOk(s)) { V.tool = 1; notes.push(`코디 무료 체험 ${VB_APP.ai.trial}달이 끝났다. 기본 구독(월 ${won(toolCost(s))})으로 바뀌었다`); }
     // 12-01 유행: 2~3년마다 문제 하나가 뜬다
-    if (!V.trend || s.t >= V.trend.until) { const L = Object.keys(PROBS).filter((k) => k !== V.trend?.k), k = r.pick(L), first = !V.trend; V.trend = { k, until: s.t + r.int(VB_APP.trendLen[0], VB_APP.trendLen[1]) }; if (!first && V.lv >= 3) notes.push(`요즘 앱 장터 유행: ${PROBS[k].n} 앱. 이 문제로 내면 대박 확률이 오른다(따라 만든 앱도 빨리 붙는다)`); }
+    if (!V.trend || s.t >= V.trend.until) { const L = Object.keys(PROBS).filter((k) => k !== V.trend?.k && k !== "quiz"), k = r.pick(L), first = !V.trend; V.trend = { k, until: s.t + r.int(VB_APP.trendLen[0], VB_APP.trendLen[1]) }; if (!first && V.lv >= 3) notes.push(`요즘 앱 장터 유행: ${PROBS[k].n} 앱. 이 문제로 내면 대박 확률이 오른다(따라 만든 앱도 빨리 붙는다)`); }
     // 11-22 앱 재심사 대기 → 끝나면 출시 판정
-    for (const A of liveApps(s)) if (A.hold > 0) { if (A.hold >= 99) A.hold = VB_F30.store.holdM; A.hold--; if (A.hold <= 0) { notes.push(`재심사 통과! ${jo(`'${A.nm}'`, "이", "가")} 앱 장터에 올라갔다`); scenes.push(launch(s, r, A)); } else notes.push(`'${A.nm}' 재심사 대기(${A.hold}달)`); }
+    for (const A of liveApps(s)) if (A.hold > 0) { if (A.hold >= 99) A.hold = VB_F30.store.holdM; A.hold--; if (A.hold <= 0) { trN(s, "rs"); notes.push(`재심사 통과! ${jo(`'${A.nm}'`, "이", "가")} 앱 장터에 올라갔다`); scenes.push(launch(s, r, A)); } else notes.push(`'${A.nm}' 재심사 대기(${A.hold}달)`); }
     // 0) 하청 개발자: 진행 중 일 2칸
     if (V.agent) { let left = 2 * speed(s); for (const p of V.projects.slice()) { if (left <= 0) break; if (p.lock) continue; const u = Math.min(left, p.need - p.done); p.done += u; left -= u; V.aiUse = (V.aiUse || 0) + u; if (p.done >= p.need - 0.01) { const ls = []; deliver(s, r, p, ls); notes.push(`하청 개발자: ${ls.join(" · ")}`); if (V.ask) { const sc = askScene(s, r); if (sc) scenes.push(sc); } } } const tA = topApp(s); if (left > 0 && tA) tA.buzz = Math.min(60, tA.buzz + 5 * left); }
     const need = fixNeed(s), q = V.agent || need <= 0 ? 1 : clamp(V.fx / need, 0, 1);
@@ -866,13 +1272,13 @@ export default {
       if (p.own) continue;
       if (p.lock) p.lock = 0; // 검수 답이 왔다: 재작업 시작
       p.due--;
-      if (r.chance(((p.spec ? 0.05 : 0.14) + (p.vague ? 0.2 : 0)) * scopeOf(s).creep * undCreep(s))) { // 11-28 이해도 전문: 범위 늘어남 확률 ×0.9
+      if (r.chance(((p.spec ? 0.05 : 0.14) + (p.vague ? 0.2 : 0)) * scopeOf(s).creep * undCreep(s) * (1 + tx(s, "creep")))) { // 11-28 이해도 전문: 범위 늘어남 확률 ×0.9
         p.need += 1; p.creep = (p.creep || 0) + 1; const sp = scopeOf(s);
-        if (sp.paid && p.price > 0) { const add = r5(Math.max(5 * pi, (p.price - (p.dep || 0)) * sp.paid)); p.price += add; notes.push(`${p.nm}: 범위 밖 요청 → 추가 견적 +${won(add)}(작업 +1)`); }
+        if (sp.paid && p.price > 0) { const add = r5(Math.max(5 * pi, (p.price - (p.dep || 0)) * sp.paid)); p.price += add; trN(s, "sc"); notes.push(`${p.nm}: 범위 밖 요청 → 추가 견적 +${won(add)}(작업 +1)`); }
         else notes.push(`${p.nm}: "버튼 하나만 더…" 수정 요청(작업 +1)`);
       }
       if (p.due < 0) {
-        V.rep = clamp(V.rep - 2, 0, 100);
+        V.rep = clamp(V.rep - 2 + tx(s, "late"), 0, 100);
         if (p.due < -2) { V.projects = V.projects.filter((x) => x !== p); V.rep = clamp(V.rep - 6, 0, 100); notes.push(`${p.nm}: 마감을 석 달 넘겨 고객이 계약을 끊었다(잔금 없음)`); }
         else notes.push(`${p.nm}: 마감이 지났다. 독촉 메신저가 온다`);
       }
@@ -880,11 +1286,11 @@ export default {
     // 2) 유지보수 리테이너
     let ret = 0;
     for (const t of V.rets.slice()) {
-      const tIn = retIsDom(s, t), outQ = tIn ? 0 : retOutQuit(s), hiQ = tIn && domU(s, t.dom) >= VB_CH.x.hiU ? VB_CH.x.hiQuit : 0;
+      const tIn = retIsDom(s, t), outQ = tIn ? 0 : retOutQuit(s), hiQ = tIn && domU(s, t.dom) >= VB_CH.x.hiU ? VB_CH.x.hiQuit + tx(s, "hiQuit") : 0;
       const baseQ = 0.015 + (1 - q) * 0.25 + (V.debt > 0 ? VB_F30.model.debtQuit : 0), xq = r.range(0, 1);
-      if (xq < Math.max(0.004, baseQ - hiQ) + outQ) { V.rets = V.rets.filter((x) => x !== t); const byDom = xq >= baseQ; V.rep = clamp(V.rep - (byDom ? 0 : 3), 0, 100); notes.push(byDom ? `${t.nm}: "업계를 아는 업체로 바꾸기로 했어요." 유지보수 계약 종료` : q < 1 ? `${t.nm}: 문의 답장이 늦어 유지보수 계약 해지` : `${t.nm}: 가게가 문을 닫아 유지보수 종료`); continue; }
+      if (xq < Math.max(0.004, baseQ - hiQ - tx(s, "retQuit")) + outQ) { V.rets = V.rets.filter((x) => x !== t); const byDom = xq >= baseQ; V.rep = clamp(V.rep - (byDom ? 0 : 3), 0, 100); notes.push(byDom ? `${t.nm}: "업계를 아는 업체로 바꾸기로 했어요." 유지보수 계약 종료` : q < 1 ? `${t.nm}: 문의 답장이 늦어 유지보수 계약 해지` : `${t.nm}: 가게가 문을 닫아 유지보수 종료`); continue; }
       if (compOn("c") && t.ct === undefined && t.t === undefined) t.ct = s.t;
-      if (compOn("c") && s.t - (t.ct ?? t.t) >= VB_COMP_K.c.gap) { const C = VB_COMP_K.c; t.ct = s.t; if (r.chance(Math.min(C.pMax, C.p + C.pYr * compYr(s)))) { if (tIn && domU(s, t.dom) >= C.safeU) notes.push(`${t.nm}: 더 싼 견적이 들어왔지만 "업계 아는 분이 낫죠." 계약 유지`); else if (r.chance(C.lose)) { V.rets = V.rets.filter((x) => x !== t); V.retLost = (V.retLost || 0) + 1; notes.push(`${t.nm}: 더 싸게 해 준다는 개발자에게 넘어갔다. 유지보수 계약 종료`); continue; } else { const nf = r5(t.fee * C.cut); notes.push(`${t.nm}: 옆에서 더 싼 견적을 받았다며 깎아 달란다. 월 ${won(t.fee)} → ${won(nf)}`); t.fee = nf; if (t.base) t.base = r5(t.base * C.cut); } } } // 12-01 4차 시안 c
+      if (compOn("c") && s.t - (t.ct ?? t.t) >= VB_COMP_K.c.gap) { const C = VB_COMP_K.c; t.ct = s.t; if (r.chance(Math.min(C.pMax, C.p + C.pYr * compYr(s)))) { if (tIn && domU(s, t.dom) >= C.safeU) notes.push(`${t.nm}: 더 싼 견적이 들어왔지만 "업계 아는 분이 낫죠." 계약 유지`); else if (r.chance(C.lose - tx(s, "cLose"))) { V.rets = V.rets.filter((x) => x !== t); V.retLost = (V.retLost || 0) + 1; notes.push(`${t.nm}: 더 싸게 해 준다는 개발자에게 넘어갔다. 유지보수 계약 종료`); continue; } else { const nf = r5(t.fee * C.cut); notes.push(`${t.nm}: 옆에서 더 싼 견적을 받았다며 깎아 달란다. 월 ${won(t.fee)} → ${won(nf)}`); t.fee = nf; if (t.base) t.base = r5(t.base * C.cut); } } } // 12-01 4차 시안 c
       if (tIn && t.base && s.t - (t.rt ?? t.t) >= VB_CH.x.renew) { const nf = retFee(s, t); t.rt = s.t; if (nf !== t.fee) { notes.push(`${t.nm}: 재계약 · 월 ${won(t.fee)} → ${won(nf)}`); t.fee = nf; } } // 재계약: 오른 이해도 반영
       ret += t.fee;
     }
@@ -898,7 +1304,7 @@ export default {
       let grow = Math.max(0, cap - A.users) * (0.1 + A.buzz / 300) * (0.6 + 0.4 * q) * (gen ? VB_CH.x.appOutGrow : 1);
       if (A.wait > 0) { grow *= 0.5; A.wait--; } // 서버 터짐 → 대기 명단
       let churn = 0.06 - (SYN.on(s, "vb_num") ? 0.015 : 0) - V.tech / 2500 + (1 - q) * 0.05 + (V.bigFree > 0 ? 0.05 : 0) - (A.focus ? 0.01 : 0);
-      churn += (A.noPay ? VB_F30.store.noPayChurn : 0) + (gen ? VB_CH.x.appOutChurn : 0) + B.churn * (A.clW || 0);
+      churn += (A.noPay ? VB_F30.store.noPayChurn : 0) + (gen ? VB_CH.x.appOutChurn : 0) + B.churn * (A.clW || 0) - tx(s, "churn") - (probF(A.prob) === "game" ? tx(s, "gChurn") : 0); // 묶음 5: 트리 해지 칸
       if (!py.fixP && A.price > appPriceMax(s, A)) A.price = appPriceMax(s, A);
       churn = clamp(Math.max(churn * (A.users > cap ? 1.5 : 1), A.users > cap ? (A.users - cap) / A.users * VB_APP.over : 0), 0.015, 0.25); // 12-01 한도를 넘은 사용자는 몇 달 안에 빠진다(앱이 늘어 한도가 줄면 기존 앱도 줄어든다)
       A.users = Math.max(0, Math.round(A.users + grow - A.users * churn + r.normal() * Math.sqrt(A.users + 1) * 0.5));
@@ -908,7 +1314,7 @@ export default {
       if (r.chance(outP)) { V.outages++; outN++; const lost = Math.round(A.users * 0.04 * mod(s, "vbOps", 1)); A.users -= lost; outLost += lost; }
       if (A === banA && r.chance(0.3)) { V.ban = 0; const lost = Math.round(A.users * 0.6); A.users -= lost; V.rep = clamp(V.rep - 12, 0, 100); notes.push(`외부 서비스가 내 계정을 영구 차단했다. '${A.nm}' 사용자 ${lost}명 이탈, 환불 분쟁`); }
       // 쪽박을 그냥 두면 아주 가끔 역주행(입소문급)
-      if (A.st === "flop" && !A.pv && r.chance(VB_APP.rev)) { A.st = "live"; A.vd = "buzz"; A.rev = 1; A.users += r.int(15, 30); A.buzz = 45; A.lt = s.t; notes.push(`역주행! 잊고 있던 ${jo(`'${A.nm}'`, "을", "를")} 누가 커뮤니티에 올렸다. 입소문이 돈다`); log(s, `바이브코딩: '${A.nm}' 역주행`, "work"); }
+      if (A.st === "flop" && !A.pv && r.chance(VB_APP.rev + tx(s, "rev"))) { trN(s, "rv"); A.st = "live"; A.vd = "buzz"; A.rev = 1; A.users += r.int(15, 30); A.buzz = 45; A.lt = s.t; notes.push(`역주행! 잊고 있던 ${jo(`'${A.nm}'`, "을", "를")} 누가 커뮤니티에 올렸다. 입소문이 돈다`); log(s, `바이브코딩: '${A.nm}' 역주행`, "work"); }
       // 대박 → 다음 달 서버 터짐
       if (A.srvQ && s.t > (A.lt ?? A.t0)) { A.srvQ = 0; scenes.push(serverScene(s, A)); }
       // 12-01 따라 만든 앱(B): 입소문·대박 앱에만. 해마다(유행 문제는 8달마다) 한 달에 하나까지
@@ -928,26 +1334,27 @@ export default {
     const ai = appCost(s); ai.call = aiCall; ai.total = ai.tool + ai.work + ai.call; V.aiLast = ai; V.aiUse = 0;
     expense(s, "바이브코딩 AI 비용", ai.total);
     expense(s, "바이브코딩 도구·서버", srv + (V.tool || liveApps(s).length ? Math.round(1 * pi) : 0));
-    if (V.agent) expense(s, "바이브코딩 하청", Math.round(0.3 * (ret + mr + onceIn) + 50 * pi));
+    if (V.agent) expense(s, "바이브코딩 하청", Math.round(agentRate(s) * (ret + mr + onceIn) + 50 * pi));
     // 5) 의뢰 들어오기(수요 시기·평판·후기)
     for (const o of V.offers) o.exp--;
     const gone = V.offers.filter((o) => o.exp <= 0).length; V.offers = V.offers.filter((o) => o.exp > 0);
     if (gone) notes.push(`답장이 늦어 의뢰 ${gone}건이 다른 개발자에게 갔다`);
     const lead = SEASON[s.cal - 1] * (s.era?.winter ? 0.85 : 1) * (V.site ? 1 : 0.4) * (0.25 + V.rep / 60 + Math.min(20, V.refs) * 0.03) * ((SYN.on(s, "vb_uc") || SYN.on(s, "vb_space")) ? 1.15 : 1);
     // 11-26 수주가 들쭉날쭉: 0건인 달, 2~3달 가뭄. 3년 차부터는 경쟁자가 늘어 문의가 서서히 준다
-    const dm = domOf(V), CD = VB_CH.dry, lead2 = lead * leadComp(s);
+    const dm = domOf(V), CD = VB_CH.dry, lead2 = lead * leadComp(s) * (1 + tx(s, "lead"));
     let dryNow = false;
     if (V.dry > 0) { V.dry--; dryNow = true; notes.push(V.dry > 0 ? "문의 가뭄이 이어진다. 메일함이 조용하다" : "문의 가뭄 끝자락. 이번 달도 새 문의는 없다"); }
     else if (V.lv >= 2 && r.chance(Math.min(0.2, CD.start * Kt(s)))) { V.dry = r.int(CD.len[0], CD.len[1]) - 1; dryNow = true; notes.push("문의가 뚝 끊겼다. 몇 달 갈지 모른다"); }
     else if (r.chance(Math.min(0.5, CD.zero * Kt(s)))) { dryNow = true; if (lead2 >= 0.8) notes.push("이번 달은 새 문의가 한 건도 없다"); }
     const roll = (x) => Math.floor(x) + (r.chance(x % 1) ? 1 : 0);
     const w = V.lv >= 4 ? (V.niche ? ["pkg", "pkg", "post", "post", "market"] : ["post", "post", "market"]) : V.lv === 3 ? ["post", "market", "market", "friend"] : V.lv === 2 ? ["market", "market", "friend"] : ["friend"];
+    if (VR.VB_RPG_ON && V.rpg) { rpgOf(s, V); boomTick(s, notes); } // QA 12-15: 붐 시작·마감을 달 마감 문의보다 먼저(문의는 다음 달 붐을 본다)
     if (!dryNow) {
-      if (!dm.on) { const nLead = Math.min(3, roll(lead2)); for (let i = 0; i < nLead && V.offers.length < 5; i++) makeOffer(s, r, r.pick(w)); }
+      if (!dm.on) { const nLead = Math.min(3, roll(lead2)); for (let i = 0; i < nLead && V.offers.length < 5; i++) makeOffer(s, r, r.pick(w), undefined, s.t + 1); }
       else { // 도메인 시대: 밖 문의는 줄고, 고른 도메인마다 문의가 따로 들어온다
         const L = []; for (let i = roll(lead2 * domOutMul(s)); i > 0; i--) L.push(null);
         for (const k of dm.picks) for (let i = roll(lead2 * VB_CH.dom.lead); i > 0; i--) L.push(k);
-        for (const k of r.shuffle(L).slice(0, 3)) if (V.offers.length < 5) makeOffer(s, r, r.pick(w), k);
+        for (const k of r.shuffle(L).slice(0, 3)) if (V.offers.length < 5) makeOffer(s, r, r.pick(w), k, s.t + 1);
       }
     }
     // 11-26 도메인 이해도: 회사·인맥·배우자·다른 투잡으로 달마다 오른다
@@ -974,6 +1381,7 @@ export default {
       V.lv++; if (V.lv === 4 && !V.niche) V.niche = bc[0];
       notes.push(`바이브코딩 Lv${V.lv} ${LV[V.lv].n}! 풀린 것: ${LV[V.lv].unlock}`); log(s, `바이브코딩 Lv${V.lv} ${LV[V.lv].n}`, "work");
     }
+    if (VR.VB_RPG_ON && V.rpg) for (const t of V.rets) notes.push(...gxpAdd(s, VR.tagOf(t.nm).split(".")[0], VR.VB_RPG.xp.ret).map((x) => `바이브코딩 ${x}`)); // 12-15 분야 RPG: 유지보수 계약 달마다
     VBS.tick(s, scenes); // 11-30 단계 해금 장면(스위치가 꺼져 있으면 바로 돌아간다)
     // 9) 장면
     // 11-26 도메인의 시대: 3년 차 예고(수치 그대로), 6년 차 본 사건
@@ -987,11 +1395,12 @@ export default {
       else if (V.lv >= 2 && V.m > VB_APP.ai.trial && s.t - (V.aiT ?? 0) >= VB_APP.ai.hikeGap && (V.aiX || 1) < VB_APP.ai.hikeMax && r.chance(VB_APP.ai.hikeP)) { V.aiT = s.t; scenes.push(aiPriceScene(s)); } // 12-01 코디 요금 인상(몇 년에 한 번)
       else if (r.chance(V.lv >= 2 ? 0.22 : 0.12)) { const sc = vbEvent(s, r); if (sc) scenes.push(sc); }
     }
+    if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes); // 12-15 분야 RPG 묶음 2: 연결·게임 문·벽 장면·출강(사건 뒤라 사건 빈도를 안 건드린다)
     return Math.round(profit);
   },
   idle(s) { for (const A of liveApps(s)) A.users = Math.round((A.users || 0) * 0.85); },
   value(s) { if (!s.vibe) return 0; return liveApps(s).filter(onAir).reduce((a, A) => a + Math.max(0, Math.round((mrr(s, A) + (A.onceM || 0) - appServer(s, A) - appAiCall(s, A)) * 10)), 0); },
-  passive(s) { const V = s.vibe; if (!V?.agent) return 0; const h = V.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; },
+  passive(s) { const V = s.vibe; if (!V?.agent) return 0; const a6 = (h) => { const x = (h || []).slice(-6); return x.length ? x.reduce((a, b) => a + b, 0) / x.length : 0; }; return Math.max(0, Math.min(a6(V.hist), a6(V.recH) * (1 - agentRate(s)) - 50 * SYN.pi(s))); }, // 12-15 대표 결정(안 A, 라이브 규칙): 하청이 실제로 맡는 반복 수입(유지보수+구독)에서 하청 몫(30% + 월 50만)을 뺀 것만. 외주 수주·만들기는 내가 하는 일이라 빠진다. 순이익 6달 평균을 넘지 않는다
   slot: (s) => !!s.vibe?.agent,
   todos(s) {
     const V = s.vibe, t = [], n = fixNeed(s);
@@ -1022,6 +1431,25 @@ export default {
     if (e.vb_hide) V.hide = 1;
   },
   choose: {
+    vb_cls(s, r, i, ok, sc) { return clsPick(s, i, sc); },
+    vb_late(s, r, i, ok, sc) { return latePick(s, i, sc); }, // 12-15 묶음 6: 신분야 개척 · 첫 코드의 10년(끈 판은 이 장면이 없다) // 12-15 묶음 5: 1·2차 전직 장면(끈 판은 이 장면이 없고, 불려도 아무것도 안 한다)
+    vb_rpg(s, r, i, ok, sc) { // 12-15 분야 RPG: 첫 파일럿 '무엇을 만들까'
+      const V = s.vibe, R = V?.rpg; if (!VR.VB_RPG_ON || !R) return [];
+      if (sc?.vbRpg === "game") { if (i !== 0 || R.po.game) return []; R.po.game = 1; log(s, "바이브코딩: 첫 게임을 만들었다", "work"); return ["첫 게임을 만들었다", ...gxpAdd(s, "game", VR.VB_G.xp.link)]; } // 12-15 묶음 2: 게임 개척 문
+      if (sc?.vbRpg !== "pilot") return [];
+      const P = VR.PILOT[i] || VR.PILOT[0], f = P.tag.split(".")[0]; R.f0 = f; R.focus = f; R.fT = s.t;
+      const p = V.projects.find((x) => x.id === sc.vbPid) || V.projects.find((x) => /^요가원 /.test(x.nm || "") && !x.own);
+      if (p) { p.nm = P.nm; p.f = f; p.ft = P.tag; p.sk = VR.stackFor(f, `${s.seed ?? 0}:${p.id}:${p.nm}`); }
+      return [`첫 작품: ${P.nm}`, `간판 분야: ${VR.fieldN(f)} (이 분야 의뢰가 더 자주 온다)`];
+    },
+    vb_wall(s, r, i, okv, sc) { // 12-15 분야 RPG 묶음 2: 벽 장면. 0·1 판정(재료 셋이면 쉽다) · 2 한 달 묵힘. 그 벽 앞이 아니면 아무 일도 없다(QA: 같은 장면이 두 번 쌓여도 다음 벽을 건너뛰지 않게)
+      const R = s.vibe?.rpg, f = sc?.vbF; if (!VR.VB_RPG_ON || !R || !VR.FIELDS[f] || !VR.atWall(R, f) || VR.wallN(R, f) !== sc.vbW) return [];
+      const L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }), nm = VR.wallName(f, L.n);
+      if (i === 2) return ["벽 앞에서 한 달 더 숨을 고른다"];
+      if (!okv) { L.re = s.t + VR.VB_G.wall.re - 1; L.f = (L.f || 0) + 1; /* QA 12-15: 고르는 때는 달 마감 뒤(s.t 가 이미 +1) → 막힌 달 + 3달째 마감에 다시 */ R.wf = (R.wf || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
+      L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'을 넘었다`, "work");
+      return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}`, ...gxpAdd(s, f, VR.VB_G.xp.wall)];
+    },
     vb_clone(s, r, i, ok, sc) { // 12-01 앱 공방: 앱 id 기준, 대응 넷(cut · upd · sell · ignore)
       const A = scApp(s, sc), B = VB_COMP_K.b; s._vbClone = null; if (!A || !onAir(A)) return [];
       const k = pickKey(sc, i) || ["cut", "upd", "sell", "ignore"][i] || "ignore";
@@ -1037,11 +1465,12 @@ export default {
       if (ev === "e02") {
         if (i === 0) { V.projects.push({ id: "P" + (++V.seq), ch: "friend", ind: "fit", nm: "요가원 수업 예약 페이지", price: 0, dep: 0, need: 2, done: 0, due: 4, creep: 0, mood: 0, vague: false, logo: true, spec: true }); out.push("요가원 의뢰 수주(무료·로고 사용 동의)"); }
         else if (ok) { const price = r5(30 * pi), dep = Math.round(price * 0.3); V.projects.push({ id: "P" + (++V.seq), ch: "friend", ind: "fit", nm: "요가원 수업 예약 페이지", price, dep, need: 3, done: 0, due: 4, creep: 0, mood: 0, vague: false }); income(s, "바이브코딩 외주", dep); out.push(`요가원 의뢰 수주 · 착수금 ${won(dep)}`); }
+        if (VR.VB_RPG_ON && V.rpg && !V.rpg.pk && (i === 0 || ok)) { V.rpg.pk = 1; s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(VR.pilotScene("P" + V.seq)); } // 12-15 분야 RPG: 첫 파일럿 '무엇을 만들까'
       }
       if (ev === "e05" && i === 0) { const fee = r5((ok ? 30 : 15) * pi); V.rets.push({ id: "R" + (++V.seq), nm: "단골 고객 사이트", ind: "shop", fee, t: s.t }); out.push(`유지보수 계약 월 ${won(fee)}`); }
       if (ev === "e05" && i === 1) { V.as += 2; out.push("무상 AS +2(유지보수 일 +1)"); }
       if (ev === "e08") {
-        if (i === 0) { V.niche = V.niche || "academy"; V.cases.academy = (V.cases.academy || 0) + 1; for (let k = 0; k < 2; k++) { const o = makeOffer(s, r, V.lv >= 3 ? "post" : "market"); o.ind = "academy"; o.nm = `학원 ${r.pick(INDS.academy.jobs)}`; } out.push("업종: 학원 · 학원 의뢰 2건"); }
+        if (i === 0) { V.niche = V.niche || "academy"; V.cases.academy = (V.cases.academy || 0) + 1; for (let k = 0; k < 2; k++) { const o = makeOffer(s, r, V.lv >= 3 ? "post" : "market"); o.ind = "academy"; o.nm = `학원 ${r.pick(INDS.academy.jobs)}`; if (VR.VB_RPG_ON && V.rpg) VR.tagObj(o, s.seed ?? 0); } out.push("업종: 학원 · 학원 의뢰 2건"); }
         else { for (let k = 0; k < 3; k++) makeOffer(s, r, V.lv >= 3 ? "post" : "market"); out.push("의뢰 3건"); }
       }
       if (ev === "x5") {
@@ -1051,7 +1480,7 @@ export default {
         else { V.projects = V.projects.filter((x) => x !== p); V.rep = clamp(V.rep - 1, 0, 100); out.push(`${p.nm} 정리(착수금은 그대로)`, "개발 평판 −1"); }
       }
       if (ev === "e10" && i === 0 && !canStartApp(s)) { const A = newApp(s, { who: "biz", prob: "report", pay: "sub", total: VB_APP.mid + 10 }); A.web = true; out.push(`내 앱 출시: '${A.nm}'(보고서 자동화 구독)`); s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(launch(s, r, A)); } // 12-01 앱 공방: 앱 하나를 만든다(직장인 × 자동 보고서 × 월 구독, 웹이라 심사 없음)
-      if (ev === "e11" && i === 0) { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app) || topApp(s); if (A) { const x = sellApp(s, A.id, VB_APP.offer); if (x.ok) { const amt = Math.max(100, x.amt); if (amt > x.amt) { s.cash += amt - x.amt; addMoney(s, "inc", "바이브코딩 앱 매각", amt - x.amt); V.soldAmt += amt - x.amt; } out.push(`매각 대금 +${won(amt)}`); } } }
+      if (ev === "e11" && i === 0) { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app) || topApp(s); if (A) { const x = sellApp(s, A.id, offerK(s)); if (x.ok) { const amt = Math.max(100, x.amt); if (amt > x.amt) { s.cash += amt - x.amt; addMoney(s, "inc", "바이브코딩 앱 매각", amt - x.amt); V.soldAmt += amt - x.amt; } out.push(`매각 대금 +${won(amt)}`); } } }
       if (ev === "e15") { const A = (V.apps || []).find((x) => x.id === s._vbEv?.app && onAir(x)) || topApp(s); if (A) { if (i === 0) { A.focus = true; V.bigFree = 4; A.users = Math.round(A.users * 0.9); out.push(`'${A.nm}' 특화: 한동안 이탈, 이후 사용자 한도 +20%`); } else { A.price = Math.max(1, Math.round(A.price / 2 * 10) / 10); A.users = Math.round(A.users * 0.97); out.push(`'${A.nm}' 값 ${A.price}만으로`); } } }
       return out;
     },
@@ -1079,7 +1508,7 @@ export default {
     // ── 12-01 앱 공방 장면 ──
     vb_launch(s, r, i, ok, sc) { // 출시 판정을 본 뒤: 쪽박이면 바로 대응 장면
       const A = scApp(s, sc); if (!A) return []; const V = s.vibe, out = [];
-      if (pickKey(sc, i) === "post" || i === 0) { V.rep = clamp(V.rep + 1, 0, 100); A.buzz = Math.min(60, (A.buzz || 0) + 8); out.push("개발 평판 +1", "화제 +8"); }
+      if (pickKey(sc, i) === "post" || i === 0) { const fr = A.vd === "flop" ? tx(s, "flopRep") : 0; V.rep = clamp(V.rep + 1 + fr, 0, 100); A.buzz = Math.min(60, (A.buzz || 0) + 8); out.push(`개발 평판 +${1 + fr}`, "화제 +8"); } // 묶음 5: 쪽박도 글감
       if (A.vd === "flop" && A.st === "flop") { s.sceneQ = s.sceneQ || []; s.sceneQ.unshift(flopScene(s, A)); }
       return out;
     },
@@ -1087,17 +1516,17 @@ export default {
       const A = scApp(s, sc); if (!A) return []; const k = pickKey(sc, i) || ["close", "piv", "keep"][i];
       if (k === "close") { const x = closeApp(s, A.id); return x.ok ? [`'${A.nm}' 종료`] : []; }
       if (k === "piv" && !A.piv && !appBuilding(s)) { // 문제 하나를 바꾼다: 다른 문제 세 개 중 궁합이 가장 나은 것(코디와 인터뷰 메모로 고른다)
-        const V = s.vibe, L = r.shuffle(Object.keys(PROBS).filter((x) => x !== A.prob)).slice(0, 3).sort((a, b) => appFit(s, A.who, a) - appFit(s, A.who, b)), prob = L[0];
-        const sc2 = planScore(s, { who: A.who, prob, pay: A.pay, self: A.id }, r);
+        const V = s.vibe, L = r.shuffle(Object.keys(PROBS).filter((x) => x !== A.prob && (x !== "quiz" || quizOk(s)))).slice(0, 3).sort((a, b) => appFit(s, A.who, a) - appFit(s, A.who, b)), prob = L[0];
+        const sc2 = planScore(s, { who: A.who, prob, pay: A.pay, self: A.id, sk: A.sk }, r);
         A.piv = 1; A.pv = 1; V.pivN = (V.pivN || 0) + 1;
-        V.projects.push({ id: "P" + (++V.seq), own: "app", piv: A.id, ind: A.ind || "biz", nm: `방향 틀기: '${A.nm}' → ${PROBS[prob].n}`, need: VB_APP.pivNeed, done: 0, price: 0, plan: { who: A.who, prob, pay: A.pay, total: sc2.total, parts: sc2.parts }, ...(A.dom ? { dom: A.dom } : {}) });
-        return [`방향 틀기: ${PROBS[A.prob].n} → ${PROBS[prob].n}`, `만들기 ${VB_APP.pivNeed}칸 뒤 다시 판정 · 기획 점수 ${sc2.total}`];
+        V.projects.push({ id: "P" + (++V.seq), own: "app", piv: A.id, ind: A.ind || "biz", nm: `방향 틀기: '${A.nm}' → ${PROBS[prob].n}`, need: pivNeed(s), done: 0, price: 0, plan: { who: A.who, prob, pay: A.pay, total: sc2.total, parts: sc2.parts }, ...(A.dom ? { dom: A.dom } : {}) });
+        return [`방향 틀기: ${PROBS[A.prob].n} → ${PROBS[prob].n}`, `만들기 ${pivNeed(s)}칸 뒤 다시 판정 · 기획 점수 ${sc2.total}`];
       }
       A.keep = 1; return ["켜 둔다(아주 가끔 역주행)"];
     },
     vb_server(s, r, i, ok, sc) {
       const A = scApp(s, sc); if (!A) return []; const k = pickKey(sc, i) || ["add", "wait", "hold"][i], C = VB_APP.srv;
-      if (k === "add") { const c = sc?.cost || r5(C.cost * SYN.pi(s)); expense(s, "바이브코딩 도구·서버", c); A.buzz = Math.min(60, (A.buzz || 0) + 15); return [`서버 증설 −${won(c)}`, "화제 +15"]; }
+      if (k === "add") { trN(s, "sv"); const c = sc?.cost || r5(C.cost * SYN.pi(s)); expense(s, "바이브코딩 도구·서버", c); A.buzz = Math.min(60, (A.buzz || 0) + 15); return [`서버 증설 −${won(c)}`, "화제 +15"]; }
       if (k === "wait") { A.wait = C.wait; A.buzz = Math.min(60, (A.buzz || 0) + 5); return [`대기 명단 ${C.wait}달(가입 절반)`, "화제 +5"]; }
       const lost = Math.round(A.users * C.lose); A.users -= lost; s.vibe.rep = clamp(s.vibe.rep - 4, 0, 100); return [`사용자 −${lost}`, "개발 평판 −4"];
     },
@@ -1109,7 +1538,7 @@ export default {
       return [`AI 비용 ×${V.aiX}`];
     },
   },
-  migrate(s, V) { if (!V.v) V.v = 1; if (V.v < 2) { V.v = 2; V.scope = V.scope || "std"; V.debt = V.debt || 0; } if (V.v < 3) { V.v = 3; V.dry = V.dry || 0; } const dm = domOf(V); dm.picks = dm.picks || []; dm.u = dm.u || {}; dm.meetT = dm.meetT || {}; V.seen = V.seen || []; V.seenT = V.seenT || {};
+  migrate(s, V) { if (!VR.VB_RPG_ON) dropCls(s); if (!V.v) V.v = 1; if (V.v < 2) { V.v = 2; V.scope = V.scope || "std"; V.debt = V.debt || 0; } if (V.v < 3) { V.v = 3; V.dry = V.dry || 0; } const dm = domOf(V); dm.picks = dm.picks || []; dm.u = dm.u || {}; dm.meetT = dm.meetT || {}; V.seen = V.seen || []; V.seenT = V.seenT || {};
     // 12-01 앱 공방(v4): 앱 하나(V.app) → 여러 앱(V.apps). 예전 앱은 첫 앱으로, 판정은 지금 사용자 수로 어림(미지근 · 입소문 · 대박)
     V.apps = Array.isArray(V.apps) ? V.apps : []; V.appLog = Array.isArray(V.appLog) ? V.appLog : []; V.appN = V.appN || V.apps.length; V.appMade = V.appMade || 0; V.hits = V.hits || 0; V.aiUse = V.aiUse || 0; V.aiX = V.aiX || 1; if (V.trend === undefined) V.trend = null; if (V.ask === undefined) V.ask = null;
     if (V.app) {
@@ -1121,7 +1550,8 @@ export default {
     }
     delete V.storeAsk;
     for (const p of V.projects || []) if (p.own === "app" && !p.plan && !p.piv) p.plan = oldPlan(p);
-    if (V.v < 4) V.v = 4; },
+    if (V.v < 4) V.v = 4;
+    if (VR.VB_RPG_ON) rpgOf(s, V); }, // 12-15 분야 RPG: 끈 채 저장한 판은 지난 납품으로 채운다
   milestones: [
     { key: "vb_auto", title: "회사 일을 코디가 했다", test: (s) => employed(s) && (s.vibe?.builds || 0) >= 1 && !(s.vibe.projects || []).some((p) => p.own === "auto"), lines: ["월요일마다 세 시간 걸리던 보고서 정리가 버튼 하나로 끝났다.", "\"이거 어떻게 했어?\" 옆자리가 물었다. 웃기만 했다."] },
     { key: "vb_lv2", title: "첫 외주", test: (s) => (s.vibe?.lv || 0) >= 2, lines: ["동네 가게 예약 버튼에 내가 만든 화면이 떴다.", "후기 세 줄. 포트폴리오 첫 페이지가 찼다."] },

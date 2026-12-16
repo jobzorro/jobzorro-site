@@ -161,7 +161,7 @@ function evList(s) {
     // ── 중반: 별점 4.5 ~ 토요일 만석 ──
     { id: "m01", ph: "mid", ok: () => lv >= 2 && open.length >= 1, t: "토요일 저녁 7시",
       x: "공간 예약이 가장 많은 시간은 토요일 저녁 7시다. 이번 달도 그 칸만 석 달 치가 찼다. 나머지 시간은 듬성듬성하다.",
-      c: [{ t: "토요일 저녁만 25% 올린다", eff: { prs_cash: m(u, 0.15), prs_buzz: -3 }, text: "그래도 찼다. 다만 '비싸다' 한 줄이 후기에 섞였다." },
+      c: [{ t: "토요일 저녁만 25% 올린다", eff: { prs_cash: m(u, 0.15), prs_buzz: -3, item: "pr_karaoke" }, text: "그래도 찼다. 더 받은 돈으로 노래방 기계를 들였다. 다만 '비싸다' 한 줄이 후기에 섞였다." },
           { t: "가격은 두고 평일 저녁 묶음 할인을 건다", check: { stat: "mkt", dc: 45 }, ok: { text: "\"목요일 저녁이 더 싸네?\" 회사 동기 모임이 평일로 옮겨 왔다.", eff: { prs_cash: m(u, 0.12), prs_buzz: 3 } }, ng: { text: "평일은 여전히 비었다. 할인 배너만 덩그러니.", eff: { prs_buzz: 1 } } }] },
     { id: "m02", ph: "mid", ok: () => lv >= 2 && X.fake === null, t: "리뷰 10건에 5만 원",
       x: "모르는 번호에서 문자가 왔다. \"사장님, 실사용 후기 10건 5만 원. 사진 포함. 걸린 적 없습니다.\" 경쟁 지점 별점이 왜 4.9인지 알 것 같다.",
@@ -319,7 +319,7 @@ function coachMonth(s, X, open, notes, scenes) {
   const B = PR.bundle(s);
   if (B.n >= 2 && !X.cw.b2) { X.cw.b2 = s.t; say(`두 곳이 되면서 묶음 효과가 켜졌어요: 예약 +${Math.round(B.occ * 100)}%, 관리비 −${Math.round(B.cost * 100)}%. 통합 예약관리를 켜면 예약이 2%p 더 붙어요.`); }
   if (n === 2 && open.length === 2 && open.every(PR.stable) && !X.cw.three) { X.cw.three = s.t; say("두 곳 다 안정됐어요. 세 곳이면 관리비가 12%까지 줄고, 운영 매니저를 둘 수 있어요. 무리하지 말고 통장에 비수기 대비금이 있을 때만요."); }
-  if (n >= 3 && !P.sys.manager && !X.cw.mgr) { X.cw.mgr = s.t; say("지점 3곳이에요. 운영 매니저(월 180만)를 켜면 지점당 관리 행동력이 0.25로 줄고 투잡 칸이 하나 늘어요. 내 시간은 홍보와 다음 자리 보는 데 써요."); }
+  if (n >= 3 && !P.sys.manager && !X.cw.mgr) { X.cw.mgr = s.t; say("지점 3곳이에요. 운영 매니저(월 180만)를 켜면 지점당 관리 행동력이 0.25로 줄어요. 내 시간은 홍보와 다음 자리 보는 데 써요."); }
 }
 function cutScene(s, rm, A) {
   const opts = [], choices = [];

@@ -200,7 +200,7 @@ export const ACTIONS = {
   cs_lecture: { n: "대학 강의", track: "일", ap: 2, hp: 8, stat: { talk: 1, career: 0.5, charm: 0.5 }, desc: "강의료 + 신뢰. 섭외가 와야 함" },
   cs_template: { n: "첨삭 템플릿 만들기", track: "일", ap: 2, hp: 6, desc: "고객 1명당 걸리는 시간이 준다(규모의 경제)" },
   cs_group: { n: "그룹 스터디 모집", sn: "스터디 모집", track: "일", ap: 1, hp: 5, desc: "석 달에 한 번 기수를 연다. 주제·정원·회비를 정하고 모집 판정. 오픈채팅 150명 또는 후기 25개" },
-  cs_c2up: { n: "전략 고객 상담", sn: "전략 상담", track: "일", ap: 1, hp: 4, mental: -1, desc: "이번 달 상담할 전략 고객을 한 번에 모두 챙긴다" },
+  cs_c2up: { n: "전략 고객 상담", sn: "전략 상담", track: "일", ap: 1, hp: 4, mental: -1, desc: "맡은 전략 고객을 결과가 날 때까지 달마다 챙긴다" },
   cs_focus: { n: "집중 첨삭(반기에 한 번)", track: "일", ap: 1, hp: 5, mental: -1, pick: "quiz", desc: "문제 3개를 직접 푼다. 잘 풀수록 여섯 달 동안 합격률 +, 환불 −. 상·하반기에 한 번씩만" },
   pr_decor: { n: "파티룸 컨셉 소품", track: "일", ap: 1, hp: 4, pick: "decor", desc: "조명·소파·벽·놀거리·포토존·주방을 골라 컨셉 궁합을 맞춰요" },
   cs_vod: { n: "VOD·전자책 제작", track: "일", ap: 2, hp: 6, desc: "완성되면 매달 저절로 팔린다" },
@@ -262,7 +262,7 @@ export const ACTIONS = {
   grad_class: { n: "대학원 수업·과제", sn: "대학원", track: "능력치", ap: 1, hp: 4, mental: -1, desc: "능력치 +, 동기 인연" },
 };
 // 12-04 한 화면 홈(A안): 바로 하기 칸에 쓰는 짧은 이름. 기본 행동은 위 ACTIONS 의 sn, 투잡 모듈(engine/jobs)이 넣는 행동은 여기서. 없으면 화면이 괄호·가운뎃점 앞만 쓴다
-export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
+export const ACT_SN = { by_reg: "등록 진행", by_post: "비교 글", by_order: "주문 넣기", by_quote: "견적", by_book: "장부", by_cs: "문의 답장", by_care: "사람 챙김", cw_care: "사람 챙김", ps_care: "사람 챙김", cw_wash: "세차 돌기", cw_promo: "고객 모으기", cw_scout: "거점 찾기", cw_talk: "설득하기", ch_prep: "출점 준비", ch_shift: "매장 근무", cl_open: "모임 열기", cl_host: "모임 진행", cl_promo: "회원 모집", ps_visit: "방문 돌봄", ps_meet: "사전 만남", ps_promo: "소개 글", tr_practice: "연습 노트", tr_read: "리딩 상담", tr_card: "오늘 카드", tr_book: "주제 책", tr_peer: "합평", tr_draw: "덱 그리기" /* 12-15 타로 주제 RPG(켤 때만 있는 행동) */, tu_class: "화상 수업", tu_trial: "시범수업", tu_find: "학생 모집", vb_fix: "버그 잡기", vb_build: "만들기", vb_sell: "영업", wn_write: "원고 쓰기" };
 
 export const BEAUTY = [
   { k: "hair", n: "헤어샵", sh: "헤어샵", cash: -7, charm: 2.0, desc: "커트·펌으로 인상을 바꾼다" },
@@ -349,21 +349,30 @@ export const JOBS = {
 };
 // 아이템: 사면 능력치가 바로 오른다(2~20). 하나씩만.
 export const ITEMS = {
-  perfume: { n: "시그니처 향수", cash: 25, stat: { charm: 4 } },
-  phone: { n: "전화영어 6개월", cash: 90, stat: { lang: 8 } },
-  abroad: { n: "단기 어학연수(1개월)", cash: 600, stat: { lang: 16, sense: 3 } },
-  books: { n: "직무 바이블 세트", cash: 30, stat: { career: 6 } },
-  tools: { n: "공구 세트", cash: 40, stat: { hands: 8 } },
-  watch: { n: "스마트워치", cash: 50, stat: { body: 5 } },
-  adtool: { n: "마케팅 툴 1년 구독", cash: 60, stat: { mkt: 8 } },
-  cert: { n: "재무·데이터 자격증 과정", cash: 80, stat: { num: 12, career: 4 } },
-  suit: { n: "맞춤 정장", cash: 120, stat: { charm: 8 } },
-  tablet: { n: "태블릿·펜", cash: 120, stat: { sense: 5, write: 3 } },
-  homegym: { n: "홈트 세트", cash: 150, stat: { body: 10 } },
-  speech: { n: "스피치 학원 3개월", cash: 200, stat: { talk: 10 } },
-  camera: { n: "미러리스 카메라", cash: 250, stat: { sense: 10 } },
-  laptop: { n: "고성능 노트북", cash: 300, stat: { write: 6, num: 4 } },
+  perfume: { n: "첫인상 3초 향수", cash: 25, stat: { charm: 4 } },
+  phone: { n: "원어민 모닝콜 영어", cash: 90, stat: { lang: 8 } },
+  abroad: { n: "귀 뚫리는 한 달 어학연수", cash: 600, stat: { lang: 16, sense: 3 } },
+  books: { n: "임원 서재 직무 바이블", cash: 30, stat: { career: 6 } },
+  tools: { n: "30년 장인의 공구함", cash: 40, stat: { hands: 8 } },
+  watch: { n: "잔소리하는 스마트워치", cash: 50, stat: { body: 5 } },
+  adtool: { n: "대행사 전용 마케팅 툴", cash: 60, stat: { mkt: 8 } },
+  cert: { n: "숫자 귀신 자격증 과정", cash: 80, stat: { num: 12, career: 4 } },
+  suit: { n: "면접 프리패스 맞춤 정장", cash: 120, stat: { charm: 8 } },
+  tablet: { n: "영감 줍는 드로잉 태블릿", cash: 120, stat: { sense: 5, write: 3 } },
+  homegym: { n: "작심삼일 방지 홈트 세트", cash: 150, stat: { body: 10 } },
+  speech: { n: "아나운서 출신 스피치 특훈", cash: 200, stat: { talk: 10 } },
+  camera: { n: "작가 손때 묻은 미러리스", cash: 250, stat: { sense: 10 } },
+  laptop: { n: "밤샘도 버티는 괴물 노트북", cash: 300, stat: { write: 6, num: 4 } },
   car: { n: "중고차", cash: 1500, stat: { charm: 6, body: 2 } },
+  // 12-15 장비 칸 물건 더하기(대표 승인: 옷·향·가방 속 칸마다 2~3개). stat 은 살 때 한 번, m(md 글)은 그 칸에 낀 동안만(items.js itemMods)
+  knit: { n: "주말 약속 부르는 니트", cash: 60, stat: { charm: 4 }, m: { affMult: 1.01 }, md: "호감 +1%" },
+  coat: { n: "임원 포스 캐시미어 코트", cash: 280, stat: { charm: 6 }, m: { perfMult: 1.01 }, md: "회사 성과 +1%" },
+  windbr: { n: "새벽 러닝 바람막이", cash: 45, stat: { body: 4 }, m: { hpRec: 1 }, md: "달마다 스태미너 회복 +1" },
+  scent_wood: { n: "퇴근길 숲 냄새 향수", cash: 35, stat: {}, m: { monthMental: 0.3 }, md: "매달 멘탈 +0.3" },
+  scent_niche: { n: "한 번 맡으면 기억나는 향수", cash: 90, stat: { charm: 6 }, m: { affMult: 1.02 }, md: "호감 +2%" },
+  recorder: { n: "회의록 써 주는 AI 녹음기", cash: 70, stat: { career: 4 }, m: { perfMult: 1.01 }, md: "회사 성과 +1%" },
+  ereader: { n: "잠들기 전 20쪽 전자책", cash: 40, stat: {}, m: { homeStudy: 1.03 }, md: "집에서 공부 +3%" },
+  headphone: { n: "소음 지우는 헤드폰", cash: 55, stat: { write: 3 }, m: { monthMental: 0.3 }, md: "매달 멘탈 +0.3" },
 };
 
 // ───────── 성향 카드 (32장 중 4장이 나오고 2장을 고른다. 12-09 해외파·뚝딱이 더함) ─────────
@@ -542,10 +551,12 @@ export const DOMAIN_N = { co: "회사" }; // 투잡은 SIDEJOBS 이름을 쓴다
 export const PR_FLOOR_RENT = (L) => (L.floor === -1 ? 0.88 : L.floor === 2 ? 1.05 : L.floor === 3 ? 1 : L.elevator ? 0.97 : 0.9);
 // per: 보통 평당 월세 · cap: capSize 평까지 월세 상한 · min: minSize 평부터 월세 하한 · badP: 규칙 밖 비싼 매물이 섞일 확률 · bad: 그 매물의 평당 월세
 export const PR_RENT = { per: [5, 8], cap: 160, capSize: 32, min: 80, minSize: 15, badP: 0.15, bad: [8.6, 11] };
-// 평수와 인원: 15~20평은 15명 아래, 30평은 40명, 50~60평은 80명. 20평을 넘는 방은 예약이 '작은 모임'과 '대형 단체'로 나뉜다(계산은 engine/pr.js sizeMix)
+// 평수와 인원: 17평 20명, 30평 40~50명, 50평부터 80명(12-16 대표, PR_SIZE.ppl). 20평을 넘는 방은 예약이 '작은 모임'과 '대형 단체'로 나뉜다(계산은 engine/pr.js sizeMix)
 // pf: 대형 단체(방을 꽉 채우는 손님) 한 건 값 배율(15명 방 = 1) · small: 가장 큰 방에 온 작은 모임이 내는 값(15명 방 시세의 배)
 // big: 예약 가운데 대형 단체 비율 [평달, 성수기(1·7·8·11월), 12월] · occ: 가장 큰 방의 예약 건수 배율 [평달, 성수기, 12월](방 크기에 비례해 1에서 이 값까지)
+// ppl: 방에 들어가는 최대 인원(화면 '최대 n명' · 내 모임 정원). 12-16 대표 "30평이면 40~50명, 17평이면 20명". cap 은 예약 손님 수·값 계산용 그대로
 export const PR_SIZE = {
+  ppl: (z) => (z <= 17 ? Math.round(z * 20 / 17) : z <= 30 ? Math.round(20 + (z - 17) * 25 / 13) : z < 50 ? Math.round(45 + (z - 30) * 1.75) : 80),
   cap: (z) => (z <= 20 ? Math.round(z * 0.75) : z < 30 ? Math.round(15 + (z - 20) * 2.5) : z < 50 ? 40 + (z - 30) * 2 : 80),
   pf: (cap) => (cap <= 40 ? Math.max(0.85, Math.pow(cap / 15, 0.55)) : Math.pow(40 / 15, 0.55) * cap / 40),
   small: 1.05, big: [0.15, 0.3, 0.7], occ: [0.85, 0.92, 1.08],
@@ -671,6 +682,10 @@ export const CARWASH_ON = _sw("CWON", "cw");
 export const BUYING_ON = _sw("BYON", "by");
 // 11-30 구매대행 "따라잡힘"(대표: 아이템을 계속 바꾸지 않으면 돈을 못 버는 느낌): 잘 팔리는 아이템에 따라 파는 판매자가 붙어 마진이 깎인다. 만드는 동안 숨겨 둔다(기본 끔). 봇은 BYCOPY=1, 화면은 주소에 -bycopy
 export const BY_COPY_ON = _sw("BYCOPY", "bycopy"); // 11-30 기본 켬(v4.53.0). 끄기: BYCOPY=0 · 주소 -bycopyoff
+// 12-16 저녁 구매대행 셋(대표 결정): 신상 광고 · 고가 품목 · 뭉친 배율 0.69 를 이름 있는 판매비용으로. 기본 켬. 숫자는 engine/jobs/buying.js BY_NEWAD · BY_HI 와 아래 BY_FEE_ITEMS
+export const BY_NEWAD_ON = !((typeof process !== "undefined" && process.env?.BYNEWAD === "0") || _hashOn("-bynewadoff")); // 처음 값(x 3 · up 1.2)은 파이어 68.5% 라 낮춤(x 1.5 · share 0.9 · up 1.05 · 마켓 수수료 0.16): 2회차 200판 43.5%. 끄기: BYNEWAD=0 · 주소 -bynewadoff
+export const BY_HI_ON = !((typeof process !== "undefined" && process.env?.BYHI === "0") || _hashOn("-byhioff")); // 끄기: BYHI=0 · 주소 -byhioff
+export const BY_FEE_ON = !((typeof process !== "undefined" && process.env?.BYFEE === "0") || _hashOn("-byfeeoff")); // 끄기: BYFEE=0 · 주소 -byfeeoff(예전 ×0.69 그대로)
 // 11-27 처방형 개편(컨설팅 합격 전략 · 과외 수업안): 만드는 동안 숨겨 둔다. 봇은 CS2ON=1 · TU2ON=1, 화면은 주소에 -cs2on · -tu2on
 export const CS2_ON = _sw("CS2ON", "cs2");
 export const TU2_ON = _sw("TU2ON", "tu2");
@@ -689,6 +704,8 @@ export const TU_STAGE_ON = _sw("TUSTG", "tustg"); // 11-30 기본 켬(v4.52.0). 
 export const BY_STAGE_ON = _sw("BYSTG", "bystg"); // 11-30 기본 켬(v4.53.0). 끄기: BYSTG=0 · 주소 -bystgoff
 export const CH_STAGE_ON = _sw("CHSTG", "chstg"); // 11-30 기본 켬(v4.53.0). 끄기: CHSTG=0 · 주소 -chstgoff
 export const WN_STAGE_ON = _sw("WNSTG", "wnstg"); // 11-30 기본 켬(v4.53.0). 끄기: WNSTG=0 · 주소 -wnstgoff
+export const WN_EV_ON = _sw("WNEV", "wnev"); // 12-16 웹소설 재미 보강 2차 ①: 장르별 연재 중 사건 40개 · 완결 장면 글 18개(engine/wn_ev.js). 기본 켬. 끄기: WNEV=0 · 주소 -wnevoff
+export const WN_LEN_ON = _sw("WNLN", "wnln"); // 12-16 웹소설 재미 보강 2차 ②: 작품 길이(단편·중편·장편) · 반응이 좋으면 이어 쓰기. 손잡이 engine/wn_ev.js WN_LEN. 기본 켬. 끄기: WNLN=0 · 주소 -wnlnoff
 export const WN_S2_ON = _sw("WNS2", "wns2"); // 12-01 웹소설 Lv5 뒤 "시리즈 2부" 목표(대표 답 6번). 기본 켬. 끄기: WNS2=0 · 주소 -wns2off
 export const S2G_ON = _sw("S2G", "s2g"); // 12-08 긴 판 재미 v2 묶음 C: 끝 단계 2부 목표(취미 모임 연합 행사 · 타로 책 · 파티룸 다른 동네 2호점 · 컨설팅 후배 양성, engine/s2goal.js · data/s2goal.json). 기본 켬. 끄기: 봇 S2G=0 · 주소 -s2goff
 export const LGD_ON = _sw("LGD", "lgd"); // 12-08 긴 판 재미 v2 묶음 D: 40대 회사 '자리'(팀장 보직·TF·계열사 파견·후배가 상사로·사내 공모, engine/coseat.js · data/coseat.json) · 두 번째 재취업부터 다른 글 · 아이 나이 사건 보강(새 사건 ke_d_* · 사춘기·수능 그해 보장 must · 주말부부여도 배우자 없이 되는 아이 사건). 기본 켬. 끄기: 봇 LGD=0 · 주소 -lgdoff
@@ -702,6 +719,7 @@ export const AB_STAGE_ON = _sw("ABSTG", "abstg"); // 12-01 에어씨앤씨 보�
 export const AB_TEAM_ON = _sw("ABTEAM", "abteam"); // 12-12 에어씨앤씨 같이 하는 사람들(jobs/abnb_team.js). 기본 켬. 봇 견주기: ABTEAM=0
 export const TR_STAGE_ON = _sw("TRSTG", "trstg"); // 12-01 타로 보드 단계화(친구 봐주기 → 온라인 무료 상담 → 단골 상담가 → 전문 상담가 → 상담실). 기본 켬. 끄기: TRSTG=0 · 주소 -trstgoff
 export const PS_STAGE_ON = _sw("PSSTG", "psstg"); // 12-01 펫시팅 보드 단계화(대표 "오케이"). 기본 켬. 끄기: PSSTG=0 · 주소 -psstgoff
+export const UC_STAGE_ON = _sw("UCSTG", "ucstg"); // 12-16 무인카페 보드 단계화(셔터 올린 날 → 동네 단골 → 흑자 사장님 → 2호점 → 무인 체인 오너, engine/ucafe.js stg). 기본 켬. 끄기: UCSTG=0 · 주소 -ucstgoff
 export const LOVE_TENSION_ON = _sw("LVT", "lvt"); // 12-02 연애 1차 "결혼 전 긴장 묶음"(마음 가리기 · 고백 타이밍 · 경쟁자 · 위기·서운함 · 프러포즈 관문). 기본 켬. 끄기: 봇 LVT=0 · 주소 -lvtoff. 내용은 engine/love.js LVT
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {
@@ -710,7 +728,7 @@ export const SIDEJOBS = {
   insta: { n: "인별그램 인플루언서", type: "네트워크", ic: "cam", play: true, fit: ["sense", "mkt", "charm"], cap: "0", hours: "주 9시간", inc: "나노 → 마이크로 단계별", line: "팔로워보다 '저장'이 돈이 된다.", hint: "러닝·클라이밍·사진 모임에서" },
   tistory: { n: "티스터리 애드센서", type: "네트워크", ic: "pen", fit: ["write", "mkt", "num"], cap: "0", hours: "주 5시간", inc: "다수가 월 10만 미만", line: "검색 유입 싸움. 오래 버티는 사람이 이긴다.", hint: "글쓰기·코딩 모임에서" },
   realtyblog: { n: "부동산 블로그", type: "네트워크", ic: "bld", fit: ["num", "write", "mkt"], cap: "0", hours: "주 5시간", inc: "월 방문 1만이면 5~20만", line: "임장 다닐 핑계가 생긴다.", hint: "여행·집 구경을 좋아한다면" },
-  ucafe: { n: "무인카페", type: "노동", ic: "glass", play: true, fit: ["hands", "num", "sense"], cap: "5,000만~", hours: "주 7시간", inc: "월매출 330~450만, 이익률 30~40%", line: "기계가 일하고 나는 청소한다.", hard: "큰돈 벌기는 어렵다고 한다." /* 12-13 대표: 파이어율 30% 밑(취미 모임·무인카페·타로)에 자연스러운 경고 */, hint: "홈카페·캠핑·플라워 클래스에서" },
+  ucafe: { n: "무인카페", type: "노동", ic: "glass", play: true, fit: ["hands", "num", "sense"], cap: "5,000만~", hours: "주 7시간", inc: "한 곳 월매출 600~750만, 이익률 20~30%", line: "기계가 일하고 나는 청소한다.", hard: "큰돈 벌기는 어렵다고 한다." /* 12-13 대표: 파이어율 30% 밑(취미 모임·무인카페·타로)에 자연스러운 경고 */, hint: "홈카페·캠핑·플라워 클래스에서" },
   chicken: { n: "프랜차이즈 치킨", type: "투자", ic: "coin", fit: ["num", "talk", "hands"], cap: "1억~", hours: "주 20시간+", inc: "자리 잡으면 월 400~600만(첫 해는 0~300만)", line: "알바가 그만두면 내가 튀긴다.", hint: "러닝·클라이밍 뒤풀이, 쿠킹 클래스에서" },
   coffee: { n: "저가 프랜차이즈 커피", type: "투자", ic: "glass", fit: ["num", "talk", "hands"], cap: "1억~", hours: "주 15시간+", inc: "월 450~600만, BEP 약 3년", line: "최저임금이 오르면 내 월급이 내린다.", hint: "쿠킹·홈카페 클래스에서" },
   popup: { n: "팝업스토어", type: "투자", ic: "spark", fit: ["sense", "mkt", "talk"], cap: "1,000만~", hours: "몰아서 주 30시간", inc: "월 순이익 수백만(편차 큼)", line: "2주짜리 승부. 줄이 서면 대박.", hint: "와인·플라워·쿠킹 모임에서" },
@@ -735,6 +753,8 @@ export const SIDEJOBS = {
 export const SJ_SPACE = ["pr", "airbnb", "ucafe", "chicken"]; // 가게·공간이 있는 투잡
 export const SJ_PLATFORM = ["pr", "cs", "airbnb", "chicken", "tarot", "webnovel", "tutoring", "vibe"]; // 손님을 플랫폼에서 받아 수수료를 내는 투잡
 export const SJ_SLOTS = 2; // 매니저(파티룸 매니저·에어씨앤씨 코호스트·컨설팅 공동 코치)를 두면 +1
+// 12-15 대표 "15년까지 투잡 하나만, 조건을 채우면 새 도전 이벤트로 연다" · "5년쯤 갈아타 볼까 이벤트": 라이브 규칙(기본 켬, engine/slot15.js). 끄기(측정용): 봇 SLOT15=0 · 주소 -slot15off
+export const SLOT15_ON = _sw("SLOT15", "slot15");
 
 // ───────── 취미 (여기서 인연과 투잡을 발견한다) ─────────
 // like: 이 취미에 오는 인연의 취향, jobs: 발견할 수 있는 투잡, stat: 한 번 갈 때 오르는 능력치
@@ -748,7 +768,7 @@ export const HOBBIES = {
   board: { n: "보드게임 모임", like: ["게임"], fee: 3, hp: 3, mental: 5, stat: { num: 1.0 }, jobs: ["pr", "vibe"], desc: "한 판만 더가 새벽 2시" },
   cook: { n: "홈카페·쿠킹 클래스", like: ["카페", "맛집"], fee: 10, hp: 3, mental: 4, stat: { hands: 1.0, sense: 0.4 }, jobs: ["ucafe", "chicken", "insta"], desc: "라테 아트 하트가 아직 감자" },
   camp: { n: "캠핑 동호회", like: ["캠핑"], fee: 8, hp: 6, mental: 6, stat: { hands: 0.8 }, jobs: ["airbnb", "ucafe", "carwash"], desc: "장비는 늘고 통장은 준다" },
-  band: { n: "직장인 밴드", like: ["음악"], fee: 6, hp: 5, mental: 6, stat: { sense: 0.8, charm: 0.5 }, jobs: ["pr", "vibe"], desc: "합주실 대관비가 제일 무섭다" },
+  band: { n: "동네 밴드", like: ["음악"], fee: 6, hp: 5, mental: 6, stat: { sense: 0.8, charm: 0.5 }, jobs: ["pr", "vibe"], desc: "합주실 대관비가 제일 무섭다" },
   travel: { n: "여행 모임", like: ["여행"], fee: 10, hp: 5, mental: 6, stat: { sense: 0.5, mkt: 0.5, lang: 0.6 }, jobs: ["airbnb", "vibe", "webnovel", "buying"], desc: "숙소 고르는 눈이 생긴다" },
   tarot: { n: "타로 원데이 클래스", like: ["영화", "쇼핑"], fee: 8, hp: 3, mental: 3, stat: { talk: 1.0 }, jobs: ["tarot", "insta"], desc: "카드 78장, 사람 고민은 무한" },
   flower: { n: "플라워 클래스", like: ["쇼핑", "전시"], fee: 12, hp: 3, mental: 4, stat: { sense: 1.0 }, jobs: ["ucafe", "airbnb"], desc: "꽃값이 생각보다 비싸다" },
@@ -1185,8 +1205,118 @@ export const SIDE_CUT = 0.15;
 // v4.27 투잡별 부대비용(음수면 보너스). 없으면 SIDE_CUT. CRUISE: 같은 투잡 7년 차부터 줄어 10년 차에 v만큼 덜 뗀다(단골·입소문으로 순항)
 // 12-14 대표 "에어씨앤씨 이익 보너스 줄여줘": airbnb −0.95 → −0.65. 2회차 200판 파이어 42.0 → 34.5%(파산 1.0, 14개 평균 34.9 근처)
 // 12-12 대표 "파티룸이 저렇게 높은 건 말도 안 됨": pr −0.12(보너스) → 0.20. 2회차 400판 파이어 48.8 → 35.5%(파산 1.2)
-export const SIDE_ADJ = { pr: 0.2, cs: 0.48, cs_career: 0.76, airbnb: -0.65, ucafe: -0.46, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
+export const SIDE_ADJ = { pr: 0.2, cs: 0.48, cs_career: 0.76, airbnb: -0.65, ucafe: -1.0 /* 12-16 −0.46 → −1.0: 2회차 300판 파이어 16 → 27%(파산 2, 순자산 가운데 19.3억 → 21.9억). 값 규칙을 넣기 전 −0.46 은 10% */, tutoring: 0.18, chicken: 0.25, insta: 0.39, vibe: 0.06, tarot: -0.15, webnovel: -0.3 };
 export const CRUISE = { from: 7, full: 10, v: 0.25 };
+// 12-16 항목별 부대비용(engine/sidecost.js). 대표 "줌 비용이라든지, 만나서 밥 사 주기도 하고 … 디테일하게 설정해서 부대비용에 설득력을". 12-16 대표 "컨설팅 뿐만 아니라 다른 곳도 부대비용 현실화 해줘" 뒤로 기본 켜짐(14개 투잡). 끄기: 봇 SIDECOST=0 · 주소 -nosidecost
+// 켜면 표가 있는 투잡은 SIDE_ADJ(이익의 몇 %) 대신 아래 항목을 달마다 낸다(만원, 물가를 따라감). fix 월 고정(배열이면 보드 단계별 값) · per 건당(v) · rate 매출 비례(of). 값을 고칠 때는 이 표만 고친다.
+// 컨설팅 항목은 12-16 대표 검토: 자료·인쇄 뺌 · AI 구독 30 넣음 · 합격 축하 → 리뷰 보상 3 · 감가 뺌(대신 SIDE_EQUIP 노트북 교체 3~4년)
+export const SIDECOST_ON = !((typeof process !== "undefined" && process.env?.SIDECOST === "0") || _hashOn("-nosidecost"));
+// 12-16 대표 "단골입소문 수입 없애고": 기본 disc. 되돌려 재기: 봇 SCMODE=keep · 주소 -sckeep. keep = 순항·히든 길·연애·갈아타기의 "덜 뗀다"가 그대로 '단골·입소문' 수입이 된다 · disc = 보너스 없음, 그 비율만큼 항목 합계를 덜 낸다.
+export const SIDECOST_MODE = (typeof process !== "undefined" && process.env?.SCMODE) || (_hashOn("-sckeep") ? "keep" : "disc");
+export const SIDE_ITEMS = {
+  cs: { label: "컨설팅 부대비용", items: [
+    { k: "meet", n: "화상회의·일정 예약 구독", fix: 3 },
+    { k: "ai", n: "AI 구독", fix: [3, 3, 15, 30] }, // 단계별(1~4단계). 12-16 대표 "1~2단계는 3만원으로 해줘 3단계는 15, 4단계 30 콜"
+    { k: "info", n: "채용·기업 정보 구독", fix: 2 },
+    { k: "meal", n: "멘티 밥·커피", per: "cases", v: 3 }, // 맡고 있는 전략 고객 1명당
+    { k: "room", n: "스터디룸·특강 대관", per: "rooms", v: 5 }, // 그룹 스터디·무료 특강을 연 달, 1회당(내 파티룸이면 0)
+    { k: "mock", n: "모의면접 대관", per: "mocks", v: 1.5 }, // 끝낸 면접 고객 1명당
+    { k: "rev", n: "리뷰 보상", per: "reviews", v: 3 }, // 새 후기 1개당
+    { k: "pg", n: "카드·간편결제 수수료", rate: 0.033, of: "direct" }, // 크멍 밖에서 받은 돈
+  ] },
+  // 아래 13개: 12-16 조사(docs/review 투잡별_비용구조_조사)와 안. 이미 그 투잡 비용에 들어 있는 것(월세·전기·수수료)은 겹치지 않게 뺐다
+  tutoring: { label: "화상과외 부대비용", items: [
+    { k: "book", n: "교재·문제집·기출", per: "studs", v: 1 }, { k: "snack", n: "시험 끝 간식·학부모 상담 커피", per: "studs", v: 0.5 }, { k: "net", n: "인터넷·전기", fix: 1 },
+  ] },
+  insta: { label: "인별 부대비용", items: [
+    { k: "shoot", n: "촬영 원가(카페·소품·의상)", per: "posts", v: 1.5 }, { k: "app", n: "편집 앱·보정·음원 구독", fix: 2 }, { k: "move", n: "촬영 이동(교통·주차)", fix: 3 }, { k: "agency", n: "공구 샘플·협찬 대행 몫", rate: 0.1, of: "rev" },
+  ] },
+  vibe: { label: "바이브코딩 부대비용", items: [
+    { k: "store", n: "앱 장터·결제 수수료", rate: 0.15, of: "appRev" }, { k: "dom", n: "도메인·개발자 계정", per: "hasApp", v: 1.5 }, { k: "icon", n: "디자인·아이콘 소재", per: "newApps", v: 20 }, { k: "doc", n: "계약·세금계산서 도구", fix: 1 },
+  ] },
+  tarot: { label: "타로 부대비용", items: [
+    { k: "deck", n: "덱·천·소품", fix: 1.5 }, { k: "use", n: "향·캔들·명함", fix: 1 }, { k: "call", n: "통화 상담·예약 앱", fix: 1 }, { k: "study", n: "강의·스터디", fix: 2 }, { k: "booth", n: "부스 이동·짐 운반", per: "booths", v: 2 }, { k: "room", n: "상담실 관리비·공과금", per: "lease", v: 8 },
+  ] },
+  webnovel: { label: "웹소설 부대비용", items: [
+    { k: "src", n: "자료 구입·취재", fix: 2 }, { k: "read", n: "경쟁작 결제(시장 조사)", fix: 2 }, { k: "seat", n: "작업 공간(카페·공유 오피스)", fix: 3 },
+  ] },
+  pr: { label: "파티룸 부대비용", items: [
+    { k: "fee", n: "예약 플랫폼 중개 수수료", rate: 0.05, of: "rev" }, { k: "net", n: "인터넷·음원·CCTV", per: "rooms", v: 6 }, { k: "ins", n: "화재·영업배상 보험", per: "rooms", v: 4 }, { k: "rent", n: "정수기·공기청정기 렌탈, 쓰레기", per: "rooms", v: 4 },
+  ] },
+  airbnb: { label: "에어씨앤씨 부대비용", items: [
+    { k: "linen", n: "세탁·린넨", per: "stays", v: 1.2 }, { k: "mng", n: "공용 관리비", per: "units", v: 10 }, { k: "net", n: "인터넷·OTT·정수기", per: "units", v: 5 }, { k: "ins", n: "화재·배상 보험", per: "units", v: 3 }, { k: "loss", n: "비품 파손·분실", rate: 0.015, of: "rev" },
+  ] },
+  ucafe: { label: "무인카페 부대비용", items: [
+    { k: "hq", n: "본사 유지보수·로열티", per: "stores", v: 15 }, { k: "water", n: "수도·얼음·필터", per: "stores", v: 6 }, { k: "net", n: "인터넷·CCTV 관제·키오스크 통신", per: "stores", v: 5 }, { k: "ins", n: "화재·배상 보험", per: "stores", v: 3 }, { k: "clean", n: "청소 소모품·쓰레기", per: "stores", v: 4 },
+  ] },
+  chicken: { label: "치킨집 부대비용", items: [
+    { k: "roy", n: "로열티(정액)", per: "stores", v: 30 }, { k: "rent", n: "방역·정수·렌탈", per: "stores", v: 8 }, { k: "ins", n: "화재·배상 보험", per: "stores", v: 5 },
+  ] },
+  petsit: { label: "펫시팅 부대비용", items: [
+    { k: "bag", n: "배변봉투·간식·장난감", per: "visits", v: 0.4 }, { k: "ins", n: "배상책임보험(방문)", fix: 1.5 }, { k: "wear", n: "유니폼·이동 가방·세탁", fix: 1 }, { k: "edu", n: "교육·자격 갱신", fix: 1 }, { k: "mng", n: "영업장 관리비·수도광열", per: "site", v: 26 },
+  ] },
+  buying: { label: "구매대행 부대비용", items: [
+    { k: "tool", n: "상품 수집·주문 관리 도구", fix: 5 }, { k: "fx", n: "환전·해외 결제 수수료", per: "orders", v: 0.07 }, { k: "cs", n: "고객 응대 도구·알림 문자", fix: 2 }, { k: "reg", n: "통신판매업 유지(면허세·보증)", fix: 1 },
+  ] },
+  carwash: { label: "세차 부대비용", items: [
+    { k: "gas", n: "기름·주차", per: "runs", v: 0.6 }, { k: "water", n: "물·전기(물탱크·발전기)", per: "cars", v: 0.1 }, { k: "ad", n: "유니폼·명함·전단", fix: 1 },
+  ] },
+  club: { label: "취미 모임 부대비용", items: [
+    { k: "app", n: "모임 앱·결제 수수료", rate: 0.05, of: "rev" }, { k: "gear", n: "장비·비품", fix: 3 }, { k: "move", n: "운영자 교통·식비", per: "runs", v: 1 }, { k: "ad", n: "모집 홍보(앱 노출)", fix: 2 },
+    { k: "staff", n: "진행 도우미(20명 넘는 모임)", per: "helps", v: 8 }, // 12-16 정원이 평수를 따라 45명까지 커져서 사람 수에 붙는 비용
+  ] },
+};
+// 12-16 저녁 대표 "구매대행 0.69 를 이름 있는 항목으로"(스위치 BY_FEE_ON): 구매대행 수입에서 떼는 판매비용. 값은 그 수입에서 떼는 비율(추정값). 갈래마다 합이 0.31 이면 예전 ×0.69 와 똑같이 남는다.
+//   ord 주문 대행 수수료 · ref 소개비 · stk 재고 판매 마진(마켓 수수료 12%는 BY_BAL.m3.mkt 가 이미 떼서 0) · dl 거래처 납품 이익. 반품 환불(BY_BAL.retLoss)·결제·포장(ovh)·환전 수수료(위 buying 표)와는 겹치지 않는다.
+//   매출 비례라 위 표(charge)로 떼면 라이벌·시장·판 변화가 곱해지는 몫과 '부대비용 덜 냄'이 같이 커진다 → buying.js 달 정산에서 '구매대행 비용'과 나란히 떼서 이익(profitOf)은 예전과 같게 둔다. 영수증에는 항목별로 풀어 보인다.
+export const BY_FEE_ITEMS = { label: "구매대행 판매비용", items: [
+  { k: "mkt", n: "마켓 판매 수수료", ord: 0.16, ref: 0.21, stk: 0.01, dl: 0.01 },
+  { k: "ship", n: "국제 배송비 초과분", ord: 0.06, ref: 0, stk: 0.1, dl: 0.1 },
+  { k: "tax", n: "관세·부가세 대신 낸 돈", ord: 0.03, ref: 0, stk: 0.07, dl: 0.05 },
+  { k: "cpn", n: "쿠폰·할인", ord: 0.04, ref: 0.1, stk: 0.09, dl: 0.13 },
+  { k: "brk", n: "파손·분실 보상", ord: 0.03, ref: 0, stk: 0.05, dl: 0.03 },
+] };
+// 12-16 부대비용을 켠 판에서만 곱하는 매출 값. 대표 "단골입소문 수입 없애고, 전체적으로 단계가 최종적으로 가야 돈을 많이 벌게 만들어주면서 조정해줘".
+//   보너스로 얹어 주던 돈을 없앤 대신 값·손님 수 자체를 올린다. 배열이면 보드 단계별(1단계 · 2단계 …, 뒤로 갈수록 크다), 숫자면 늘 같은 배율. 봇 손잡이: SCK='{"airbnb":1.5}'
+//   tutoring 수업료 · insta 협찬·공구 단가 · vibe 외주 단가와 구독 매출 · tarot 상담 건당 값 · webnovel 화당 원고료 · petsit 방문·유치원 값 · pr 동네 시세 · airbnb 1박 값 · abOcc 예약률 · ucafe 하루 잔 수 · chicken 주문 수 · carwash 기본 세차 값 · buying 건당 수입 배율 · csStd/csPrem/csTop 종합 표준/프리미엄/최고가 문의
+export const SIDE_K = Object.assign({
+  tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1, 1, 1.1, 1.25, 1.4],
+  petsit: [1, 1.2, 1.35], pr: 1.12, airbnb: 1.65, abOcc: 0.86, ucafe: 1.15, chicken: 1.04, carwash: 1.02, buying: 1.015, csStd: 0.85, csPrem: 1.4, csTop: 1.6,
+}, (typeof process !== "undefined" && process.env?.SCK ? JSON.parse(process.env.SCK) : {}));
+// 12-16 저녁 취미 모임(대표 "C, B가도록하자"): CLUB_GUEST_ON 덤 칸 모임에서도 모임 전용 라이벌·스승 장면을 파티룸 줄기 사이에 '손님 장면'으로(engine/jobs/club_guest.js. 끄기: 봇 CLUBGUEST=0 · 주소 -clubguestoff)
+//   CLUB_MG_ON 큰 모임(분기 모임 크게 열기 · 연합 행사 등)에만 미니게임 한 판(jobs/club.js CLUB_MG · club_mg_ui.js · mg2/club1.js. 끄기: CLUBMG=0 · -clubmgoff)
+export const CLUB_GUEST_ON = !((typeof process !== "undefined" && process.env?.CLUBGUEST === "0") || _hashOn("-clubguestoff"));
+export const CLUB_MG_ON = !((typeof process !== "undefined" && process.env?.CLUBMG === "0") || _hashOn("-clubmgoff"));
+export const CS_HANDS_ON = !((typeof process !== "undefined" && process.env?.CSHANDS === "0") || _hashOn("-cshandsoff")); // 12-16 종합컨설팅은 끝날 때까지 달마다 고객 수만큼 행동력 · 단계가 오르면 인원은 줄고 비싼 고객으로(cs_data C2_BAL.hands·stgCap·light). 끄기(측정용): CSHANDS=0
+export const CS_LECT2_ON = CS_HANDS_ON && !((typeof process !== "undefined" && process.env?.CSLECT2 === "0") || _hashOn("-cslect2off")); // 12-16 저녁 대표: 종합 값 내림(프리미엄 200~360 · 최고가 400~990) · 강의 두 갈래(업체 섭외 = 수수료, 직접 구하기 = 행동력·마케팅·명성) · 강의 → 인지도 → 문의 · 회사를 다니면 놓친다(cs_data C2_BAL.lect2). 끄기(측정용): CSLECT2=0
+export const TU_REAL_ON = SIDECOST_ON && !((typeof process !== "undefined" && process.env?.TUREAL === "0") || _hashOn("-turealoff")); // 12-16 저녁 대표: 과외 매출 상승폭 제한(아주 유명해져야 지금 수준) · 위기 때 크게 흔들림 · 학생마다 늘어나는 요구사항(TU_REAL). 끄기(측정용): TUREAL=0
+export const PS_REAL_ON = SIDECOST_ON && !((typeof process !== "undefined" && process.env?.PSREAL === "0") || _hashOn("-psrealoff")); // 12-16 저녁 대표: 펫시팅 매출 줄임(이름이 나야 지금 수준) · 길 건너 프랜차이즈(PS_REAL). 끄기(측정용): PSREAL=0
+// 화상과외. k 단계별 수업료 배율(전에는 1·1.1·1.35·1.7·2.1) · top 이름이 다 났을 때 배율 · ren 유명도 0~1: 5단계에서 후기 revAt 개부터 revN 개 더 쌓일 때까지 × 별점 star[0]~[1]
+//   dem 요구사항: p 학생마다 한 달에 하나 늘 확률 · max 한 학생 최대 · ap 요구 몇 개마다 수업 행동력 +1 · lam 요구 하나가 새 문의를 깎는 비율(많아야 lamMax) · par 선을 그었을 때 학부모 만족 · gone 그때 그만둘 확률
+//   slump 흔들리는 때: lam 새 문의 배율 · ref 소개 배율 · churn 그만둘 확률 더하기 · reform·exam·ipsi 이어지는 달
+export const TU_REAL = { k: [1, 1, 1.1, 1.25, 1.3], top: 2.1, ren: { revAt: 60, revN: 160, star: [4.3, 4.75] }, dem: { p: 0.09, max: 3, ap: 6, lam: 0.04, lamMax: 0.5, par: -8, gone: 0.05 }, slump: { lam: 0.45, ref: 0.4, churn: 0.03, reform: 8, exam: 3, ipsi: 8 } };
+// 펫시팅. k 단계별 값 배율(전에는 1·1.2·1.35) · top 이름이 다 났을 때 · ren 후기 revAt 개부터 revN 개 더 × 별점 · rival 길 건너 프랜차이즈 유치원: at 돌봄 회사를 연 지 몇 달 뒤부터 · p 달마다 확률 · gap 다음까지 · cut 값 맞추기(유치원 값 −) · mo 이어지는 달 · lose 값을 지킬 때 떠나는 회원 · fit 시설 손보기 비용 · fitLose
+export const PS_REAL = { k: [1.05, 1.15, 1.25], top: 1.4, ren: { revAt: 150, revN: 400, star: [4.3, 4.7] }, rival: { at: 12, p: 0.05, gap: 40, cut: 0.15, mo: 12, lose: 0.3, fit: 800, fitLose: 0.1 } };
+if (typeof process !== "undefined") for (const [e, o] of [["TUR", TU_REAL], ["PSR", PS_REAL]]) if (process.env?.[e]) for (const [k, v] of Object.entries(JSON.parse(process.env[e]))) if (v && typeof v === "object" && !Array.isArray(v)) Object.assign(o[k], v); else o[k] = v; // 봇 시험용
+const _ren = (R, rev, star) => Math.max(0, Math.min(1, (rev - R.revAt) / R.revN)) * Math.max(0, Math.min(1, (star - R.star[0]) / (R.star[1] - R.star[0])));
+export const tuRen = (T) => (T && T.lv >= 5 ? _ren(TU_REAL.ren, T.reviews || 0, T.stars || 0) : 0); // 과외 유명도 0~1
+export const psRen = (C) => (C && C.g?.staff ? _ren(PS_REAL.ren, C.reviews || 0, C.rating || 0) : 0); // 펫시팅 유명도 0~1
+const _realK = (o, g, ren) => { const i = Math.max(0, Math.min(o.k.length, g || 1) - 1), b = o.k[i]; return b + (o.top - b) * ren; };
+export const tuK = (T) => (TU_REAL_ON ? _realK(TU_REAL, T.lv, tuRen(T)) : sideK("tutoring", T.lv));
+export const psK = (C, g) => (PS_REAL_ON ? _realK(PS_REAL, g, psRen(C)) : sideK("petsit", g));
+export const AB_SEAS2_ON = SIDECOST_ON && !((typeof process !== "undefined" && process.env?.ABSEAS2 === "0") || _hashOn("-abseas2off")); // 12-16 저녁 대표: 성수기 88% · 비수기 60% · 집 등급에 따라 1박 값 · 부대비용 20만쯤 · 단골·입소문은 돈이 아니라 박 수(아래 AB_SEAS2·AB_GRADE·AB_PERK). 끄기(측정용): ABSEAS2=0
+export const CUT_U = SIDECOST_ON && SIDECOST_MODE === "disc" ? "%" : "%p"; // '부대비용 −n' 글의 단위: 항목별이면 항목 합계를 n% 덜 낸다
+export const sideK = (k, g) => { const v = SIDECOST_ON ? SIDE_K[k] ?? 1 : 1; return Array.isArray(v) ? v[Math.max(0, Math.min(v.length, g || 1) - 1)] : v; };
+for (const R of Object.values(DISTRICTS)) R.price = Math.round(R.price * sideK("pr") * 10) / 10; // 12-16 부대비용 현실화: 동네 시세(SIDE_K.pr)
+// 장비 교체: every 달마다 장면. cost 새것 · used 중고(usedEvery 달 뒤 다시) · wait 버티면 다시 묻는 달 · waitMax 번 버티면 고장(버티기 없음)
+export const SIDE_EQUIP = {
+  cs: { n: "노트북", every: [36, 48], cost: 200, used: 90, usedEvery: [20, 28], wait: 6, waitMax: 2 },
+  tutoring: { n: "태블릿", every: [36, 48], cost: 120, used: 60, usedEvery: [20, 28], wait: 6, waitMax: 2 },
+  insta: { n: "카메라", every: [26, 36], cost: 200, used: 100, usedEvery: [16, 22], wait: 6, waitMax: 2 },
+  vibe: { n: "노트북", every: [36, 48], cost: 250, used: 120, usedEvery: [20, 28], wait: 6, waitMax: 2 },
+  webnovel: { n: "노트북", every: [48, 60], cost: 150, used: 70, usedEvery: [24, 32], wait: 6, waitMax: 2 },
+  carwash: { n: "고압 세척기", every: [26, 36], cost: 180, used: 90, usedEvery: [16, 22], wait: 6, waitMax: 2 },
+};
 // v4.27 투자 국면: 보통 → 하락장(b) → 회복장(r). 하락장은 평균 66달에 한 번, 9~16달 동안 월 −3%, 회복장 18~30달 동안 월 +1.2%
 export const INV_PH = { p: 1 / 66, bear: [9, 16], bearMu: -0.03, rec: [18, 30], recMu: 0.012, sideChurn: 0.5 };
 
@@ -1200,6 +1330,7 @@ export const AB_REGIONS = {
   jeju: { n: "제주 독채", city: false, house: true, rent: [90, 150], adr: 13, foreign: 0.2, peak: [7, 8, 10], off: 0.6, far: 4, types: ["detached"], tip: "가족 여행객. 1박 단가 높고, 엄청 멀어요" },
   gyeongju: { n: "경주 한옥", city: false, house: true, rent: [70, 120], adr: 11, foreign: 0.3, peak: [4, 10], off: 0.6, far: 3, types: ["hanok"], tip: "벚꽃·단풍 시즌에 몰려요" },
 };
+for (const R of Object.values(AB_REGIONS)) R.adr = Math.round(R.adr * sideK("airbnb") * 10) / 10; // 12-16 부대비용 현실화: 1박 값(SIDE_K.airbnb)
 export const AB_TYPES = {
   oneroom: { n: "원룸", rentF: 1, adrF: 0.85, setup: 500, len: 2.5 },
   tworoom: { n: "투룸", rentF: 1.5, adrF: 1.25, setup: 900, len: 3 },
@@ -1208,6 +1339,23 @@ export const AB_TYPES = {
   detached: { n: "독채", rentF: 1.3, adrF: 1.4, setup: 1800, len: 3 },
 };
 export const AB_SEASON = [0.85, 0.85, 0.95, 1.1, 1.05, 0.95, 1.15, 1.2, 1.0, 1.15, 0.9, 1.05];
+// 12-16 저녁 대표 "가동률은 성수기 88%가 좋은데 비성수기엔 60%까지 떨어뜨리는 게 맞다 · 단골 입소문은 박을 좀 더 채우게" (스위치 AB_SEAS2_ON)
+// cap 계절마다 다 자리 잡은 숙소가 채우는 예약률 · k 매력도가 cap 에 다가가는 빠르기 · el 값을 시세보다 올리고 내릴 때 예약이 움직이는 세기 · reg 단골·입소문이 다 쌓였을 때 더 채우는 예약률 · revN 후기 몇 개에 단골이 다 차는지
+export const AB_SEAS2 = { cap: { peak: 0.94, mid: 0.78, off: 0.63 }, k: 1.9, el: { peak: 1.1, mid: 1.35, off: 1.7 }, reg: { peak: 0.03, mid: 0.06, off: 0.1 }, revN: 120, pk: 1.3, pkBtn: [1, 1.15, 1.3, 1.5], adr: 1.4 }; // 12-16 저녁 2회차 150판: 예약률 성수기 86% · 평소 70% · 비수기 60%, 한 채 월 매출 평균 511만(보통 집 495 · 실속 390 · 고급 770, 물가 뺀 값), 파이어 32%. adr 1.5 면 555만 · 43%
+// 집 등급: rent 월세 · adr 1박 값 · setup 세팅비 · off 비수기 예약률 더하기 · star 별점이 예약을 흔드는 세기 · w 매물이 나올 비중
+export const AB_GRADE = [
+  { k: "low", n: "실속형", rent: 0.85, adr: 0.8, setup: 0.7, off: 0.03, star: 0.6, w: 0.35, d: "싸게 얻고 싸게 받아요. 비수기에도 덜 비어요" },
+  { k: "mid", n: "보통", rent: 1, adr: 1, setup: 1, off: 0, star: 0.8, w: 0.43, d: "동네 시세대로 받아요" },
+  { k: "high", n: "고급", rent: 1.3, adr: 1.45, setup: 1.9, off: -0.04, star: 1.8, w: 0.22, d: "1박 값을 45% 더 받아요. 별점이 떨어지거나 비수기가 오면 더 크게 비어요" },
+];
+// 그 집만의 조건(매물마다 하나). adr 1박 값 · rent 월세. 조건에 견줘 월세가 싼 집이 섞여 있다
+export const AB_PERK = {
+  none: { n: "", adr: 0, rent: 0 }, view: { n: "창밖이 탁 트임", adr: 0.1, rent: 0.05 }, stn: { n: "역에서 3분", adr: 0.08, rent: 0.06 }, roof: { n: "루프탑이 딸림", adr: 0.15, rent: 0.08 }, park: { n: "주차 한 대", adr: 0.06, rent: 0.02 },
+  quiet: { n: "조용한 골목", adr: 0.03, rent: 0 }, hill: { n: "언덕 위 계단 40칸", adr: -0.08, rent: -0.1 }, old: { n: "화장실이 낡음", adr: -0.1, rent: -0.08 },
+};
+if (typeof process !== "undefined" && process.env?.ABS2) { const o = JSON.parse(process.env.ABS2); for (const [k, v] of Object.entries(o)) if (v && typeof v === "object" && !Array.isArray(v)) Object.assign(AB_SEAS2[k], v); else AB_SEAS2[k] = v; } // 봇 시험용
+if (AB_SEAS2_ON) { for (const R of Object.values(AB_REGIONS)) R.adr = Math.round(R.adr / sideK("airbnb") * AB_SEAS2.adr * 10) / 10;
+  SIDE_ITEMS.airbnb.items = [{ k: "mng", n: "공용 관리비", per: "units", v: 8 }, { k: "net", n: "인터넷·OTT", per: "units", v: 4 }, { k: "ins", n: "화재·배상 보험", per: "units", v: 3 }, { k: "loss", n: "비품 파손·분실", rate: 0.012, of: "rev" }]; } // 세탁·린넨은 청소비에 들어 있다
 
 // ───────── 무인카페 ─────────
 export const UC_AREAS = {
@@ -1228,6 +1376,7 @@ export const PRICE_K = {
   abPeak: [1, 1.2, 1.4, 1.7], // 에어씨앤씨 성수기 1박 가격 버튼
   war: { p: 0.012, cut: [0.12, 0.2], len: [2, 4], gap: 10, follow: 0.12, premium: 0.08 }, // 가격 전쟁: 월 확률·경쟁사 인하폭·기간·간격·따라 내리는 폭·프리미엄 인상폭
 };
+if (AB_SEAS2_ON) { PRICE_K.abEl = { ...AB_SEAS2.el }; PRICE_K.abPkMkt = AB_SEAS2.pk; PRICE_K.abPeak = AB_SEAS2.pkBtn; } // 12-16 저녁
 // 후기: 예약(숙박)마다 후기를 쓰는 비율, 후기 이벤트(페이백·할인), 후기 수 효과, 플랫폼 상위 노출, 답글 밀림
 export const PR_REVIEW = {
   base: 0.22, abBase: 0.45, // 이벤트 없을 때 후기 쓰는 비율(파티룸 예약당·에어 숙박당)

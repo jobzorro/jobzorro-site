@@ -295,17 +295,24 @@ export const PE = { p: 0.25, aff: 20, gap: 12 };
 const PE_BY = {}; // 행동 id → 사건들
 for (const e of GEN.PERSON_EV || []) for (const a of e.acts || []) (PE_BY[a] = PE_BY[a] || []).push(e);
 const CO_ACT = new Set(["office_chat", "co_lunch", "network_lunch", "overtime", "work_hard", "company_dinner"]);
+// 12-14 공통 글 묶음 손보기(자료 묶음 표는 그대로 두고 엔진에서 거른다): 키즈카페·푹 쉬기·내가 하는 강의·전단 돌리기는 그 사람 글만(산책·수강생 글이 안 맞음)
+const PE_GRP_X = { kids_play: "", rest: "", cs_lecture: "", cs_seminar: "", cs_flyer: "" };
+const PE_POOL_NO = { drink: /칵테일|바 테이블/, drink_fancy: /포장마차|어묵|편의점 앞/, company_dinner: /포장마차|어묵|칵테일|바 테이블/ }; // 포차에 칵테일, 루프탑·회식에 포장마차 글이 나오던 것
+const PE_OWN_FIRST = new Set(["drink", "drink_fancy"]), PE_OWN_DRINK = /술|잔|맥주|포차|건배|안주|소주/;
 export function personEvent(s, r, actId, arg) {
   const L = PE_BY[actId]; if (!L || !L.length) return null; const V = st(s); if (V.peT === s.t) return null;
-  const C = L.filter((e) => { const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; } /* 11-25 멀리 떠난 히로인과는 같이 할 수 없다 */ if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; if (e.nolove && (x.lover || x.spouse)) return false; if (FIT.isCoWorker(e.who) && !FIT.mateOf(s, e.who) && (CO_ACT.has(actId) || e.mate || FIT.staleCo(s, e.who, e.text))) return false; /* 12-13 옛 회사 사람과 사무실 안 장면을 안 만든다 */ return true; });
+  const C = L.filter((e) => { const x = s.rel?.[e.who]; if (!x || !CHAR[e.who] || (x.aff || 0) < PE.aff) return false; if (x.gone != null || (x.exT != null && !x.lover && !x.spouse)) return false; /* 12-14 떠난 사람·헤어진 사람과는 같이 하지 않는다 */ { const H = s.hl?.[e.who]; if (H && (H.home || H.away === -1 || typeof H.away === "string" || H.away > s.t)) return false; } /* 11-25 멀리 떠난 히로인과는 같이 할 수 없다 */ if (x.pe !== undefined && s.t - x.pe < PE.gap) return false; if (actId === "hb_go" && !(e.hb || []).includes(arg)) return false; if (e.nolove && (x.lover || x.spouse)) return false; if (FIT.isCoWorker(e.who) && !FIT.mateOf(s, e.who) && (CO_ACT.has(actId) || e.mate || FIT.staleCo(s, e.who, e.text))) return false; /* 12-13 옛 회사 사람과 사무실 안 장면을 안 만든다 */ return true; });
   if (!C.length || !r.chance(PE.p)) return null;
   const e = r.pick(C), c = CHAR[e.who], x = s.rel[e.who]; x.pe = s.t; V.peT = s.t;
   // 12-03 반복 줄이기: 처음엔 그 사람 글, 그 뒤엔 그 사람 글과 행동 묶음 공통 글(extras.json peCommon) 가운데 바로 전과 다른 것(저장 칸 rel[id].peL)
-  const PC = X.peCommon; let grp = PC?.acts?.[actId] || PC?.def;
+  const PC = X.peCommon; let grp = actId in PE_GRP_X ? PE_GRP_X[actId] : PC?.acts?.[actId] || PC?.def; // 12-14 장소가 안 맞는 묶음은 쓰지 않는다
   if (grp === "office" && !FIT.mateOf(s, e.who)) grp = PC.def; // 12-03 QA: 회사 사람이 아니면 '같은 회사' 글을 쓰지 않는다
-  const pool = PC?.pool?.[grp] || [];
+  const pool = (grp && PC?.pool?.[grp]) || [], pNo = PE_POOL_NO[actId];
+  const ownOk = (e.acts || [])[0] === actId || !PE_OWN_FIRST.has(actId) || PE_OWN_DRINK.test(e.text || ""); // 12-14 술자리로 고른 행동에 키즈카페·경기 날 글이 나오던 것: 술 글이 아니면 공통 술 글로
+  const Kc = pool.map((_, i) => "c" + i).filter((k) => !(pNo && pNo.test(pool[+k.slice(1)] || "")) && !((x.spouse || x.lover) && /영상 통화|좋아한다는 동네 서점/.test(pool[+k.slice(1)] || "")));
   let text = e.text;
-  if (x.peL !== undefined && pool.length) { const K = ["own", ...pool.map((_, i) => "c" + i)].filter((k) => k !== x.peL && !((x.spouse || x.lover) && k !== "own" && /영상 통화|좋아한다는 동네 서점/.test(pool[+k.slice(1)] || ""))), k = r.pick(K); x.peL = k; if (k !== "own") text = peFill(c.name, pool[+k.slice(1)]); }
+  if (!ownOk && Kc.length) { const K2 = Kc.filter((k) => k !== x.peL), k = r.pick(K2.length ? K2 : Kc); x.peL = k; text = peFill(c.name, pool[+k.slice(1)]); }
+  else if (x.peL !== undefined && Kc.length) { const K = ["own", ...Kc].filter((k) => k !== x.peL), k = r.pick(K); x.peL = k; if (k !== "own") text = peFill(c.name, pool[+k.slice(1)]); }
   else x.peL = "own";
   return { kind: "event", who: e.who, expr: "smile", tag: "같이", title: `${jo(c.name, "과", "와")} 함께`, text, onChoose: "x_pe", choices: [{ t: "좋은 시간이었다", eff: e.eff || {}, text: "" }] };
 }

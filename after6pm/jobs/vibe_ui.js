@@ -29,7 +29,7 @@ export default {
   // #auto18-vibe: 중반 상태로 시작해 보드를 다 보이게
   auto(c) { const V = c.S.vibe;
     if (/-vbapps/.test(location.hash)) setTimeout(() => vbAppsTest(c), 0);
-    { const m = /-vbsc_(launch-(?:hit|buzz|meh|flop)|flop|server|clone|aiprice)(?=-|$)/.exec(location.hash); if (m) setTimeout(() => { const S = c.S; while (S.pending) c.E.choose(S, 0); const sc = VB.appTestScene(S, c.E.R(S), m[1]); if (sc) { c.render(); c.E.openScene(S, sc); c.afterRes({}); } }, 300); } // 12-01 앱 공방 장면 시험(#auto3-vibe-vbs4-vbsc_launch-hit · flop · server · clone · aiprice) // 12-01 앱 공방 시험: 앱 여러 장(#auto3-vibe-vbs5-vbapps). -vbplan 기획 창 · -vbhit 대박 화보 · -vbflop 쪽박만
+    { const m = /-vbsc_(launch-(?:hit|buzz|meh|flop)|flop|server|clone|aiprice|pilot|wall|game|boom|cb|tree|cls1|cls2|late|nfsc|ago|flopq)(?=-|$)/.exec(location.hash); if (m) setTimeout(() => { const S = c.S; while (S.pending) c.E.choose(S, 0); const sc = VB.appTestScene(S, c.E.R(S), m[1]); c.render(); if (sc) { c.E.openScene(S, sc); c.afterRes({}); } }, 300); } // 12-01 앱 공방 장면 시험(#auto3-vibe-vbs4-vbsc_launch-hit · flop · server · clone · aiprice) // 12-01 앱 공방 시험: 앱 여러 장(#auto3-vibe-vbs5-vbapps). -vbplan 기획 창 · -vbhit 대박 화보 · -vbflop 쪽박만
     { const sg = location.hash.match(/-vbs([1-5])/); if (sg) { vbStageTest(c, +sg[1], /-vbunlock/.test(location.hash)); return; } } // 11-30 단계화 시험(#auto0-vibe-vbstg-vbs3, -vbunlock 을 붙이면 해금 장면부터). 스위치를 끄고 -vbs1 만 주면 예전 보드의 시작 화면
     Object.assign(V, { tool: 1, tech: 30, lv: 3, site: true, refs: 5, rep: 30, delivered: 4, projects: [], cases: { academy: 2, fit: 1, shop: 1, salon: 0 } }); V.rets.push({ id: "R90", nm: "학원 출결 앱", ind: "academy", fee: 35, t: 0 }); V.apps = [{ id: "A1", nm: "학원 출결 앱", who: "academy", prob: "att", pay: "sub", ai: false, st: "live", vd: "meh", users: 18, price: 2, buzz: 10, clW: 0, clN: 0, t0: 0, best: 18 }]; delete V.app; // 12-01 앱 공방: V.apps
     const m = location.hash.match(/f30([a-z]+)/); if (m) setTimeout(() => { const sc = VB.f30Scene(c.S, c.E.R(c.S), m[1]); if (sc) { c.E.openScene(c.S, sc); const pk = location.hash.match(/pick([0-9])/); if (pk) { c.E.choose(c.S, +pk[1]); c.save(); c.render(); } else c.afterRes({}); } }, 900); }, // 11-22 특이 요소 장면 시험(#auto3-vibe-f30scope|f30model|f30store)
@@ -108,6 +108,8 @@ export default {
     c.q("[data-vbdrop]", (el) => done(VB.drop(c.S, el.dataset.vbdrop)));
     c.q("[data-vbtool]", (el) => done(VB.setTool(c.S, +el.dataset.vbtool)));
     c.q("[data-vbscope]", (el) => done(VB.setScope(c.S, el.dataset.vbscope)));
+    c.q("[data-vbfocus]", (el) => done(VB.setFocus(c.S, el.dataset.vbfocus))); // 12-15 분야 RPG 간판 분야(VB_RPG_ON 일 때만 버튼이 있다)
+    c.q("[data-vbvid]", (el) => done(VB.watchVideo(c.S, el.dataset.vbvid))); // 12-15 분야 RPG 묶음 2 기술 영상(행동력 없음, VB_RPG_ON 일 때만 버튼이 있다)
     VBSU.bindApps(c); // 12-01 앱 공방: 가격 · 새 앱 기획 · 접기 · 팔기 · 앱 서랍(옛 보드 · 단계 보드 같이)
     const domName = (k) => VB.DOMS[k]?.n || "";
     c.q("[data-vbdompick]", (el) => { const k = el.dataset.vbdompick; c.openWin(`<h2>내 도메인: ${domName(k)}</h2><div class="small">${domName(k)} 분야를 내 도메인으로 정해요. 이해도 0에서 시작하고, 지금 이 분야 일의 단가는 ${Math.round(VB.domPriceMul(c.S, k) * 100)}%예요. 나중에 바꾸면 쌓은 이해도가 사라져요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-vbyes>정하기</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(VB.pickDom(c.S, k)); }; w.querySelector("[data-close]").onclick = () => c.closeWin(); }); });

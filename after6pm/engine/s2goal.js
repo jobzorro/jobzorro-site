@@ -133,7 +133,9 @@ function nextScene(s, k, G) {
   if (G.in == null) { G.in = s.t; return mk(s, k, G, X.intro, "in"); }
   if (G.fin == null) {
     const used = Object.keys(G.ev).length, L0 = (X.ev || []).filter((e) => G.ev[e.id] == null && fits(G, e)), L = L0.some((e) => e.pri) ? L0.filter((e) => e.pri) : L0; // pri = 먼저 낼 사건(다른 사건의 조건을 여는 것)
-    if (allOk(s, k, G) && (used >= Math.min(S2G.minEv, (X.ev || []).length) || !L.length)) { G.fin = s.t; G.low = 0; return mk(s, k, G, X.fin.ok, "fin"); }
+    const late = X.finBy != null && ageAt(s) >= X.finBy && used >= Math.min(X.finByEv ?? 2, (X.ev || []).length); // 12-16 jobs.<키>.finBy(나이): 늦게 시작한 판(취미 모임)이 그 나이를 넘기면 사건을 다 못 봤어도 마무리한다(조건을 채웠으면 ok, 아니면 작은 마무리). minEv 도 투잡마다 따로 둘 수 있다. 없는 투잡은 예전 그대로
+    if (allOk(s, k, G) && (used >= Math.min(X.minEv ?? S2G.minEv, (X.ev || []).length) || !L.length || late)) { G.fin = s.t; G.low = 0; return mk(s, k, G, X.fin.ok, "fin"); }
+    if (late) { G.fin = s.t; G.low = 1; return mk(s, k, G, X.fin.low, "fin"); }
     if (L.length) { const e = L[hn(`${s.seed}|s2g|${k}|ev${used}`) % L.length]; G.ev[e.id] = s.t; return mk(s, k, G, e, "ev"); }
     if (s.t - (G.lt ?? G.in) >= (X.fin.lowAfter ?? 14)) { G.fin = s.t; G.low = 1; return mk(s, k, G, X.fin.low, "fin"); }
     return null;
@@ -145,7 +147,7 @@ function nextScene(s, k, G) {
 // 남은 장면 수로 다음 간격을 정한다(일찍 끝 단계에 닿은 판도 40대까지 펼쳐지게). 뒤 이야기는 12~18달
 function gapAfter(s, k, G) {
   const X = def(k), [g0, g1] = X.gap || [8, 12];
-  if (G.fin != null) return between(s, k + "af", S2G.afterGap[0], S2G.afterGap[1]);
+  if (G.fin != null) { const AG = X.afterGap || S2G.afterGap; return between(s, k + "af", AG[0], AG[1]); } // 12-16 jobs.<키>.afterGap: 뒤 이야기 간격을 투잡마다 따로(취미 모임 [4, 6]. 없으면 12~18달)
   const left = Math.max(1, (X.ev || []).filter((e) => G.ev[e.id] == null).length + 1 + (X.after || []).length), mo = Math.max(0, (S2G.toAge - ageAt(s)) * 12);
   const want = Math.max(g0, Math.min(S2G.gapMax, Math.round(mo / (left + 1))));
   return Math.max(g0, Math.min(Math.max(g1, want), want + between(s, k + "gap", -1, 2)));
@@ -170,6 +172,7 @@ function yrGap(s, k, G) {
 }
 // 그달 큰 장면(꼭 보는 것)이 있으면 비킨다
 const hard = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.yrk || x.c40k || x.g45 || x.unl || x.mergeCine || x.once === "big" || x.pace === "keep" || /^(saga|c40|g45)/.test(x.onChoose || "")));
+const must = (x) => !!(x && (x.kind === "year" || x.kind === "perk" || x.kind === "wedding" || x.g45 || x.unl || x.mergeCine || x.once === "big" || (x.c40k && x.pace === "keep") || /^(saga|g45)/.test(x.onChoose || ""))); // 12-16 rush 가 있는 투잡이 밀렸을 때도 비키는 장면: 결산·특전·결혼·45세·해금·40대 달력 큰일·중심 줄기
 
 // ───────── 달마다(core.js endMonth, 40대 달력·중심 줄기 뒤) ─────────
 export function month(s, notes, scenes) {
@@ -185,7 +188,7 @@ export function month(s, notes, scenes) {
     if (done || s.cal === 12) continue;
     const mainDue = s.t >= G.nx, yrDue = yrReady(s, k, G); if (!mainDue && !yrDue) continue;
     const L = [...(scenes || []), ...(s.sceneLater || []).filter((x) => x && (x.pace === "keep" || s.t - (x._lt ?? s.t) <= 3))].filter(Boolean); // 12-08 QA2: 미뤄 둔 장면(이달 끌려 나올 40대 달력·특전·줄기 낌새)도 본다
-    if (L.some(hard)) continue; // 큰 장면이 있는 달은 그냥 다음 달로(미룬 횟수에 안 센다)
+    if (L.some(hard)) { const ru = def(k).rush; if (!(ru != null && mainDue && s.t - G.nx >= ru && !(scenes || []).some(must))) continue; } // 큰 장면이 있는 달은 그냥 다음 달로(미룬 횟수에 안 센다) · 12-16 jobs.<키>.rush(달): 늦게 시작하는 투잡(취미 모임)은 큰 사건이 그만큼 밀렸으면 미뤄 둔 장면·40대 달력 작은 칸·미뤄도 되는 장면은 기다리지 않고, 이달에 꼭 볼 장면(must)이 있을 때만 비킨다. rush 가 없는 투잡은 예전 그대로
     { const a1 = (s.startAge ?? 27) + (s.t + 1) / 12; if (!s.g45 && a1 >= G45.age && a1 < G45.last) continue; } // 45세 장면이 같은 달 마감에 들어온다(core.js 달 마감 끝 G45.month)
     if (L.length >= S2G.busy && (G.w || 0) < S2G.wait && !(yrDue && def(k).yrNoWait && L.length < 2)) { G.w = (G.w || 0) + 1; continue; } // 12-11 타로(yrNoWait): 작은 장면은 다른 장면이 하나뿐인 달이면 안 미룬다
     let sc = mainDue ? nextScene(s, k, G) : null, yr = false; if (!sc && yrDue) { sc = yrScene(s, k, G); yr = !!sc; }
@@ -224,6 +227,7 @@ export function choose(s, r, i, okv, sc) {
     const pz = p.pause ?? c.pause; if (pz) { G.run.p = s.t + pz; out.push(`${pz}달 쉬어요`); }
     const ct = p.cut ?? c.cut; if (ct) { G.run.cut = Math.round((G.run.cut ?? 1) * ct * 100) / 100; if (X.run?.[G.run.m]?.base) out.push(`${X.lab} ×${ct}`); }
   }
+  if (o.k === "club" && CL.mgEffect) out.push(...CL.mgEffect(s)); // 12-16 큰 모임 미니게임 점수(없으면 아무 일도 안 한다)
   if (o.ph === "fin") log(s, `${X.tag}: ${X.name} ${G.low ? "(작게)" : ""} 마무리`, "work");
   if (G.fin == null) { const g = goal(s, o.k), L = g ? g.items.filter((x, ix) => add[(X.items[ix] || {}).k]) : []; if (L.length) out.push(`${X.name} · ${L.map((x) => `${x.n} ${x.t || `${x.now}/${x.need}${x.u}`}`).join(" · ")}`); } // 오른 조건을 결과 줄에
   return out;

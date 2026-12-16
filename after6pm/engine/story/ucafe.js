@@ -3,6 +3,7 @@
 // 기획: 투잡연구소 unmanned.json(이벤트 16개 중 15개 + 새로 지은 8개 = 23개). 원래 엔진 ucEvent(먹튀·10대 아지트·얼음 기계·맘카페 후기)와 겹치지 않게.
 // 단계(기획 levels): 1 셔터 올린 날(개업, 기존 uc_open) → 2 동네 단골(월매출 300만 3달 + 리뷰 30) → 3 흑자 사장님(월매출 450만·순익 150만)
 //   → 4 2호점 → 5 무인 체인 오너(합산 월매출 1,000만). 원래 엔진에 단계가 없어서 여기서 플래그(f2~f5)로 센다.
+// 12-16 보드 단계화(UC_STAGE_ON): 이 플래그가 곧 보드 단계다. 달 끝에 UC.stageTick 이 해금 장면을 넣고, 아래 milestones 의 ucs_lv2~5 화보와 같은 달이면 합쳐진다(engine/ucafe.js 맨 아래).
 import * as D from "../defs.js";
 import { addMoney, log, won, jo } from "../core.js";
 import * as SYN from "../syn.js";
@@ -70,7 +71,7 @@ function evList(s) {
       c: [{ t: "'어젯밤은 깜짝 무료의 날이었습니다' 공지를 붙인다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: 15 }, text: "원두값만 날렸다. 동네 단톡방에 '거기 사장님 쿨하다'가 돌았다." },
           { t: "키오스크 업체에 손실을 물어내라고 한다", check: { stat: "talk", dc: 50 }, ok: { text: "업체가 41잔 값을 다음 달 유지보수비에서 빼 주기로 했다.", eff: { mental: 2 } }, ng: { text: "\"약관 14조, 설정 확인은 점주 책임입니다.\" 전화만 40분 했다.", eff: { ucs_cash: -Math.round(B * 0.1), mental: -4 } } }] },
     { id: "u06", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 2 && ["univ", "academy", "apt", "newtown"].includes(first.ak), t: "아메리카노 한 잔, 여섯 시간",
-      x: "새벽 3시 CCTV. 노트북 하나가 2,000원짜리 아메리카노 한 잔으로 여섯 시간째 자리를 지키고 있다. 콘센트 세 개도 같이 점령당했다.",
+      x: `새벽 3시 CCTV. 노트북 하나가 ${Math.round((first?.price || 0.2) * 10000).toLocaleString()}원짜리 아메리카노 한 잔으로 여섯 시간째 자리를 지키고 있다. 콘센트 세 개도 같이 점령당했다.`, // 12-16 값이 상권마다 달라 그 매장 값으로
       c: [{ t: "장시간 이용 안내문을 붙인다", eff: { mental: 1 }, text: "'2시간 이후엔 추가 주문 부탁드려요.' 반은 지키고 반은 못 본 척한다." },
           { t: "아예 '24시 조용한 공부 카페'로 간다", eff: { ucs_buzz: 10 }, text: "1인석과 콘센트를 늘렸다. 시험 기간엔 새벽에도 주문이 들어온다. 전기료도 같이 오른다." },
           { t: "콘센트 전원을 꺼 버린다", eff: { ucs_rating: -0.1, mental: 2 }, text: "속은 시원했다. 리뷰에 '콘센트 막아 둔 카페'가 박혔다." }] },
@@ -96,7 +97,7 @@ function evList(s) {
           { t: "그냥 둔다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_rating: -0.05 }, text: "우유 열두 팩 폐기. 연휴 끝 첫 손님이 '라떼가 시큼해요'." }] },
     { id: "u21", ph: "mid", sid: first?.id, ok: () => n >= 1 && s.cal === 7 && first.months >= 2, t: "장마철 그라인더",
       x: `장마 3주째. ${nm(first)} 그라인더 안 원두가 눅눅해져 추출이 뚝뚝 끊긴다. 바닥엔 우산 물이 고였다.`,
-      c: [{ t: "제습기와 우산 비닐을 들인다", eff: { ucs_cash: -Math.round(B * 0.15), ucs_rating: 0.05, ucs_clean: 15 }, text: "제습기 물통이 하루에 두 번 찬다. 커피 맛이 돌아왔다." },
+      c: [{ t: "제습기와 우산 비닐을 들인다", eff: { ucs_cash: -Math.round(B * 0.15), ucs_rating: 0.05, ucs_clean: 15, item: "uc_grind" }, text: "제습기 물통이 하루에 두 번 찬다. 눅눅해진 그라인더도 이참에 고급형으로 바꿨다. 커피 맛이 돌아왔다." },
           { t: "장마 끝날 때까지 버틴다", eff: { ucs_rating: -0.1 }, text: "'커피가 밍밍해요', '바닥 미끄러워요' 리뷰 두 개." }] },
     { id: "u22", ph: "mid", sid: first?.id, ok: () => n >= 1 && first.months >= 5, t: "방명록 노트",
       x: `${nm(first)} 구석에 둔 방명록 노트가 다 찼다. '시험 끝났어요!', '퇴근길에 여기 들르는 게 낙이에요', 그리고 맨 끝 장: '사장님 얼굴 한번 보고 싶어요.'`,
@@ -128,7 +129,7 @@ function evList(s) {
     { id: "u13", ph: "crisis", rep: true, sid: worst?.id, ok: () => n >= 1 && first.months >= 4, t: "자동문에 갇힌 도둑",
       x: `새벽 2시, ${nm(worst)} 침입 알림이 울렸다. 원격으로 문을 잠갔더니 도둑이 매장 안에 갇혔다. 경찰이 오는 동안 도둑은 공짜 커피를 한 잔 뽑았다. 키오스크 현금함은 뜯겨 있었다.`,
       c: [{ t: "신고하고 보험 처리한다", eff: { ucs_cash: -Math.round(B * 0.12), mental: -3, ucs_buzz: 15 }, text: "자기부담금만 냈다. 동네 단톡방에 '도둑 가둔 카페'가 돌았다." },
-          { t: "이참에 CCTV·경보 장치를 업그레이드한다", eff: { ucs_cash: -Math.round(B * 0.3), ucs_cctv: 1, mental: -1 }, text: "AI 경보·비상벨·보안업체 출동. 밤에 알림이 울려도 덜 놀란다." }] },
+          { t: "이참에 CCTV·경보 장치를 업그레이드한다", eff: { ucs_cash: -Math.round(B * 0.3), ucs_cctv: 1, mental: -1, item: "uc_cctv" }, text: "AI 방범 카메라·비상벨·보안업체 출동. 밤에 알림이 울려도 덜 놀란다." }] },
     { id: "u24", ph: "crisis", sid: worst?.id, ok: () => n >= 1 && first.months >= 6, t: "토요일 정전 공지",
       x: `${nm(worst)} 건물 관리인 문자. '토요일 09~15시 변전실 점검으로 전체 정전.' 냉장고 우유, 제빙기 얼음이 여섯 시간을 못 버틴다. 전기가 돌아와도 키오스크와 머신은 누가 버튼을 눌러 줘야 켜진다.`,
       c: [{ t: "토요일에 매장을 지킨다. 우유를 옮기고 전기 들어오면 바로 켠다", eff: { hp: -8, ucs_cash: -Math.round(B * 0.08) }, text: "아이스박스 두 개에 우유를 담았다. 3시 2분, 머신 예열 버튼을 눌렀다." },
@@ -148,7 +149,7 @@ function evList(s) {
       c: [{ t: "개인 원두 공급처를 뚫고 독립 매장으로 간다", eff: { ucs_cash: -Math.round(B * 0.2), stat: { num: 1, mkt: 0.5 } }, text: "로스터리 세 곳에서 샘플을 받았다. 공급처를 두 곳으로 나눴다. 로열티도 사라졌다." },
           { t: "다른 브랜드로 간판을 바꾼다", eff: { ucs_cash: -Math.round(B * 0.3), mental: -4, ucs_buzz: 15, ucs_all: 1 }, text: "새 간판, 새 가맹비. 로열티는 그대로다." }] },
     { id: "u20", ph: "crisis", must: true, ok: () => n >= 1 && U.beanUp >= 5, t: "원두값 급등",
-      x: "국제 원두값이 뛰었다. 거래처 문자: '다음 달부터 kg당 4,000원 인상.' 잔당 원가가 35% 올랐다. 주변 저가 커피는 아직 2,000원이다.",
+      x: "국제 원두값이 뛰었다. 거래처 문자: '다음 달부터 kg당 4,000원 인상.' 잔당 원가가 35% 올랐다. 주변 저가 커피는 아직 값을 안 올렸다.",
       c: [{ t: "아메리카노를 200원 올린다", eff: { ucs_price: 0.02, ucs_rating: -0.05, ucs_all: 1 }, text: "\"여기도 올랐네.\" 투덜대도 대부분 결제는 한다." },
           { t: "가격은 그대로 버틴다", eff: { ucs_buzz: 10, ucs_all: 1, mental: -2 }, text: "'가격 안 올린 착한 카페' 글이 맘카페에 올라왔다. 마진은 얇아졌다." },
           ...(U.stores.some((st) => st.bean) ? [{ t: "가성비 원두로 내린다", eff: { ucs_bean0: 1 }, text: "원가는 지켰다. 단골 하나가 '맛이 변했어요'라고 남겼다." }] : [])] },
@@ -222,6 +223,7 @@ function month(s, r, notes, scenes) {
     }
   }
   const ev = pickEvent(s, r, scenes); if (ev) scenes.push(ev);
+  UC.stageTick(s, notes, scenes); // 12-16 보드 단계화: 위에서 잰 화보 조건(f2~f5)으로 단계가 올랐으면 해금 장면(같은 달 화보 ucs_lv2~5 와 합친다). 스위치가 꺼져 있으면 아무 일도 안 한다
 }
 
 // 그 매장 닫기(위약금 포함)
@@ -272,7 +274,7 @@ export default {
           const L = UC.search(s, r, r.pick(["apt", "academy", "newtown"]))[0]; U.listings = U.listings.filter((x) => x !== L);
           s.cash -= price; addMoney(s, "exp", "무인카페 오픈", price);
           const A = D.UC_AREAS[L.ak], nn = U.stores.length + 1;
-          const ns = { ...L, key: 0, id: "S" + (++U.seq), name: `${nn}호 ${A.n}`, machine: "buy", bean: 0, price: 0.2, rating: 3.7, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: price, cctv: false, broken: 0, old: true };
+          const ns = { ...L, key: 0, id: "S" + (++U.seq), name: `${nn}호 ${A.n}`, machine: "buy", bean: 0, price: UC.startPrice(s, L.ak) /* 12-16 그 상권 처음 값 */, rating: 3.7, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: price, cctv: false, broken: 0, old: true };
           U.stores.push(ns); log(s, `${ns.name} 폐업 매장 인수 ${won(price)}`, "work");
           out.push(`${ns.name} 인수 −${won(price)}`, "구형 머신: 고장이 잦아요");
         }

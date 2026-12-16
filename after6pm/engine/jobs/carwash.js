@@ -18,7 +18,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const K = (typeof process !== "undefined" && +process.env?.CWK) || 1; // 세기 손잡이: 수입 전체 배율
 const UNDBASE = (typeof process !== "undefined" && +process.env?.UNDBASE) || 0; // 봇 시험: 전생에서 가져온 업의 이해도 점수
 export const CW_BAL = {
-  k: K, price: 4.5, mat: 0.5, trip: 0.6, tripOut: 1.4, // 한 대 값 · 약품 · 이동비(동선 안/밖, 한 번 돌 때)
+  k: K, price: Math.round(4.5 * D.sideK("carwash") * 10) / 10, mat: 0.5, trip: 0.6, tripOut: 1.4, // 한 대 값 · 약품 · 이동비(동선 안/밖, 한 번 돌 때)
   per2: 2, perRun: 3, perRunOut: 2, // 정기 고객 한 명의 한 달 회차 · 한 번 돌 때 대수(동선 안/밖)
   cap: { base: 6, body: 0.2, quit: 8, gating: 0.7, age: [34, 0.035, 0.4] }, runs: { emp: 2, quit: 4 }, // 한 달 건수 상한 = base + 체력×body (+ 퇴사 뒤 quit) · 관문을 푸는 동안 ×gating · 34세부터 해마다 3.5%씩 줄어 40%까지(age) · 맑은 주 하나에 돌 수 있는 횟수
   wx: { rain: 0.15, monsoon: 0.55, winterRain: 0.05, ice: 0.38 },
@@ -33,7 +33,7 @@ export const CW_BAL = {
   // 2단계(아이템·처방): wt 가방 무게 제한 · perRun 고급 거점 한 번에 대수 · load 한 대 기준 시간(분) · sK/bK/cK 등급별 받는 값 · restore 사고 복원비(한 대 값의 배) · wait 처방을 기다려 주는 달 수 · tries 틀려도 다시 맡기는 횟수
   // note: 노트 한 장의 효과(고급 단가 · 입소문 · 사건 위험, max 장까지) · switchP 달마다 신형으로 갈아탈 확률 · oldP 구형이 '10년 묵은 차'로 넘어갈 확률 · corpNo 노트 없는 법인 차량의 작업 효율 · corpLag 신형이 법인 차량으로 바뀌기까지(달) · keeper 전속 관리인 월 수입 · wx 날씨 용품이 있을 때/고급 거점에서 없을 때 값 배율
   rx: { wt: 16, perRun: 4, load: 40, px: 1, sK: 1.05, bK: 0.7, cK: 0.4, restore: 15, wait: 4, tries: 3, gearEach: 0.5, note: { px: 0, wom: 0.003, risk: 0.01, max: 40 }, switchP: 0.035, oldP: 0.05, corpNo: 0.75, corpLag: [6, 18], keeper: 120, wx: [1.05, 0.93], resale: 0.3, noteVal: 10, noteValMax: 60, collP: 0.3 },
-  co: { per: 110, wage: 270, price: 3.37, exPrice: 4.6, exShare: [0.04, 0.06, 1200], size: [120, 200], vanMax: 3, vanStaff: 3, vanCorp: 2, empBid: -0.15, term: 24, renew: [0.45, 0.5], vanKeep: 25, lose: 0.3 }, // 직원 한 명의 한 달 대수 · 월급 · 법인 한 대 값 · 계약 한 건의 한 달 대수 · term: 계약 기간(달), 끝나면 재입찰(renew: 기본 확률 + 입찰 실력 몫)
+  co: { per: 110, wage: 270, price: Math.round(3.37 * D.sideK("carwash") * 100) / 100, exPrice: 4.6, exShare: [0.04, 0.06, 1200], size: [120, 200], vanMax: 3, vanStaff: 3, vanCorp: 2, empBid: -0.15, term: 24, renew: [0.45, 0.5], vanKeep: 25, lose: 0.3 }, // 직원 한 명의 한 달 대수 · 월급 · 법인 한 대 값 · 계약 한 건의 한 달 대수 · term: 계약 기간(달), 끝나면 재입찰(renew: 기본 확률 + 입찰 실력 몫)
 };
 if (typeof process !== "undefined" && process.env?.CWB) { const o = JSON.parse(process.env.CWB); for (const k of Object.keys(o)) CW_BAL[k] = typeof o[k] === "object" && !Array.isArray(o[k]) ? { ...CW_BAL[k], ...o[k] } : o[k]; }
 export const man1 = (v) => `${Math.round(v * 10) / 10}만`; // 소수 한 자리까지 보이는 금액(won 은 만원 아래를 버린다)
@@ -360,7 +360,7 @@ function ev(s, r, id, b) {
     const fee = Math.round(CW_BAL.waste * P);
     t = "회수한 물을 어디에"; x = `${bn}에는 물을 버릴 곳이 없다. 닦고 남은 물은 통에 담아 들고 나와야 한다. 처리업체에 물었더니 월 최소 요금이 ${won(fee)}이라고 한다. 지금 내 건수로는 큰돈이다.`;
     c = [{ t: `계약한다(월 ${won(fee)})`, eff: {}, text: "수거 통 두 개와 계약서를 받았다. 달마다 돈이 나간다. 대신 누가 물어도 내놓을 종이가 생겼다." },
-      { t: "계약하고, 건수를 늘려 메운다", eff: { hp: -4 }, text: "계약서에 서명한 날 저녁에 전단을 다시 뽑았다. 최소 요금을 넘기려면 차가 더 있어야 한다." },
+      { t: "계약하고, 건수를 늘려 메운다", eff: { hp: -4, item: "cw_cart" }, text: "계약서에 서명한 날 저녁에 전단을 다시 뽑았다. 수거 통과 장비를 한 번에 싣고 다닐 출장 세차 카트도 들였다. 최소 요금을 넘기려면 차가 더 있어야 한다." },
       { t: "집에서 버린다", eff: {}, text: "통을 화장실까지 들고 올라갔다. 이번 달은 돈이 남았다. 욕실 바닥에 검은 물때가 남았다." }];
     keys.push("contract", "more", "dump");
   } else if (id === "scratch") {
@@ -369,7 +369,7 @@ function ev(s, r, id, b) {
     if (C.photo) { c.push({ t: "작업 전 사진을 같이 본다", eff: {}, text: "고객과 주차장에서 사진을 나란히 놓고 봤다." }); keys.push("photo"); }
     if (hasTag(s, "grit")) { c.push({ t: "거름판과 미트를 꺼내 공정을 보여 준다", eff: {}, text: "통 바닥의 거름판과 색깔별 미트를 주차장 바닥에 늘어놓았다. 어느 미트로 어디를 닦았는지 순서대로 짚었다." }); keys.push("grit"); }
     if (C.ins) { c.push({ t: "보험으로 접수한다", eff: {}, text: "사고 접수 번호를 고객에게 보냈다. 자기부담금은 내가 냈다." }); keys.push("ins"); }
-    c.push({ t: "내 돈으로 수리해 준다", eff: {}, text: "아는 광택집에 맡겼다. 사흘 뒤 고객이 차를 한 바퀴 돌아보고 고개를 끄덕였다." }); keys.push("self");
+    c.push({ t: "내 돈으로 수리해 준다", eff: { item: "cw_polish" }, text: "듀얼 광택기를 사 와서 주차장에서 잔흠집을 직접 잡았다. 고객이 차를 한 바퀴 돌아보고 고개를 끄덕였다." }); keys.push("self");
     if (!C.photo) { c.push({ t: "원래 있던 흠집이라고 한다", check: { stat: "talk", dc: 66 }, ok: { text: "고객은 한참 사진을 보다가 알겠다고 했다. 증거는 나에게도 없었다.", eff: { mental: -2 } }, ng: { text: "\"지난주엔 없었어요.\" 고객은 정기 관리를 끊었다. 그 건물 단체 대화방에 사진이 올라갔다.", eff: { mental: -6 } } }); keys.push("deny"); }
   } else if (id === "tar") {
     const add = Math.round(15 * P);
@@ -675,7 +675,7 @@ export default {
   },
   value(s) { const C = s.carwash; if (!C) return 0; const R = CW_BAL.rx, kitV = Math.round(ITEMS.reduce((a, x) => a + (C.own?.[x.id] ? x.cost : 0), 0) * pi(s) * R.resale), noteV = isCo(s) ? Math.round(Math.min(R.noteValMax, noteN(C)) * R.noteVal * pi(s)) : 0; // 용품은 중고값(30%), 노트는 회사의 매뉴얼(한 장 10만, 60장까지. 회사일 때만)
     if (!C.place) return s.sj?.active?.includes("carwash") ? kitV : 0; const h = C.hist.slice(-6); return kitV + noteV + Math.round((C.dep || 0) + ((C.invest || 0) - (C.dep || 0)) * 0.35 + (isCo(s) && h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length * 18) : 0)); },
-  passive(s) { const C = s.carwash; if (!C || !isCo(s) || !C.staff) return 0; const h = C.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * 0.6 : 0; },
+  passive(s) { const C = s.carwash; if (!C || !isCo(s) || !C.staff) return 0; const h = C.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * 0.35 : 0; }, // 12-16 대표 "밸런스는 추천대로": 저절로 들어오는 돈 몫 0.6 → 0.35(2회차 300판 파이어 72 → 42%. 0.6 이면 거의 모든 판이 '목표의 60%' 길로 18.6억에서 파이어했다. 몫별 측정은 CHANGELOG 12-15 밤)
   todos(s) {
     const C = s.carwash, t = [], owed = owedAll(C), left = Math.min(owed, Math.max(0, carCap(s) - C.cars), Math.max(0, runCap(s) - C.runs) * CW_BAL.perRun);
     if (C.mT === s.t && left > 0) t.push({ lv: 2, text: `출장 세차: 이번 달 남은 회차 ${owed}건(맑은 주 ${dryWeeks(s)}주 · 안 돌면 밀려요)` });

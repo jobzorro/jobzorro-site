@@ -63,6 +63,13 @@ const BRAG = { keep: 3, rate: 75, rich: 3000, flex: 8 }; // keep 달 · rate 적
 export function bragOf(s, I, src) { const D = DATA(); if (!D?.brag) return null; const recent = new Set((I.feed || []).slice(0, 8).map((f) => f.p).filter(Boolean)); let c = D.brag.filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); if (!c.length) return null; const c2 = c.filter((b) => !recent.has(b.p)); if (c2.length) c = c2; const h = (x) => fnv(`${I.seed}:up:${s.t}:${(I.feed || []).length}:${x}`); return { p: c[h("p") % c.length].p, c: h("c") % 100000, tn: I.cc?.tone, bg: 1 }; }
 export const hasBrag = (src) => !!DATA()?.brag?.some((b) => (b.src || []).includes(src));
 export const bragPic = (s, src, salt = 0) => { const D = DATA(); const c = (D?.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p)); return c.length ? c[(fnv(`${s.seed}:pic:${src}:${s.t}:${salt}`) >>> 0) % c.length].p : null; };
+// 12-15 아이템 자랑 한 칸: 자랑 사진 글(brag)이 있으면 그 글, 없으면 자랑 갈래 아무 사진 자리 + 아이템 갈래 글(itw·itg). it = 그림 이름(img/item/<it>.webp, 목록에 있을 때만 화면이 쓴다)
+export function itemPost(s, I, src, key, name, grp) {
+  const D = DATA(); if (!D?.brag?.length) return null; const own = bragOf(s, I, src); if (own) return { ...own, it: key };
+  const c = D.brag.filter((b) => okPic(D, s, b.p)); if (!c.length) return null; const h = (x) => fnv(`${I.seed}:it:${s.t}:${src}:${x}`);
+  return { p: c[h("p") % c.length].p, c: h("c") % 100000, tn: I.cc?.tone, bg: 1, it: key, itw: name, itg: grp };
+}
+export const itemCan = (src, key) => !!(GEN.ITEM_IMG || []).includes(key) || hasBrag(src); // 올릴 사진이 있나(아이템 그림 또는 자랑 사진)
 export function note(I, t, src) { const D = DATA(); if (!D?.brag?.some((b) => (b.src || []).includes(src))) return; const q = (I.bq = (I.bq || []).filter((b) => t - b.t <= BRAG.keep && b.k !== src)); q.push({ k: src, t }); if (q.length > 4) q.shift(); }
 function bragPick(D, s, I, h, recent) {
   const q = (I.bq || []).filter((b) => s.t - b.t <= BRAG.keep), ok = (src) => (D.brag || []).filter((b) => (b.src || []).includes(src) && okPic(D, s, b.p) && !recent.has(b.p));
@@ -140,6 +147,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
     const RL = isReel(v.p) ? (D.reel?.[tp] || []).filter((x) => (x.r || []).includes(num)) : []; // 12-10 릴스 첫 장면은 그 장면 글(reel)에서
     const L = RL.length ? RL : tp === "brag" ? (D.brag || []).filter((x) => x.p === v.p) : (D.subj[tp] || []).filter((x) => (x.p || []).includes(num)); /* 12-13 자랑 글은 자랑 글에서 */
     subj = pickOf(L.length ? L : D.subj[tp], R("s")) || { w: "", k: "", l: [""], b: [""], t: [] };
+    if (v.itw && v.itg && GEN.ITEM_BRAG?.[v.itg]) { const B = GEN.ITEM_BRAG[v.itg], w = (x) => String(x).split("{w}").join(v.itw); subj = { w: v.itw, k: v.itw, l: (B.l || [""]).map(w), b: (B.b || B.l || [""]).map(w), t: B.t || [] }; } // 12-15 아이템 자랑(자랑 사진 글이 없는 물건)
     const body = pickOf(tn === "bmov" ? subj.b : subj.l, R("l"));
     if (tn === "black") { cap = [sub(T.head[0], subj)]; const tl = pickOf(T.tail, R("tl")); if (tl) cap.push(tl); }
     else {
@@ -200,7 +208,7 @@ export function view(s, I, f, idx = 0, opt = {}) {
   best.length = Math.min(best.length, 2);
   best.forEach((b, i) => { b.h = b.me ? 0 : 1 + Math.round(likes * (i ? 0.004 : 0.012) * (1 + (R("bh" + i) % 5))); });
   const resK = f.hit ? "hit" : flop ? "flop" : isOff ? "off" : v.k === "drift" ? "drift" : "on";
-  return { p: v.p, src: v.lv && lvOk(v.lv) ? `img/lv/${v.lv}.webp` : v.me && meOk(v.me) ? `img/me/${v.me}.webp` : `img/ig/${v.p}.webp`, lv: v.lv && lvOk(v.lv) ? v.lv : null, me: v.me && meOk(v.me) ? v.me : null, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
+  return { p: v.p, src: v.it && (GEN.ITEM_IMG || []).includes(v.it) ? `img/item/${v.it}.webp` /* 12-15 아이템 자랑 = 아이템 그림 */ : v.lv && lvOk(v.lv) ? `img/lv/${v.lv}.webp` : v.me && meOk(v.me) ? `img/me/${v.me}.webp` : `img/ig/${v.p}.webp`, lv: v.lv && lvOk(v.lv) ? v.lv : null, me: v.me && meOk(v.me) ? v.me : null, filt: acc === "nof" ? "none" : tn, tn, cap, tags, likes, cmts, saves, views, dur, vid, best, hit: !!f.hit, ad: isAd, hid: isHid, acc, res: pickOf(D.res?.[resK], R("res")), first: cap[0] || "" };
 }
 // 그 달의 달력 월·나이(core.js ageNow 와 같은 셈)
 function monthAt(s, t) { const c0 = (((s.cal - 1 - s.t) % 12) + 12) % 12; return ((c0 + t) % 12) + 1; }

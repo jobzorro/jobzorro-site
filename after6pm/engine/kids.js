@@ -17,6 +17,7 @@ import * as LOVE from "./love.js";
 import * as SPO from "./spouse.js";
 import { CHAR, jo, log, addMoney, kidAidScene, addAff } from "./core.js";
 import { hashStr } from "./rng.js";
+import * as CAR from "./car.js"; // 12-15 한밤 응급실 차 갈래
 
 // ───────── 손잡이 ─────────
 export const KID = {
@@ -101,12 +102,17 @@ function archFace(spId, g, slot) {
 }
 function myTopType(s) { const st = s.st || {}; const k = Object.keys(STAT_T).filter((q) => typeof st[q] === "number").sort((a, b) => st[b] - st[a])[0]; return STAT_T[k] || null; }
 function namePool(s, g, sp) { const L = NAMES0[g] || NAMES0.F; const st = hn(`${s.seed}|${sp}|nm${g}`) % L.length; return [0, 1, 2].map((i) => L[(st + i * 7) % L.length]); }
+// 12-14 인물 이름(성 뺀 이름 포함). 아이 이름 후보에서 뺀다
+let TAKEN = null;
+function takenNames() { if (TAKEN) return TAKEN; TAKEN = new Set(); for (const c of Object.values(CHAR)) { const n = String(c?.name || ""); if (!/^[가-힣]{2,5}$/.test(n)) continue; TAKEN.add(n); TAKEN.add(/^(남궁|황보|제갈|선우|독고|사공|서문)/.test(n) && n.length >= 4 ? n.slice(2) : n.length >= 3 ? n.slice(1) : n); } return TAKEN; }
 // slot 자리 아이의 설계(이름 후보·성별·성향·얼굴). 배우자 자료가 있으면 그대로, 없으면(예전 배우자 'ex'·자료 없는 사람) 씨앗으로
 export function plan(s, sp, slot) {
   const d = spData(sp)?.kids?.find((x) => x.slot === slot) || null, h = `${s.seed}|${sp}|${slot}`;
   const g = d?.g === "M" || d?.g === "F" ? d.g : hf(h + "g") < 0.5 ? "F" : "M";
-  const used = new Set((s.fam.kids || []).map((k) => k.name));
+  const used = new Set([...(s.fam.kids || []).map((k) => k.name), ...takenNames()]); // 12-14 다른 인물 이름(서윤=c001 등)과 겹치는 후보는 뺀다
   let names = (d?.names || []).filter((n) => /^[가-힣]{1,4}$/.test(n) && !used.has(n)); if (names.length < 3) names = [...names, ...namePool(s, g, sp + slot).filter((n) => !used.has(n) && !names.includes(n))].slice(0, 3);
+  if (names.length < 3) { const L = NAMES0[g] || NAMES0.F, i0 = hn(`${s.seed}|${sp}${slot}|nm2`) % L.length; for (let i = 0; i < L.length && names.length < 3; i++) { const n = L[(i0 + i) % L.length]; if (!used.has(n) && !names.includes(n)) names.push(n); } } // 12-14 겹침을 빼고도 셋을 채운다
+  if (!names.length) names = namePool(s, g, sp + slot); // 다 겹치면 예전처럼
   const sibT = new Set((s.fam.kids || []).filter((k) => k.sp === sp).map((k) => k.type));
   let type = d?.type && TYPE_KEYS.includes(d.type) ? d.type : TYPE_KEYS[hn(h + "t") % TYPE_KEYS.length];
   const heroine = !!(GEN.HEROINE || {})[sp], mine = myTopType(s); // 배우자 기질 + 내 능력치 섞기(히로인 아이는 그림과 맞춰 그대로)
@@ -403,6 +409,7 @@ export function evScene(s, e, k) {
   let text = nar(F(e.text)); const tl = e.typeLine?.[k.type]; if (tl) text += " " + nar(F(tl));
   const ch = (e.choices || []).map((c) => c.check ? { t: F(c.t), check: c.check, ok: { ...(c.ok || {}), text: nar(F(c.ok?.text)), eff: effM(s, c.ok?.eff) }, ng: { ...(c.ng || {}), text: nar(F(c.ng?.text)), eff: effM(s, c.ng?.eff) } }
     : { t: F(c.t), eff: effM(s, c.eff, c.typeEff?.[k.type]), text: nar(F(c.text)), ...(c.x ? { x: c.x } : {}), ...(c.eff?.cash < 0 ? { cost: -M(s, c.eff.cash) } : {}) });
+  if (e.id === "ke_k_fever" && ch[0] && !ch[0].check) { const ef = CAR.erEff(s, ch[0].eff, M); ch[0] = { ...ch[0], eff: ef, text: CAR.erText(s, ch[0].text), ...(ef.cash < 0 ? { cost: -ef.cash } : {}) }; } // 12-15 한밤 응급실: 차가 있으면 덜 지치고, 없으면 택시비
   if (!ch.length) return null;
   D0.last = s.t; D0.lastG = e.good ? 1 : 0;
   if (pre) { (D0.preg.seen = D0.preg.seen || {})[e.id] = s.t; } else { k.seen = k.seen || {}; k.seen[e.id] = s.t; (k.log = k.log || []).push({ t: s.t, k: "ev", n: F(e.title) }); }

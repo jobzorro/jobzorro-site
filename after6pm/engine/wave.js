@@ -12,8 +12,9 @@ import { addMoney, log, won, jo } from "./core.js";
 import { profitOf } from "./rival.js";
 import { CS_AI, aiDrop, c2Wave, c2PathA } from "./cs.js"; // c2*: 11-27 처방형 개편(스위치 CS2_ON 일 때만 쓴다)
 import { prWaveMonth } from "./prwave.js";
-import { prFill, eligible as clubOk } from "./jobs/club.js"; // 파티룸 2차 길 B: 모임으로 채운다
+import { prFill, eligible as clubOk, waveKinds, fromWave } from "./jobs/club.js"; // 파티룸 2차 길 B: 모임으로 채운다 · 12-15 waveKinds·fromWave: 다니는 취미 모임을 데려온다
 import * as SJ from "./sj.js";
+import { IG_RPG_ON } from "./ig_rpg.js"; // 12-15 인별 RPG 묶음 5(주방향과 같은 길 조건 −5)
 import * as RD from "./round.js"; // 판 변화는 2회차부터 // 파티룸은 1차 대신 컨셉별 위기가 차례로 온다
 
 export const WV_LABEL = "판 변화";
@@ -40,7 +41,9 @@ export const WV_REQ = {
 if (typeof process !== "undefined" && process.env?.WVREQ) Object.assign(WV_REQ, JSON.parse(process.env.WVREQ)); // 봇 시험용
 // 3회차 특전(회차구조 시안, 대표 승인): 지난 판에 안 가 본 길만 조건 −10. tok = "투잡:길"(지난 판들에 간 길은 s.ng.wvGone)
 const reqCutFor = (s, tok) => (tok && (s.ng?.wvGone || []).includes(tok) ? 0 : RD.reqCut(s));
-const rq = (s, q, tok) => { if (!q || !q[0] || !q[1] || (typeof process !== "undefined" && process.env?.WVNOREQ)) return null; const cur = Math.floor(s.st?.[q[0]] || 0), need = Math.max(1, q[1] - reqCutFor(s, tok)); return { k: q[0], n: D.STATS[q[0]] || q[0], need, cur, ok: cur >= need }; };
+// 12-15 인별 RPG 묶음 5: 스킬 트리 주방향이 이 길과 같은 쪽이면 조건 −5(길 A ↔ 커머스형 · 길 B ↔ 정보형). 스위치를 끄면 읽지 않는다
+const igDirCut = (s, tok) => { if (!IG_RPG_ON || (tok !== "insta:a" && tok !== "insta:b")) return 0; const d = s.ins?.rpg?.tr?.c1?.d; return d && d === (tok === "insta:a" ? "com" : "info") ? 5 : 0; };
+const rq = (s, q, tok) => { if (!q || !q[0] || !q[1] || (typeof process !== "undefined" && process.env?.WVNOREQ)) return null; const cur = Math.floor(s.st?.[q[0]] || 0), need = Math.max(1, q[1] - reqCutFor(s, tok) - igDirCut(s, tok)); return { k: q[0], n: D.STATS[q[0]] || q[0], need, cur, ok: cur >= need }; };
 const bal = (job) => { const k = WV_K[job] ?? 1, B = WV_BAL, r2 = (x) => Math.round(x * 100) / 100; return { first: r2(B.first * k), perYear: r2(B.perYear * k), cap: Math.min(B.capMax, r2(B.cap * k)) }; };
 const M = (s, x) => Math.max(5, Math.round(x * SYN.pi(s) / 5) * 5); // 만원, 물가 반영
 
@@ -201,7 +204,7 @@ function opts(s, job, n) {
   if (n !== 2) return [{ key: "a", t: W1.ch[0][0], res: W1.ch[0][1], cost: W1.ch[0][2], q: rq(s, R.a, `${job}:a`) }, W1.b && { key: "b", t: W1.b[0], res: W1.b[1], cost: W1.b[2], q: rq(s, R.b, `${job}:b`) }].filter(Boolean);
   const W = W2(s, job); if (!W) return [];
   if (W.ch) { const out = [{ key: "r2", t: W.ch[0][0], res: W.ch[0][1], cost: W.ch[0][2], q: rq(s, R.r2, `${job}:r2`) }];
-    if (W.fill) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = clubOk(s); out.push({ key: "fill", t: W.fill[0], res: W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); } // 길 B: 취미 경험 + 매력
+    if (W.fill && !(D.SLOT15_ON && !SJ.isActive(s, "club") && !waveKinds(s).length)) { const q = rq(s, R.fill, `${job}:fill`) || { k: "charm", n: "매력", need: 0, cur: 0, ok: true }, hob = D.SLOT15_ON || clubOk(s); /* 12-15 새 규칙: 파티룸에 모일 취미 모임에 다닐 때만 보인다(안 다니면 아예 없음) */ out.push({ key: "fill", t: D.SLOT15_ON ? "내 모임을 파티룸으로 데려와 내가 채운다" : W.fill[0], res: D.SLOT15_ON ? "토요일 저녁 빈 시간에 내 모임을 불렀다. 그날 예약표가 처음으로 꽉 찼다." : W.fill[1], cost: W.fill[2], q: { ...q, n: hob ? q.n : `모이는 취미 6번 + ${q.n}`, ok: q.ok && hob } }); } // 길 B: 취미 경험 + 매력
     return out; }
   const hit = hitOf(s, job), other = hit === "a" ? "b" : "a", cur = pathNow(s, job), out = [];
   if (cur === hit && W.deep) out.push({ key: "d", t: W.deep[0], res: W.deep[1], cost: W.deep[2], q: rq(s, R["d" + hit], `${job}:d${hit}`) });
@@ -319,6 +322,13 @@ export const WV_CHOOSE = {
       if (c.wv === "cswantb") { x.wantB = 1; return ["조건을 채우면 면접 전문으로 자리 잡아요"]; }
       if (c.wv === "cslect" && s.cs) { s.cs.offers = Math.min(D.CS_LECT.maxOffers, (s.cs.offers || 0) + 1); return ["강의 섭외 +1"]; }
       return [];
+    }
+    if (c.wv === "go" && c.key === "fill" && D.SLOT15_ON && !SJ.isActive(s, "club") && waveKinds(s).length) { // 12-15 대표 "벽 넘는 데서 고르면 투잡을 두 개": 내 취미 모임을 데려와 덤 칸으로 모임 투잡 시작
+      x.mode = "fill"; x.mt = s.t; const sj = s.sj; sj.dum = { k: "club", host: job, t: s.t }; sj.int.club = Math.max(sj.int.club || 0, 100); SJ.found(s, "club", "파티룸 고비에서");
+      const st = SJ.start(s, "club"), w = st.ok ? fromWave(s) : null; if (!st.ok) delete sj.dum;
+      log(s, `[판 변화] ${W.head} (${jobN(job)} · 모임으로 채운다)`, "work");
+      if (w) s._sceneText = `토요일 저녁 빈 시간에 ${w.n} ${w.m}명을 불렀다. 그날 예약표가 처음으로 꽉 찼다.${w.lead ? "\n\n모임장이 부르니 다들 군말 없이 왔다." : ""}`;
+      return [`${jobN(job)} 이익 −${pct(cut1(s, job, n))}% · 모임 회원이 늘수록 풀려요`, ...(w ? [`취미 모임 시작 · ${w.n} 회원 ${w.m}명 · 파티룸과 함께 두 번째 투잡(칸을 쓰지 않아요)`] : [])];
     }
     if (c.wv === "go" && c.key === "fill") { x.mode = "fill"; x.mt = s.t; SJ.found(s, "club", "파티룸에서"); log(s, `[판 변화] ${W.head} (${jobN(job)} · 모임으로 채운다)`, "work"); return [`${jobN(job)} 이익 −${pct(cut1(s, job, n))}% · 모임을 유치하고 회원을 모을수록 풀려요`, "투잡 '취미 모임'이 열렸어요(파티룸과 함께면 칸을 안 써요)", "취미 모임 보드에서 '모임방장 만나기'로 다른 모임을 유치해요"]; }
     if (c.wv === "go") {

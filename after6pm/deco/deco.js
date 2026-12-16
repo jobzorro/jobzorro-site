@@ -997,6 +997,10 @@ export function openDeco(host, opts = {}) {
   inject();
   ART_ON = opts.art !== false; if (ART_ON) artInit(opts.artBase); SPR.clear();
   const VIEW = !!opts.view; // 보기 전용: 사고팔기·옮기기 없음
+  // 12-14 opts.owned: 가방에 이미 있는 가구 종류(tid, 예: 파티룸 장비 '노래방 기계' → karaoke). 그 종류 첫 한 대는 값 0('가진 것')
+  const OWN = new Set(opts.owned || []);
+  const nOf = (tid) => items.filter((x) => DEFS[x.t] && DEFS[x.t].tid === tid).length;
+  const costOf = (d) => (OWN.has(d.tid) && nOf(d.tid) === 0 ? 0 : d.price);
   const spaces = opts.spaces || [opts.space || "pr"];
   let sp = SPACES[opts.space] ? opts.space : spaces.find((k) => SPACES[k]) || "pr";
   const mem = {}; // 공간별 저장
@@ -1363,7 +1367,7 @@ export function openDeco(host, opts = {}) {
       menuEl.addEventListener("pointerdown", (e) => e.stopPropagation());
       menuEl.addEventListener("click", (e) => { const a = e.target.closest("button")?.dataset.a; if (a === "move") { moveMode = sel; toast("가구를 끌어서 옮겨요"); } if (a === "rot") rotate(sel); if (a === "sell") sell(sel); });
     }
-    menuEl.innerHTML = `<b>${SN[d.st]} ${dName(d)}</b><button data-a="move">옮기기</button><button data-a="rot">돌리기<small>${d.wall ? "벽 바꾸기" : artOf(d) ? "방향" : "90°"}</small></button><button data-a="sell" class="sell">팔기<small>+${Math.round(d.price * 0.7)}만</small></button>`;
+    menuEl.innerHTML = `<b>${SN[d.st]} ${dName(d)}</b><button data-a="move">옮기기</button><button data-a="rot">돌리기<small>${d.wall ? "벽 바꾸기" : artOf(d) ? "방향" : "90°"}</small></button><button data-a="sell" class="sell">팔기<small>${OWN.has(d.tid) && nOf(d.tid) <= 1 ? "가진 것" : "+" + Math.round(d.price * 0.7) + "만"}</small></button>`;
     const sw = stage.clientWidth; menuEl.style.left = clamp(cx, 90, sw - 90) + "px"; menuEl.style.top = clamp(cy, 66, stage.clientHeight - 10) + "px";
   }
   function rotate(it) {
@@ -1378,21 +1382,22 @@ export function openDeco(host, opts = {}) {
     SND.bad(); toast("돌릴 자리가 없어요"); menuEl && menuEl.classList.add("dc-bump");
   }
   function sell(it) {
-    const d = DEFS[it.t], back = Math.round(d.price * 0.7), b = itemBox(it); ac();
+    const d = DEFS[it.t], back = OWN.has(d.tid) && nOf(d.tid) <= 1 ? 0 : Math.round(d.price * 0.7), b = itemBox(it); ac(); // 12-14 가진 것 한 대는 0
     items = items.filter((x) => x !== it); cash += back; SND.sell(); dust(it);
     const [lx, ly] = W2S((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 12); floatText(lx, ly, `+${back}만`, true);
     deselect(); changed();
   }
   function place(def, c, quiet) {
-    if (cash < def.price) { if (!quiet) { SND.bad(); toast(`예산이 ${def.price - cash}만 모자라요`); } return null; }
+    const cost = costOf(def);
+    if (cash < cost) { if (!quiet) { SND.bad(); toast(`예산이 ${cost - cash}만 모자라요`); } return null; }
     const it = { t: def.id, i: c.i, j: c.j, r: c.r, at: tt, id: ++seq };
-    items.push(it); cash -= def.price;
-    if (!quiet) { SND.thunk(); vib(12); dust(it); const b = itemBox(it), [lx, ly] = W2S((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 14); floatText(lx, ly, `-${def.price}만`); }
+    items.push(it); cash -= cost;
+    if (!quiet) { SND.thunk(); vib(12); dust(it); const b = itemBox(it), [lx, ly] = W2S((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 14); floatText(lx, ly, cost ? `-${cost}만` : "가진 것"); }
     changed(); return it;
   }
   function vib(ms) { try { navigator.vibrate && navigator.vibrate(ms); } catch {} }
   function quickPlace(def, quiet) {
-    if (cash < def.price) { if (!quiet) { SND.bad(); toast(`예산이 ${def.price - cash}만 모자라요`); } return null; }
+    if (cash < costOf(def)) { if (!quiet) { SND.bad(); toast(`예산이 ${costOf(def) - cash}만 모자라요`); } return null; }
     const bb = bedBlock(def); if (bb) { if (!quiet) { SND.bad(); toast(bb); } return null; }
     const cands = [], hasR = S.GW * S.GH > 0 && Array.from({ length: S.GW * S.GH }, (_, n) => zoneOf(n % S.GW, Math.floor(n / S.GW))).some((z) => z[0] === "r");
     if (def.wall) { for (const r of [0, 1]) { const len = r ? S.GH : S.GW; for (let k = 0; k <= len - def.fw; k++) cands.push({ i: r ? 0 : k, j: r ? k : 0, r, d: Math.abs(k - (len - def.fw) / 2) + r * 0.5 }); } }
@@ -1407,7 +1412,7 @@ export function openDeco(host, opts = {}) {
     st = STYLES.some((x) => x.k === st) ? st : "mo"; deselect(); endGuests(); hideHint();
     items = []; cash = budget; floor = "base"; wall = "base";
     const MIX = [st, "mo", st, "no", "in", st, "vi"];
-    (AUTO[sp] || []).forEach((id, n) => { const d = DEFS[id + "_" + MIX[n % MIX.length]]; if (d && cash >= d.price) quickPlace(d, true); });
+    (AUTO[sp] || []).forEach((id, n) => { const d = DEFS[id + "_" + MIX[n % MIX.length]]; if (d && cash >= costOf(d)) quickPlace(d, true); });
     buildBg(); changed(); renderCards(); return result();
   }
 
@@ -1463,13 +1468,13 @@ export function openDeco(host, opts = {}) {
       html = fl.map((m) => cell("floor", m)).join("") + wl.map((m) => cell("wall", m)).join("");
     } else {
       const defs = Object.values(DEFS).filter((d) => d.cat === cat && d.st === style);
-      html = defs.map((d) => { const im = cardImg(d), sc = Math.max(1, Math.floor(Math.min(3, 84 / im.w, 62 / im.h) * 2) / 2); return `<button class="dc-cd" data-id="${d.id}">${d.gr ? `<i class="gr">고급</i>` : ""}<span class="im"><img src="${im.src}" style="width:${im.w * sc}px;height:${im.h * sc}px" alt=""></span><b>${dName(d)}</b><em>${d.price}만</em></button>`; }).join("");
+      html = defs.map((d) => { const im = cardImg(d), sc = Math.max(1, Math.floor(Math.min(3, 84 / im.w, 62 / im.h) * 2) / 2); return `<button class="dc-cd" data-id="${d.id}">${d.gr ? `<i class="gr">고급</i>` : ""}<span class="im"><img src="${im.src}" style="width:${im.w * sc}px;height:${im.h * sc}px" alt=""></span><b>${dName(d)}</b><em>${costOf(d) ? d.price + "만" : "가진 것"}</em></button>`; }).join("");
     }
     cards.innerHTML = html; cards.scrollLeft = 0; refreshCards();
   }
   const MIMG = new Map(); function matImg(k, id) { const key = k + id; if (!MIMG.has(key)) MIMG.set(key, matThumb(k, id)); return MIMG.get(key); }
   function matPrice(k, m) { return Math.round(m.rate * (k === "floor" ? S.GW * S.GH * 0.75 : (S.GW + S.GH) * 1.4)); }
-  function refreshCards() { cards.querySelectorAll(".dc-cd[data-id]").forEach((b) => b.classList.toggle("poor", DEFS[b.dataset.id].price > cash)); }
+  function refreshCards() { cards.querySelectorAll(".dc-cd[data-id]").forEach((b) => b.classList.toggle("poor", costOf(DEFS[b.dataset.id]) > cash)); }
   function applyMat(k, id) {
     const m = (k === "floor" ? FLOORS : WALLS).find((x) => x.id === id); if (!m) return;
     if ((k === "floor" ? floor : wall) === id) return;
@@ -1498,7 +1503,7 @@ export function openDeco(host, opts = {}) {
     if (!inStage) { drag.cand = null; return; }
     const [lx, ly] = toL(e.clientX, e.clientY - (e.pointerType === "touch" ? 26 : 0)), c = candAt(drag.def, lx, ly, drag.r);
     if (!drag.cand || c.i !== drag.cand.i || c.j !== drag.cand.j || c.r !== drag.cand.r) { if (drag.cand) tone(1200 + c.i * 20, 0.015, "triangle", 0.025); }
-    drag.cand = c; drag.r = c.r; drag.bad = canPlace(drag.def, c.i, c.j, c.r, drag.item) || (drag.kind === "new" && cash < drag.def.price ? "예산이 모자라요" : null);
+    drag.cand = c; drag.r = c.r; drag.bad = canPlace(drag.def, c.i, c.j, c.r, drag.item) || (drag.kind === "new" && cash < costOf(drag.def) ? "예산이 모자라요" : null);
   }
   function endDrag(e) {
     const d = drag; drag = null; if (d.fly) d.fly.remove();
@@ -1605,7 +1610,7 @@ export function openDeco(host, opts = {}) {
     for (const x of o.items || []) {
       const d = DEFS[x.t]; if (!d) continue;
       if (canPlace(d, x.i, x.j, x.r || 0, null, true)) { if (mig) { back += d.price; lost++; } continue; }
-      items.push({ t: x.t, i: x.i, j: x.j, r: x.r || 0, at: 0, id: ++seq }); spent += d.price;
+      const cost = costOf(d); items.push({ t: x.t, i: x.i, j: x.j, r: x.r || 0, at: 0, id: ++seq }); spent += cost; // 12-14 가진 것 한 대는 0
     }
     cash = typeof o.cash === "number" ? o.cash + (mig ? budget - (o.budget || SPACES[o.space].budget) + back : 0) : budget - spent;
     syncTitle(); fit(); changed(); renderCards();

@@ -15,9 +15,22 @@ export function hbInit() { return { joined: [], cnt: {}, lastT: {}, since: {} };
 
 // ───────── 투잡 ─────────
 // 투잡 칸: 기본 2개, 매니저(파티룸 매니저·에어씨앤씨 코호스트·컨설팅 공동 코치)를 두면 3개
-export function slots(s) { return slots0(s) + RD.slotMore(s); } // 11-23 3회차 특전: 투잡 칸 +1
+// 12-15 투잡 칸 15년 잠금(대표 "15년까지 아예 닫아 버리고"): 새 도전 장면(engine/slot15.js)에서 '도전'을 고르기 전에는 투잡 1칸.
+//   매니저·코호스트·공동 코치·하청 같은 +1 과 3회차 특전 +1 도 풀린 뒤에만 붙는다(slotsBase). 잠그지 않는 판: 스위치를 끈 판(D.SLOT15_ON) · 시험 판(flags.noProbation) ·
+//   이미 풀린 판(sj.u2 = { t 푼 달, old 1 = 불러올 때 이미 두 투잡이라 그대로 둠, nj 풀린 뒤 처음 시작한 투잡, mt 그 스승 장면을 낸 달 })
+export const slotLocked = (s) => !!D.SLOT15_ON && !!s?.sj && !s.sj.u2 && !s.flags?.noProbation;
+export function slots(s) { return (slotLocked(s) ? 1 : slotsBase(s)) + dumSlot(s); }
+// 12-15 대표 "취미 모임은 벽 넘는 데서 파티룸으로 데려와 내가 채운다 · 거기서 고르면 투잡을 두 개 가져갈 수 있게": 딸린 투잡(SIDE_ONLY, 값 = 데려오는 본 투잡)은
+//   새 판에서 고르기·발견·투잡 골목·새 도전·갈아타기에 안 나오고, 본 투잡의 고비(wave.js '모임으로 채운다')에서만 시작된다. 그때 덤 칸(sj.dum = { k, host, t, old? })이 생겨
+//   15년 잠금과 상관없이 둘을 같이 한다. 본 투잡이나 딸린 투잡을 접으면 덤 칸은 지운다(딸린 투잡이 남으면 그때부터 보통 칸 하나를 쓴다). 스위치를 끈 판은 예전 그대로
+export const SIDE_ONLY = { club: "pr" };
+export const mainPlay = (k) => !!D.SIDEJOBS[k]?.play && !(D.SLOT15_ON && SIDE_ONLY[k]);
+export const dumSlot = (s) => (D.SLOT15_ON && s?.sj?.dum && isActive(s, s.sj.dum.host) && isActive(s, s.sj.dum.k) ? 1 : 0);
+export const mains = (s) => (s?.sj?.active || []).filter((k) => !(k === s.sj.dum?.k && dumSlot(s)));
+const dumFor = (s, job) => !!(D.SLOT15_ON && s.sj?.dum?.k === job && isActive(s, s.sj.dum.host));
+export function slotsBase(s) { return slots0(s) + RD.slotMore(s); } // 11-23 3회차 특전: 투잡 칸 +1 · 12-15 잠금을 뺀 칸 수(다른 투잡 낌새 단막이 보는 값)
 function slots0(s) { if (obT(s) && (s.t ?? 0) < OB.slot2) return D.SJ_SLOTS - 1 + slotsX(s); return D.SJ_SLOTS + slotsX(s); }
-function slotsX(s) { const coach = Object.entries(s.rel || {}).some(([id, x]) => x.helper && CHAR[id]?.helper?.effect === "cs_coach"); const plug = REG.JOBS.some((P) => P.slot && s[P.key] && P.slot(s)); return (s.pr?.sys?.manager || s.ab?.cohost || s.uc?.agent || coach || plug ? 1 : 0); }
+function slotsX(s) { const coach = Object.entries(s.rel || {}).some(([id, x]) => x.helper && CHAR[id]?.helper?.effect === "cs_coach"); const plug = REG.JOBS.some((P) => P.slot && s[P.key] && !(D.SLOT15_ON && SIDE_ONLY[P.key]) && P.slot(s)); /* 12-15 딸린 투잡의 칸은 덤 칸(dumSlot)이 맡는다 */ return (s.pr?.sys?.manager || s.ab?.cohost || s.uc?.agent || coach || plug ? 1 : 0); }
 // 버그 6: 투잡 칸 +1 을 주는 것(위탁·매니저·점장·코호스트·조교·하청·공동 코치)을 끄려 할 때, 끈 뒤 칸 수보다 하는 투잡이 많으면 막는다.
 // off = 잠깐 꺼 보는 함수(되돌리는 함수를 돌려준다). 막아야 하면 안내 글, 아니면 null
 export function slotLock(s, off) { const back = off(); const n = slots(s); back(); return (s.sj?.active?.length || 0) > n ? `투잡 하나를 먼저 접으세요(이걸 끊으면 투잡 칸이 ${n}개로 줄어요)` : null; }
@@ -44,6 +57,8 @@ function fixOldRamp(s, o) {
     const p = rp(s, job), t = Math.min(backT0(s, job), s.t - 1); p.t0 = t; p.done = t; p.grad = t; p.shock = t; }
 }
 export function fixT0(s, o) { // o.cw1: 불러온 저장이 세차 1단계 꼴(2단계 항목이 아직 없음)이고 한 달 넘게 굴렸다
+  if (D.SLOT15_ON && s.sj && !s.sj.dum) for (const [k, h] of Object.entries(SIDE_ONLY)) if (isActive(s, k) && isActive(s, h)) { s.sj.dum = { k, host: h, t: s.t, old: 1 }; break; } // 12-15 본 투잡과 딸린 투잡을 같이 하던 저장: 덤 칸으로 옮긴다
+  if (slotLocked(s) && mains(s).length >= 2) s.sj.u2 = { t: s.t, old: 1 }; // 12-15 잠금 전에 두 투잡을 하던 저장: 하던 것은 그대로(예전 칸 규칙)
   fixOldRamp(s, o);
   for (const job of s.sj?.active || []) {
     const m = oldestM(s, job); if (m < 2) continue; const t = s.t - m;
@@ -114,7 +129,7 @@ export const infoCount = (s) => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS
 export function questInfo(s) {
   const info = infoCount(s), cands = foundCount(s), picked = (s.sj.active || []).length > 0 || !!s.flags?.questDone;
   const step = info < QUEST.info ? 1 : cands < NEED_CANDS ? 2 : picked ? 4 : 3;
-  return { on: questOn(s) && !picked, info, cands, step, left: Math.max(0, QUEST.months - s.t), list: Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && (s.sj.int[k] || 0) > 0).sort((a, b) => (s.sj.int[b] || 0) - (s.sj.int[a] || 0)).map((k) => ({ k, n: D.SIDEJOBS[k].n, v: Math.round(s.sj.int[k] || 0) })) };
+  return { on: questOn(s) && !picked, info, cands, step, left: Math.max(0, QUEST.months - s.t), list: Object.keys(D.SIDEJOBS).filter((k) => mainPlay(k) && (s.sj.int[k] || 0) > 0).sort((a, b) => (s.sj.int[b] || 0) - (s.sj.int[a] || 0)).map((k) => ({ k, n: D.SIDEJOBS[k].n, v: Math.round(s.sj.int[k] || 0) })) };
 }
 // 궁합 카드: 내 역량·특성이 그 투잡에 얼마나 맞는지 + 무엇을 키우면 좋은지
 export function fitCard(s, job) {
@@ -142,8 +157,8 @@ export function startLock(s) {
     : `아직 이르다. 입사 ${PICK.t}개월까지는 회사 적응과 탐색 기간. 그동안 후보를 ${NEED_CANDS}개 이상 알아 두자(지금 ${n}개 · ${left}달 남음)`;
 }
 function pickCands(s, fillTo, all) { // 발견한 후보(궁합 높은 순) + 모자라면 이해도 높은 순으로 채운다. all: 100%인 것 모두(새 규칙 "골라 볼까?")
-  if (all) return Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k) && isFound(s, k)).sort((x, y) => fit(s, y).v - fit(s, x).v);
-  const play = Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k]?.play && !isActive(s, k));
+  if (all) return Object.keys(D.SIDEJOBS).filter((k) => mainPlay(k) && !isActive(s, k) && isFound(s, k)).sort((x, y) => fit(s, y).v - fit(s, x).v);
+  const play = Object.keys(D.SIDEJOBS).filter((k) => mainPlay(k) && !isActive(s, k));
   const a = play.filter((k) => isFound(s, k)).sort((x, y) => fit(s, y).v - fit(s, x).v).slice(0, PICK.max);
   if (a.length < fillTo) for (const k of play.filter((k) => !isFound(s, k)).sort((x, y) => (s.sj.int[y] || 0) - (s.sj.int[x] || 0))) { if (a.length >= fillTo) break; a.push(k); }
   return a;
@@ -203,11 +218,12 @@ export function start(s, job) {
   if (!j) return { ok: false, msg: "없는 투잡" };
   if (!isFound(s, job)) return { ok: false, msg: "아직 발견하지 못한 투잡" };
   if (!j.play) return { ok: false, msg: "이 투잡은 준비 중이에요(다음 업데이트)" };
+  if (!mainPlay(job) && !dumFor(s, job) && !s.flags?.noProbation) return { ok: false, msg: "지금은 시작할 수 없어요" }; // 12-15 딸린 투잡은 본 투잡의 고비에서만
   if (isActive(s, job)) return { ok: false, msg: "이미 하고 있어요" };
   { const why = startLock(s); if (why) return { ok: false, msg: why }; }
   if (sj.pickT === undefined) sj.pickT = s.t;
-  if (sj.active.length >= slots(s)) return { ok: false, msg: `투잡은 지금 ${slots(s)}개까지. 매니저를 두면 한 칸 늘어요` };
-  sj.active.push(job); s.flags.questDone = s.t; log(s, `${jo(j.n, "을", "를")} 시작하기로 했다.`, "work");
+  if (!dumFor(s, job) && sj.active.length >= slots(s)) return { ok: false, msg: slotLocked(s) ? "투잡은 하나에 집중할 때예요. 지금 하는 투잡을 접어야 새로 시작할 수 있어요" : `투잡은 지금 ${slots(s)}개까지. 매니저를 두면 한 칸 늘어요` }; // 12-15 잠금 중에는 칸 늘리는 법을 말하지 않는다
+  sj.active.push(job); (sj.onT = sj.onT || {})[job] = s.t; /* 12-16 QA: 마지막으로 시작한 달(갈아타기 정리금이 쉰 기간을 세지 않게) */ if (sj.u2 && !sj.u2.old && sj.u2.nj == null && !dumFor(s, job) && mains(s).length >= 2) sj.u2.nj = job; s.flags.questDone = s.t; log(s, `${jo(j.n, "을", "를")} 시작하기로 했다.`, "work"); // 12-15 sj.u2.nj = 새 도전으로 연 칸에 처음 들인 투잡(스승 장면, slot15.js)
   if (TIPS[job]) { (sj.tipNew = sj.tipNew || []).push(job); sj.tipT = sj.tipT || {}; sj.tipT[job] = s.t; } // 11-25 화면이 '지금까지 조사로 알게 된 것' 창을 띄운다
   { const P = REG.get(job); if (P) { if (!s[job]) s[job] = P.init(s); if (P.onStart) P.onStart(s); } }
   const hid = reveal(s, job);
@@ -221,14 +237,16 @@ export function stop(s, job) {
   if (job === "ucafe" && s.uc?.stores?.length) return { ok: false, msg: "매장을 모두 양도해야 접을 수 있어요" }; // 12-02 QA: 매장을 가진 채 접으면 매장 값·대행 수입이 계속 잡혔다
   if (job === "airbnb" && s.ab?.units?.length) return { ok: false, msg: "숙소 계약을 모두 정리해야 접을 수 있어요" };
   const P = REG.get(job); if (P?.stopWhy) { const why = P.stopWhy(s); if (why) return { ok: false, msg: why }; }
-  s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; // 12-12 전업으로 하던 투잡을 접으면 전업 표시도 지운다(다른 투잡을 접을 때는 그대로)
+  const dum0 = s.sj.dum && (job === s.sj.dum.host || job === s.sj.dum.k) ? s.sj.dum : null; // 12-15 덤 칸: 본 투잡이나 딸린 투잡을 접으면 지운다
+  s.sj.active = s.sj.active.filter((x) => x !== job); if (s.fullJob === job) s.fullJob = null; if (dum0) { delete s.sj.dum; if (job === dum0.host && isActive(s, dum0.k)) log(s, `${jo(D.SIDEJOBS[dum0.k].n, "은", "는")} 그대로 이어 간다.`, "work"); } // 12-12 전업으로 하던 투잡을 접으면 전업 표시도 지운다(다른 투잡을 접을 때는 그대로)
   if (job === "cs") { s.cs.open = false; s.cs.ads = 0; }
+  if (s.sj.swc) delete s.sj.swc[job]; // 12-16 QA: 갈아타며 받은 부대비용 감면은 그 투잡을 하는 동안만(접으면 사라진다)
   const extra = P?.onStop ? P.onStop(s) : ""; // 12-05 접으면서 함께 정리한 것(펫시팅 직원)을 한 줄로 돌려받는다
   log(s, `${jo(D.SIDEJOBS[job].n, "을", "를")} 접었다.`, "work");
   return { ok: true, msg: `${D.SIDEJOBS[job].n} 접음${typeof extra === "string" && extra ? ` · ${extra}` : ""}` };
 }
 export const stopNote = (s, job) => { const P = REG.get(job); return (P?.stopNote && P.stopNote(s)) || ""; }; // 12-05 화면용: 접기 확인 창에 덧붙일 한 줄(없으면 빈 글)
-function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => !isFound(s, k)); }
+function unfound(s) { return Object.keys(D.SIDEJOBS).filter((k) => !isFound(s, k) && !(D.SLOT15_ON && SIDE_ONLY[k])); }
 
 export function can(s, id, arg) {
   if (obT(s) && /^sj_/.test(id)) { // 12-03 새 규칙: 달마다 하나씩 열린다
@@ -237,7 +255,7 @@ export function can(s, id, arg) {
     if ((id === "sj_interview" || id === "sj_seminar" || id === "sj_senior") && s.t < OB.deep) return "선배·인터뷰·세미나는 6개월 차에 열려요";
     if (id === "sj_prep" && s.t < OB.prep) return "준비하기는 7개월 차에 열려요";
   }
-  if (id === "sj_visit") { if (!arg || !PLACES[arg] || !D.SIDEJOBS[arg]?.play) return "장소를 고르세요"; if (isFound(s, arg)) return "이미 잘 알아요(이해도 100%)"; if (s.sj.visT?.[arg] === s.t) return "이번 달에는 이미 가 봤어요"; }
+  if (id === "sj_visit") { if (!arg || !PLACES[arg] || !mainPlay(arg)) return "장소를 고르세요"; if (isFound(s, arg)) return "이미 잘 알아요(이해도 100%)"; if (s.sj.visT?.[arg] === s.t) return "이번 달에는 이미 가 봤어요"; }
   if (id === "sj_report" || id === "sj_interview") { if (!arg || !D.SIDEJOBS[arg]) return "투잡을 고르세요"; if (id === "sj_interview" && (s.sj.int[arg] || 0) < 30 && !isFound(s, arg)) return "관심 30 이상이어야 물어볼 사람을 찾는다"; if (id === "sj_interview" && s.sj.know[arg]) return "이미 들었다"; if (id === "sj_report" && isFound(s, arg)) return "이미 발견한 투잡"; }
   if ((id === "sj_youtube" || id === "sj_seminar") && !unfound(s).length) return "더 찾을 투잡이 없다";
   if (id === "sj_prep" || id === "sj_senior") { const E = ENTRY[arg]; if (!E) return "투잡을 고르세요"; if (!isFound(s, arg) && (s.sj.int[arg] || 0) < 30) return "관심 30 이상이어야 해요"; if (id === "sj_prep") { if (isActive(s, arg)) return "이미 시작했어요(준비는 시작 전에)"; if (rp(s, arg).prep >= 3) return "준비는 다 했어요(3/3)"; if (s.cash < E.prep.cost) return "준비비가 모자라요"; } else { const p = rp(s, arg); if (p.sen >= 3) return "선배에게 들을 건 다 들었어요(3/3)"; if (p.sen >= 1 && !isActive(s, arg)) return "다음 만남은 시작한 뒤에(첫 달 막혔을 때)"; if (p.sen >= 2 && (p.t0 === undefined || s.t - p.t0 < 2)) return "세 번째 만남은 영업 두 달 뒤에(다음 단계 앞)"; if (p.senT === s.t) return "이번 달은 이미 만났어요"; } }
@@ -379,6 +397,7 @@ export function month(s, r, notes) {
   // 모임장 보너스: 내가 이끄는 모임이 내 파티룸을 빌린다
   const lead = s.hb.joined.filter((id) => hbLv(s, id) >= 4 && D.HOBBIES[id].jobs.includes("pr"));
   const open = s.pr.rooms.filter((rm) => rm.status === "open");
+  if (lead.length && open.length && !s.hb.prHome) { s.hb.prHome = s.t; const n = D.HOBBIES[lead[0]].n; log(s, `${n} 모임장이 되자 정모 장소가 내 파티룸으로 굳었다.`, "work"); notes.push(`${n} 정모가 내 파티룸에서 열린다 · 빈 시간대가 모임으로 찬다`); } // 12-15 모임장 취미 × 파티룸(jobs/club.js hbHome), 처음 한 번만 기록
   if (lead.length && open.length && isActive(s, "pr")) { const v = Math.round(open[0].price * 2 * lead.length); s.cash += v; addMoney(s, "inc", "파티룸 매출", v); notes.push(`내 모임이 파티룸을 빌렸다 +${won(v)}`); }
   // 멘토링 봉사 고인물: 컨설팅 소개 손님
   if (s.hb.joined.includes("mentor") && hbLv(s, "mentor") >= 2 && isActive(s, "cs") && s.cs.open) s.cs.refer += 0.3;
@@ -564,8 +583,8 @@ export function ramp(s, job) {
   const p = rp(s, job); if (p.done !== undefined) return 1;
   if (p.t0 === undefined) { if (hadRevenue(s, job)) { p.t0 = backT0(s, job); p.done = p.t0; p.grad = p.t0; p.shock = p.t0; return 1; } p.t0 = s.t; } // 예전 저장: 이미 벌고 있던 투잡은 초반 고생 없음(시작 달은 지난 기록으로 거꾸로 채운다)
   const sk = clamp((s.st[E.st] || 0) / E.need, 0.4, 1.4);
-  const f0 = clamp(E.f0 * (sk < 1 ? 0.6 + 0.4 * sk : 1) + Math.min(3, p.prep) * 0.03 + Math.min(3, p.sen) * 0.03, 0.15, 0.95); // 준비·선배 한 번에 +3%p
-  const spd = sk < 1 ? 0.55 + 0.45 * sk : Math.min(1.2, 1 + (sk - 1) * 0.5);
+  const f0 = clamp(E.f0 * (sk < 1 ? 0.6 + 0.4 * sk : 1) + Math.min(3, p.prep) * 0.03 + Math.min(3, p.sen) * 0.03 + (p.mtr !== undefined ? BOOST.m.f0 : 0), 0.15, 0.95); // 준비·선배 한 번에 +3%p · 12-15 스승(새 도전) +5%p
+  const spd = (sk < 1 ? 0.55 + 0.45 * sk : Math.min(1.2, 1 + (sk - 1) * 0.5)) * boostX(s, p, "spd"); // 12-15 스승·갈아타기 특전: 첫 24달 배우는 속도
   const prog = clamp(((s.t - p.t0) / E.rm + p.pts / E.pt) * spd, 0, 1);
   let f = f0 + (1 - f0) * prog;
   if (p.discT !== undefined && p.discT >= s.t) f = Math.min(1, f + 0.12);
@@ -586,6 +605,11 @@ export const rampInfo = (s, job) => { const p = s.sj?.rp?.[job]; if (!p || p.t0 
 // 역량 N = 핵심 능력치(ENTRY[job].st) + 경험(첫 영업 달 t0부터 한 달 +2.5, 최대 +30). 필요 M = SKILL[job].
 // 수입 배율은 N/M 계단(SKILL_STEP): 50% 미만 30% · 65% 미만 45% · 80% 미만 60% · 90% 미만 75% · 100% 미만 88% · 그 이상 100%.
 // 능력치 30 안팎으로 시작하면 보통 6~12달이 배우는 기간. 각 모듈이 수요(손님·의뢰·노출)를 계산할 때 SJ.ramp 와 함께 곱한다.
+// 12-15 새 도전 스승(rp.mtr = 만난 달)·갈아타기 특전(rp.swp = 갈아탄 달): 그 달부터 mo 달 동안 초반 고생 진행 속도 ×spd, 역량형 투잡 경험 ×exp. 스승은 첫 손님 기대치(f0) +5%p 도
+export const BOOST = { m: { spd: 1.25, exp: 1.5, f0: 0.05, mo: 24 }, w: { spd: 1.2, exp: 1.25, f0: 0, mo: 24 } };
+const BK = [["mtr", "m"], ["swp", "w"]];
+function boostX(s, p, k) { let x = 1; for (const [f, b] of BK) { const t = p?.[f]; if (typeof t === "number" && s.t >= t && s.t - t < BOOST[b].mo) x *= BOOST[b][k]; } return x; }
+function boostMo(s, p, t0) { let x = 0; for (const [f, b] of BK) { const t = p?.[f]; if (typeof t !== "number") continue; const a = Math.max(t0, t), z = Math.min(s.t, t + BOOST[b].mo); if (z > a) x += (z - a) * (BOOST[b].exp - 1); } return x; }
 export const SKILL = { cs: 72, insta: 70, tarot: 68, webnovel: 75, tutoring: 70, vibe: 76 };
 export const SKILL_STEP = [[0.5, 0.3], [0.65, 0.45], [0.8, 0.6], [0.9, 0.75], [1, 0.88]];
 export const SKILL_EXP = { per: 2.5, max: 30 };
@@ -593,7 +617,7 @@ export function skillInfo(s, job) {
   const M = SKILL[job], E = ENTRY[job]; if (!M || !E || !s?.sj) return null;
   const p = s.sj.rp?.[job], t0 = p?.t0;
   if (p && t0 !== undefined && p.done === t0 && p.grad === t0) return null; // 예전 저장: 이미 벌고 있던 투잡
-  const exp = t0 === undefined ? 0 : Math.min(SKILL_EXP.max, Math.max(0, s.t - t0) * SKILL_EXP.per);
+  const exp = t0 === undefined ? 0 : Math.min(SKILL_EXP.max, (Math.max(0, s.t - t0) + boostMo(s, p, t0)) * SKILL_EXP.per); // 12-15 스승·갈아타기 특전 달은 경험이 더 쌓인다
   const stat = s.st[E.st] || 0, N = Math.round(stat + exp), q = N / M;
   const step = SKILL_STEP.find(([lim]) => q < lim), mult = step ? step[1] : 1;
   return { N, M, mult, learning: mult < 1, stat: Math.round(stat), statN: D.STATS[E.st], exp: Math.round(exp), next: step ? Math.ceil(step[0] * M) : null };
@@ -618,7 +642,7 @@ function inTip(s, p) { const A = inAdv(s); if (!A) return null; const b = inBand
 // 이번 달 코치 한마디: 아직 안 한 행동 → 방향(dir) 우선, 같은 말 반복 안 함. 다 했으면 진행도로 다독이기
 function coachTip(s, job) {
   const E = ENTRY[job], p = rp(s, job), N = need(s, job);
-  if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${jo(N.cur, "이에요", "예요")}(기준 ${E.need}). ${N.how}로 올리면 손님이 더 빨리 붙어요.`; }
+  if (!N.ok && (p.skT === undefined || s.t - p.skT >= 4)) { p.skT = s.t; return `${jo(N.n, "이", "가")} 아직 ${jo(N.cur, "이에요", "예요")}(기준 ${E.need}). ${/[가-힣]$/.test(N.how) && (N.how.charCodeAt(N.how.length - 1) - 0xac00) % 28 === 8 ? `${N.how}로` : jo(N.how, "으로", "로")} 올리면 손님이 더 빨리 붙어요.`; }
   if (job === "insta" && inBand(s) > 0) { const t = inTip(s, p); if (t) return t; }
   const pref = (x) => (p.dir === "mkt" ? (x.k === "mkt" ? 0 : 1) : p.dir === "qual" ? (x.k === "mkt" ? 1 : 0) : 0);
   const lockA = (a) => (job === "cs" && D.CSDESK_ON && (D.CSDESK_LOCK[a] || 0) > (s.cs?.dk?.sg || 1)) || (job === "vibe" && D.VB_STAGE_ON && a === "vb_fix" && (s.vibe?.lv || 1) < 2 && !(s.vibe?.rets?.length || s.vibe?.as > 0)); // 11-29 아직 안 열린 행동은 권하지 않는다
@@ -705,7 +729,7 @@ function prepAct(s, job) {
 }
 
 // ── 탐색의 3개월(v4.25): 첫 달 끝에 약속, 4개월 차에 결산 ──
-const PLAYABLE = () => Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play);
+const PLAYABLE = () => Object.keys(D.SIDEJOBS).filter((k) => mainPlay(k));
 export function grindScene() {
   return { kind: "event", title: "나와의 약속: 탐색의 3개월", tag: "투잡 탐색", text: "달력에 빨간 동그라미를 쳤다. 앞으로 3개월. 회사 적응도 해야 하지만, 퇴근 후 시간을 어디에 쓸지는 내가 정한다. 남들 드라마 정주행할 때 나는 뭘 할까?", onChoose: "sj_grind", choices: [
     { t: "평일 밤 2시간 + 주말 하루, 갈아넣는다", eff: { mental: -2 }, text: "OTT 구독을 해지했다. 3개월 동안 매달 행동력 −2, 멘탈 −3. 대신 투잡 관심이 쑥쑥 오른다." },
@@ -763,8 +787,8 @@ export function hearInfo(s, r, src, who) {
   if (!s.sj?.open || !r.chance(P)) return null;
   let pool = null;
   if (who && CHAR[who]) { const m = WHO_JOB.find(([re]) => re.test(CHAR[who].job || "")); if (m) pool = m[1]; }
-  let cands = (pool || Object.keys(D.SIDEJOBS)).filter((k) => D.SIDEJOBS[k]?.play && !isFound(s, k));
-  if (!cands.length) cands = Object.keys(D.SIDEJOBS).filter((k) => D.SIDEJOBS[k].play && !isFound(s, k));
+  let cands = (pool || Object.keys(D.SIDEJOBS)).filter((k) => mainPlay(k) && !isFound(s, k));
+  if (!cands.length) cands = Object.keys(D.SIDEJOBS).filter((k) => mainPlay(k) && !isFound(s, k));
   if (!cands.length) return null;
   if (QN && infoCount(s) < QUEST.info) { const fresh = cands.filter((k) => !(s.sj.int[k] > 0)); if (fresh.length) cands = fresh; }
   const l = addInt(s, r.pick(cands), r.int(4, 8) + (QN ? 4 : 0)); if (!l) return null;

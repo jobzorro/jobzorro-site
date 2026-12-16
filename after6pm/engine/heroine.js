@@ -8,6 +8,7 @@ import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
 import { hashStr } from "./rng.js";
+import { jobAged } from "./fit.js"; // 12-14 함수 안에서만 쓴다(불러오는 차례가 돌아도 안전)
 import { touch } from "./love.js"; // 12-13 답한 달(뜨뜻미지근 셈)
 import { CHAR, addAff, addMoney, isRomanceable, heartOpen, ensureRel, log, jo, creditRoom, partLove, weddingScene, START_BOND, BOND_N } from "./core.js";
 
@@ -41,7 +42,7 @@ export function beatsOf(id) { // 재회 장면(past.scene) → 장면들 → 갈
 export const _flush = () => { for (const k of Object.keys(BCACHE)) delete BCACHE[k]; }; // 시험용: 자료를 바꿔 끼운 뒤 장면 줄을 다시 세운다
 export const st = (s, id) => s.hl?.[id] || null;
 export const isAway = (s, id) => { const H = s.hl?.[id]; if (!H || H.away == null) return false; return H.away === -1 || typeof H.away === "string" || H.away > s.t; };
-export const isHidden = (s, id) => isAway(s, id) || !!s.hl?.[id]?.home; // 지도에 세우지 않는다
+export const isHidden = (s, id) => isAway(s, id) || !!s.hl?.[id]?.home || s.rel?.[id]?.gone != null; // 지도에 세우지 않는다 · 12-14 세상을 떠난 사람(gone)도
 /* 3단계 인사말(lines.hello3·busy3)을 써도 되는가: 자료에 h3(사건 열쇠)가 있으면 그 사건 뒤에만. 없으면 예전대로(null) */
 export const h3ok = (s, id) => { const k = DEF[id]?.h3; if (!k || !s?.hl?.[id]) return null; return s.hl[id].L?.[k] != null; };
 export const noBond = (id) => !!DEF[id]?.nobond; // 시작 인맥으로 뽑지 않는 사람(온 지 얼마 안 된 외국인 등)
@@ -149,7 +150,7 @@ export function cur(s, id, f) {
 /* 글 칸(job·now·hello·busy)은 한 줄이거나 [{ need, text }](조건이 맞는 첫 줄)일 수 있다. 사건 칸에 맞는 줄이 없으면 그 앞 사건 것을 쓴다 */
 function pick1(s, id, v) { if (Array.isArray(v) && v.length && typeof v[0] === "object" && v[0] && "text" in v[0]) { for (const e of v) if (needOk(s, id, e.need)) return e.text; return ""; } return v; }
 export const endOf = (s, id) => s.hl?.[id]?.end || (s.rel?.[id]?.spouse ? "together" : "");
-export const jobOf = (s, id) => cur(s, id, "job") || CHAR[id]?.job || "";
+export const jobOf = (s, id) => cur(s, id, "job") || (CHAR[id] ? jobAged(s, CHAR[id]) : "") || ""; // 12-14 학생 인물은 해가 지나면 졸업 뒤 직업 글(fit.js jobAged)
 export const hangs = (s, id) => { const v = cur(s, id, "hang"); return Array.isArray(v) && v.length ? v : null; };
 export const nowOf = (s, id) => { const v = cur(s, id, "now"); return v || (isAway(s, id) ? "지금은 멀리 있다." : ""); };
 export function meetFull(s, id) { const d = DEF[id], H = s.hl?.[id]; let v = false; for (const ev of d?.life || []) if (H?.L?.[ev.k] != null && evx(s, id, ev).meet) v = !!evx(s, id, ev).meetFull; return v; } // 12-13 이 글만으로 첫 만남이 되는 벌(원래 첫 만남 글과 어긋나는 것)

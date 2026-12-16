@@ -15,8 +15,8 @@ const J = () => GEN.IG_CREW || {};
 export const ON = () => CW.on && !!J().people?.length;
 const P = (id) => J().people.find((x) => x.id === id);
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-const MK = { 이: "가", 은: "는", 을: "를", 과: "와" };
-const fill = (t, m) => String(t).replace(/\{([a-z]+)(?::(이|은|을|과))?\}/g, (q, k, j) => (m[k] === undefined ? q : j ? jo(m[k], j, MK[j]) : m[k]));
+const MK = { 이: "가", 은: "는", 을: "를", 과: "와", 이다: "다" }; // 12-15 "{n:이다}": 받침 있으면 "양푸름이다", 없으면 "민지다"
+const fill = (t, m) => String(t).replace(/\{([a-z]+)(?::(이다|이|은|을|과))?\}/g, (q, k, j) => (m[k] === undefined ? q : j ? jo(m[k], j, MK[j]) : m[k]));
 const working = (s) => !(s.co?.quit || s.co?.fired);
 export function ens(I) { if (!I.cw) I.cw = { v: 1, t: -99, mt: -99, ms: [], p: {}, pd: null, g: { hit: 0, pass: 0, cut: 0 }, bk: -99 }; return I.cw; }
 export const stOf = (s, id) => s.ins?.cw?.p?.[id]?.st || null;

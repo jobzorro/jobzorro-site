@@ -29,6 +29,7 @@ const box = (s) => (s.lv = s.lv || { chatT: -9, hevT: -9, fseen: {} });
 export function stageOf(s, id) {
   const x = s.rel?.[id], c = CHAR[id]; if (!x || !c) return "none";
   if (x.spouse) return "spouse"; if (x.lover) return "lover";
+  if (x.exT != null || x.gone != null) return x.aff >= 20 && x.gone == null ? "friend" : "known"; // 12-14 헤어진 사람은 두근두근으로 돌아가지 않는다(다시 만나는 길은 exback.js·히로인 재회만) · 떠난 사람
   if (D.LOVE_TENSION_ON && isTaken(s, id)) return x.aff >= 20 ? "friend" : "known"; // 12-02 놓친 사람(다른 사람과 사귄다)은 두근두근이 아니다
   if (lukeOf(s, id)) return "luke"; // 12-13 오래 말을 안 하면 뜨뜻미지근
   if (heartOpen(s, id) && x.aff >= LV.crush) return "crush"; // 11-24 회사 사람은 ◆가 ♥로 바뀐 뒤에만(core.js heartOpen)
@@ -128,7 +129,7 @@ export function loveMonth(s, r, notes, scenes) {
   helperMonth(s, r, scenes, B);
   if (D.LOVE_TENSION_ON) tensionMonth(s, r, notes, scenes); // 12-02 결혼 전 긴장 묶음
 }
-const isJon = (c) => /요[.?!~ ]|요$|니다/.test(`${c.lines?.hello || ""} ${c.lines?.gift || ""}`);
+const isJon = (c) => /요[.?!~ ]|요$|니다|니까/.test( /* 12-14 "…있으십니까!" 말투(c110) */ `${c.lines?.hello || ""} ${c.lines?.gift || ""}`);
 function chatScene(s, id, ch, friend) {
   const c = CHAR[id], Q = LV.chat.q, f = (x) => lvtFill(s, id, x); // 12-02 QA3: 자리표({me}·{n})를 채운다(배우자 까톡 2편에 {me}가 그대로 보이던 것)
   return { kind: "event", who: id, expr: "smile", tag: "까톡", chat: true, chatF: !!friend, title: `${c.name} · ${HL.chatTime(s, id, ch.time || "밤 10:30")}`, onChoose: "lv_chat", chatK: ch.k, text: (ch.msg || []).map(f).join("\n"),
@@ -136,7 +137,7 @@ function chatScene(s, id, ch, friend) {
 }
 function chatMonth(s, r, scenes, B) {
   if (scenes.filter((q) => q.chat).length) return; let n = 0, nc = 0; const K = LV.chat; // 한 달에 연인 1편 + 두근두근 1편까지
-  const ids = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && x.aff >= LV.crush && !x.affair).sort((a, b) => ((b[1].lover || b[1].spouse) ? 1 : 0) - ((a[1].lover || a[1].spouse) ? 1 : 0) || b[1].aff - a[1].aff);
+  const ids = Object.entries(s.rel || {}).filter(([id, x]) => CHAR[id] && x.aff >= LV.crush && !x.affair && x.gone == null /* 12-14 떠난 사람 */).sort((a, b) => ((b[1].lover || b[1].spouse) ? 1 : 0) - ((a[1].lover || a[1].spouse) ? 1 : 0) || b[1].aff - a[1].aff);
   for (const [id, x] of ids) {
     if (n >= K.max) break; const c = CHAR[id], st = stageOf(s, id), love = st === "lover" || st === "spouse";
     if (st === "crush" && (s.fam?.spouse || Object.entries(s.rel).some(([q, y]) => q !== id && y.lover))) continue; /* 12-13 배우자·연인이 있으면 다른 사람의 두근두근 까톡은 안 온다 */ const dashed = false; // 12-12 사수도 두 번째 말 뒤에는 ♥라 두근두근 구간(st crush)이 생겼다. ◆인 동안에는 두근두근 까톡이 오지 않는다
@@ -473,8 +474,8 @@ export const LVT_CHOOSE = {
     const key = gk === "parents" || sc.lvt?.sq ? "parents" : gk;
     if (k === "ok" && gk === "parents" && !sc.lvt?.sq && (s.sj?.active || []).length) { G.parents = { st: "todo", sq: 1, t: s.t }; const q = gateScene(s, id, "sideq"); if (q) { s.sceneQ.unshift(q); return out; } }
     if (k === "ok") { G[key] = { st: "ok", t: s.t }; out.push("관문 통과"); }
-    else if (k === "delay") { G[key] = { st: "wait", t: s.t, ...(sc.lvt?.sq ? { sq: 1 } : {}) }; /* 12-02 QA: 상견례를 미루면 부모님 첫인사부터가 아니라 상견례만 다시 */ out.push(`${LVT.gate.wait}달 뒤 다시`); }
-    else { G[key] = { st: "fail", t: s.t }; crRaise(s, id, out, "misun"); out.push("흔들렸다"); }
+    else if (k === "delay") { G[key] = { st: "wait", t: s.t, n: (G[key]?.n || 0) + 1 /* 12-14 다시 찾은 횟수 */, ...(sc.lvt?.sq ? { sq: 1 } : {}) }; /* 12-02 QA: 상견례를 미루면 부모님 첫인사부터가 아니라 상견례만 다시 */ out.push(`${LVT.gate.wait}달 뒤 다시`); }
+    else { G[key] = { st: "fail", t: s.t, n: (G[key]?.n || 0) + 1 }; crRaise(s, id, out, "misun"); out.push("흔들렸다"); }
     if (GATES.every(([g]) => gateSt(s, id, g).st === "ok")) { out.push("프러포즈를 할 수 있어요"); log(s, `${jo(CHAR[id].name, "과", "와")} 결혼 이야기를 할 준비가 됐다.`, "love"); }
     return out;
   },
@@ -512,9 +513,16 @@ export function lvStale(s, sc) {
   if (sc.onChoose === "lv_ask" && sc.lvt?.stage === "lover") return !x.lover && !x.spouse;
   return false;
 }
+// 12-14 관문에서 떨어져 다시 열 때 같은 글이 그대로 반복되던 것(한 연인에게 '부모님 첫인사' 23번): 두 번째부터는 다시 찾은 자리라는 한 줄을 앞에 붙이고, 공통 글은 다른 벌을 고른다
+const GATE_AGAIN = { parents: ["두 번째 인사다. 지난번에 못 한 말부터 꺼내기로 했다.", "다시 본가 현관 앞에 섰다. 이번엔 손에 든 과일 상자가 덜 무겁다."], money: ["통장 얘기를 다시 꺼냈다. 지난번보다 숫자를 정리해 왔다.", "또 돈 얘기다. 이번엔 표를 한 장 뽑아 왔다."], life: ["그때 끝내지 못한 얘기를 다시 꺼냈다.", "같은 얘기를 또 꺼냈다. 이번엔 서로 조금 덜 날카롭다."] };
 function gateScene(s, id, k) {
-  const P = LPd(id), T = LT().gate || {};
-  let base = k === "parents" && P?.parents?.text ? P.parents : k === "life" && P?.life?.text ? P.life : hpick(s, (T[k] || []).filter((q) => q?.text && q.choices?.length), "gt", k, id) || D_GATE[k];
+  const sc = gateScene0(s, id, k), kk = k === "sideq" ? "parents" : k, n = gateSt(s, id, kk).n || (["wait", "fail"].includes(gateSt(s, id, kk).st) ? 1 : 0);
+  if (sc && n >= 1 && k !== "sideq") { const L = GATE_AGAIN[kk] || GATE_AGAIN.life; sc.text = `${L[(n - 1) % L.length]}\n${sc.text}`; if (sc.title && !/^다시/.test(sc.title)) sc.title = `다시 · ${sc.title}`; }
+  return sc;
+}
+function gateScene0(s, id, k) {
+  const P = LPd(id), T = LT().gate || {}, gn = gateSt(s, id, k === "sideq" ? "parents" : k).n || 0;
+  let base = k === "parents" && P?.parents?.text ? P.parents : k === "life" && P?.life?.text ? P.life : hpick(s, (T[k] || []).filter((q) => q?.text && q.choices?.length), "gt", k, id, ...(gn ? [gn] : [])) || D_GATE[k];
   const add = k === "money" ? `내 빚 ${won(debt(s))}${(s.sj?.active || []).length ? `, 지난달 투잡 ${(s.lastSide ?? 0) >= 0 ? "" : "−"}${won(Math.abs(s.lastSide ?? 0))}` : ""}.` : k === "parents" && P?.parents?.line ? lvtFill(s, id, P.parents.line) : "";
   const eff = k === "life" ? EFF_GATE : EFF_GATE;
   return mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, add, title: (D_GATE[k === "sideq" ? "parents" : k] || {}).title, /* 12-02 QA: 인물 글 parents·life 에는 제목이 없어 "이름 · "로 비던 것 */ data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } }) || mkScene(s, id, D_GATE[k], { fn: "lv_gate", tag: "관문", eff, shuffle: true, add, data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } });
@@ -603,7 +611,7 @@ function storyScene(s, id, m) {
 }
 function askScene(s, lovers) {
   let id = lovers[0]?.[0] || null, stage = "lover";
-  if (!id) { const c = Object.entries(s.rel || {}).filter(([q, x]) => romOk(s, q) && heartOpen(s, q) && !isTaken(s, q) && !lukeOf(s, q) && x.aff >= LVT.cut[1] && LPd(q)?.ask).sort((a, b) => b[1].aff - a[1].aff)[0]; if (!c) return null; id = c[0]; stage = "some"; }
+  if (!id) { const c = Object.entries(s.rel || {}).filter(([q, x]) => romOk(s, q) && heartOpen(s, q) && !isTaken(s, q) && !lukeOf(s, q) && x.exT == null && x.gone == null /* 12-14 헤어진 사람에게 썸 질문 안 함 */ && x.aff >= LVT.cut[1] && LPd(q)?.ask).sort((a, b) => b[1].aff - a[1].aff)[0]; if (!c) return null; id = c[0]; stage = "some"; }
   const A = LPd(id)?.ask; if (!arrOk(A) || hr(s, "ask", id, s.t) >= LVT.ask.p) return null; const done = s.rel[id].tn?.aq || [];
   if (stage === "some" && s.fam?.spouse) return null; /* 12-13 기혼에게 썸 질문은 안 한다 */ const q = A.find((a) => a?.id && (a.stage || "some") === stage && !done.includes(a.id) && a.q && arrOk(a.choices) && FIT.loveOk(s, "ask", id, a.id, a)); if (!q) return null;
   const sc = mkScene(s, id, { title: stage === "lover" ? "갑자기 묻는 말" : "궁금한 게 있어요", text: q.q, choices: q.choices.map((c) => ({ key: c.key, t: c.t, text: c.re ?? c.text })) }, { fn: "lv_ask", tag: "질문", expr: "smile", eff: EFF_KEY(LVT.ask.eff), shuffle: true, data: { q: q.id, learn: q.learn || null, stage } });

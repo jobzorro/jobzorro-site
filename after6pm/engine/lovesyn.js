@@ -15,7 +15,7 @@ import * as FP from "./fullprep.js";
 export const LSYN = { on: true, date: 0.05, wed: 0.10, cd: 12, cdBoth: 9, boost: [0.4, 3], cut: [0.10, 12], demand: 0.25, lump: 2, ap: [2, 3], fix: [1, 50], know: 50 };
 export const LABEL = "♥ 배우자·연인 시너지";
 export const KINDS = ["boost", "cut", "demand", "fix", "lump", "ap"];
-export const KIND_N = { boost: "이익 +40% · 3달", cut: "부대비용 −10%p · 12달", demand: "평일 수요 +25%p", fix: "수리·사고 한 번 공짜 + 별점·후기", lump: "큰 건 하나(이익 2달 치)", ap: "다음 3달 행동력 +2" };
+export const KIND_N = { boost: "이익 +40% · 3달", cut: `부대비용 −10${D.CUT_U} · 12달`, demand: "평일 수요 +25%p", fix: "수리·사고 한 번 공짜 + 별점·후기", lump: "큰 건 하나(이익 2달 치)", ap: "다음 3달 행동력 +2" };
 
 // 12-06 QA: 필살기 설명을 실제 효과에 맞춘다. fix 는 투잡별(파티룸 별점 · 컨설팅 후기 · 나머지 수리비 대신 + 멘탈), demand 는 지금 평일 수요를 채울 수 없으면(재직 중 · 컨설팅 · 다 참) boost 로 바뀐다
 export function kindText(s, job, k) {
@@ -100,7 +100,7 @@ export function use(s, arg) {
   let kk = k;
   if (k === "demand") { const w = s.fp?.wk?.[job]; if (demandOk(s, job)) { s.fp.wk[job] = +Math.min(1, w + LSYN.demand).toFixed(3); lines.push(`${jn(job)} 평일 수요 ${Math.round(w * 100)}% → ${Math.round(s.fp.wk[job] * 100)}%`); } else kk = "boost"; } // 회사 다니는 중·이미 다 찼으면 boost 로
   if (kk === "boost") { add("boost", LSYN.boost[0], LSYN.boost[1]); lines.push(`${jn(job)} 이익 +${Math.round(LSYN.boost[0] * 100)}% · ${LSYN.boost[1]}달`); }
-  if (kk === "cut") { add("cut", LSYN.cut[0], LSYN.cut[1]); lines.push(`${jn(job)} 부대비용 −${Math.round(LSYN.cut[0] * 100)}%p · ${LSYN.cut[1]}달`); }
+  if (kk === "cut") { add("cut", LSYN.cut[0], LSYN.cut[1]); lines.push(`${jn(job)} 부대비용 −${Math.round(LSYN.cut[0] * 100)}${D.CUT_U} · ${LSYN.cut[1]}달`); }
   if (kk === "ap") { add("ap", LSYN.ap[0], LSYN.ap[1]); lines.push(`다음 ${LSYN.ap[1]}달 행동력 +${LSYN.ap[0]}`); }
   if (kk === "lump" || kk === "fix") {
     const mul = kk === "lump" ? LSYN.lump : LSYN.fix[0], floor = Math.round((kk === "lump" ? 100 : LSYN.fix[1]) * pi);

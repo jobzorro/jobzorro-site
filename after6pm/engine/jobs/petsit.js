@@ -68,7 +68,7 @@ function ev(s, r, home) {
         { t: "경비실에 사정을 설명한다", check: { stat: "charm", dc: 55 - ud }, ok: { text: "경비 아저씨가 보호자와 통화한 뒤 문을 열어 줬다.", eff: {} }, ng: { text: "\"세입자 확인 없이는 안 됩니다.\" 맞는 말이라 더 할 말이 없었다.", eff: { mental: -3 } } },
         { t: "내일 다시 온다", eff: {}, text: "하루 굶긴 셈이 됐다. 보호자가 착륙하자마자 까톡이 왔다." }] },
     { id: "sick", ok: () => true, t: "밥을 안 먹었다", x: `${hn}. 어제 준 사료가 그대로다. 구석에서 나오지 않는다. 화장실 모래도 깨끗하다. 보호자는 사흘 뒤에 온다.`,
-      c: [{ t: "본 대로 알리고 지시를 기다린다", eff: {}, text: "사진과 함께 본 것만 적어 보냈다. 한 시간 뒤 답이 왔다. 지정 병원으로 옮기기로 했다." },
+      c: [{ t: "본 대로 알리고 지시를 기다린다", eff: { item: "ps_scale" }, text: "사진과 함께 본 것만 적어 보냈다. 한 시간 뒤 답이 왔다. 지정 병원으로 옮기기로 했다. 그날 휴대용 체중계를 샀다. 다음 방문부터 몸무게도 같이 적는다." },
         { t: "바로 병원에 데려간다", eff: { cash: -Math.round(18 * P) }, text: "진료비는 내 카드로 긁었다. 보호자는 고맙다고 했지만, 먼저 물어봤어야 한다는 말도 했다." },
         { t: "하루 더 지켜본다", check: { stat: "sense", dc: 60 - vd - ud }, ok: { text: "저녁에 다시 가 보니 반쯤 먹었다. 낯가림이었다.", eff: {} }, ng: { text: "다음 날 상태가 더 나빠졌다. 보호자가 일정을 접고 돌아왔다.", eff: { mental: -6 } } },
         ...(vet ? [{ t: `${vn}에게 전화한다`, eff: {}, text: `"사진 보내 봐요. 밥그릇이랑 화장실이요." ${jo(vn, "이", "가")} 5분 만에 답을 줬다. "오늘 밤까지 물은 마시는지 보고, 안 마시면 바로 병원이에요." 본 것과 들은 것을 그대로 보호자에게 보냈다.` }] : [])] },
@@ -78,7 +78,7 @@ function ev(s, r, home) {
         { t: "친구에게 대신 가 달라고 한다", eff: {}, text: "친구가 문 앞에서 찍은 사진을 보호자가 알아봤다. \"이분은 누구세요?\"" }] },
     { id: "med", ok: () => true, t: "\"약도 먹여 주세요\"", x: `${hn} 보호자의 부탁. 하루 두 번 알약이다. 추가로 ${won(Math.round(2 * P))}을 주겠다고 한다. 나는 약을 먹여 본 적이 없다.`,
       c: [{ t: "범위 밖이라고 거절한다", eff: {}, text: "\"그건 병원에 맡기시는 게 안전해요.\" 보호자는 아쉬워했지만 이해했다." },
-        { t: vet ? `받는다(${vn}에게 먹이는 법을 묻고)` : "받는다", check: { stat: "hands", dc: 58 - vd - ud }, ok: { text: "수건으로 감싸고 한 번에 넣었다. 닷새 동안 실수가 없었다.", eff: { cash: Math.round(10 * P) } }, ng: { text: "약을 뱉었는지 삼켰는지 모르겠다. 손등에 긴 상처가 났다.", eff: { hp: -5, mental: -4 } } }] },
+        { t: vet ? `받는다(${vn}에게 먹이는 법을 묻고)` : "받는다", check: { stat: "hands", dc: 58 - vd - ud }, ok: { text: "수건으로 감싸고 한 번에 넣었다. 닷새 동안 실수가 없었다. 약통·수건·간식을 한데 넣은 돌봄 가방을 따로 꾸렸다.", eff: { cash: Math.round(10 * P), item: "ps_bag" } }, ng: { text: "약을 뱉었는지 삼켰는지 모르겠다. 손등에 긴 상처가 났다.", eff: { hp: -5, mental: -4 } } }] },
     { id: "board", ok: () => !isPro(s), t: "\"선생님 집에 며칠만 맡기면 안 돼요?\"", x: `${hn} 보호자가 2주 출장을 간다. 방문 말고 아예 데려가 달라고 한다. ${won(Math.round(60 * P))}을 주겠다고 한다. 내 집에서 맡는 건 방문 돌봄과 다른 업종이다.`,
       c: [{ t: "거절한다", eff: {}, text: "\"그건 등록된 곳에서만 할 수 있어요.\" 대신 하루 두 번 방문으로 바꿨다." },
         { t: "이번만 받는다", eff: { cash: Math.round(60 * P) }, text: "2주 동안 집에서 잠을 못 잤다. 돈은 컸다." }] },
@@ -189,7 +189,7 @@ export default {
         return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
     if (id === "ps_visit") {
       const h = C.homes.find((x) => (arg ? x.id === arg : true) && x.done < x.wk); h.done++;
-      const rev = Math.round(B.wk * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
+      const rev = Math.round(B.wk * D.psK(C, stageOf(s)) * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
       h.trust = clamp(h.trust + B.trust.visit * boost, 0, 100); if (r.chance(Math.min(0.95, (0.35 + h.trust / 300) * boost))) C.reviews++; // 미니게임(명절 대작전) 점수 boost 가 신뢰·후기에 곱해진다
       return { lines: [`${h.n} 한 주 방문 완료`, `수입 +${won(rev - cost)}`, `신뢰 ${Math.round(h.trust)}`], msg: r.pick(["밥그릇을 씻고, 물을 갈고, 화장실을 치웠다. 본 것만 적어 보냈다.", "현관 앞에서 발소리를 죽였다. 문틈으로 먼저 안을 봤다.", "오늘은 먼저 다가와 다리에 머리를 비볐다. 보고서에 그대로 적었다."]) };
     }
@@ -213,6 +213,12 @@ export default {
     return { lines: [], msg: "" };
   },
   choose: {
+    ps_rival(s, r, i) {
+      const C = s.petsit, V = D.PS_REAL.rival, m0 = C.mem;
+      if (i === 0) { C.rvCut = s.t + V.mo; return [`유치원 값 −${Math.round(V.cut * 100)}% (${V.mo}달)`]; }
+      if (i === 1) { C.mem = Math.round(C.mem * (1 - V.lose)); return [`유치원 회원 −${m0 - C.mem}명`]; }
+      const f = Math.round(V.fit * pi(s)); s.cash -= f; addMoney(s, "exp", "펫시팅 비용", f); C.mem = Math.round(C.mem * (1 - V.fitLose)); C.rating = clamp(C.rating + 0.05, 3.2, 5); return [`시설비 −${won(f)}`, `유치원 회원 −${m0 - C.mem}명`, "별점 +0.05"];
+    },
     ps_ev(s, r, i, ok) {
       const C = s.petsit, B = PS_BAL, id = s._psEv?.id, h = C.homes.find((x) => x.id === s._psEv?.h), out = [], P = pi(s);
       const tr = (v) => { if (h) { h.trust = clamp(h.trust + v, 0, 100); out.push(`그 집 신뢰 ${v > 0 ? "+" : ""}${v}`); } }, star = (v) => { C.rating = clamp(C.rating + v, 3.2, 5); out.push(`별점 ${v > 0 ? "+" : ""}${v.toFixed(2)}`); }, lose = () => { if (h) { C.homes = C.homes.filter((x) => x !== h); out.push("그 가구가 떠났어요"); } }, pay = (v) => { const c = Math.round(v * P * insCut(C)); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); out.push(`돈 −${won(c)}${C.ins ? " (보험 적용)" : ""}`); };
@@ -265,11 +271,15 @@ export default {
       const join = (0.6 + C.mpromo * K.promo * (1 + (s.st.mkt || 0) / 200) + C.mem * K.wom * (C.rating - 3.6) * 1.2 + C.reviews / 60) * (1 + 0.15 * r.normal()), leave = C.mem * (0.03 + Math.max(0, 4.5 - C.rating) * 0.08 + (lack ? 0.03 : 0));
       C.mem = clamp(Math.round(C.mem + Math.max(0, join) - leave), 0, cap); C.mpromo = 0;
       const shut = C.closed === 2 ? 0.5 : C.closed === 1 ? 0.75 : 1; C.closed = 0;
-      const dayRev = Math.round(C.mem * K.dayFee * P * shut), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) * season * shut), nightRev = Math.round(nights * K.night * P);
+      const dayRev = Math.round(C.mem * K.dayFee * D.psK(C, stageOf(s)) * ((C.rvCut ?? -1) > s.t ? 1 - D.PS_REAL.rival.cut : 1) * P * shut), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) * season * shut), nightRev = Math.round(nights * K.night * P);
       const visRev = Math.round(C.staff * K.visitPer * B.wk / 5 * P * clamp(regulars(C) / 6 + 0.4, 0.4, 1.2)), wage = Math.round((C.staff * K.wage + K.over * Math.max(0, C.staff - 2) ** 2) * P), sup = Math.round((C.mem * K.supplies + nights * 0.5) * P);
       const rev = dayRev + nightRev + visRev, cost = wage + sup + Math.round(visRev * (1 - K.visitNet));
       s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); profit += rev - cost; C.reviews += Math.round(C.mem / 12 + nights / 60);
       pro = { mem: C.mem, cap, nights, dayRev, nightRev, visRev, wage, need, care: C.care, staff: C.staff };
+      if (D.PS_REAL_ON) { // 12-16 저녁: 길 건너에 프랜차이즈 유치원이 들어선다
+        const V = D.PS_REAL.rival; if (C.proT == null) C.proT = s.t;
+        if (C.mem >= 8 && s.t - C.proT >= V.at && s.t - (C.rvT ?? -99) >= V.gap && r.chance(V.p) && !scenes.some((x) => x.kind === "event")) { C.rvT = s.t; scenes.push(rivalScene(s)); }
+      }
       if (C.staff > 0 && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (lack ? 2 : 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, null)); }
     }
     if (fix) { s.cash -= fix; addMoney(s, "exp", "펫시팅 비용", fix); profit -= fix; }
@@ -323,4 +333,13 @@ export default {
 const UND_NOTE = [[300, "노령·대형 같은 까다로운 집을 한 곳 더 맡을 수 있고, 사고가 났을 때 수습 판정이 쉬워져요."], [600, "직원을 가르치는 속도가 붙었어요. 사람 챙기기 한 번에 네 명까지 챙겨요."]];
 function evOf(s, r, home, id) { // 지정한 사건(야근)을 연다
   const save = r.pick; r.pick = (L) => (Array.isArray(L) && L[0]?.id ? L.find((x) => x.id === id) || save.call(r, L) : save.call(r, L)); const sc = ev(s, r, home); r.pick = save; return sc;
+}
+
+function rivalScene(s) {
+  const V = D.PS_REAL.rival, f = won(Math.round(V.fit * pi(s)));
+  return { kind: "event", tag: "펫시팅", title: "길 건너에 불이 켜졌다", onChoose: "ps_rival", text: "길 건너 1층에 프랜차이즈 강아지 유치원이 문을 열었다. 통유리에 수영장까지 있다. 개업 기념으로 석 달 반값이라고 한다. 우리 회원 보호자 둘이 그 앞에 서 있었다.", choices: [
+    { t: `값을 맞춘다 (유치원 값 −${Math.round(V.cut * 100)}%, ${V.mo}달)`, eff: { mental: -2 }, text: "가격표를 새로 붙였다. 아이들은 그대로인데 통장은 얇아졌다." },
+    { t: "지금 값을 지킨다 (떠날 사람은 떠난다)", eff: { mental: -4 }, text: "\"거기가 더 싸서요. 죄송해요.\" 남은 보호자들은 값 이야기를 꺼내지 않았다." },
+    { t: `시설을 손본다 (−${f})`, eff: { hp: -5 }, text: "미끄럼 방지 바닥을 새로 깔고 낮잠 방을 따로 냈다. 사진을 보내자 하트가 줄줄이 달렸다." },
+  ] };
 }
