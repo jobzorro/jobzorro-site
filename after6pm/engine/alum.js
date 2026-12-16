@@ -320,14 +320,20 @@ function rumorMonth(s, notes, scenes) {
     let pool = A().rumor?.["s" + st] || [];
     const holdBoss = s.flags?.boom?.[cid] != null; // 붙잡던 팀장(문을 열어 둔 팀장) 판
     pool = pool.filter((x) => !(x.k === "al_rumor_s3_4" && !holdBoss));
-    pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && ((!x.need && x.k !== "al_rumor_s3_6") || rumFit(s, who, x.need, x))); if (!pool.length) continue; // 12-13 내 가게 소문은 가게가 있을 때만, 글의 노릇(후배·동기·팀장 아님)에 맞는 사람만
+    pool = pool.filter((x) => (!x.req || FIT.ok(s, x.req)) && ((!x.need && x.k !== "al_rumor_s3_6") || rumFit(s, who, x.need, x)) && !(D.PT_QA_ON && RUM_NEED[x.k] && !(RUM_NEED[x.k] === "pal" ? CHAR[who]?.rank === "peer" || /동기/.test(CHAR[who]?.job || "") : rumFit(s, who, RUM_NEED[x.k], x)))); if (!pool.length) continue; // 12-13 내 가게 소문은 가게가 있을 때만, 글의 노릇(후배·동기·팀장 아님)에 맞는 사람만
     const T = st === 3 && holdBoss && pool.find((x) => x.k === "al_rumor_s3_4") ? pool.find((x) => x.k === "al_rumor_s3_4") : pickH(s, `rs|${cid}|${st}`, pool.filter((x) => x.k !== "al_rumor_s3_4"));
     const x = sc(s, T, { n: CHAR[who].name, who: CHAR[who].name, co: cidName(s, cid) }, { onChoose: "al_rum", who, tag: "소문", expr: "smile", alCid: cid, alSt: st }); if (!x) continue;
-    const rk = reactKind(s, who, cid), line = pickH(s, `rr|${cid}|${st}`, A().react?.[rk]); if (line) x.text += "\n\n" + CT.fill(s, line, { n: CHAR[who].name });
+    const rk = reactKind(s, who, cid), line = pickH(s, `rr|${cid}|${st}`, A().react?.[rk]);
+    if (line && D.PT_QA_ON) { const t0 = String(x.text || "").trim(); if (rk !== "bad" && !RUM_NOREACT.has(T.k) && !/[?？]["”]?$/.test(t0) && !t0.includes(String(line).replace(/^"|"$/g, ""))) x.text += "\n\n" + (/^"/.test(line) ? `${jo(CHAR[who].name, "이", "가")} 덧붙였다. ` : "") + CT.fill(s, line, { n: CHAR[who].name }); } /* 12-16 반응 줄은 말한 사람을 밝히고, 그 사람이 없는 소문·묻는 말로 끝나는 소문·깎아내리는 반응(bad)에는 붙이지 않는다 */
+    else if (line) x.text += "\n\n" + CT.fill(s, line, { n: CHAR[who].name });
     x.alReact = rk; scenes.push(x); if (ALS) ALS.rum++; R[cid] = st; R._t = s.t; R._n = (R._n || 0) + 1; return;
   }
 }
 // 소문을 전하는 사람: 그 회사의 깊은 인연 > 가까운 동료
+// 12-16 소문 반응을 붙이지 않는 글: 전하는 사람이 그 자리에 없거나 직접 말하지 않는다(엿들은 무리·처음 보는 손님·팀장 전화·홍보팀 메일·엘리베이터)
+const RUM_NOREACT = new Set(["al_rumor_s1_4", "al_rumor_s2_3", "al_rumor_s2_4", "al_rumor_s3_2", "al_rumor_s3_4", "al_rumor_s3_5"]);
+// 12-16 반말로 전하는 소문은 같은 연차 동료만, 팀장 얘기를 전하는 소문은 팀장이 아닌 사람만(PT_QA_ON)
+const RUM_NEED = { al_rumor_s1_1: "pal", al_rumor_s2_1: "pal", al_rumor_s3_1: "pal", al_rumor_s3_6: "pal", al_rumor_s2_2: "notboss" };
 const rumFit = (s, id, need, T) => { if (T?.k === "al_rumor_s3_6" && !parentOk(s, id)) return false; /* 12-14 '옛 동료의 아이' 숙제 */ const k = CHAR[id]?.rank; return need === "notboss" ? k !== "boss" : need === "peer" ? !["boss", "sasu", "senior"].includes(k) : need === "junior" ? !elderOf(s, id) : true; };
 function teller(s, cid) { return ppl(s).filter((id) => clientOk(s, id) && book(s)[id].cid === cid && book(s)[id].tier !== "acq").sort((a, b) => (book(s)[a].tier === "deep" ? 0 : 1) - (book(s)[b].tier === "deep" ? 0 : 1) || s.rel[b].aff - s.rel[a].aff)[0] || null; }
 function reactKind(s, who, cid) {

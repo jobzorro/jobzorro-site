@@ -5,6 +5,9 @@
 //   회사 안 칸은 예전 역할 대사(role_talk)를 쓰고, 밖에서 만난 적이 있으면 그 장소 이야기(back)로 말을 건다.
 import * as GEN from "../gen/data.js";
 const PT = GEN.PLACE_TALK || {};
+// 12-16 대표 "취미에서 사람 질문하고 답이 맞지 않는다": 그 사람이 물으면 보기 셋은 그 질문의 대답이고, 어느 대답이 좋은지는 그 사람 성격(core.js TALK_STYLE)이 정한다. 스위치 defs.js PT_QA_ON
+const PQA = GEN.PLACE_QA || {}, HQA = GEN.HOOK_QA || {}, MAN = GEN.TALK_MANNER || {};
+const STY = ["솔직", "다정", "농담", "진지"], QA_MEM = 6; // QA_MEM: 같은 사람에게 되풀이하지 않는 질문 수(rel[id].pq)
 const WORKY = /야망|열정/;
 const ONLINE = new Set(["app", "chat", "market"]);
 const hashN = (str) => { let h = 7; for (const ch of String(str)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
@@ -22,6 +25,21 @@ const PARENT = /싱글대디|싱글맘|아이 아빠|아이 엄마|애 아빠|�
 const STUDENT = /학생|취준|준비생|과대|휴학|새내기|학년|졸업반|복학/;
 const isParent = (c) => !!c && ((c.single === false && (c.age || 0) >= 30) || PARENT.test(`${c.job || ""} ${c.tagline || ""}`));
 const who = (c, key) => { if (!c) return true; if (OWNER[key]?.test(c.job || "")) return false; if (key === "kids" && !isParent(c)) return false; if (key === "hb_mentor" && STUDENT.test(c.job || "")) return false; return true; };
+// 대답을 기다리는 말인가. 인사에 섞인 물음표("어?"·"맞죠?"·"왔어요?"·"여기서 보네요?")는 질문으로 보지 않고, 물음표가 없어도 "들려줘요"·"좀 봐 줘"는 질문으로 본다
+const HI = /^(?:…?(?:어|야|오|아)?|맞[죠지]|왔어요?|왔냐|오셨어요|너도 왔어|늦었네|오늘도 (?:왔|나왔|오셨)(?:네요|어요)|.*(?:보|만나|뵙|마주치)네요)\?$/, WANT = /(?:들려 ?줘|말해 ?줘|얘기 좀 (?:해|들)|좀 봐 ?줘|알려 ?줘요?\.|물어보는 거)/;
+export const sentOf = (t) => (String(t || "").match(/[^.?!…]+[.?!…]*["'”’)]*|[.?!…]+/g) || []).map((x) => x.trim()).filter(Boolean);
+const askSent = (x, call) => { let y = String(x).replace(/^\([^)]*\)\s*/, ""); for (const c of [call, "{call}"]) if (c) y = y.split(c).join("").trim(); y = y.replace(/^[,!.\s]+/, "").replace(/^(?:어|야|오|아)[,.!]?\s+/, "").replace(/^[,!.\s]+/, ""); return WANT.test(y) || (/\?/.test(y) && !HI.test(y.replace(/\s+\?/, "?"))); };
+export const isAsk = (t, call) => sentOf(t).some((x) => askSent(x, call));
+// 질문을 뗀 앞부분("지우 씨, 또 보네요."). 남는 말이 없으면 빈칸
+export const beforeAsk = (t) => { const L = sentOf(t), i = L.findIndex((x) => askSent(x)); const o = (i < 0 ? L : L.slice(0, i)).join(" "); return o.replace(/\{call\}/g, "").replace(/[^가-힣]/g, "").length >= 4 ? o : ""; };
+const stateOf = (L) => { const a = (L || []).filter((t) => !isAsk(t)); return a.length ? a : (L || []).map(beforeAsk).filter(Boolean); }; // 질문이 아닌 줄(없으면 질문을 뗀 인사만)
+const JON = /(?:요|니다|죠|세요)(?=[.?!~…,"'\s]|$)|니까(?=[.?!~…"']|$)/; export const isJon = (t) => JON.test(String(t || "")); // 존댓말인가
+// 성격별 몸짓 한 줄(data/talk_manner.json). 온라인 칸은 답장 모양으로
+export function manner(r, c, q, online) {
+  const P = c?.personality || [], G = MAN.groups || {}, ks = Object.keys(G).filter((k) => (G[k].p || []).some((w) => P.includes(w))), g = G[ks.length ? r.pick(ks) : MAN.def] || null, L = g?.[(online ? "on" : "q") + q];
+  return L?.length ? r.pick(L) : "";
+}
+const mixMan = (re, man, r) => { const m = /^("[^"]*")(?:\s+(\S[\s\S]*))?$/.exec(re); if (!man || !m) return re; if (m[2] && /"/.test(m[2])) return re; return m[2] && !r.chance(0.6) ? re : `${m[1]} ${man}`; }; // 이미 몸짓이 있으면 덧붙이지 않고 바꾼다(열에 여섯). 뒤에 말이 더 있으면(따옴표) 그대로 둔다
 export function keyOf(s, sp, D, id, CH) { if (!sp) return null; if (D.SPOTS[sp]?.loc === "office") return "office"; if (sp === "kids" && !(s.fam?.kids || []).length) return null; if (id && CH && !who(CH[id], sp)) return null; /* 12-14 */ if (sp === "parents" && !((s.fam?.parents ?? 100) > 0)) return null; return has(sp) ? sp : null; } // 12-13 QA: 키즈카페 대사는 부모 전제 · 본가는 부모님이 계셔야
 
 export function relKind(s, id, X) {
@@ -70,6 +88,7 @@ function hooksOf(s, r, id, kind, key, X) {
 // 장소 대사 장면. 대사가 없는 장소면 null(예전 대사로)
 export function scene(s, r, id, key, X) {
   const P = PT.places?.[key], c = X.CHAR[id], x = s.rel[id]; if (!P || !c || !x) return null;
+  if (X.D.PT_QA_ON) return sceneQ(s, r, id, key, X); // 12-16
   const kind0 = relKind(s, id, X), seen = (x.pa || {})[key] || 0, kind = kind0 === "co" && !seen ? "co1" : kind0;
   const d = X.charAge(s, c) - X.ageNow(s), theyBan = kind === "lover" || kind === "pal", meBan = theyBan || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
   const m = { call: callOf(s, id, kind0, key, X), name: c.name, rank: X.D.RANKS[s.co.rank || 0]?.n || "", place: P.n, fork: (t) => X.FIT.fork(s, String(t || "")) };
@@ -96,9 +115,63 @@ export function scene(s, r, id, key, X) {
     text: `${open ? `{${id}}"${open}" ` : ""}무슨 얘기를 할까? (어디서 만났는지 떠올려 보세요)`, tq: order.map((o) => o.q),
     choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: o.re, ...(o.lk && X.D.LOVE_TENSION_ON ? { lvLearn: ["l", o.lk] } : {}) })) };
 }
+// 12-16 질문·대답이 맞는 장소 장면: 그 사람이 물으면(장소 질문 PLACE_QA · 상황 고리 질문 HOOK_QA) 보기 셋 = 성격 말투의 대답(좋음) · 다른 말투(무난, 성격이 둘이면 둘째 성격) · 비껴간 말(나쁨).
+//   묻지 않으면 질문이 아닌 첫마디만 쓰고 예전처럼 내가 이야기를 꺼낸다. 반응 = 대답에 이어지는 한마디 + 성격별 몸짓. 한 장면에 질문은 하나만.
+const okQ = (o, ban) => !!(o && (ban ? o.qb || o.q : o.q) && STY.every((k) => o.a?.[k]?.t && o.a[k].re) && o.a?.off?.t);
+function pickQ(L, rec, r) { // 최근에 물은 것은 뺀다. 다 물었으면 가장 오래된 것(바로 앞 것만 남았으면 안 묻는다)
+  const a = L.filter((o) => !rec.includes(o.id)); if (a.length) return r.pick(a);
+  const b = L.slice().sort((p, q) => rec.indexOf(p.id) - rec.indexOf(q.id))[0]; return b && rec[rec.length - 1] !== b.id ? b : null;
+}
+const WORKQ = /회사|업무|회의|야근|보고서|팀장/, AGAIN = /지난번|지난주|저번|지난달|또 |이번에도|오늘도|늘 |평소|그때|도 (?:나)?왔/;
+function sceneQ(s, r, id, key, X) {
+  const P = PT.places[key], c = X.CHAR[id], x = s.rel[id], on = ONLINE.has(key);
+  const kind0 = relKind(s, id, X), seen = (x.pa || {})[key] || 0, kind = kind0 === "co" && !seen ? "co1" : kind0;
+  const d = X.charAge(s, c) - X.ageNow(s), theyBan = kind === "lover" || kind === "pal", meBan = theyBan || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
+  const m = { call: callOf(s, id, kind0, key, X), name: c.name, rank: X.D.RANKS[s.co.rank || 0]?.n || "", place: P.n, fork: (t) => X.FIT.fork(s, String(t || "")) };
+  const working = !(s.co.quit || s.co.fired), work = working && kind0 === "co" && !on && WORKY.test((c.personality || []).join(" "));
+  const good = P.good || [], mid = P.mid || [], bad = P.bad || [], wb = bad.filter((o) => o.k === "work"), nb = bad.filter((o) => o.k !== "work");
+  if (!good.length || !mid.length || !bad.length) return null;
+  const rec = x.pq || [], sty = X.styleOf(c);
+  const life0 = X.HL.isAway?.(s, id) ? "" : X.HL.cur(s, id, "hello"), life = life0 && r.chance(0.45) ? (isAsk(life0) ? beforeAsk(life0) : life0) : ""; // 히로인 근황은 절반 못 되게(늘 그 줄만 나오면 장소 질문이 안 나온다)
+  const hks = life ? [] : hooksOf(s, r, id, kind0, key, X), newbie = hks.includes("me_hbNew");
+  let qa = null, pre = "";
+  for (const h of hks) { // 상황 고리: 질문이면 고리 전용 대답이 있을 때만, 아니면 첫마디 앞에 한 줄
+    const L = (HQA[h] || []).filter((o) => okQ(o, theyBan) && !rec.includes(o.id) && (!o.rel || o.rel.includes(kind)));
+    if (!qa && !pre && L.length && r.chance(0.6)) { qa = r.pick(L); continue; }
+    const H = PT.hooks?.[h], S = ((theyBan ? H?.b || H?.y : H?.y) || []).filter((t) => !isAsk(t)); if (!pre && !qa && S.length) pre = r.pick(S);
+  }
+  if (!qa && !life && r.chance(0.85)) {
+    let L = (PQA[key] || []).filter((o) => okQ(o, theyBan) && (!o.rel || o.rel.includes(kind)) && !((newbie || !seen) && AGAIN.test(theyBan ? o.qb || o.q : o.q)));
+    if (work || !working) { const n = L.filter((o) => !WORKQ.test(o.a.off.t)); if (n.length > 1) L = n; } // 일 좋아하는 동료에게는 회사 얘기가 식은 말이 아니고, 회사를 나왔으면 회사 얘기가 안 맞는다
+    qa = pickQ(L, rec, r);
+  }
+  const fit = (o, q, ban = theyBan) => ({ t: fill(meBan ? o.tb || o.t : o.t, m), re: fill(ban ? o.rb || o.re : o.re, m), q });
+  const add = (re, q) => mixMan(re, manner(r, c, q, on), r); /* 몸짓은 한 줄만: re 에 몸짓이 이미 있으면 바꾸거나 그대로 */
+  let open, opts;
+  if (qa) {
+    let q = String((theyBan ? qa.qb || qa.q : qa.q) || ""); const CL = /^(\([^)]*\)\s*)?\{call\}(?=[,!.\s])[,!.]?\s*/; /* 12-16 QA: {call}도·{call}? 로 시작하면 옮기지 않는다 */
+    open = pre && CL.test(q) ? `${/\{call\}/.test(pre) ? pre : `{call}, ${pre}`} ${q.replace(CL, "$1")}` : [pre, q].filter(Boolean).join(" "); // 부르는 말은 한 번만
+    const sub = sty.sub && sty.sub !== sty.fit ? sty.sub : r.pick(STY.filter((k) => k !== sty.fit));
+    opts = [[sty.fit, 2], [sub, 1], ["off", 0]].map(([k, q2]) => { const o = fit(qa.a[k], q2); o.re = add(o.re, q2); o.k = k; return o; });
+    x.pq = [...rec, qa.id].slice(-QA_MEM);
+  } else {
+    const S = stateOf(P.open?.[kind] || P.open?.plain), W = (PT.workFan?.open || []).filter((t) => !isAsk(t));
+    open = life || [pre, newbie ? "" : work && W.length && r.chance(0.4) ? r.pick(W) : S.length ? r.pick(S) : ""].reverse().filter(Boolean).join(" ");
+    const ban = life ? !isJon(life) : theyBan, badL = working ? bad : nb.length ? nb : bad, g = (o, q) => { const z = fit(o, q, ban); z.re = mixMan(z.re, manner(r, c, q, on), r); return z; };
+    if (work && wb.length) { const w = fit(r.pick(wb), 2, ban), fr = PT.workFan?.[ban ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, g(r.pick(mid), 1), g(r.pick(nb.length ? nb : bad), 0)]; }
+    else opts = [g(r.pick(good), 2), g(r.pick(mid), 1), g(r.pick(badL), 0)];
+    if (!ban && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; } // 질문 장면에는 안 나오므로 나올 때 조금 더 자주(0.3 → 0.6)
+  }
+  open = fill(open, m);
+  const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]), base = 3 + s.st.charm / 25;
+  x.pa = { ...(x.pa || {}), [key]: seen + 1 }; x.pl = key; x.plT = s.t; if (!x.pm) x.pm = key;
+  return { kind: "event", who: id, expr: x.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, pt: key, onChoose: "talk_pick", ...(qa ? { qa: qa.id, qk: order.map((o) => o.k) } : {}), /* qk: 보기마다 말투(시험·QA용) */
+    text: `${open ? `{${id}}"${open}" ` : ""}${qa ? "뭐라고 답할까? (어떤 사람인지 떠올려 보세요)" : "무슨 얘기를 할까? (어디서 만났는지 떠올려 보세요)"}`, tq: order.map((o) => o.q),
+    choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: o.re, ...(o.lk && X.D.LOVE_TENSION_ON ? { lvLearn: ["l", o.lk] } : {}) })) };
+}
 // 회사 안에서: 밖에서 만난 적이 있으면(6달 안) 그 장소 이야기로 말을 건다
 export function backOpen(s, r, id, X) {
   const x = s.rel[id]; if (!x?.pl || s.t - (x.plT ?? -99) > 6 || !r.chance(0.4)) return null;
-  const L = PT.places?.[x.pl]?.back; if (!L?.length) return null;
+  let L = PT.places?.[x.pl]?.back; if (X.D.PT_QA_ON) L = (L || []).filter((t) => !isAsk(t)); if (!L?.length) return null; // 12-16 회사 대사의 보기는 이 줄에 답하지 않으므로 묻지 않는 줄만
   return fill(r.pick(L), { call: X.callName(s, X.CHAR[id]), name: X.CHAR[id].name, rank: "", place: PT.places[x.pl].n });
 }

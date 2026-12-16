@@ -373,13 +373,13 @@ export function knownLike(s, id, w) { return !lvtOn() || knows(s, id, "l", w); }
 // 말 걸기·약속 때 그 사람이 꺼내는 말(인물별 talk 주제 돌려쓰기, 같은 줄 연달아 금지). 없으면 null
 // 12-13 대표 "처음 본 애한테 고백하는 말을 한다": 줄마다 몇 단계부터 꺼내는지(data/line_gate.json → GEN.LINE_GATE {id: {"worry.0": "friend"|"crush"}}). 없으면 아무 때나
 export function gateOk(s, id, key) { const m = (GEN.LINE_GATE || {})[id]?.[key]; if (!m) return true; const x = s.rel?.[id]; if (!x) return false; if (x.lover || x.spouse) return true; if (m === "friend") return (x.aff || 0) >= 20; if (m === "crush") return (x.aff || 0) >= LV.crush && heartOpen(s, id) && !isTaken(s, id); return false; }
-export function talkLine(s, id) {
+export function talkLine(s, id, o) { // 12-16 o.noAsk: 묻는 줄은 빼고 { k: 주제, l: 글 } 로 준다(core.js plainTalkQ 가 주제에 맞는 대답을 고른다). 없으면 예전 그대로 글만
   if (!lvtOn()) return null; const P = LPd(id)?.talk, x = s.rel?.[id]; if (!P || !x) return null;
   const lv = x.lover || x.spouse, keys = Object.keys(P).filter((k) => arrOk(P[k]) && (k !== "us" || lv)); /* 12-13 사귀는 말은 연인·배우자만 */ if (!keys.length) return null; const T = tnOf(x), all = [];
-  for (const k of keys) P[k].forEach((l, i) => { if (!FIT.staleCo(s, id, l) && gateOk(s, id, `${k}.${i}`)) all.push([k + i, l]); }); if (!all.length) return null;
+  for (const k of keys) P[k].forEach((l, i) => { if (!FIT.staleCo(s, id, l) && gateOk(s, id, `${k}.${i}`) && !(o?.noAsk && /\?/.test(l.replace(/'[^']*'/g, "")))) all.push([k + i, l]); }); if (!all.length) return null;
   const pool = all.filter(([k]) => k !== T.tl && !(T.tk || []).includes(k)); const L = pool.length ? pool : all.filter(([k]) => k !== T.tl);
   const [k, l] = L[Math.floor(hr(s, "talk", id, s.t, (T.tk || []).length) * L.length)] || all[0];
-  T.tl = k; T.tk = [...(T.tk || []), k].slice(-Math.max(1, all.length - 1)); return lvtFill(s, id, l);
+  T.tl = k; T.tk = [...(T.tk || []), k].slice(-Math.max(1, all.length - 1)); return o ? { k: k.replace(/\d+$/, ""), l: lvtFill(s, id, l) } : lvtFill(s, id, l);
 }
 // 12-02 말 걸기 무난한 답: 그 사람 talk 글 가운데 하나(방금 꺼낸 말 avoid 는 빼고). 긴장 묶음이 꺼져 있어도 글이 있으면 쓴다. 없으면 null
 export function talkAny(s, id, avoid) {
@@ -421,11 +421,22 @@ const EFF_RV = { push: { aff: LVT.rival.push }, wait: {} };
 const EFF_KEY = (E) => ({ good: { aff: E.good, mental: 1 }, mid: { aff: E.mid }, bad: { aff: E.bad } });
 const EFF_CL = { job: { aff: LVT.clash.job, mental: -2 }, date: { aff: LVT.clash.date, mental: 3 } };
 
+// 12-16 인물 글로 나오는 위기(질투·서운함)의 보기·제목. 공통 글의 보기는 그 글의 사정(내 휴대폰에 옛사람 연락·늦은 술자리)에 묶여 있어 인물 글과 어긋났다
+const CR_P = {
+  jeal: { title: "마음에 걸린 일", title_p: "마음에 걸린 일", choices: [
+    { key: "good", t: "그 자리에서 솔직하게 터놓고 이야기한다", text: "{n:이} 한참 듣다가 고개를 끄덕였다. 표정이 한결 풀렸다. \"말해 줘서 다행이야.\"", text_p: "{n:이} 한참 듣다가 고개를 끄덕였다. 표정이 한결 풀렸다. \"말해 줘서 다행이에요.\"" },
+    { key: "mid", t: "별일 아니라고 짧게 넘긴다", text: "\"응.\" 대답은 짧았다. 그날 저녁은 조금 조용했다.", text_p: "\"네.\" 대답은 짧았다. 그날 저녁은 조금 조용했다." },
+    { key: "bad", t: "모른 척하고 화제를 돌린다", text: "{n:이} 대답은 했다. 눈은 다른 데 가 있었다." }] },
+  misun: { title: "어긋난 하루", title_p: "어긋난 하루", choices: [
+    { key: "good", t: "먼저 연락해서 서로 무슨 마음이었는지 다 이야기한다", text: "{n:이} 한참 말이 없다가 조금 웃었다. \"이렇게 말해 주니까 됐어.\"", text_p: "{n:이} 한참 말이 없다가 조금 웃었다. \"이렇게 말해 주니까 됐어요.\"" },
+    { key: "mid", t: "미안하다고만 하고 다음에 얘기하자고 한다", text: "\"알았어.\" 대답은 했는데 그날 연락은 짧았다.", text_p: "\"알았어요.\" 대답은 했는데 그날 연락은 짧았다." },
+    { key: "bad", t: "별일 아니라며 그냥 넘긴다", text: "{n:이} 더 묻지 않았다. 그게 더 마음에 걸렸다." }] },
+};
 function crisisScene(s, id, kind, stage) {
   const L = LT().crisis?.[kind], P0 = LPd(id)?.crisis?.[kind], P = P0 && FIT.loveOk(s, "crisis", id, kind, P0) ? P0 : null; let base = (arrOk(L) && (L[stage - 1] || L[L.length - 1])) || D_CRISIS[kind];
   // 12-03 반복 줄이기: 같은 단계 글이 여럿이면(1단계 5편) 돌린다. 그 사람 글(P)이 있으면 첫 위기는 P, 그 뒤엔 P와 공통 변형(원래 공통 1편 대신) 가운데 바로 전과 다른 편(저장 칸 rel[id].tn.crL[갈래])
   const SL = arrOk(L) ? L.filter((x) => x && x.stage === stage) : [];
-  const usP = (b) => { const q = typeof P === "string" ? { ...b, text: P } : { ...b, ...P }; delete q.text_p; if (typeof P !== "string" && P.title) delete q.title_p; return q; }; // 12-05 그 사람 글에는 공통 글의 존댓말 벌(text_p)을 덮지 않는다(선택지는 공통 것이라 벌을 탄다)
+  const usP = (b) => { const q = typeof P === "string" ? { ...b, text: P, ...(D.PT_QA_ON && CR_P[kind] ? CR_P[kind] : {}) } : { ...b, ...P }; delete q.text_p; if (typeof P !== "string" && P.title) delete q.title_p; return q; }; /* 12-16 질문·대답 맞추기: 질투·서운함은 인물 글의 사정이 제각각(내가 질투·상대가 늦음·말실수)이라 공통 보기(내 휴대폰·술자리)가 안 맞는다 → 어느 사정에도 맞는 보기·제목(CR_P) */ // 12-05 그 사람 글에는 공통 글의 존댓말 벌(text_p)을 덮지 않는다(선택지는 공통 것이라 벌을 탄다)
   if (SL.length > 1) {
     const x = s.rel?.[id], T = x ? tnOf(x) : {}, last = T.crL?.[kind];
     const keys = P && stage === 1 ? ["P", ...SL.slice(1).map((o) => o.id)] : SL.map((o) => o.id);
@@ -525,6 +536,7 @@ function gateScene0(s, id, k) {
   let base = k === "parents" && P?.parents?.text ? P.parents : k === "life" && P?.life?.text ? P.life : hpick(s, (T[k] || []).filter((q) => q?.text && q.choices?.length), "gt", k, id, ...(gn ? [gn] : [])) || D_GATE[k];
   const add = k === "money" ? `내 빚 ${won(debt(s))}${(s.sj?.active || []).length ? `, 지난달 투잡 ${(s.lastSide ?? 0) >= 0 ? "" : "−"}${won(Math.abs(s.lastSide ?? 0))}` : ""}.` : k === "parents" && P?.parents?.line ? lvtFill(s, id, P.parents.line) : "";
   const eff = k === "life" ? EFF_GATE : EFF_GATE;
+  if (D.PT_QA_ON && k === "parents" && add) { const sc = mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, title: (D_GATE.parents || {}).title, data: { gate: "parents", sq: 0 } }); if (sc) { sc.text = `${add}\n${sc.text}`; return sc; } } /* 12-16 부모님 소개 줄은 부모님 말(질문) 뒤 보기 바로 위가 아니라 장면 앞에 */
   return mkScene(s, id, base, { fn: "lv_gate", tag: "관문", expr: "neutral", eff, shuffle: true, add, title: (D_GATE[k === "sideq" ? "parents" : k] || {}).title, /* 12-02 QA: 인물 글 parents·life 에는 제목이 없어 "이름 · "로 비던 것 */ data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } }) || mkScene(s, id, D_GATE[k], { fn: "lv_gate", tag: "관문", eff, shuffle: true, add, data: { gate: k === "sideq" ? "parents" : k, sq: k === "sideq" ? 1 : 0 } });
 }
 // 진짜 거절 대사 · 놓침 장면 · 화해 장면

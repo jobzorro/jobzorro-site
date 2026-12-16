@@ -5,6 +5,8 @@ import * as SYN from "./syn.js";
 import * as SJ from "./sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
+import * as SH from "./ucafe_shelf.js"; // 12-16 진열 구성 · 점검 갈래 · 상권 지도(스위치 UC_SHELF_ON, 꺼져 있으면 아무 일도 안 한다)
+export { SH };
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 11-21 밸런스(기획 unmanned.json: 월매출 330~450만, 순익 중위 140만). 원래: 하루 기본 88잔, 잔당 원가 0.055(스페셜티 0.075), 렌탈 45만
@@ -64,13 +66,13 @@ export function contract(s, id, o) {
   s.cash -= q.total; addMoney(s, "exp", "무인카페 오픈", q.total);
   const n = U.stores.length + 1, A = D.UC_AREAS[L.ak];
   const st = { ...L, id: "S" + (++U.seq), name: `${n}호 ${A.n}`, machine: o.machine, bean: o.bean || 0, price: startPrice(s, L.ak), rating: 4.3, clean: 0, months: 0, ap: 0, last: null, hist: [], invested: q.total, cctv: true, broken: 0, mAge: 0, rivalN: 0, gate: q.gate > 0, t0: s.t, stV: 1, cum: 0, cupsT: 0 };
-  U.stores.push(st); U.listings = U.listings.filter((x) => x !== L);
+  U.stores.push(st); U.listings = U.listings.filter((x) => x !== L); if (D.UC_SHELF_ON) SH.ensure(s, st); /* 12-16 본사 추천 진열로 연다 */
   log(s, `${st.name} 무인카페 오픈 (${o.machine === "buy" ? "기계 구매" : "기계 렌탈"}). ${won(q.total)}`, "work");
   return { ok: true, msg: `${st.name} 오픈! 다음 달부터 기계가 일해요`, store: st };
 }
 export function close(s, id) {
   const U = s.uc, st = U.stores.find((x) => x.id === id); if (!st) return { ok: false };
-  const q = saleQuote(s, st), back = q.total;
+  const q = saleQuote(s, st), back = q.total; if (D.UC_SHELF_ON) SH.leave(s, st, q); /* 12-16 상권 지도: 넘긴 자리 기록 */
   s.cash += back; addMoney(s, "inc", "무인카페 양도", back); U.stores = U.stores.filter((x) => x !== st);
   if (avg(st) > 0) U.soldN = (U.soldN || 0) + 1;
   U.moves = (U.moves || 0) + 1; U.keySum = (U.keySum || 0) + q.key; (U.left = U.left || {})[st.ak] = s.t; // 11-26 넘긴 상권은 한동안 다시 못 연다
@@ -101,8 +103,8 @@ export function act(s, r, id, arg, boost = 1) {
   const U = s.uc;
   if (id === "uc_search") { const ls = search(s, r, arg || "apt"); return { lines: [`${D.UC_AREAS[arg || "apt"].n} 매물 ${ls.length}개`], msg: D.UC_AREAS[arg || "apt"].tip }; }
   if (id === "uc_agent") { U.agent = !U.agent; return { lines: [U.agent ? `관리 대행 계약: 매장당 월 ${won(Math.round(40 * SYN.pi(s)))}, 청소·재고를 맡겨요` : "관리 대행 해지"], msg: U.agent ? "\"매일 아침 7시에 들러서 원두 채울게요.\"" : "다시 내가 새벽에 간다." }; }
-  const st = U.stores.find((x) => x.id === arg) || U.stores[0];
-  if (id === "uc_check") { const hf = clamp(0.85 + (s.st.hands || 0) / 300, 0.85, 1.25); st.ap += boost * hf; st.clean = Math.min(100, st.clean + Math.round(30 * boost * hf)); if (st.broken) { st.broken = 0; } gainStat(s, "hands", 0.3); return { lines: [`${st.name} 점검 ${Math.round(st.ap * 10) / 10}/${needAp(s, st)}`, "청결 +"], msg: r.pick(["새벽 6시, 원두 채우고 얼음통 비우고 테이블 닦기.", "컵 뚜껑이 다 떨어져 있었다. 편의점으로 뛰었다.", "그라인더 청소. 커피 가루가 손톱에 꼈다."]) }; }
+  const st = U.stores.find((x) => x.id === String(arg ?? "").split(":")[0]) || U.stores[0]; /* 12-16 점검 갈래: arg 가 'S1:shelf' 꼴일 수 있다(매장 번호에는 ':' 가 없어 예전 부름은 그대로) */
+  if (id === "uc_check") { const hf = clamp(0.85 + (s.st.hands || 0) / 300, 0.85, 1.25); st.ap += boost * hf; st.clean = Math.min(100, st.clean + Math.round(30 * boost * hf)); if (st.broken) { st.broken = 0; } gainStat(s, "hands", 0.3); const res = { lines: [`${st.name} 점검 ${Math.round(st.ap * 10) / 10}/${needAp(s, st)}`, "청결 +"], msg: r.pick(["새벽 6시, 원두 채우고 얼음통 비우고 테이블 닦기.", "컵 뚜껑이 다 떨어져 있었다. 편의점으로 뛰었다.", "그라인더 청소. 커피 가루가 손톱에 꼈다."]) }; const fx = D.UC_SHELF_ON ? SH.focus(s, st, String(arg ?? "").split(":")[1], U) : null; if (fx) { res.lines.push(...fx.lines); res.msg = fx.msg; } return res; } /* 12-16 점검 갈래(청소 · 기계 · 진열)의 몫과 흔적 */
   if (id === "uc_promo") { st.buzz = Math.min(100, (st.buzz || 0) + 12 + s.st.mkt / 10); gainStat(s, "mkt", 0.4); return { lines: [`${st.name} 동네 입소문 +`], msg: "아파트 단톡방에 \"첫 잔 1,000원\" 쿠폰을 뿌렸다." }; }
   return null;
 }
@@ -118,6 +120,7 @@ export function month(s, r, notes, scenes) {
     fillStats(st, s.t); // 12-05 성적표 평생 기록(옛 저장은 처음 한 번 채운다)
     const A = D.UC_AREAS[st.ak], seas = D.UC_SEASON[s.cal - 1], q = U.agent ? 1 : clamp(st.ap / needAp(s, st), 0, 1);
     st.clean = clamp(st.clean * 0.4 + q * 60, 0, 100);
+    if (D.UC_SHELF_ON) SH.pre(s, st, U, notes); // 12-16 진열 채우기 · 단골 바뀜 · 컵라면 청결 깎임
     const quality = 0.85 + st.bean * 0.15 + (st.machine === "buy" ? 0.08 : 0) + (SYN.on(s, "cook_uc") ? 0.08 : 0) + 스크.q - oldQ(st); // 11-26 낡은 기계를 안 바꾸면 맛이 떨어진다
     let cups = UC_BAL.cups * D.sideK("ucafe") * weekendF(A) * st.traffic * seas * quality * Math.pow(0.2 * pi * chainRef(st, U) / st.price, priceEl(st, U) /* 12-16 상권·경쟁마다 다른 값 민감도(전에는 1.4 고정) */) * (1 - 0.06 * st.comp) * (1 + (st.rating - 4.3) * 0.7) * (1 + (st.buzz || 0) / 300) * (st.months === 0 ? 0.6 : st.months < 3 ? 0.85 : 1);
     if (st.broken) cups *= 0.5;
@@ -126,19 +129,22 @@ export function month(s, r, notes, scenes) {
     cups *= SJ.ramp(s, "ucafe"); // 첫 매장 초반 고생(sj.js ENTRY)
     cups *= mod(s, "ucRepeat", 1);
     if (s.era.winter) cups *= 0.9;
+    if (D.UC_SHELF_ON) cups *= SH.cupsMul(s, st, U, oldQ(st), quality); // 12-16 기본 0.92 × 음료 칸 × 기계 점검
     cups = Math.max(0, Math.round(cups * 30 * (1 + 0.07 * r.normal())));
+    const shX = D.UC_SHELF_ON ? SH.sales(s, st, cups, U) : null; // 12-16 음료 칸 · 간식 판매 · 버림(만원)
     const numF = clamp(1.03 - (s.st.num || 0) / 2000, 0.95, 1.03); // 숫자: 재고·원가·정산을 꼼꼼히 본다(숫자 60이면 1)
-    const theft = Math.round(cups * (0.01) * (st.night === false ? NK.theft : 1) * mod(s, "ucTheft", 1) * numF), rev = Math.round((cups - theft) * st.price);
+    const theft = Math.round(cups * (0.01) * (st.night === false ? NK.theft : 1) * mod(s, "ucTheft", 1) * numF), rev = Math.round((cups - theft) * st.price) + (shX ? shX.rev : 0);
     const unit = (st.bean ? UC_BAL.unitSp : UC_BAL.unit) * pi * (U.beanUp ? 1.35 : 1) * 스크.unit * (0.85 + 0.15 * D.scaleF(U.stores.length)) * numF;
     const util = (22 + ([7, 8].includes(s.cal) ? 20 : s.cal === 6 ? 12 : [12, 1].includes(s.cal) ? 20 : s.cal === 2 ? 14 : [5, 9, 11].includes(s.cal) ? 5 : 0)) * pi /* 11-25 대표: 추울 때·더울 때 전기비가 오른다(겨울 난방도 여름 냉방만큼) */ * (st.night === false ? NK.util : 1);
     let cost = Math.round(st.rent + cups * unit + util + (st.machine === "rent" ? rentalOf(st) * pi : 0) + rev * 0.025 + (U.agent ? 40 * pi : 0) + 8 * pi);
+    if (shX) cost += shX.cost; // 12-16 음료 칸 · 간식 원가와 버린 것
     // 별점: 청결·맛·고장
-    const target = 4.1 + st.clean / 300 + st.bean * 0.15 - (st.broken ? 0.2 : 0) + 스크.star;
+    const target = 4.1 + st.clean / 300 + st.bean * 0.15 - (st.broken ? 0.2 : 0) + 스크.star + (D.UC_SHELF_ON ? SH.starBonus(s, st, U) : 0); /* 12-16 청소 점검 */
     st.rating = clamp(st.rating + (target - st.rating) * 0.3 + 0.03 * r.normal(), 3.2, 4.95);
     st.buzz = Math.max(0, (st.buzz || 0) * 0.85);
     st.mAge = machAge(st) + 1; st.months++; st.ap = 0; // 11-26 기계 나이(달). 옛 저장은 매장 나이로 본다
     // 사건
-    const breakP = breakOf(s, st, q, dX); // 11-25 지점 하나 늘 때마다 고장 +30% · 11-26 기계 나이
+    const breakP = breakOf(s, st, q, dX) * (D.UC_SHELF_ON ? SH.brkMul(s, st, U) : 1); /* 12-16 기계 점검: 그달 고장 절반 */ // 11-25 지점 하나 늘 때마다 고장 +30% · 11-26 기계 나이
     if (U.agent && st.broken) { st.broken = 0; notes.push(`${st.name}: 관리 대행 기사가 고장 난 머신을 고쳤다`); } // 12-16 저녁: 대행 중에는 점검 단추가 없어 고장이 영영 안 풀리던 버그. 한 달 반만 팔고 다음 달부터 돌아온다
     if (r.chance(breakP)) { const fix = st.machine === "rent" ? 0 : Math.round(r.int(30, 120) * pi); cost += fix; st.broken = 1; notes.push(`${st.name}: 커피 머신 고장${fix ? `, 수리비 ${won(fix)}` : "(렌탈이라 수리는 무료, 대신 며칠 멈춤)"}`); }
     else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= 3 && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); } // 12-02 새벽 사고 장면은 매장을 합쳐 3달에 한 번(저장 칸 uc.nightT) // v4.29 24시간 매장의 새벽 사고
@@ -149,8 +155,9 @@ export function month(s, r, notes, scenes) {
     if (st.mAge >= UC_CH.age.swap && (st.swapAsk == null || s.t - st.swapAsk >= UC_CH.age.again)) { st.swapAsk = s.t; scenes.push(swapScene(s, st)); }
     if (st.rentAsk) leaseApply(s, st, st.rentAsk.up); // 지난달 장면을 못 본 채 넘어왔으면 부른 대로
     if (st.months % UC_CH.lease.every === 0) { const LS = UC_CH.lease, hot = avg(st) >= LS.hotAvg * pi, rg = hot ? LS.hot : LS.up, up = Math.round(r.range(rg[0], rg[1]) * 1000) / 1000; st.rentAsk = { up, t: s.t }; scenes.push(leaseScene(s, st, up, hot)); }
-    st.last = { cups, theft, rev, cost, q };
+    st.last = { cups, theft, rev, cost, q, ...(shX ? { sn: shX.sn, ws: shX.ws } : {}) }; /* 12-16 sn 간식 판매 · ws 버린 것 */
     st.hist.push(rev - cost); if (st.hist.length > 24) st.hist.shift();
+    if (D.UC_SHELF_ON) SH.post(s, st, U, notes); // 12-16 질림 · 지난달 갈래 · 대행 진열 · 빈 칸/버림 한 줄
     st.cum += rev - cost; st.cupsT += cups; if (!st.bestM || rev > st.bestM.v) st.bestM = { t: s.t, v: rev }; if (!st.worstM || rev < st.worstM.v) st.worstM = { t: s.t, v: rev }; // 12-05 성적표 평생 기록
     if (st.months >= 12) st.peak = Math.max(st.peak || 0, avg12(st)); // 11-26 1년 평균 이익의 고점(여름·겨울 차이를 지우려고 1년으로 본다)
     if (!st.moveAsk && moveDue(st) && scenes.length - n0 < 2) { st.moveAsk = s.t; scenes.push(moveScene(s, st)); }
@@ -161,7 +168,7 @@ export function month(s, r, notes, scenes) {
   const CR = UC_CH.crowd, late = s.t >= CR.t;
   for (const st of U.stores) {
     if (rivalN(st) >= CR.max || !r.chance(crowdP(st))) continue;
-    st.rivalN = rivalN(st) + 1; st.comp++;
+    st.rivalN = rivalN(st) + 1; st.comp++; if (D.UC_SHELF_ON) SH.copy(s, st, notes); /* 12-16 옆 가게가 따라 놓는다 */
     if ((st.chain || 0) < UC_F30.chain.max) { st.chain = (st.chain || 0) + 1; scenes.push(chainScene(s, st)); } else notes.push(`${st.name} 옆 건물에 무인카페가 또 문을 열었다(주변 경쟁 ${st.comp}곳). 손님이 나뉜다${UC_PRICE.on ? `. 값을 견주는 손님이 늘었다(값 민감도 ${elLabel(priceEl(st, U))})` : ""}`);
   }
   if (U.stores.length && late && CH.crowdT == null) { CH.crowdT = s.t; scenes.push(crowdScene(s, U.stores[0])); }
@@ -170,6 +177,7 @@ export function month(s, r, notes, scenes) {
   if (U.stores.length && CH.regT == null && s.t >= RG.t) { CH.regT = s.t; scenes.push(regScene(s)); }
   hoursAsk(s, scenes, n0);
   if (U.stores.length && !U.beanUp && r.chance(0.015)) { U.beanUp = 6; notes.push("국제 원두값 급등! 6개월 동안 원두·우유 원가 +35%"); }
+  if (D.UC_SHELF_ON) SH.monthEnd(s); // 12-16 동네 지도가 생긴 달
   U.hist.push(Math.round(total)); if (U.hist.length > 24) U.hist.shift();
   return total;
 }
@@ -216,7 +224,7 @@ export function ucEvent(s, r, st, rev) { // export: 시험(sim/qa/t_ucstg1216.mj
 // 11-27 대표 결정: 순자산에는 "지금 넘기면 받는 돈"(보증금 + 권리금 + 머신 중고값, 적자면 철거비를 뺌)을 넣는다. 전에는 보증금과 머신 700만만 넣어, 흑자 매장을 넘기는 순간 순자산이 뛰었다
 export function value(s) { return s.uc.stores.reduce((a, st) => a + saleQuote(s, st).total, 0); }
 export function passive(s) { if (!s.uc.agent) return 0; const h = s.uc.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }
-export function todos(s) { const t = []; for (const st of s.uc.stores) { const n = needAp(s, st); if (!s.uc.agent && st.ap < n) t.push({ lv: st.ap < n * 0.5 ? 2 : 1, text: `${st.name} 점검·재고 ${st.ap}/${n}`, go: "ucafe" }); if (st.broken) t.push({ lv: 2, text: `${st.name} 머신 고장: 점검하면 고쳐요`, go: "ucafe" }); if (st.mHold && machAge(st) >= UC_CH.age.swap) t.push({ lv: 1, text: `${st.name} 기계가 낡았어요(${Math.floor(machAge(st) / 12)}년): 보드에서 교체`, go: "ucafe" }); if (st.moveAsk && moveDue(st)) t.push({ lv: 1, text: `${st.name}: 옮길 때가 됐어요(${saleQuote(s, st).key > 0 ? `지금 팔면 권리금 약 ${won(saleQuote(s, st).key)}` : "적자라 권리금 없음"})`, go: "ucafe" }); } return t; }
+export function todos(s) { const t = []; for (const st of s.uc.stores) { const n = needAp(s, st); if (!s.uc.agent && st.ap < n) t.push({ lv: st.ap < n * 0.5 ? 2 : 1, text: `${st.name} 점검·재고 ${Math.round(st.ap * 10) / 10}/${Math.round(n * 10) / 10}`, go: "ucafe" }); if (st.broken) t.push({ lv: 2, text: `${st.name} 머신 고장: 점검하면 고쳐요`, go: "ucafe" }); if (st.mHold && machAge(st) >= UC_CH.age.swap) t.push({ lv: 1, text: `${st.name} 기계가 낡았어요(${Math.floor(machAge(st) / 12)}년): 보드에서 교체`, go: "ucafe" }); if (st.moveAsk && moveDue(st)) t.push({ lv: 1, text: `${st.name}: 옮길 때가 됐어요(${saleQuote(s, st).key > 0 ? `지금 팔면 권리금 약 ${won(saleQuote(s, st).key)}` : "적자라 권리금 없음"})`, go: "ucafe" }); } return t; }
 
 // ───────── v4.29 무인카페 특이 요소: 24시간 vs 밤에 닫기 · 원두 신선도와 재고 회전 · 옆에 저가 커피 체인 입점 ─────────
 // 효과 크기는 여기 모아 둔다

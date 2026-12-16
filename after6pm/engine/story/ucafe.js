@@ -142,7 +142,7 @@ function evList(s) {
           { t: "아메리카노에 '품절'을 띄우고 아이스티·초코만 판다", eff: { ucs_cash: -Math.round(B * 0.1), ucs_buzz: -5 }, text: "나흘 동안 커피 없는 카페였다. 아침 손님 절반이 문 앞에서 돌아섰다." }] },
     { id: "u15", ph: "crisis", must: true, sid: redRent?.id, ok: () => !!redRent, t: "머신 렌탈료",
       x: `다섯 달째 ${jo(nm(redRent), "이", "가")} 적자다. 매출이 기대의 절반이다. 5년 약정 머신 렌탈료 ${rentW}은 어김없이 빠져나간다. 통장 잔고는 월세 두 달 치.`,
-      c: [{ t: "상권 분석을 다시 하고 메뉴·가격을 손본다", eff: { mental: -5, stat: { num: 1 } }, text: "점심 대신 아침 7시 출근길을 노렸다. 메뉴 18개를 9개로 줄였다." },
+      c: [{ t: "상권 분석을 다시 하고 메뉴·가격을 손본다", eff: { mental: -5, stat: { num: 1 } }, text: `점심 대신 아침 7시 출근길을 노렸다. ${D.UC_SHELF_ON ? "안 팔리던 칸을 비우고 아침 손님이 집어 가는 것으로 다시 채웠다." : "메뉴 18개를 9개로 줄였다."}` },
           { t: "위약금을 물고 매장을 정리한다", eff: { mental: -1 }, text: "남은 약정의 일부를 위약금으로 냈다. 마지막 날 얼음통을 비우고 나왔다." }] },
     { id: "u16", ph: "crisis", ok: () => X.fran && n >= 1 && s.t - X.franT >= 12, t: "본사가 사라졌다",
       x: "아침 뉴스에 내가 가맹한 무인카페 본사의 정보공개서가 취소됐다는 소식이 떴다. 원두 발주 앱은 '점검 중'. 재고는 일주일 치.",
@@ -208,8 +208,8 @@ function month(s, r, notes, scenes) {
     for (const st of U.stores) {
       const L = st.last; if (!L) continue;
       if (X.study.includes(st.id)) money(s, st, Math.round(L.rev * 0.035 - 6 * pi));
-      if (X.icecup && [6, 7, 8].includes(s.cal)) money(s, st, Math.round(L.rev * 0.03));
-      if (X.dessert.includes(st.id)) { if (r.chance(0.1)) { money(s, st, -Math.round(8 * pi)); notes.push(`${st.name}: 유통기한 지난 케이크 폐기`); } else money(s, st, Math.round(10 * pi)); }
+      if (X.icecup && !D.UC_SHELF_ON && [6, 7, 8].includes(s.cal)) money(s, st, Math.round(L.rev * 0.03));
+      if (X.dessert.includes(st.id) && !D.UC_SHELF_ON) { if (r.chance(0.1)) { money(s, st, -Math.round(8 * pi)); notes.push(`${st.name}: 유통기한 지난 케이크 폐기`); } else money(s, st, Math.round(10 * pi)); }
       if ((X.turn[st.id] || 0) > s.t) st.buzz = Math.min(100, (st.buzz || 0) + 8);
       if (st.old && !st.broken && r.chance(0.07)) { const fix = Math.round(r.int(40, 100) * pi); st.broken = 1; money(s, st, -fix); notes.push(`${st.name}: 인수한 구형 머신이 또 멈췄다. 수리비 ${won(fix)}`); }
       if (SYN.on(s, "ucs_insta")) st.buzz = Math.min(100, (st.buzz || 0) + 5);
@@ -263,8 +263,8 @@ export default {
       if (id === "u02" && i === 1) { X.fran = true; X.franT = s.t; out.push(`가맹: 개업 첫 달 입소문 +30, 매장마다 월 ${won(Math.round(22 * pi))}`); }
       if (id === "u06" && i === 1 && st && !X.study.includes(st.id)) { X.study.push(st.id); out.push("24시 공부 카페: 매출 +3.5%, 전기료 월 6만"); }
       if (id === "u07" && i === 1) X.moldN++;
-      if (id === "u08" && i === 0 && st) { X.dessert.push(st.id); out.push(`디저트 위탁: 월 +${won(Math.round(10 * pi))} 안팎, 가끔 폐기`); }
-      if (id === "u09" && i === 0) { X.icecup = true; out.push("얼음컵: 6~8월 매출 +3%"); }
+      if (id === "u08" && i === 0 && st) { X.dessert.push(st.id); if (D.UC_SHELF_ON) { UC.SH.ensure(s, st); out.push(`${st.name} 냉장 칸 +1: 조각 케이크를 놓았다(진열 점검에서 바꿀 수 있어요)`); } else out.push(`디저트 위탁: 월 +${won(Math.round(10 * pi))} 안팎, 가끔 폐기`); }
+      if (id === "u09" && i === 0) { X.icecup = true; out.push(D.UC_SHELF_ON ? "얼음컵: 음료 칸에 놓을 수 있어요(진열 점검)" : "얼음컵: 6~8월 매출 +3%"); }
       if (id === "u10" && i === 0) { const L = UC.search(s, r, "apt")[0]; L.comp = 0; L.memo = "저가커피 없는 공실"; out.push("아파트 단지 상가 매물이 목록에 올라왔다(보드에서 계약)"); }
       if (id === "u11" && i === 0) { X.helper = true; out.push(`청소 알바: 매장당 월 ${won(Math.round(25 * pi))}, 점검 +0.5(가끔 안 온다)`); }
       if (id === "u12" && i === 0) {

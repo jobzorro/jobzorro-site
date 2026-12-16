@@ -875,14 +875,16 @@ const MEET_BY = [
   (c, _, j) => `이름은 ${c.name}, 하는 일은 ${j}. 명함 대신 번호부터 주고받았다.`,
 ];
 function meetBy(c, s) { const j = String(FIT.jobAged(s, c) || "") /* 12-14 졸업한 학생 */.replace(/^(우리 )?회사 (옆|같은) 팀 |^우리 (회사|팀) /, "").replace(/\s*\([^)]*\)$/, ""), b = /[가-힣]$/.test(j) && (j.charCodeAt(j.length - 1) - 0xac00) % 28 > 0 ? j + "이" : j; return MEET_BY[(hashStr(`${s.seed}|mb|${c.id}`) >>> 0) % MEET_BY.length](c, b, j); }
+// 12-16 첫 만남 한마디(first_meet say): 묻는 말로 끝나면 대답한 한 줄을 붙이고(인사 보기), 인사에 대한 반응("인사 좋네요")은 '관심사로 이어 간다' 보기에 쓰지 않는다. 스위치 PT_QA_ON
+function fmSay(c, say, w) { if (!say || !D.PT_QA_ON) return say; if (w === 2 && /인사|말을? 걸|말 거/.test(say)) return ""; if (!PTK.isAsk(say.replace(/\([^)]*\)/g, "").replace(/'[^']*'/g, ""))) return say; return `${say} ${w === 2 ? "내 대답에 고개를 끄덕인다." : `짧게 대답하자 ${jo(c.name, "이", "가")} 고개를 끄덕였다.`}`; }
 export function meetScene(s, id, pre = "") {
   const c = CHAR[id], out = FIT.isCoWorker(id) && !CT.isNowMate(s, id), hp = pre ? "" : HL.meetPre(s, id);
   // 12-13 전수검사: 머리말(앱 · 세미나 · 점심 · 조별 과제 · 모임)이 있으면 장소가 정해진 첫 만남 글을 겹쳐 붙이지 않는다. 옛 회사 사람은 얼굴만 알던 사이로
   const own = FIT.dress(s, "meet", id, c.lines?.meet, id) || `${c.job} ${jo(c.name, "을", "를")} 만났다.`;
   const body = pre ? pre + meetBy(c, s) : out ? `낯익은 얼굴이 먼저 고개를 숙인다. 예전 회사 복도에서 몇 번 스쳤던 ${jo(c.name, "이다", "다")}. 인사는 오늘이 처음이다.` : hp && HL.meetFull(s, id) ? hp.trim() : hp + own;
   return fillMeSc(s, { kind: "meet", who: id, title: `첫 만남 · ${c.name}`, text: body + HL.deja(s, id), choices: [
-    { t: "먼저 웃으며 인사를 건넨다", check: { stat: "charm", dc: 35 }, ok: { text: out ? "\"아, 맞죠? 얼굴은 알고 있었어요.\"" : FIRST[id]?.say || c.lines?.hello || "분위기가 좋다.", eff: { aff: 10 } }, ng: { text: "어색한 웃음이 오갔다.", eff: { aff: 3 } } }, // 11-24 처음 말 걸 때의 반응은 인물마다 다르다(data/first_meet.json). 판정·호감은 그대로
-    { t: "공통 관심사로 말을 이어 간다", check: { stat: "talk", dc: 40 }, ok: { text: FIRST[id]?.say && !out ? `${FIRST[id].say} 그 뒤로 이야기가 술술 풀렸다. 연락처를 교환했다.` : "이야기가 술술 풀렸다. 연락처를 교환했다.", eff: { aff: 12 } }, ng: { text: "TMI였다. 그래도 이름은 기억해 줬다.", eff: { aff: 2 } } },
+    { t: "먼저 웃으며 인사를 건넨다", check: { stat: "charm", dc: 35 }, ok: { text: out ? "\"아, 맞죠? 얼굴은 알고 있었어요.\"" : fmSay(c, FIRST[id]?.say, 1) || c.lines?.hello || "분위기가 좋다.", eff: { aff: 10 } }, ng: { text: "어색한 웃음이 오갔다.", eff: { aff: 3 } } }, // 11-24 처음 말 걸 때의 반응은 인물마다 다르다(data/first_meet.json). 판정·호감은 그대로
+    { t: "공통 관심사로 말을 이어 간다", check: { stat: "talk", dc: 40 }, ok: { text: FIRST[id]?.say && !out && fmSay(c, FIRST[id].say, 2) ? `${fmSay(c, FIRST[id].say, 2)} 그 뒤로 이야기가 술술 풀렸다. 연락처를 교환했다.` : "이야기가 술술 풀렸다. 연락처를 교환했다.", eff: { aff: 12 } }, ng: { text: "TMI였다. 그래도 이름은 기억해 줬다.", eff: { aff: 2 } } },
     { t: "가볍게 목례만 한다", eff: { aff: 4 }, text: "다음에 또 보면 인사할 정도는 됐다." },
   ] });
 }
@@ -910,6 +912,9 @@ const TALK_STYLE = [
   [/유쾌|엉뚱|발랄|허당|낙천|여유|느긋/, "농담형", "\"오늘 거울 보셨어요? 전 봤는데 영혼이 나가 있더라고요 ㅋㅋ\""],
   [/야망|전략|열정|깐깐|원칙|꼼꼼|박식|성실|시크|도도|눈치|의리/, "진지형", "\"요즘 준비하는 거 있어요? 배울 게 있을 것 같아서요.\""],
 ];
+// 12-16 그 사람에게 맞는 말투: fit = 첫째 성격 말투(위 표 순서), sub = 둘째 성격 말투(없으면 null). 표에 없는 성격(냉정·따뜻·넉살 등 8명)은 TALK_ALT 로
+const TALK_ALT = [[/단호|덤덤|냉정|건조|호탕/, 0], [/따뜻|소심|예민/, 1], [/넉살|재치|사교/, 2], [/싹싹|집요|효율|끈기|노련|관찰|승부욕/, 3]];
+export function styleOf(c) { const P = (c?.personality || []).join(" "), H = TALK_STYLE.filter(([re]) => re.test(P)), A = H.length ? [] : TALK_ALT.filter(([re]) => re.test(P)).map(([, i]) => TALK_STYLE[i]), a = H[0] || A[0] || TALK_STYLE[2], b = H[1] || A[1] || null; return { fit: a[1].slice(0, 2), sub: b ? b[1].slice(0, 2) : null }; }
 // 인사말: 3단계(합격·이직 뒤)부터는 lines.hello3 가 있으면 그것을 먼저 쓴다. busy 도 같다(busy3)
 // 11-25 s 를 주면 히로인의 인생 단계 인사말(heroine.js cur)을 가장 먼저 쓴다
 const h3On = (c, rel, s) => { const h = s && c ? HL.h3ok(s, c.id) : null; return h == null ? (rel?.stage || 0) >= 3 : h; };
@@ -942,9 +947,10 @@ function roleTalk(s, r, id, ovr) { // ovr: 밖에서 만난 장소 이야기로 
   const band = rel.aff >= 45 ? "high" : rel.aff >= 20 ? "mid" : "low", T = CT.aboveTalk(s, id) || RT.by?.[id]?.[band] || RT.roles?.[c.rank]?.[band]; // 12-06 내 직급이 같거나 높으면 위 직급 대사(MOVE.above)
   if (!T?.opts?.length) return null;
   const nm = callName(s, c), f = (t) => String(t || "").replace(/\{name\}/g, nm).replace(/\{who\}/g, c.name);
-  const base = 3 + s.st.charm / 25, open = ovr || (T.open?.length ? f(r.pick(T.open)) : "");
-  const order = T.opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
-  return { kind: "event", who: id, expr: rel.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${open ? `{${id}}"${open}" ` : ""}무슨 말을 할까? (회사에서 어떤 사이인지 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q), role: c.rank,
+  const raw = ovr || !T.open?.length ? "" : r.pick(T.open), RQ = D.PT_QA_ON && raw ? GEN.ROLE_QA?.[raw] : null; // 12-16 묻거나 부탁하는 첫마디에는 그 말에 맞는 보기 셋(data/role_qa.json, 열쇠 = 첫마디 글 그대로)
+  const base = 3 + s.st.charm / 25, open = ovr || f(raw);
+  const order = (RQ?.length === 3 ? RQ : T.opts).map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]);
+  return { kind: "event", who: id, expr: rel.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${open ? `{${id}}"${open}" ` : ""}무슨 말을 할까? (회사에서 어떤 사이인지 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q), role: c.rank, ...(RQ?.length === 3 ? { rq: 1 } : {}),
     choices: order.map((o) => ({ t: f(o.t), eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: f(o.re) })) };
 }
 // ── 업무 밖 말(11-24): 이성인 회사 사람과 호감 30부터 네 번째 선택지. 연애가 안 되는 사람에게도 보이고(받아넘긴다), 횟수(rel.pv)는 한 달에 한 번만 센다.
@@ -973,7 +979,7 @@ function turnScene(s, id, from) {
     { t: "오늘은 여기까지만", eff: { aff: PV.turn[1], mental: PV.mental }, text: "오늘은 여기까지만 듣기로 했다. 표시는 이미 바뀌어 있었다." }] };
 }
 export const ptName = (k) => PTK.nameOf(k); // 인물 창 '만난 곳'
-const PTX = () => ({ CHAR, callName, charAge, ageNow, FIT, CT, HL, SJ, TRE, D });
+const PTX = () => ({ CHAR, callName, charAge, ageNow, FIT, CT, HL, SJ, TRE, D, styleOf });
 function talkScene(s, r, id, at) {
   const key = PTK.keyOf(s, at || PL.spotOfPerson(s, id), D, id, CHAR); // 12-14 그 사람 사정(아이·장소 주인·학생)도 본다 // 12-13 누른 칸이 회사 밖이면 그 장소 대사, 회사 안이면 역할 대사(+밖에서 만난 이야기)
   const sc = (key && key !== "office" ? PTK.scene(s, r, id, key, PTX()) : null) || roleTalk(s, r, id, key === "office" ? PTK.backOpen(s, r, id, PTX()) : null) || plainTalk(s, r, id);
@@ -981,7 +987,31 @@ function talkScene(s, r, id, at) {
   if (pvShown(s, id)) { const P = RT.pv, ban = (P.banTo || []).includes(id) && P.askBan?.length; sc.choices.push({ t: r.pick(ban ? P.askBan : P.ask), eff: { aff: PV.gain }, text: P.by?.[id] ? `{${id}}"${P.by[id]}"` : "웃으며 말을 돌렸다. 싫은 눈치는 아니다." }); sc.tq.push(-1); sc.pv = sc.choices.length - 1; }
   return sc;
 }
+// 12-16 질문·대답이 맞는 일반 말 걸기(대표 "질문하고 답이 안 맞는다"). 둘 중 하나로만 흐른다
+//   ① 그 사람이 먼저 꺼낸 말(love_person talk)이 있으면 보기 셋 = 그 말에 대한 대답(TALK_RE.say[주제][말투]: 성격 말투가 좋음 · 다른 말투가 무난 · 비껴간 말이 나쁨). 묻는 줄은 꺼내지 않는다
+//   ② 아니면 내가 묻고, 대답은 그 질문에 붙은 것(TALK_RE.askA[말투][번호].a·x)만 쓴다. 전에는 대답 자리에 그 사람 인사말·자기 이야기가 들어갔다
+function plainTalkQ(s, r, id) {
+  const c = CHAR[id], rel = s.rel[id], sty = styleOf(c), T12 = D.LOVE_TENSION_ON, base = 3 + s.st.charm / 25, STY = ["솔직", "다정", "농담", "진지"];
+  const tl = T12 && r.chance(0.55) ? LOVE.talkLine(s, id, { noAsk: true }) : null, SAY = tl ? TRE.say?.[tl.k] : null, on = SAY && STY.every((k) => SAY[k]?.length) && SAY.off?.length;
+  const kind = PTK.relKind(s, id, PTX()), ban = !PTK.isJon(on ? tl.l : c.lines?.hello || "요."), meBan = kind === "lover" || kind === "pal" ? ban : kind === "plain" && charAge(s, c) - ageNow(s) <= -3 && (rel?.aff || 0) >= 45; // ban = 그 사람이 반말을 하는가
+  const other = sty.sub && sty.sub !== sty.fit ? sty.sub : r.pick(STY.filter((k) => k !== sty.fit));
+  const me = (o) => (meBan ? o.tb || o.t : o.t), re = (o) => (ban ? o.rb || o.re : o.re), add = (t, q) => { const g = PTK.manner(r, c, q, false); return g ? `${t} ${g}` : t; };
+  let opts;
+  if (on) opts = [[sty.fit, 2], [other, 1], ["off", 0]].map(([k, q]) => { const o = r.pick(SAY[k]); return { t: me(o), q, re: add(re(o), q) }; });
+  else {
+    const like = c.likes?.length ? r.pick(c.likes) : null, dis = c.dislikes?.length ? r.pick(c.dislikes) : null, A = TRE.askA || {};
+    const ask = (k, q) => { const L = A[k]; if (!L?.length) return null; const o = r.pick(L), z = r.pick(q ? o.a : o.x); return { t: me(o), q, re: add(re(z), q) }; };
+    const about = (w) => (meBan ? `"요즘 ${w} 어때? 나 요즘 관심 생겼어."` : `"요즘 ${w} 어때요? 저 요즘 관심 생겼어요."`), LS = (k) => (ban && TRE[k + "B"]?.length ? TRE[k + "B"] : TRE[k]) || [], fl = (x, w) => String(x || "\"…아, 네.\"").replace(/\{[ld]k\}/g, w).replace(/\{n\}/g, c.name);
+    const a = ask(sty.fit, 2), b = ask(like ? sty.fit : other, 1), z = dis && r.chance(0.6) ? { t: about(dis), q: 0, dk: dis, re: add(fl(r.pick(LS("dis")), dis), 0) } : ask(r.pick(STY.filter((k) => k !== sty.fit && k !== sty.sub)), 0);
+    opts = [like ? { t: about(like), q: 2, lk: like, re: `${fl(r.pick(LS("like")), like)} ${r.chance(0.5) && TRE.likeN?.length ? r.pick(TRE.likeN) : PTK.manner(r, c, 2, false)}`.trim() } : a, b, z]; if (opts.some((o) => !o)) return null;
+  }
+  const order = opts.map((o) => [o, r.range(0, 1)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
+  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, onChoose: "talk_pick", tq: order.map((o) => o.q),
+    text: `${on ? `{${id}}"${tl.l}" 뭐라고 답할까? (어떤 사람인지 떠올려 보세요)` : `${rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`}`,
+    choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: o.re, ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
+}
 function plainTalk(s, r, id) {
+  if (D.PT_QA_ON) { const q = plainTalkQ(s, r, id); if (q) return q; } // 12-16
   const c = CHAR[id], rel = s.rel[id], P = (c.personality || []).join(" ");
   const fit = TALK_STYLE.find(([re]) => re.test(P)) || TALK_STYLE[2];
   const off = TALK_STYLE.filter((x) => x !== fit)[r.int(0, 2)];
@@ -1191,7 +1221,7 @@ export function personAct(s, id, kind, arg) {
     s.mental = clamp(s.mental + 2, 0, 100);
     pvCount(s, id); { const tr = turnScene(s, id, "meetup"); if (tr) return { ok: true, scene: openScene(s, tr), lines: [`호감 +${g}`, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup")], msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` }; } // 11-24 약속 뒤에 문턱을 넘었으면 전환 장면
     if (!RD.loveOpen(s) && heartOpen(s, id) && !viaDash(s, id) && rel.aff >= 70 && !rel.tz && !s.fam.spouse) { rel.tz = s.t; const T = TEASE[(Number(String(id).replace(/\D/g, "")) || 0) % TEASE.length](c.name); return { ok: true, lines: [`호감 +${g}`, "고백은 2회차부터 열려요"], msg: T }; }
-    if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = LOVE.talkLine(s, id); return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || c.lines?.date || "오늘 재밌었어요."}"` }; } // 12-02 긴장 묶음: "고백할 수 있어요" 안내 없음 · 좋아하는 것을 알게 됨 · 인물별 대사
+    if (D.LOVE_TENSION_ON) { const st0 = stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), lk = hit ? r.pick(c.likes) : null, w = lk ? LOVE.learn(s, id, "l", lk) : null, tl = D.PT_QA_ON ? LOVE.talkLine(s, id, { noAsk: true })?.l : LOVE.talkLine(s, id); /* 12-16 약속 뒤 한마디는 대답할 자리가 없으니 묻는 줄은 빼고 */ return { ok: true, lines: [`호감 +${g}`, st0, lk ? `좋아하는 ${lk} 이야기로 신났다${w ? " · 알게 됐다" : ""}` : ""].filter(Boolean), msg: `${c.name}: "${tl || c.lines?.date || "오늘 재밌었어요."}"` }; } // 12-02 긴장 묶음: "고백할 수 있어요" 안내 없음 · 좋아하는 것을 알게 됨 · 인물별 대사
     const cfHint = heartOpen(s, id) && !rel.lover && !rel.spouse && !s.fam.spouse && rel.aff >= 70 && !viaDash(s, id) ? (RD.loveOpen(s) ? "마음이 닿은 것 같다 · 이제 고백할 수 있어요" : "마음이 닿은 것 같다 · 고백은 2회차부터 열려요") : "";
     return { ok: true, lines: [`호감 +${g}`, cfHint, stL(s, isForeign(c) ? "lang" : "talk", isForeign(c) ? 0.8 : 0.3, "meetup"), hit ? `좋아하는 ${r.pick(c.likes)} 이야기로 신났다` : ""].filter(Boolean), msg: `${c.name}: "${c.lines?.date || "오늘 재밌었어요."}"` };
   }
