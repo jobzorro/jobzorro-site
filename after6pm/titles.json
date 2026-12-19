@@ -311,6 +311,27 @@
    "job": "club"
   },
   {
+   "id": "m_pioneer_1",
+   "kind": "mod",
+   "name": "없던 취미를 만든",
+   "rar": 1,
+   "job": "pioneer"
+  },
+  {
+   "id": "m_pioneer_2",
+   "kind": "mod",
+   "name": "첫 수강생을 길러 낸",
+   "rar": 2,
+   "job": "pioneer"
+  },
+  {
+   "id": "m_pioneer_3",
+   "kind": "mod",
+   "name": "취미에 이름을 남긴",
+   "rar": 3,
+   "job": "pioneer"
+  },
+  {
    "id": "m_co_1",
    "kind": "mod",
    "name": "끝까지 사원증을 지킨",
@@ -404,7 +425,7 @@
   {
    "id": "f_all14",
    "kind": "feat",
-   "name": "열네 개의 퇴근 후",
+   "name": "모든 퇴근 후의 주인",
    "rar": 4
   },
   {

@@ -10,6 +10,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, pushUnl, clientOk } from "../core.js";
 import * as SYN from "../syn.js";
+import * as MGP from "../mg_phase.js"; // 12-19 미니게임 페이즈(재입찰 사건. 함수 안에서만 쓴다)
 import * as SJ from "../sj.js";
 import { TAGS, RISK, SLOTS, ITEMS, PAINTS, CLASSES, MODELS, GEN_RULE, CUSTS, TIERS, TIER_BLD, ERAS, WX_NEED, TIER_N, UND, MARKET, SVC } from "./carwash_data.js";
 export { TAGS, RISK, SLOTS, ITEMS, PAINTS, CLASSES, MODELS, CUSTS, TIERS, ERAS, WX_NEED, TIER_N, UND, MARKET, SVC };
@@ -607,7 +608,8 @@ export default {
       { const exN = C.corps.reduce((a, c) => a + (exOk(C, c) ? c.ex || 0 : 0), 0) * Math.min(1, corpDone / Math.max(1, corpDem)); rev += Math.round(exN * (B.co.exPrice - B.co.price) * P * qual(s) * K * cwFlat(s)); } // 임원 지정석: 노트가 있어야 그 자리 값을 받는다(없으면 다른 법인 차와 같은 값)
       if (corpDone < corpDem * 0.75 && wet < 3 && r.chance(B.co.lose)) { const c = C.corps.pop(); notes.push(`출장 세차: ${c.n} 계약이 끊겼어요. 약속한 대수를 못 채웠어요. 직원을 늘리거나 계약을 줄여요.`); } }
     if (co) for (const c of [...C.corps]) if (c.end != null && s.t >= c.end) { // 계약 기간이 끝나면 재입찰: 그동안 대수를 채웠으면 유리하다
-      if (r.chance(clamp(renewP(s) + (corpDone >= corpDem * 0.9 ? 0.05 : -0.2), 0.2, 0.95))) { c.end = s.t + B.co.term; exSet(s, c); notes.push(`출장 세차: ${c.n} 계약을 2년 더 이어 가요.`); } else { C.corps = C.corps.filter((y) => y !== c); notes.push(`출장 세차: ${c.n} 재입찰에서 졌어요. 계약이 끝났어요. 새 입찰을 넣어요.`); } }
+      if (r.chance(clamp(renewP(s) + (corpDone >= corpDem * 0.9 ? 0.05 : -0.2) + MGP.bidUp(c) /* 12-19 입찰가를 잘 써 냈으면 */, 0.2, 0.95))) { const tx = MGP.bidTerm(c); c.end = s.t + B.co.term + tx; exSet(s, c); notes.push(`출장 세차: ${c.n} 계약을 ${tx ? Math.round((B.co.term + tx) / 12) : 2}년 더 이어 가요.`); } else { C.corps = C.corps.filter((y) => y !== c); notes.push(`출장 세차: ${c.n} 재입찰에서 졌어요. 계약이 끝났어요. 새 입찰을 넣어요.`); } }
+    if (co) for (const c of C.corps) if (c.end != null && c.end - s.t === 1) MGP.event(s, "carwash2", { job: "carwash", cid: c.id, n: c.n, cars: c.cars }); /* 12-19 미니게임 페이즈: 재입찰 한 달 전, 입찰가 써 내기 */
     let resCap = Math.round(capS * dry / 4);
     let resRev = 0, resMat = 0; // 고급 거점의 정기 차는 모두 노트에 있는 차다. 사람들은 노트대로 닦는다(처방 대기 차는 못 맡는다)
     for (const b of C.bases.slice().sort((a, y) => y.owed - a.owed)) { if (b.hold || resCap <= 0) continue; const ld = b.tier ? b.load || 1.2 : 1, n = Math.min(b.owed, Math.floor(resCap / ld)); if (n <= 0) continue; b.owed -= n; b.done += n; b.back = Math.max(0, (b.back || 0) - n); resCap -= n * ld; resDone += n; resRev += n * (b.tier ? basePx(C, b) * (1 + noteK(C) * R.note.px) : B.price * rateOf(C, 0)); resMat += n * (b.tier ? b.mat || 1 : B.mat); b.sat = clamp(b.sat + n * (lack ? 0.3 : 0.8), 0, 100); }
@@ -709,7 +711,7 @@ export default {
     { key: "cw_keeper", title: "전속 관리인", test: (s) => !!s.carwash?.keeper, lines: ["수집가의 클래식카 석 대를 사고 없이 맡았다.", "차고 열쇠를 받았다. 달마다 관리비가 들어온다. 물은 여전히 한 통만 쓴다."] },
     { key: "cw_end_co", end: true, kind: "good", epi: "차량 관리 회사는 지금도 새벽에 문을 연다. 새 직원에게는 타월 접는 법부터 가르친다.", title: "차보다 장소를 먼저 본 사람", test: (s) => isCo(s) && (s.carwash?.staff || 0) >= 2 && (s.carwash?.corps || []).length >= 1 && (s.carwash?.months || 0) >= 120, lines: ["법인 계약을 맡은 지 여러 해가 지났다.", "직원들이 오늘도 남의 회사 지하 주차장에서 차단기를 통과한다."] },
     { key: "cw_end_solo", end: true, kind: "good", epi: "회사로 키우지는 않았다. 대신 십 년을 닦은 차가 있다. 그 차 주인은 차를 바꿀 때도 나에게 먼저 물었다.", title: "십 년 된 토요일", test: (s) => { const C = s.carwash; return !!C && !C.place && C.bases.length >= 2 && custAll(C) >= 10 && (C.months || 0) >= 120 && (C.lost || 0) <= 2 && !(C.fines > 0); }, lines: ["혼자서 두 건물을 십 년 넘게 돌았다.", "돈은 크지 않았다. 민원으로 쫓겨난 적은 거의 없다."] },
-    { key: "cw_end_lost", end: true, kind: "bad", epi: "승인은 받기는 어렵고 잃기는 쉬웠다. 마지막 건물에서 나온 날, 트렁크의 물통이 유난히 무거웠다.", title: "차단기가 안 올라간다", test: (s) => { const C = s.carwash; return !!C && !isCo(s) && (C.months || 0) >= 12 && custAll(C) < 3 && (C.lost || 0) + (C.fines || 0) >= 2; }, lines: ["승인을 잃거나 단속에 걸린 일이 두 번을 넘었다.", "정기 고객이 남지 않았다. 관리사무소 전화번호만 휴대폰에 남았다."] },
+    { key: "cw_end_lost", end: true, kind: "bad", epi: "승인은 받기는 어렵고 잃기는 쉬웠다. 마지막 건물에서 나온 날, 트렁크의 물통이 유난히 무거웠다.", title: "차단기가 안 올라간다", test: (s) => { const C = s.carwash; return !!C && !!s.sj?.active?.includes("carwash") /* 12-19 내가 접어서 거점이 0이 된 것은 빼기(펫시팅과 같게) */ && !isCo(s) && (C.months || 0) >= 12 && custAll(C) < 3 && (C.lost || 0) + (C.fines || 0) >= 2; }, lines: ["승인을 잃거나 단속에 걸린 일이 두 번을 넘었다.", "정기 고객이 남지 않았다. 관리사무소 전화번호만 휴대폰에 남았다."] },
   ],
   synergy: [
     { id: "cw_body", kind: "bad", n: "주말 세차 × 회사", need: "출장 세차 + 회사 다니는 중", desc: "맑은 주 하나에 두 번만 나갈 수 있어요. 회사를 나오면 네 번", test: (s) => !!s.sj?.active?.includes("carwash") && !(s.co.quit || s.co.fired) },

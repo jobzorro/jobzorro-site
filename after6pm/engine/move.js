@@ -12,6 +12,7 @@ import * as H40 from "./hard40.js"; // 12-06 상시 희망퇴직 회사 꼬리�
 import * as SJ from "./sj.js";
 import * as SEAT from "./coseat.js"; // 12-08 묶음 D: 두 번째 재취업부터 합격 글을 바꾼다
 import { hashStr } from "./rng.js";
+import { on as lvOn } from "./leave.js"; // 12-19 육아휴직 중엔 헤드헌터 제안·지원·추천이 없다
 
 // ───────── 손잡이(V-5 표 그대로. 사람 판 QA 뒤 여기만 고친다) ─────────
 export const MV = {
@@ -52,7 +53,7 @@ export function rejobWhy(s) {
   if (movesLeft(s) > 0 || MV.rejobFree === "any" || (MV.rejobFree === "fired" && s.co?.fired)) return null;
   return "이직 두 번을 다 쓰고 스스로 나와서 재취업은 막혔어요 · 투잡으로 버텨야 해요";
 }
-export function canStart(s) { return MV.on && movesLeft(s) > 0 && !busy(s) && !resting(s); }
+export function canStart(s) { return MV.on && movesLeft(s) > 0 && !busy(s) && !resting(s) && !lvOn(s); }
 export const seasonMul = (s) => (MV.season.m.includes(s.cal) ? MV.season.hi : MV.season.lo);
 const tierOf = (t) => MV.tier[t] || 2;
 const stepOf = (s, to) => Math.max(0, tierOf(to.type) - tierOf(s.co?.type));
@@ -151,7 +152,7 @@ export function chooseHhPost(s, r, i) { const o = s._offerP; delete s._offerP; i
 export function offerText(s, o) { const k = CT.knownLine(s, o); return `링크드온 메시지가 왔다. "${o.name} ${D.COMPANY_TYPES[o.type]?.n || ""} 포지션, 연봉 ${Math.round((CT.CO_MOVE.payUp - 1) * 100)}% 인상 가능합니다." 겸업 규정은 모른다.${k ? " " + k : ""}${H40.waveLine(s, o.name) ? " " + H40.waveLine(s, o.name) : ""}`; }
 
 // ───────── 직접 지원(새 행동 apply_job) ─────────
-export function canApply(s) { if (!MV.on) return "없음"; if (movesLeft(s) <= 0) return "이번 판 이직은 두 번까지예요"; if (busy(s)) return "이미 이직을 진행 중이에요"; if (resting(s)) return `지난 지원 뒤 쉬는 중이에요(${mvOf(s).rest - s.t}달)`; return null; }
+export function canApply(s) { if (!MV.on) return "없음"; if (lvOn(s)) return "휴직 중이에요"; if (movesLeft(s) <= 0) return "이번 판 이직은 두 번까지예요"; if (busy(s)) return "이미 이직을 진행 중이에요"; if (resting(s)) return `지난 지원 뒤 쉬는 중이에요(${mvOf(s).rest - s.t}달)`; return null; }
 // 12-06 대표: 직접 지원은 플레이어가 고른다(아직 안 간 두 벌 회사만). 고르는 창 한 줄 = 종류 · 팀 분위기 · 아는 사람 · 희망퇴직 꼬리표 · 서류 통과
 export function applyOptions(s) {
   return CT.applyList(s).map((x) => ({ ...x, kind: D.COMPANY_TYPES[x.type]?.n || "", pay: D.COMPANY_TYPES[x.type]?.pay || 0, whoN: x.who && CHAR[x.who] ? CHAR[x.who].name : "", wave: H40.waveTag(s, x.name), again: !!(mvOf(s).last && mvOf(s).last.name === x.name && mvOf(s).last.t > s.t - 24) }));

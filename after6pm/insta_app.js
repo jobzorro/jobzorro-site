@@ -6,6 +6,10 @@ const UTAG = '<span style="display:inline-block;border-radius:999px;padding:1px 
 
 // 화보(ui.js CINE_BG·CINE_TAG 에 합친다). 그림 파일이 없으면 이 배경 + 사람 그림 겹치기
 export const CINE_BG = { in_hot_roof: "rooftop", in_hot_river: "street", in_hot_popup: "popup", in_hot_gallery: "gallery", in_collab: "cafe", in_shoot: "gallery", in_era: "rooftop", in_brand: "popup", in_fanmeet: "cafe" };
+// 12-19 플랫폼 묶음 화보(igp_*): 글 화보(칸 × 주제 묶음·장비·터진 날) · 대세가 바뀌는 날 · 손에 익은 날. 그림이 없으면 집 배경
+for (const c of ["photo", "reels", "info", "vlog"]) for (const g of ["life", "out", "work", "pro", "hit", "daily", "fit", "food", "space", "career", "travel", "pet", "fashion"]) CINE_BG[`igp_${c}_${g}`] = "home";
+for (const k of ["short", "live", "audio", "room", "letter"]) { CINE_BG[`igp_move_${k}`] = "home"; CINE_BG[`igp_fit_${k}`] = "home"; }
+CINE_BG.igp_post = "home";
 export const CINE_TAG = Object.fromEntries(Object.keys(CINE_BG).map((k) => [k, "인별그램"]));
 export const DUO = new Set(["in_collab", "in_shoot", "in_era", "in_hot_roof", "in_hot_river", "in_hot_popup", "in_hot_gallery"]); // 상대와 나를 같이 세운다
 
@@ -31,7 +35,7 @@ export function board(ctx) {
     ${INS.banned(s) ? `<div class="tiny" style="margin-top:6px;color:#e0245e;font-weight:700">⛔ 계정 정지 중(${i.ban.left}달 남음)${i.sub?.on ? ` · 부계정 ${i.sub.f.toLocaleString()}명` : ""}</div>` : ""}
     ${i.cc ? `<div class="tiny muted" style="margin-top:6px">컨셉 수명 '${st.n}' · 팬심 ${Math.round(i.fan)} · 논란 ${Math.round(i.ctrv)}${i.trend ? ` · 요즘 유행 ${esc(INS.TOPICS[i.trend.topic].n)} × ${esc(INS.FMTS[i.trend.fmt].n)}` : ""}</div>` : ""}
     ${b.inbox + b.dm + b.deal ? `<div class="igquick">${[["inbox", "💬 댓글함", b.inbox], ["dm", "✉ DM", b.dm], ["deal", "🤝 협찬함", b.deal]].filter((x) => x[2]).map(([k, t, c]) => `<button data-igopen="${k}">${t} <b>${c}</b></button>`).join("")}</div>` : ""}
-    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">인별이 크는 법 자세히 ▾</summary><div class="tiny muted">인별은 매력이 아니라 컨셉·꾸준함·댓글 관리로 커요. 약속한 만큼 못 올리면 연속 기록이 끊기고, 한 달을 통째로 쉬면 두 달간 노출이 반토막 나요.</div></details></div>${chBoard()}`;
+    <details style="margin-top:6px"><summary class="tiny muted" style="cursor:pointer">인별이 크는 법 자세히 ▾</summary><div class="tiny muted">인별은 매력이 아니라 컨셉·꾸준함·댓글 관리로 커요. 약속한 만큼 못 올리면 연속 기록이 끊기고, 한 달을 통째로 쉬면 두 달간 노출이 반토막 나요.</div></details></div>${chBoard()}${adBoard()}`;
 }
 // 챌린지(11-26) 플랫폼 칸: 지금 대세 · 내가 있는 곳 · 협찬 단가 · 버티는 중이면 노출과 [갈아타기] · '진짜 사람' 신뢰도. 3년 차 예고부터 보인다
 function chInfo() {
@@ -71,7 +75,7 @@ export function openInsta(ctx, t = "feed", opt = {}) {
   clearInterval(poll); poll = setInterval(() => { if (!el || !el.isConnected) return clearInterval(poll); if (game) return; const s2 = sigOf(); if (s2 !== sig) draw(); }, 600);
 }
 export function closeInsta() { postI = null; fresh = null; clearTimeout(freshT); stopGame(); clearInterval(poll); el?.remove(); el = null; try { X?.render(); } catch (e) {} }
-function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, trOpen ? 1 : 0, ttlOpen ? 1 : 0] : [])] : [])].join("|"); } // 12-15 묶음 5: 트리·칭호 // 12-14 분야 RPG: 촬영·노트가 바뀌면 다시 그린다
+function sigOf() { const s = S(), i = I(); return [s.t, s.ap, s.pending ? 1 : 0, i.f, i.upN, i.upT, (i.dm || []).filter((d) => !d.done).length, i.inbox?.done, (i.offers || []).length, i.cc && INS.ccKey(i.cc), i.plan, i.insT, Math.round(i.cons), i.ban?.left || 0, i.sub?.on ? 1 : 0, (i.hidAds || []).length, i.meetT, i.pf?.at, i.pf?.era, i.pf?.newM, Math.round(i.real ?? 0), i.fsT, i.pf?.ad ? JSON.stringify(i.pf.ad) : "", ...(INS.rpgOn(s) ? [i.rpg.n, i.rpg.note.length, i.rpg.scN, i.rpg.seq, Math.round(Object.values(i.rpg.gxp || {}).reduce((a, b) => a + b, 0)), JSON.stringify(i.rpg.wl || {}), i.rpg.bk?.n, i.rpg.vd?.n, i.rpg.mt, stOpen ? 1 : 0, xArm, (i.rpg.im || []).join(","), i.rpg.mm?.id, Object.keys(i.rpg.cb || {}).length, Object.keys(i.rpg.cbH || {}).length, JSON.stringify(i.rpg.lt?.mx || null), i.rpg.lt?.nf?.n, ...(INS.treeOn(s) ? [JSON.stringify(i.rpg.tr.got), i.rpg.tr.c1?.d, i.rpg.tr.c2 ? 1 : 0, INS.treeFree(s), i.rpg.tr.ts, Object.keys(i.rpg.tr.tt || {}).length, trOpen ? 1 : 0, ttlOpen ? 1 : 0] : [])] : [])].join("|"); } // 12-15 묶음 5: 트리·칭호 // 12-14 분야 RPG: 촬영·노트가 바뀌면 다시 그린다
 
 let drawK = ""; // 12-15 QA 2차: 같은 탭·같은 화면을 다시 그릴 때는 스크롤 자리를 지킨다(노트 × 첫 누름에 맨 위로 튀던 것)
 function draw() {
@@ -100,11 +104,11 @@ function feedParts() {
     cb: `<div class="igcb"><span>컨셉: ${esc(INS.ccName(i.cc))}</span><button data-igedit>바꾸기</button></div>${rpgImg()}`, // 12-15 분야 RPG 묶음 3: 컨셉 줄 아래 계정 이미지 한 줄(끄면 빈 글)
     meter: `<div class="igmeter"><div class="row"><span>컨셉 일관성 <b>${Math.round(i.cons)}</b></span><span>${esc(INS.PLANS[i.plan].n)} 약속 <b>${n}/${need}</b> · ${i.streak}달 연속${i.angry > 0 ? ' · <em class="igbad">노출 반토막</em>' : ""}</span></div><div class="igmb"><i style="width:${Math.round(i.cons)}%"></i></div></div>`,
     chips: `<div class="igchips"><span>수명 '${st.n}'</span>${i.trend ? `<span>유행 ${esc(INS.TOPICS[i.trend.topic].n)}×${esc(INS.FMTS[i.trend.fmt].n)}</span>` : ""}<span class="igfan">팬심 ${Math.round(i.fan)}</span><span class="igctv">논란 ${Math.round(i.ctrv)}</span></div>`,
-    extra: `${f30Feed()}${rpgFeed()}
+    extra: `${f30Feed()}${rpgFeed()}${adFeed()}
     ${KL() === "grid" || INS.holding(s) || INS.realOn(s) ? chFeed() : ""}`, // 12-10 플랫폼 화면은 '새 문법' 줄을 위에 따로 둔다
     acts: `<div class="igacts">${KL() === "live" ? "" : `<button class="igbtn pri" data-igpost ${why ? `data-why="${esc(why)}"` : ""}>${esc(vb.post || "＋ 올리기")} ⚡${ap}</button>`}${rest}</div>`,
     sheets: `${sheet === "sub" ? `<div class="igsheet"><div class="igsh">부계정 키우기 · 지금 ${(i.sub?.f || 0).toLocaleString()}명</div><button class="${i.sub?.on ? "on" : ""}" data-igsetsub="1"><b>키운다</b><span>매달 멘탈 ${INS.F30.sub.mental}·피로 조금. 본계정의 ${Math.round(INS.F30.sub.share * 100)}%까지 천천히 따라 커요. 본계정이 막히면 이사 갈 곳</span></button><button class="${i.sub?.on ? "" : "on"}" data-igsetsub="0"><b>안 키운다</b><span>품이 안 들어요. 대신 계정이 막히면 0부터</span></button></div>` : ""}
-    ${sheet === "post" ? `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>` : ""}
+    ${sheet === "post" ? (INS.IG_PLAT_ON ? candSheet(vb) : `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>`) : ""}
     ${sheet === "plan" ? `<div class="igsheet"><div class="igsh">업로드 약속(올리기 1번 = 한 주치 몰아 올리기)</div>${Object.entries(INS.PLANS).map(([k, p]) => `<button class="${+k === i.plan ? "on" : ""}" data-igsetplan="${k}"><b>${esc(p.n)} · 한 달 ${p.need}번</b><span>노출 ×${p.mult}${p.mental ? ` · 매달 멘탈 ${p.mental}` : ""}</span></button>`).join("")}</div>` : ""}` };
 }
 function pgFeed() {
@@ -415,6 +419,9 @@ function bind() {
   on("[data-igplan]", () => { sheet = sheet === "plan" ? null : "plan"; draw(); });
   on("[data-igsetplan]", (b) => { const r = INS.setPlan(S(), b.dataset.igsetplan); X.toast([], r.msg); sheet = null; X.save(); draw(); });
   on("[data-igkind]", (b) => { sheet = null; act("in_post", b.dataset.igkind); });
+  on("[data-igcand]", (b) => { sheet = null; act("in_post", b.dataset.igcand); }); // 12-19 후보 카드 고르기 · 적응 과제
+  on("[data-igad]", (b) => { const [id, oi] = b.dataset.igad.split(":"); const s = S(); if (s.pending) return X.afterRes({ ok: true, lines: [] }); const r = INS.adaptDo(s, id, +oi); if (!r.ok) return X.toast([], r.msg); X.afterRes(r); setTimeout(draw, 30); });
+  on("[data-igadopen]", () => { adOpen = !adOpen; draw(); });
   on("[data-igreel]", () => act("in_reel"));
   on("[data-igsub]", () => { sheet = sheet === "sub" ? null : "sub"; draw(); });
   on("[data-igsetsub]", (b) => { const r = INS.setSub(S(), b.dataset.igsetsub === "1"); X.toast([], r.msg); sheet = null; X.save(); draw(); });
@@ -646,13 +653,81 @@ function postOv() {
     ${v.tags.length ? `<div class="igp-tags">${v.tags.map((x) => `<span>#${esc(x)}</span>`).join(" ")}</div>` : ""}
     <div class="igp-cm">댓글 ${n1(v.cmts)}개 모두 보기</div>
     <div class="igp-best">${v.best.map((b) => `<div><b>${esc(b.me ? me : b.u)}</b><span>${esc(b.t)}</span>${b.h ? `<small>♡ ${n1(b.h)}</small>` : ""}</div>`).join("")}</div>
+    ${madeHtml(f)}
   </div></div>`;
+}
+// ───────── 12-19 플랫폼 묶음: 후보 카드 석 장 · 적응 과제 · 글 화보 ─────────
+let adOpen = true;
+const CELL_T = { photo: "글·사진 · 그림 위주", reels: "영상 · 그림 위주", info: "글·사진 · 내용 위주", vlog: "영상 · 내용 위주" };
+const cellLine = (f) => (f.cl && INS.FMTS[f.cl] ? `${INS.FMTS[f.cl].n} · ${CELL_T[f.cl]}` : "");
+function madeHtml(f) { if (!INS.IG_PLAT_ON || !f?.cg) return ""; igpcCss(); return `<div class="igpc-made"><img src="img/cg/${X.esc(f.cg)}" alt="" loading="lazy"><span>이 글을 만든 날${cellLine(f) ? ` · ${X.esc(cellLine(f))}` : ""}</span></div>`; }
+function igpcCss() {
+  if (document.getElementById("igpc-css")) return;
+  const st = document.createElement("style"); st.id = "igpc-css";
+  st.textContent = `.igsheet.igpc button.igpc-c{flex-direction:row;align-items:stretch;gap:9px;padding:8px}
+.igpc-c>i{flex:none;width:104px;aspect-ratio:3/2;border-radius:8px;background:#ddd center/cover no-repeat;position:relative;overflow:hidden}
+.igpc-c>i u{position:absolute;left:4px;bottom:4px;text-decoration:none;font-style:normal;font-size:10.5px;font-weight:800;color:#fff;background:#000a;border-radius:5px;padding:1px 5px}
+.igpc-c>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.igsheet.igpc .igpc-c em{font-style:normal;font-size:11px;font-weight:800;color:#0a6fc2}
+.igsheet.igpc .igpc-c b{font-size:13px;line-height:1.3;word-break:keep-all}
+.igsheet.igpc .igpc-c p{display:flex;flex-wrap:wrap;gap:3px;margin:1px 0 0}
+.igsheet.igpc .igpc-c p span{font-size:10.5px;font-weight:700;border-radius:999px;padding:1px 6px;white-space:nowrap;color:#1c6b3c;background:#e6f6ec}
+.igsheet.igpc .igpc-c p span.b{color:#9b2c2c;background:#fdeaea}.igsheet.igpc .igpc-c p span.p{color:#7a5a00;background:#fff1cc}
+.igsheet.igpc .igpc-c small{font-size:11.5px;color:#555;line-height:1.3}
+.igsheet.igpc .igpc-c.on0{background:#f5faff}
+.igk-feed .igsheet.igpc .igpc-c em{color:var(--k-ac)}.igk-feed .igsheet.igpc .igpc-c small{color:var(--k-sub)}.igk-feed .igsheet.igpc .igpc-c.on0{background:var(--k-card)}
+.igp-fresh.igpc-fr{flex-direction:column;align-items:stretch;gap:6px}.igpc-frrow{display:flex;gap:10px;align-items:center}
+.igpc-shot{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#222}.igpc-shot img{width:100%;height:100%;object-fit:cover;display:block}
+.igpc-shot em{position:absolute;left:8px;bottom:6px;font-style:normal;font-size:11px;font-weight:800;color:#fff;background:#000a;border-radius:6px;padding:2px 7px}
+.igpc-made{margin:10px 12px 0;border-radius:10px;overflow:hidden;position:relative;aspect-ratio:16/9;background:#222}.igpc-made img{width:100%;height:100%;object-fit:cover;display:block}
+.igpc-made span{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:700;color:#fff;background:#000a;border-radius:6px;padding:2px 7px}
+.igad{margin:0 14px 8px;border:1px solid #cfe3ff;background:#f6faff;border-radius:12px;overflow:hidden;font-size:12px;color:#111}
+.igad.raw{border-color:#f6c6d4;background:#fff7f8}
+.igad-h{display:flex;gap:8px;align-items:center;padding:8px 10px;cursor:pointer}.igad-h>i{flex:none;width:54px;aspect-ratio:3/2;border-radius:7px;background:#ccd center/cover no-repeat}
+.igad-h>div{flex:1;min-width:0}.igad-h b{font-size:13px}.igad-h span{display:block;font-size:11.5px;color:#555;line-height:1.35}.igad.raw .igad-h span em{font-style:normal;color:#e0245e;font-weight:800}
+.igad-h small{font-size:11px;color:#8e8e8e;white-space:nowrap}
+.igad-r{border-top:1px solid #e3eefc;padding:7px 10px}.igad.raw .igad-r{border-color:#f8dbe3}
+.igad-r>b{font-size:12.5px}.igad-r>b i{font-style:normal;font-weight:800;margin-right:4px;color:#8e8e8e}.igad-r.ok>b{color:#2e9d57}.igad-r.ok>b i{color:#2e9d57}
+.igad-r>span{display:block;font-size:11.5px;color:#666;line-height:1.35;margin-top:1px}
+.igad-o{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.igad-o button{border:1px solid #cfd8e6;border-radius:9px;background:#fff;color:#111;padding:6px 7px;text-align:left;display:flex;flex-direction:column;gap:1px;min-height:44px}
+.igad-o button b{font-size:12px;line-height:1.3;word-break:keep-all}.igad-o button small{font-size:10.5px;color:#737373}
+.igad-o button.off{opacity:.5}
+.igad-pb{height:6px;border-radius:3px;background:#dfe8f5;margin-top:5px;overflow:hidden}.igad-pb u{display:block;height:100%;background:#0095f6}
+.igk-feed .igad{background:var(--k-card);border-color:var(--k-line);color:var(--k-fg)}.igk-feed .igad-h span,.igk-feed .igad-r>span{color:var(--k-sub)}.igk-feed .igad-r{border-color:var(--k-line)}.igk-feed .igad-o button{background:var(--k-bg);color:var(--k-fg);border-color:var(--k-line)}.igk-feed .igad-o button small{color:var(--k-sub)}.igk-feed .igad-pb{background:var(--k-line)}.igk-feed .igad-pb u{background:var(--k-ac)}`;
+  document.head.appendChild(st);
+}
+// [올리기] → 후보 석 장 가운데 하나. 형식(영상 / 사진·카드) × 성격(내용 / 그림)에 따라 노출과 일관성이 갈린다
+function candSheet(vb) {
+  const s = S(), esc = X.esc, L = INS.postCands(s); igpcCss();
+  if (!L.length) return `<div class="igsheet"><div class="igsh">이번 ${esc(kJo(vb.unit || "게시물", "은", "는"))}?</div>${Object.entries(INS.POSTS).map(([k, p]) => `<button data-igkind="${k}"><b>${esc(p.n)}</b><span>${esc(p.d)}</span></button>`).join("")}</div>`;
+  const chip = (w) => { const [k, t] = [w[0], w.slice(2)]; return `<span class="${k === "b" ? "b" : ""}">${esc(t)}</span>`; };
+  const one = (c) => `<button class="igpc-c${c.i === 0 ? " on0" : ""}" data-igcand="${c.arg}"><i${c.cg ? ` style="background-image:url(img/cg/${esc(c.cg)})"` : ""}>${c.cell === "reels" || c.cell === "vlog" ? "<u>▶ 영상</u>" : ""}</i><div><em>${esc(c.nm)} · ${esc(c.tag)}</em><b>${esc(c.title)}</b><p>${c.prac ? '<span class="p">적응 연습</span>' : ""}${c.i === 0 ? "" : c.why.map(chip).join("")}</p><small>${c.i === 0 ? "컨셉대로 · 일관성이 오른다" : `일관성 −${4 - (c.two ? INS.IPL.K.two : 0)} · 노출 ×${c.mul.toFixed(2)} · 가끔 뜻밖의 반응`}</small></div></button>`;
+  return `<div class="igsheet igpc"><div class="igsh">무엇을 올릴까요? <span style="font-weight:500">어느 것이든 ⚡는 같아요</span></div>${L.map(one).join("")}<button data-igkind="off"><b>오늘은 그냥 내 얘기</b><span>${esc(INS.POSTS.off.d)}</span></button></div>`;
+}
+// 적응 과제(앱 피드): 대세가 바뀐 뒤 세 가지. 연습 글은 올리면 저절로 세고, 나머지 둘은 여기서 고른다
+function adFeed() {
+  const s = S(), A = INS.adaptInfo(s); if (!A) return ""; igpcCss(); const esc = X.esc;
+  const head = A.ahead ? `${esc(A.nm)}에 갈 준비 · 남은 과제 ${A.left}` : `${esc(A.nm)} 적응 과제 · 남은 과제 ${A.left}`;
+  const sub = A.ahead ? "버티는 동안 미리 해 두면 갈아탄 날 바로 손에 익어요." : A.raw ? `<em>문법이 아직 서툴러요 · 노출 −${Math.round((1 - INS.IPL.K.raw) * 100)}%</em> · 세 가지를 끝내면 사라져요.` : A.newM > 0 ? `새 문법을 익히는 중(${A.newM}달 남음). 과제 하나를 끝낼 때마다 한 달씩 줄어요.` : "세 가지를 끝내면 손에 익어요.";
+  const row = (r) => { const dn = r.done; if (r.id === "p") return `<div class="igad-r${dn ? " ok" : ""}"><b><i>${dn ? "✓" : "○"}</i>${esc(r.n)} <span style="font-weight:500;color:#8e8e8e">${r.pr}/${r.need}</span></b>${dn ? "" : `<span>${esc(r.d)} [올리기]에서 '적응 연습' 표시가 붙은 글을 고르면 돼요.</span>`}<div class="igad-pb"><u style="width:${Math.round(r.pr / r.need * 100)}%"></u></div></div>`;
+    return `<div class="igad-r${dn ? " ok" : ""}"><b><i>${dn ? "✓" : "○"}</i>${esc(r.n)}</b>${dn ? `<span>${esc(r.o[r.pick]?.t || "")}</span>` : `<span>${esc(r.d)}</span><div class="igad-o">${r.o.map((o, k) => { const why = INS.adaptWhy(s, r.id, k); return `<button class="${why ? "off" : ""}" data-igad="${r.id}:${k}" ${why ? `data-why="${esc(why)}"` : ""}><b>${esc(o.t)}</b><small>${esc(o.s)}</small></button>`; }).join("")}</div>`}</div>`; };
+  return `<div class="igad${A.raw ? " raw" : ""}"><div class="igad-h" data-igadopen><i${A.cg ? ` style="background-image:url(img/cg/${esc(A.cg)})"` : ""}></i><div><b>${head}</b><span>${sub}</span></div><small>${adOpen ? "접기 ▴" : "펼치기 ▾"}</small></div>${adOpen ? A.rows.map(row).join("") : ""}</div>`;
+}
+// 적응 과제(보드): 무엇이 남았고 왜 노출이 깎이는지. 고르는 것은 앱에서
+function adBoard() {
+  const s = S(), A = INS.adaptInfo(s); if (!A) return ""; const esc = X.esc;
+  const st = A.ahead ? "버티는 동안 미리 해 둘 수 있어요" : A.raw ? `<span style="color:#e0245e;font-weight:700">문법이 아직 서툴러요 · 노출 −${Math.round((1 - INS.IPL.K.raw) * 100)}%</span> · 과제를 끝내면 사라져요` : A.newM > 0 ? `새 문법을 익히는 중 · ${A.newM}달 남음` : "세 가지를 끝내면 손에 익어요";
+  return `<div class="card igboard" style="margin-top:8px"><div class="row"><div class="grow"><h3 style="margin:0">${esc(A.nm)} ${A.ahead ? "갈 준비" : "적응 과제"} <small>${3 - A.left}/3</small></h3><div class="tiny muted">${st}</div></div><button class="btn sm" data-igopen="feed">과제 보기</button></div>
+    <div class="tiny" style="margin-top:6px">${A.rows.map((r) => `<div>${r.done ? "✓" : "○"} ${esc(r.n)}${r.id === "p" ? ` <span class="muted">${r.pr}/${r.need}</span>` : ""}</div>`).join("")}</div></div>`;
 }
 function freshHtml() {
   if (!fresh || tab !== "feed" || edit || postI !== null) return "";
   const f = (I().feed || [])[0]; if (!f || f.t !== S().t) return "";
   const v = pv(f, 0); if (!v) return ""; igCss();
-  return `<div class="igp-fresh" data-igfresh><div class="igp-fr t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i></div><div class="tx"><b>게시 완료${v.hit ? " 🔥" : ""}</b><span>${X.esc(v.first)}</span></div><button>보기</button></div>`;
+  const shot = INS.IG_PLAT_ON && f.cg ? (igpcCss(), `<div class="igpc-shot"><img src="img/cg/${X.esc(f.cg)}" alt=""><em>${X.esc(cellLine(f))}</em></div>`) : ""; // 12-19 이 글을 만든 장면(화보)
+  const rowH = `<div class="igp-fr t-${v.filt}"><img src="${v.src}" alt=""><i class="igp-fx"></i></div><div class="tx"><b>게시 완료${v.hit ? " 🔥" : ""}</b><span>${X.esc(v.first)}</span></div><button>보기</button>`;
+  return shot ? `<div class="igp-fresh igpc-fr" data-igfresh>${shot}<div class="igpc-frrow">${rowH}</div></div>` : `<div class="igp-fresh" data-igfresh>${rowH}</div>`;
 }
 // ───────── 12-10 플랫폼 화면 6벌(data/insta_plat.json → INS.skinOf). 사진 피드(grid)는 위 pgFeed 그대로 ─────────
 // 숫자는 게시물 보기(IGP.view)의 좋아요·조회·댓글·저장에서 바로 만든다(엔진 값은 바꾸지 않는다)
@@ -878,7 +953,11 @@ export function postDemo(ctx, topic, tone, mode) {
   if (INS.rpgOn(s) && /-igtree/.test(location.hash) && i.rpg?.tr) { const R = i.rpg, Tr = R.tr; R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? -1; R.pt = Math.max(R.pt || 0, 6); i.lv = Math.max(i.lv || 1, 3); R.gxp[T] = 400; R.wl[T] = { n: 2, m: {}, re: 0 }; Tr.c1 = { d: "info", t: s.t }; Tr.got = { b1: 1, b2: 1, b3: 1, i1: 1, i2: 1, i3: 1, c1: 1 }; Tr.sp = 7; if (/-igtree_c2/.test(location.hash)) { Tr.c2 = { t: s.t }; for (const id of ["i7", "i8", "i9", "c7"]) Tr.got[id] = 0.5; } Tr.tt = { [`f_${T}_0`]: s.t, t_two: s.t }; Tr.ts = `f_${T}_0`; trOpen = true; } // 12-15 묶음 5 시험 주소: -igtree(1차판) · -igtree_c2(플랫폼판·반쯤 찍힌 칸) · 칭호 띠
   if (INS.rpgOn(s) && /-iglate/.test(location.hash) && i.rpg?.lt) { const R = i.rpg, L = R.lt, B = T === "fit" ? "food" : "fit"; s.t = Math.max(s.t, 131); R.n = Math.max(R.n || 0, 3); R.open = R.open ?? -1; R.p1 = R.p1 ?? s.t - 130; L.t0 = s.t - 130; L.f0 = B; for (const f of [T, B]) { R.gxp[f] = 900; R.wl[f] = { n: 2, m: {}, re: 0 }; } i.rbT = -99; L.seen = 1;
     if (/-iglate_nf/.test(location.hash)) { const ka = `${T}.${Object.keys(INS.RPGD.FIELDS[T].tags)[0]}`, kb = `${B}.${Object.keys(INS.RPGD.FIELDS[B].tags)[0]}`; L.mx = { a: T, b: B, ka, kb, t: s.t - 14, n: 31 }; L.mn = 31; L.nf = { n: INS.RPGD.nfNames(ka, kb)[0], a: T, b: B, ka, kb, t: s.t - 8, cp: s.t - 2, cpN: 1 }; } } // 12-15 묶음 6 시험 주소: -iglate(분야 섞기 고르기) · -iglate_nf(섞는 중 · 신분야)
+  if (INS.IG_PLAT_ON && /_adapt/.test(location.hash) && i.pf?.at >= 1) { INS.IPL.adStart(s, i.pf.at); if (/_adaptraw/.test(location.hash)) i.pf.newM = 0; if (/_adaptone/.test(location.hash)) { i.pf.ad.pr = 1; i.pf.ad.d.a = 1; } } // 12-19 시험 주소: _plat<n>_adapt(적응 과제) · _adaptraw(서툰 문법) · _adaptone(하나씩 한 상태) · _cand(후보 석 장 펼침)
   openInsta(ctx, "feed");
+  if (INS.IG_PLAT_ON && /_made/.test(location.hash) && i.feed[0]) Object.assign(i.feed[0], { cl: "photo", cg: "igp_photo_life_1.webp" }); // 12-19 시험 주소 _made: 게시물 크게 보기의 '이 글을 만든 날' 그림
+  if (INS.IG_PLAT_ON && /_mgf/.test(location.hash)) s.mgForce = 1; // 12-19 시험 주소 _mgf: 다음 올리기에 미니게임 제안(플랫폼별 게임 확인)
+  if (INS.IG_PLAT_ON && /_cand/.test(location.hash)) { sheet = "post"; draw(); return; }
   if (mode === "res") { act("in_post", "on"); return; }
   if (mode !== "feed") { postI = 0; draw(); }
 }

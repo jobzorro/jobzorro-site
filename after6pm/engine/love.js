@@ -639,7 +639,7 @@ export const lvtRand = (s, ...k) => hr(s, ...k);
 // ── 12-02 연애 개인 컷(web/img/lv/<id>_<cut>.webp · 목록 GEN.LV_CUTS). 파일이 있을 때만, 같은 컷은 한 판에 한 번
 // 본 컷: s.lvSeen{ "c001_date": 본 달 } · 회차를 넘는 앨범: meta.lvAlbum{ c001: ["date", …] }(heroine.js metaOut 이 같이 적는다)
 // 장면·행동 결과에 lvCut: "img/lv/c001_date.webp" 를 붙인다(화면은 lvCut 이 있으면 화보 cine 대신 이 그림)
-export const LV_CUT_KINDS = ["date", "night", "wed", "kid", "end50"];
+export const LV_CUT_KINDS = ["date", "night", "wed", "preg1", "preg2", "preg3", "kid", "end50"]; // 12-19 임신 화보 3단계(preg1~3, 아내만. kids.js pgArt 가 붙인다)
 export const cutPath = (id, cut) => (((GEN.LV_CUTS || {})[id] || []).includes(cut) ? `img/lv/${id}_${cut}.webp` : null);
 export function cutFor(s, id, cut) { if (!lvtOn() || !id) return null; const p = cutPath(id, cut); if (!p) return null; const k = id + "_" + cut; s.lvSeen = s.lvSeen || {}; if (s.lvSeen[k] != null) return null; s.lvSeen[k] = s.t; return p; }
 export function endCut(s) { const sp = s.fam?.spouse; if (!lvtOn() || !sp) return null; const p = cutPath(sp, "end50"); if (!p) return null; s.lvSeen = s.lvSeen || {}; if (s.lvSeen[sp + "_end50"] == null) s.lvSeen[sp + "_end50"] = s.t; return p; } // 50세 엔딩 화면의 배우자 컷(여러 번 불러도 같은 그림)

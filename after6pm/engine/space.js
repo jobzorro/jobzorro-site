@@ -9,6 +9,7 @@
 import * as D from "./defs.js";
 import { addMoney, won, helpers } from "./core.js";
 import * as SYN from "./syn.js";
+import * as MGP from "./mg_phase.js"; // 12-19 미니게임 페이즈(재계약 사건. 함수 안에서만 쓴다)
 
 export const SPACE = {
   airbnb: { units: (s) => s.ab?.units, label: "에어씨앤씨 비용", base: (u) => u.setup || 1200, rent: true, furn: [30, 42], furnCost: 0.55, what: "침구·가전·소품 교체", call: 0.08, fix: [15, 60],
@@ -48,7 +49,7 @@ export function spaceMonth(s, r, notes) {
     const L = (C.units(s) || []).filter((u) => u && u.months > 0);
     if (!L.length) continue;
     for (const u of L) {
-      const up = () => { u.rent = Math.round(u.rent * (1 + rentUpOf(s, job, u))); notes.push(rentUpLine(s, job, u)); };
+      const up = () => { const was0 = u.rent, v0 = rentUpOf(s, job, u); u.rent = Math.round(u.rent * (1 + v0)); notes.push(rentUpLine(s, job, u)); if (v0 > SPACE_RENT_GOOD) MGP.event(s, "deal1", { job, id: u.id, name: u.name, was: was0, now: u.rent, pct: Math.round(v0 * 1000) / 10, lo: Math.round(SPACE_RENT_GOOD * 1000) / 10, months: u.months }); /* 12-19 미니게임 페이즈: 재계약 자리에서 직접 흥정(결과는 지금 인상 범위 안) */ };
       const ucStory = job === "ucafe" && !!s.sx?.ucafe; // 재계약 장면이 있는 투잡
       if (ucStory && u.rentUpT && !u.ucsRenew && !u.rentWait) u.ucsRenew = 1; // 옛 저장: 자동 인상을 이미 받은 매장은 장면을 닫는다
       if (C.rent && u.months % 24 === 0 && u.rentUpT !== u.months) { u.rentUpT = u.months; if (ucStory && u.months === 24 && !u.ucsRenew) { u.rentWait = 1; u.rentPre = u.rent; } /* 첫 재계약은 장면이 정한다 */ else up(); }

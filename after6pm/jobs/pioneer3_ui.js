@@ -25,7 +25,7 @@ const fc = (c, id, nm) => { const f = id && c.E.CHAR[id] ? faceOf(c, id) : null;
 // 나만의 기술(실력 막대 아래)
 export function tech(c) {
   if (!on(c)) return ""; const { S, esc } = c, T = S.pioneer; if (!T?.x3) return "";
-  const L = P3.techList(S), cell = (i) => { const j = T.x3.tech?.[i], t = j != null ? L[i]?.[j] : null; return t ? `<div class="on"><b>✦ ${esc(t.n)}</b>${esc(P3.techD(S, t))}</div>` : `<div><b>🔒 ${i + 1}번째 기술</b>실력 '${esc(PN.cellOf(PN.SKILL_CELLS, X3.TECH_AT[i]))}'</div>`; };
+  const L = P3.techList(S), cell = (i) => { const j = T.x3.tech?.[i], t = j != null ? L[i]?.[j] : null; return t ? `<div class="on"><b>✦ ${esc(t.n)}</b>${esc(P3.techD(S, t))}</div>` : `<div><b>빈 자리</b>아직 고르지 않았어요</div>`; };
   return `<div class="card"><div class="row"><b>나만의 기술</b><span class="grow"></span><span class="tiny muted">${Object.keys(T.x3.tech || {}).length}/3</span></div><div class="tiny muted">이 분야에서 나만 하는 것. 실력이 칸을 넘을 때 하나씩 고른다.</div><div class="a6pn3-tk">${[0, 1, 2].map(cell).join("")}</div></div>`;
 }
 // 첫 세 명 + 관심 회원(기존 인물)

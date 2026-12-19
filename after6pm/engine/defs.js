@@ -722,6 +722,7 @@ export const AB_BIZ_ON = _sw("ABBIZ", "abbiz"); /* 12-17 에어씨앤씨 사업�
 export const BY_BIZ_ON = _sw("BYBIZ", "bybiz"); /* 12-17 구매대행 사업형: 운영 이익 배율 · 가게 낡음 · 손보기 · 채널 바꾸기 · 넘기기(engine/jobs/buying_biz.js). 기본 켬. 끄기: 봇 BYBIZ=0 · 주소 -bybizoff */
 export const TR_STAGE_ON = _sw("TRSTG", "trstg"); // 12-01 타로 보드 단계화(친구 봐주기 → 온라인 무료 상담 → 단골 상담가 → 전문 상담가 → 상담실). 기본 켬. 끄기: TRSTG=0 · 주소 -trstgoff
 export const PS_STAGE_ON = _sw("PSSTG", "psstg"); // 12-01 펫시팅 보드 단계화(대표 "오케이"). 기본 켬. 끄기: PSSTG=0 · 주소 -psstgoff
+export const PS_SPECIES_ON = PS_STAGE_ON && _sw("PSSP", "pssp"); /* 12-19 펫시팅 종 일곱 갈래 · 종별 돌봄 노트 · 문의 카드 · 물어볼 것 셋 중 둘 · 직원에게 맡김(engine/jobs/petsit_species.js · petsit_data.js). 기본 켬. 끄기: 봇 PSSP=0 · 주소 -psspoff */
 export const UC_STAGE_ON = _sw("UCSTG", "ucstg"); // 12-16 무인카페 보드 단계화(셔터 올린 날 → 동네 단골 → 흑자 사장님 → 2호점 → 무인 체인 오너, engine/ucafe.js stg). 기본 켬. 끄기: UCSTG=0 · 주소 -ucstgoff
 export const UC_SHELF_ON = _sw("UCSHELF", "ucshelf"); // 12-16 무인카페 진열 구성(품목 20 · 매장 크기별 칸) · 점검 갈래(청소 · 기계 · 진열) · 관리 대행 부탁 · 상권 지도(engine/ucafe_shelf.js, 손잡이 UC_SHELF 는 이 파일 맨 끝). 기본 켬. 끄기: UCSHELF=0 · 주소 -ucshelfoff
 export const LOVE_TENSION_ON = _sw("LVT", "lvt"); // 12-02 연애 1차 "결혼 전 긴장 묶음"(마음 가리기 · 고백 타이밍 · 경쟁자 · 위기·서운함 · 프러포즈 관문). 기본 켬. 끄기: 봇 LVT=0 · 주소 -lvtoff. 내용은 engine/love.js LVT
@@ -729,6 +730,12 @@ export const PT_QA_ON = _sw("PTQA", "ptqa"); // 12-16 말 걸기 질문·대답 
 export const CURVE_ON = _sw("CURVE", "curve"); /* 12-17 투잡 수입 곡선 네 갈래(대표 "추천대로 시작"): 하락형 투잡의 시장 온도(engine/curve.js). 기본 켬. 끄기: 봇 CURVE=0 · 주소 -curveoff */
 // 12-17 튜토리얼·지도 개선 A 묶음(지인 후기 "모르고 죽음"·"지도 왔다 갔다"): 살아남는 규칙 카드 · 위험 경고 · 번아웃 칸 · 장소 '다른 곳' 줄 · 뒤로 = 지도 · 정확한 바로 가기. 끄기: 주소 -tutoff
 export const TUT_ON = _sw("TUT", "tut");
+export const KIDCUT_ON = _sw("KIDCUT", "kidcut"); /* 12-19 결혼 파이어율 안 1(대표 "안 1로 가자. 35억까지 최대 내려가게"): 결혼한 동안 아이가 한 살 먹을 때마다 결혼 목표 −5,000만, 모두 5억까지(40억 → 35억, 하드 모드는 같은 비율). 끄기: 봇 KIDCUT=0 · 주소 -kidcutoff */
+export const KID_CUT = { yr: 5000, cap: 50000 }; /* 만원. 아이 한 살마다 · 모두 합쳐 */
+export const RESP_AP_ON = _sw("RESP", "resp"); /* 12-19 대표 "결혼은 행동력 +3, 아이가 생기면 행동력 +1 더해주자, 생길 때마다 하나씩, 책임감 컨셉": 배우자 손은 아이가 있어도 +3(동업형 +4) 그대로 · 아이 한 명마다 책임감 +1(상한 없음). 끄기: 봇 RESP=0 · 주소 -respoff */
+export const MG_PHASE_ON = _sw("MGP", "mgp"); /* 12-19 미니게임 페이즈(대표 "다 추천대로 가자"): 단계·사건에 맞춰 나오는 새 미니게임 · 사건에 붙는 판(횟수 밖, 한 달 한 판 · 한 해 네 판) · 처음 해 보는 일 꼬리표 · 대성공이면 다음 달 선택지 한 장 · 아쉬움이면 되묻는 장면(engine/mg_phase.js · 화면 mg_phase.js). 기본 켬. 끄기: 봇 MGP=0 · 주소 -mgpoff */
+export const CS_MENTEE_ON = _sw("CSMT", "csmt"); /* 12-19 컨설팅 멘티 장부(engine/cs_mentee.js): 문의함 · 소개 · 재방문 · 멘티 목록과 케어 · 후기 · 채널 화면. 기본 켬. 끄기: 봇 CSMT=0 · 주소 -csmtoff */
+export const BABY_LEAVE_ON = _sw("BLV", "blv"); // 12-19 임신 화보 3단계 · 여자 주인공 본인 육아휴직(engine/leave.js: 대기업·금융·중견 12달 · 공기업 18달 · 스타트업 6달) · 아내 직장 갈래별 휴직 기간. 기본 켬. 끄기: 봇 BLV=0 · 주소 -blvoff
 export const PIONEER_ON = typeof process !== "undefined" && process.env?.PIONEER ? process.env.PIONEER !== "0" : _sw("PIONEER", "pioneer"); /* 12-19 4묶음 끝: 기본 켬. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */ /* 12-17 새 투잡 '취미 개척'(engine/jobs/pioneer.js, 1묶음 작업본). 끄면 투잡 목록에 없고 지금 게임과 같다. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */
 export const PN2_ON = PIONEER_ON && _sw("PN2", "pn2"); /* 12-17 취미 개척 2묶음(engine/jobs/pioneer2.js · pioneer2_ev.js): 유행이 오는 해 · 따라 하는 사람 · 유명인 · 모임장 두 개 · 운영진(부모임장·총무·홍보 담당·강사 보조). 끄면 1묶음과 같다. 끄기: 봇 PN2=0 · 주소 -pn2off */
 export const PN3_ON = PN2_ON && _sw("PN3", "pn3"); /* 12-17 취미 개척 3묶음(engine/jobs/pioneer3.js · pioneer3_ev.js): 취미마다 관심 갖는 기존 인물 · 첫 세 명의 갈림 · 나만의 기술 · 연애 인물 서하늬(c162) · 라이벌·유명인 얼굴(c163~c166). 끄면 2묶음과 같다. 끄기: 봇 PN3=0 · 주소 -pn3off */
@@ -853,7 +860,7 @@ export const MACRO = [
   { id: "bigcomp", n: "대형 파티룸 프랜차이즈 진출", m: 18, w: 2, need: (s) => act(s, "pr"), text: "대기업 계열 공간 브랜드가 파티룸 시장에 들어왔다. 근처에 깔끔한 체인점이 줄줄이 생긴다. 1년 반 동안 예약 −6%, 주변 경쟁도 더 빨리 늘어요.", news: "대기업 공간 브랜드, 파티룸 시장 진출 선언" },
   { id: "algo", n: "인별 알고리즘 변경", m: 6, w: 2, need: (s) => act(s, "insta") || (s.cs?.ch?.insta?.f || 0) > 500, text: "인별이 알고리즘을 바꿨다. 팔로워 증가가 반토막 났다. 6개월 동안.", news: "인별 알고리즘 개편… 크리에이터 도달률 급감" },
   { id: "intl", n: "국제 관계 악화", m: 9, w: 1.5, need: (s) => act(s, "airbnb"), text: "외교 갈등으로 단체 관광이 끊겼다. 9개월 동안 외국인 예약 −50%.", news: "외교 갈등 장기화… 외국인 관광객 '반토막'" },
-  { id: "crash", n: "주식시장 폭락", m: 0, w: 1, need: (s) => s.invest > 500, text: "코스피가 하루 만에 8% 빠졌다. 내 투자 계좌도 −28%.", news: "증시 폭락, 서킷브레이커 발동" },
+  { id: "crash", n: "주식시장 폭락", m: 0, w: 1, need: (s) => s.invest > 500, get text() { return `코스피가 하루 만에 8% 빠졌다. 내 투자 계좌도 −${INV2_ON ? Math.round(INV2.crash * 100) : 28}%.`; }, /* 12-20 QA: 글 숫자 = 실제 손잡이 */ news: "증시 폭락, 서킷브레이커 발동" },
   { id: "tax", n: "부업 세무조사 강화", m: 12, w: 1, need: (s) => (s.sj?.active || []).length > 0, text: "국세청이 N잡러 소득 신고를 들여다본다. 종합소득세 +20%, 회사에도 소문이 돈다(눈치 +5).", news: "국세청, 부업 소득 집중 점검… '신고 누락 주의'" },
 ];
 
@@ -1318,7 +1325,12 @@ export const TU_REAL = { k: [1, 1, 1.1, 1.25, 1.3], top: 2.1, ren: { revAt: 60, 
 export const PS_REAL = { k: [1.05, 1.15, 1.25], top: 1.4, ren: { revAt: 150, revN: 400, star: [4.3, 4.7] }, rival: { at: 12, p: 0.05, gap: 40, cut: 0.15, mo: 12, lose: 0.3, fit: 800, fitLose: 0.1 } };
 if (typeof process !== "undefined") for (const [e, o] of [["TUR", TU_REAL], ["PSR", PS_REAL]]) if (process.env?.[e]) for (const [k, v] of Object.entries(JSON.parse(process.env[e]))) if (v && typeof v === "object" && !Array.isArray(v)) Object.assign(o[k], v); else o[k] = v; // 봇 시험용
 const _ren = (R, rev, star) => Math.max(0, Math.min(1, (rev - R.revAt) / R.revN)) * Math.max(0, Math.min(1, (star - R.star[0]) / (R.star[1] - R.star[0])));
-export const tuRen = (T) => (T && T.lv >= 5 ? _ren(TU_REAL.ren, T.reviews || 0, T.stars || 0) : 0); // 과외 유명도 0~1
+/* 12-19 화상과외 '제자 장부'(대표 "다 추천대로", 설계 docs/design/(26-12-19) 화상과외_개선안_v1.html B안): 학생 이름·사연 · 떠난 학생이 장부에 한 줄 · 5단계 이름값 = 3년 넘게 가르친 제자 수 · 주 2회·해외·들어주는 요구가 그만둘 확률을 바꿈 · 2월 진급 면담 · 미리 연구하면 개편 흔들림이 짧아짐(engine/jobs/tutoring.js BOOK). 기본 켬. 끄기: 봇 TUBOOK=0 · 주소 -tubookoff
+   full 이름값이 가득 차는 제자 수(파이어율 손잡이, 16~24) · m 제자가 되는 달 수 · wk2 주 2회 학생의 그만둘 확률 배율 · ovs 해외 학생 더하기 · dem 들어주는 요구 하나마다 빼기 · min 바닥 · shakeCut 미리 연구 한 번마다 개편 뒤 흔들리는 달이 주는 양(바닥 shakeMin) · frz 진급 면담에서 수업료를 묶는 달 수 · promoM 면담이 서는 최소 다닌 달 · keep 장부에 남기는 줄 수. 봇 시험용 덮어쓰기: TUB='{"full":16}' */
+export const TU_BOOK_ON = TU_REAL_ON && _sw("TUBOOK", "tubook");
+export const TU_BOOK = { full: 20, m: 36, wk2: 0.6, ovs: 0.01, dem: 0.005, min: 0.002, shakeCut: 3, shakeMin: 2, frz: 12, promoM: 6, keep: 60, ipM: 24 }; /* ipM: 입시 대박으로 제자가 되려면 가르친 달(60판에서 대박이 고3의 6할이라 기간 없이 올리면 판마다 19명이 더 쌓인다) */
+if (typeof process !== "undefined" && process.env?.TUB) Object.assign(TU_BOOK, JSON.parse(process.env.TUB));
+export const tuRen = (T) => (T && T.lv >= 5 ? (TU_BOOK_ON ? Math.max(0, Math.min(1, (T.bk?.n || 0) / TU_BOOK.full)) : _ren(TU_REAL.ren, T.reviews || 0, T.stars || 0)) : 0); // 과외 유명도 0~1 (12-19 제자 장부가 켜지면 제자 수 ÷ full)
 export const psRen = (C) => (C && C.g?.staff ? _ren(PS_REAL.ren, C.reviews || 0, C.rating || 0) : 0); // 펫시팅 유명도 0~1
 const _realK = (o, g, ren) => { const i = Math.max(0, Math.min(o.k.length, g || 1) - 1), b = o.k[i]; return b + (o.top - b) * ren; };
 export const tuK = (T) => (TU_REAL_ON ? _realK(TU_REAL, T.lv, tuRen(T)) : sideK("tutoring", T.lv));
@@ -1338,6 +1350,66 @@ export const SIDE_EQUIP = {
 };
 // v4.27 투자 국면: 보통 → 하락장(b) → 회복장(r). 하락장은 평균 66달에 한 번, 9~16달 동안 월 −3%, 회복장 18~30달 동안 월 +1.2%
 export const INV_PH = { p: 1 / 66, bear: [9, 16], bearMu: -0.03, rec: [18, 30], recMu: 0.012, sideChurn: 0.5 };
+
+// ───────── 12-19 투자·파이어 구조 손보기(INV2) ─────────
+// 대표 "투자가 파이어를 가르는 구조 손 좀 보자". 기본 켬. 끄기: 봇 INV2=0 · 주소 -inv2off (끄면 12-19 전과 같다). 손잡이 시험: 봇 INV2P='{"mu":0.005,"fire":{"own":0.1}}'
+// 12-19 대표 "투자로 얻는 이득을 확실히 줄여줘": 시장이 오르는 폭 연 6.4 → 1.9%, 흔들림 월 2.2 → 0.4%, 투자 사건 판돈 절반(evK). 투자는 '물가를 못 따라가는 저축' 정도로, 파이어는 투잡이 가른다
+// ① 시장: 하락장은 얕고 첫 달에 몰리고(hit, 그 뒤로는 거의 제자리), 회복장은 첫 달이 크다(pop: 들고 있던 계좌만 받는다).
+//    잦은 매매로 새는 돈(churn)과 투자 버릇(habit) 폭을 줄였다. 경기 한파·침체 때 깎이는 폭도 줄였다. 주식시장 폭락은 −28 → −12%이고 버틴 계좌는 회복장을 탄다.
+// ② 투자 사건: 거는 돈을 줄이고(INV2_EV 의 v2), 몇몇 사건은 내 사정(시장 국면·비상금·금리·경기)에 따라 유리한 쪽이 달라진다(ctx). 장면 글 아래에 '지금 내 사정' 한 줄이 붙는다.
+// ③ 파이어: 투잡이 생활비를 덮는 만큼 목표가 내려간다(최대 cut). 덮는 힘 = 사람·시스템이 굴리는 수입 가운데 생활비를 넘는 몫(lo~hi 배) + 내가 직접 뛰어 두 해 연속 남긴 돈 × own. 모두 장부에 실제로 남은 돈 기준.
+export const INV2_ON = _sw("INV2", "inv2");
+export const INV2 = {
+  mu: 0.0016, sd: 0.004, churn: 0.001, habit: { calm: -0.02, mid: 0.03, rash: 0.08 }, habitMin: 0.85, habitMax: 1.2,
+  ph: { p: 1 / 66, bear: [8, 13], hit: -0.06, bearMu: -0.0015, rec: [16, 26], pop: 0.04, recMu: 0.0012, sideChurn: 0.5 }, // 하락장 동안은 거의 제자리(달마다 −0.15%p), 회복장은 달마다 +0.12%p: 어느 때든 빼 두면 손해라 '언제 팔까' 정답이 없다
+  era: { slump: -0.003, winter: -0.0025, recovery: 0.002 }, crash: 0.12,
+  // 파이어 목표를 깎는 폭(cut) · 맡겨 둔 수입은 생활비의 lo 배를 넘는 몫부터 치고 hi 배면 다 깎는다 · 직접 뛴 돈은 own 만큼만(그만두면 줄어드는 돈)
+  // keep: 투잡마다 직접 뛴 돈을 쳐 주는 배수(없으면 1). 많이 버는 투잡이라고 목표가 더 내려가지 않게, 봇 80판에서 갈래별 파이어율이 12-19 전과 비슷하도록 잡은 밸런스 표다. 투잡 수입을 고치면 같이 본다
+  fire: { cut: 0.4, lo: 1, hi: 2.5, own: 0.08, keep: { tutoring: 0.7, insta: 0.6, pioneer: 0.65, tarot: 0.5, chicken: 0.8, airbnb: 0.9, vibe: 1.35, buying: 0.6, webnovel: 1.5, carwash: 0.8, petsit: 0.7 } },
+  win: 6, // 맡겨 둔 수입을 재는 창(달). 파티룸 대행 수입도 이 창으로 잰다(전에는 3달이라 성수기에만 문턱을 넘었다)
+  evK: 0.5, // 투자 사건에 거는 돈(판돈·배당·사건 대출) 전체 배율
+  guide: 2, net: 0.1, // net: 새는 몫을 뺀 '손에 남는' 가운데 값(%, 봇 16갈래 3,200판 가운데 +0.1%). guide: 시장이 오르는 폭(mu × 12). 아래는 안내 글 "길게 보면 해마다 평균 n%쯤"(봇 3,000판 가운데 값에 맞춘다)
+};
+if (typeof process !== "undefined" && process.env?.INV2P) { const P = JSON.parse(process.env.INV2P); for (const k of Object.keys(P)) { if (P[k] && typeof P[k] === "object" && !Array.isArray(P[k])) Object.assign(INV2[k], P[k]); else INV2[k] = P[k]; } } // 봇 시험용
+// 투자 사건 덧씌우기(INV2_ON 일 때만). [사건 id][선택지 번호] = { 바뀌는 칸…, ctx: [{ when(x), why, 바뀌는 칸… }] }
+// x(core.js invSit) = { ph: "n" 보통 | "b" 하락장 | "r" 회복장, phM: 그 국면 몇 달째, cashM: 현금이 생활비 몇 달 치, hold: 계좌에 손 안 댄 달, rate: 금리 인상기, cold: 경기 한파·침체, warm: 경기 회복 }
+// ctx 는 위에서부터 처음 맞는 것 하나만. 왜 그렇게 됐는지는 결과 글 안에 쓴다(거는 선택은 outs 문장에, 나머지는 why 로 뒤에 붙인다). good: 그 사정에서는 차분한 쪽보다 나은 선택(봇·시험용 표시, 화면엔 안 나온다)
+export const INV2_EV = {
+  crash: { pre: { inv: -0.15 }, 2: { ctx: [{ good: 1, when: (x) => x.cashM >= 12, stake: { cash: 0.6 }, outs: [[0.7, 0.12, "비상금이 생활비 열두 달 치를 넘어 떨지 않고 담았다. 싸게 산 몫이 먼저 올라왔다."], [0.3, -0.06, "한 번 더 빠졌다. 그래도 생활비는 따로 있어 버틸 만했다."]] }] } },
+  rate: {
+    0: { ctx: [{ when: (x) => x.rate, why: "금리가 계속 오르는 때라 반등이 더뎠다.", reb: { pct: 0.03, at: [8, 16] } }] },
+    1: { ctx: [{ good: 1, when: (x) => x.rate || x.ph === "b", why: "금리가 오르는 동안은 예금 이자가 주가를 이겼다.", bonus: 0.05 }] },
+    2: { t: "금리 오르면 은행주라며 4분의 1을 옮긴다", stake: { inv: 0.25 } },
+  },
+  fomo: { 1: { ctx: [{ good: 1, when: (x) => x.ph === "r" && x.phM <= 12, outs: [[0.65, 0.1, "회복장에 들어선 지 얼마 안 된 때였다. 더 넣은 몫도 같이 올랐다."], [0.35, -0.1, "넣자마자 잠깐 빠졌다. 그래도 절반은 남겨 뒀다."]] }] } },
+  theme: {
+    1: { t: "10분의 1만 따라 산다", stake: { inv: 0.1 }, ctx: [{ good: 1, when: (x) => x.ph === "r", outs: [[0.5, 0.3, "회복장이라 테마주도 같이 올랐다. 먹고 나왔다. 손이 떨렸다."], [0.5, -0.25, "뉴스가 끝나자 주가도 끝났다. 그래도 조금만 넣었다."]] }, { when: (x) => x.ph === "b", outs: [[0.25, 0.3, "운 좋게 먹고 나왔다. 손이 떨렸다."], [0.75, -0.4, "하락장에는 테마주가 먼저 무너졌다. 다음 날부터 내리막이었다."]] }] },
+    2: { t: "계좌 4분의 1을 몰아넣는다", stake: { inv: 0.25 } },
+  },
+  avgdown: { 1: { stake: { inv: 0.1 }, ctx: [{ good: 1, when: (x) => x.ph === "r", outs: [[0.6, 0.25, "회복장이라 묻어 둔 종목도 따라 올라왔다. 몇 년 만에 본전 근처다."], [0.4, -0.3, "회사가 유상증자를 했다. 더 빠졌다."]] }] } },
+  beat: { 1: { ctx: [{ good: 1, when: (x) => x.ph === "r" || x.warm, outs: [[0.6, 0.15, "시장 전체가 오르는 때라 실적 좋은 종목이 더 갔다. 기분 좋은 한 주."], [0.4, -0.12, "재료가 끝나자 조금 흘러내렸다."]] }] } },
+  esop: { 1: { ctx: [{ good: 1, when: (x) => !x.cold && x.cashM >= 12, outs: [[0.55, 0.2, "할인만큼 벌었다. 비상금이 넉넉해 1년 묶여도 생활은 그대로였다."], [0.25, 0.4, "주가도 올랐다. 이번엔 회사를 믿은 보람이 있었다."], [0.2, -0.25, "실적이 꺾였다. 할인분을 토해 내고 더 빠졌다."]] }, { when: (x) => x.cold, outs: [[0.3, 0.12, "할인만큼은 벌었다. 1년 내내 조마조마했다."], [0.7, -0.4, "경기가 얼어붙은 때라 회사 주가도 같이 얼었다. 월급도 주식도 같이 떨렸다."]] }] } },
+  reading: { 2: { t: "회비 내고 계좌 10분의 1을 맡긴다", stake: { inv: 0.1 } } },
+  coin: { 1: { t: "계좌의 3%만 넣어 본다", stake: { inv: 0.03 } }, 2: { t: "계좌의 10분의 1을 옮긴다", stake: { inv: 0.1 } } },
+  friend: { 2: { stake: { inv: 0.1 } } },
+  dividend: { 2: { t: "신나서 4분의 1을 레버리지 상품으로 갈아탄다", stake: { inv: 0.25 } } },
+  elsfund: { 2: { t: "목돈 3분의 1을 넣는다", stake: { inv: 0.3 } } },
+  nightus: { 2: { t: "급락이다, 계좌 5분의 1을 지금 산다", stake: { inv: 0.2 } } },
+  halt: { 2: { stake: { inv: 0.08, cash: 0.2 } } },
+  divcut: { 2: { t: "배당률 제일 높은 종목으로 4분의 1을 옮긴다", stake: { inv: 0.25 } } },
+  big5: { 2: { stake: { inv: 0.15 } } },
+  big10: { 2: { t: "투자금 3분의 1을 털어 크게 산다", stake: { inv: 0.33 } } },
+  big20coin: { 2: { t: "4분의 1을 옮긴다", stake: { inv: 0.25 }, outs: [[0.2, 1.5, "인생 역전. 단톡방에 인증 사진을 올렸다."], [0.8, -0.7, "거래소 알림이 멈추지 않았다. 옮긴 돈 대부분이 사라졌다."]] } },
+  big20lev: { 2: { stake: { inv: 0.2, loan: 5000 } } },
+  bearsell: { 2: { outs: [[0.15, 0.15, "진짜 바닥에서 다시 샀다. 평생 한 번 올 운이다."], [0.85, -0.09, "팔고 나니 반등. 다시 사려니 이미 올라 있었다. 손실만 확정."]] } },
+  pump: { 2: { stake: { inv: 0.12 } } },
+  bigcoin: { 2: { t: "계좌 3분의 1을 몰빵한다", stake: { inv: 0.3 } } },
+  exhalt: { 2: { stake: { inv: 0.08 } } }, stable: { 2: { stake: { inv: 0.08 } } },
+  dogcoin: { 2: { t: "계좌 15%를 태운다", stake: { inv: 0.15 } } },
+  airdrop: { 2: { stake: { inv: 0.06 } } },
+  futures: { 2: { t: "계좌 8%를 100배로", stake: { inv: 0.08 } } },
+  kimchi: { 2: { stake: { inv: 0.2 } } }, cointax: { 2: { stake: { inv: 0.15 } } }, p2e: { 2: { stake: { inv: 0.07 } } },
+};
 
 // ───────── 에어씨앤씨 ─────────
 // city: 서울(합법 등록=외국인관광 도시민박업, 외국인만), 지방은 농어촌민박으로 누구나. far: 집에서 거리(관리 행동력)

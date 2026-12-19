@@ -77,12 +77,12 @@ export default {
     ${f30}
     ${T.lv >= 3 ? `<div class="card"><h3>가격과 운영</h3>
       <div class="pick">${pbtn}</div>
-      ${U.on && !U.deep ? `<div class="tiny muted" style="margin-top:4px;opacity:.7">잠김 · 업의 이해도 장인(1,000점)부터 '${TR.TR_UND.deep.n}'(단가 ×${TR.TR_UND.deep.m})이 열려요. 지금 ${Math.round(U.v).toLocaleString()}점</div>` : ""}
+      
       ${T.lv < 4 ? "" : `<div class="sec" style="margin-top:8px">전문 분야 ${T.niche ? "" : '<span class="bad small">· Lv5 조건</span>'}</div>
       <div class="pick">${nbtn}</div>`}
       <div class="sec" style="margin-top:8px">상담 방식</div>
       <div class="pick">${tog("boundary", T.boundary, "상담 범위 안내문", "30분·질문 3개: 멘탈 소모 −35%, 문의 −8%")}${T.lv < 4 ? "" : tog("tail", T.tail, "꼬리 질문 3,000원", "리딩당 수입 +, 평판 조금 −")}${T.lv < 4 && !T.subOn ? "" : tog("sub", T.subOn, "월 구독 리딩", `월 3.5만 · 지금 ${T.subs}명 · 리포트마다 멘탈 −`)}</div>
-      ${T.lv < 4 ? '<div class="tiny muted" style="margin-top:6px;opacity:.6">잠김 · Lv4에 열려요: 전문 분야 3개 · 꼬리 질문 · 월 구독</div>' : ""}
+      
     </div>` : ""}
     ${T.lv >= 4 ? `<div class="card"><h3>저절로 들어오는 돈 <small>${won(TR.autoOf(S))}/월</small></h3>
       <div class="kv"><div><div class="k">구독</div><div class="v">${T.subs}명</div></div><div><div class="k">리딩 키트</div><div class="v">${T.kits}개</div></div><div><div class="k">키트 작업</div><div class="v">${T.kitProg}%</div></div>${T.bot ? '<div><div class="k">챗봇 상품</div><div class="v">월 6만</div></div>' : ""}</div>
@@ -164,7 +164,7 @@ function stagePage(c) {
       <div class="trx-one">신청은 팔로워가 많을수록 늘어요. 오늘의 카드로 모아요.</div>
       ${mental}
       <div class="acts">${actRow("tr_read", undefined, "무료 리딩 (후기 모으기)")}${actRow("tr_card")}</div></div>`
-    : `<div class="card trx-stg"${at("main")}><h3>이번 달 상담${nw("main")} <small>건당 ${won(unit)}${T.tail ? " + 꼬리 질문" : ""}</small></h3>
+    : `<div class="card trx-stg"${at("main")}><h3>이번 달 상담${nw("main")} <small>건당 ${unit > 0 && unit < 1 ? `${Math.round(unit * 10000).toLocaleString()}원` : won(unit)}${T.tail ? " + 꼬리 질문" : ""}</small></h3>
       <div class="kv"><div><div class="k">대기 문의</div><div class="v ${T.queue >= 10 ? "bad" : T.queue ? "gold" : ""}">${T.queue}건</div></div><div><div class="k">이번 달 읽음</div><div class="v">${T.served}건</div></div><div><div class="k">한 번에</div><div class="v">약 ${cap}건</div></div><div><div class="k">건당 멘탈</div><div class="v bad">−${(Math.round(dr * 100) / 100).toFixed(2)}</div></div></div>
       ${mental}
       <div class="acts">${actRow("tr_read", undefined, T.lv >= 4 ? "리딩·통화 상담" : "텍스트 리딩")}</div>
@@ -175,7 +175,7 @@ function stagePage(c) {
       <div class="tiny muted" style="margin-top:6px">그달 안 읽은 문의는 40%만 예약 대기로 넘어가고 나머지는 떠나요(평판 −). 재능마켓 수수료 ${T.brand ? 10 : 18}%${T.room === "lease" ? "(상담실 대면은 절반)" : ""}.</div></details></div>`;
   // 3) 다음 단계
   const nextS = `<div class="card trx-stg"><h3>${NX ? `다음 단계: ${esc(NX.name)}` : T.brand ? "타로 브랜드 완성" : "브랜드까지"} <small>지금 ${g}단계</small></h3>
-      ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="trx-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.need === 1 ? (x.ok ? "정함" : "아직") : `${Math.min(x.now, x.need).toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}${x.u || ""}`}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="trx-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
+      ${NX ? `${meter(N.pct, 100, "var(--gold)")}<div class="trx-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.need === 1 ? (x.ok ? "정함" : "아직") : `${Math.min(x.now, x.need).toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}${x.u || ""}`}</b></span>`).join("")}</div>`
         : T.brand ? `<div class="trx-one">재구매 30%·월 매출 200만을 1년 지키면 '예약 대기 3주의 리더', 키트·굿즈가 상담을 넘으면 '카드 굿즈 브랜드'.</div>`
         : `<div class="trx-items">${TR.nextNeed(S).map((x) => `<span>${esc(x.n)} <b class="${x.cur >= x.goal ? "ok" : ""}">${Math.min(Math.round(x.cur), x.goal).toLocaleString("ko-KR")}/${x.goal.toLocaleString("ko-KR")}${x.u || ""}</b></span>`).join("")}</div><div class="trx-one">브랜드가 되면 매출 +, 부스가 워크숍으로, 굿즈 단가 +, 구독 상한 +.</div>`}</div>`;
   // 4) 적중 기록부(첫 말투 장면을 본 뒤에)
@@ -190,7 +190,7 @@ function stagePage(c) {
   const pix = TR.priceIx(S), tog = (k, on, n, d) => `<button class="${on ? "on" : ""}" data-trtog="${k}"><b>${n} ${on ? "켬" : "끔"}</b><span class="tiny muted">${d}</span></button>`;
   const priceS = g >= 3 ? `<div class="card trx-stg"${at("price", "niche")}><h3>가격과 운영${nw("price")}</h3>
       <div class="pick">${TR.priceList(S).map((p, i) => `<button class="${pix === i ? "on" : ""}" data-trprice="${i}"><b>${p.n}</b>${i === 3 ? " " + UTAG : ""}<span class="tiny muted">단가 ×${p.m}${p.d ? " · " + p.d : ""}</span></button>`).join("")}</div>
-      ${U.on && !U.deep ? `<div class="tiny muted" style="margin-top:4px;opacity:.7">잠김 · 업의 이해도 장인(1,000점)부터 '${TR.TR_UND.deep.n}'(단가 ×${TR.TR_UND.deep.m})이 열려요. 지금 ${Math.round(U.v).toLocaleString()}점</div>` : ""}
+      
       ${g >= 4 ? `<div class="sec" style="margin-top:8px">${RP ? "간판 주제" : "전문 분야"}${nw("niche")}${T.niche ? "" : ' <span class="bad small">· 다음 단계 조건</span>'}</div>${RP ? TRU.nichePick(c) : `<div class="pick">${Object.entries(TR.NICHES).map(([k, n]) => `<button class="${T.niche === k ? "on" : ""}" data-trniche="${k}"><b>${esc(n.n)}</b><span class="tiny muted">${esc(n.d)}</span></button>`).join("")}</div>`}` : ""}
       <div class="sec" style="margin-top:8px">상담 방식</div>
       <div class="pick">${tog("boundary", T.boundary, "상담 범위 안내문", "30분·질문 3개: 멘탈 소모 −35%, 문의 −8%")}${g >= 4 ? tog("tail", T.tail, "꼬리 질문 3,000원", "리딩당 수입 +, 평판 조금 −") : ""}${g >= 4 || T.subOn ? tog("sub", T.subOn, "월 구독 리딩", `월 3.5만 · 지금 ${T.subs}명 · 리포트마다 멘탈 −`) : ""}</div></div>` : "";

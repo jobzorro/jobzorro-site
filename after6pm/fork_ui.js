@@ -219,7 +219,7 @@ function backPick(c) {
   const ppl = Object.entries(S.rel || {}).filter(([id, x]) => c.E.CHAR[id] && x.aff >= 30).sort((a, b) => b[1].aff - a[1].aff).slice(0, 3);
   const jobs = S.sj.active.slice(0, Math.max(1, 4 - ppl.length));
   const MM = [...ppl.map(([id, x]) => ({ k: "p:" + id, n: c.E.CHAR[id].name, a: `호감 ${Math.round(x.aff)}`, d: "2회차 첫해에 다시 만나요. 호감이 조금 쌓인 채로 시작해요", face: c.face(id) })), ...jobs.map((k) => ({ k: "j:" + k, n: `${c.D.SIDEJOBS[k].n}의 감`, a: `${Y}년 해 본 투잡`, d: "처음부터 알고 시작해요(이해도 +10)", face: null }))];
-  c.$app.innerHTML = `<div class="fk"><h1>스물일곱으로 돌아갑니다</h1><div class="fk-sub">${Y}년의 성적 <b style="color:#f6cf6b">${g}등급</b>${S.rk ? ` · 1회차 상위 ${S.rk.top.tot}%` : ""} · 순자산 ${c.won(Math.round(c.E.netWorth(S)))}${pk.rescued ? "<br>C등급이지만 B등급 보상으로 올려 드려요(구원의 손길)" : ""}</div>
+  c.$app.innerHTML = `<div class="fk"><h1>스물일곱으로 돌아갑니다</h1><div class="fk-sub">${Y}년의 성적 <b style="color:#f6cf6b">${g}등급</b>${S.rk ? ` · 1회차 상위 ${S.rk.top.tot}%` : ""} · 순자산 ${c.won(Math.round(S.rk?.raw?.nw ?? c.E.netWorth(S)))}${pk.rescued ? "<br>C등급이지만 B등급 보상으로 올려 드려요(구원의 손길)" : ""}</div>
     <h2>보상 하나</h2><div class="fk-cards">${RW.map(([k, n, v, d]) => `<button class="fk-c ${B.r === k ? "on" : ""}" data-r="${k}"><b>${n}</b><span class="pro">${c.esc(v)}</span><i>${d}</i></button>`).join("")}</div>
     <h2>기억 하나</h2><div class="fk-cards">${MM.length ? MM.map((x) => `<button class="fk-c ${B.m === x.k ? "on" : ""}" data-m="${x.k}"><span class="fk-mem">${x.face ? `<img src="${x.face}" alt="">` : `<span class="ph">감</span>`}<span><b>${c.esc(x.n)}</b><br><i>${c.esc(x.a)}</i><br><span class="pro">${x.d}</span></span></span></button>`).join("") : `<div class="fk-note">들고 갈 기억이 아직 없어요. 보상만 들고 갑니다.</div>`}</div>
     <button class="fk-btn gold" data-ok ${B.r && (B.m || !MM.length) && (B.r !== "trait" || B.trait) ? "" : "disabled"}>이것만 들고 다시 시작한다</button>
@@ -247,7 +247,7 @@ export function render(c) {
     unlock(c, { btn: "이 인생을 이어 간다", line: `잠겨 있던 것들이 열렸습니다.${cr ? `<br><b style="color:#f6cf6b">${c.esc(c.E.CHAR[cr].name)}</b>에게 하지 못한 말이 있다.` : ""}`, done: () => c.render() });
     c.$app.innerHTML = `<div class="fk"></div>`;
   } });
-  const nw = Math.round(c.E.netWorth(S)), rk = rankOf(c, S), g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
+  const rk = rankOf(c, S), nw = Math.round(rk?.raw?.nw ?? c.E.netWorth(S)) /* 12-19 위 순위 줄과 같은 숫자 */, g = gOf(c, S), Y = yrsOf(S), lock = backLocked(c); // 12-01 밤샘: 등급이 비어 있으면(시험 주소 -ending · 등급 전 저장) "undefined" 대신 지금 순자산으로
   const AX = [["cap", "역량", (v) => `능력치 높은 셋의 합 ${v}`], ["nw", "자산", (v) => `순자산 ${c.won(v)}`], ["ppl", "인연", (v) => `호감 10 이상 ${v}명`]];
   const board = rk ? `<div class="fk-rank">${AX.map(([k, n, f], i) => `<div class="fk-rk"><span class="k">${n}</span><div class="bar"><i style="width:${Math.max(3, rk.sc[k])}%;animation-delay:${0.15 + i * 0.2}s"></i></div><b>상위 ${rk.top[k]}%</b><span class="raw">${c.esc(f(rk.raw[k]))}</span></div>`).join("")}
       <div class="fk-tot">1회차 플레이어 중<br><b>상위 ${rk.top.tot}%</b></div>

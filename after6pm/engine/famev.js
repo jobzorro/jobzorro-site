@@ -3,7 +3,7 @@
 // 규칙: 한 달 최대 1개, 이벤트끼리 최소 5달 간격, 같은 이벤트는 한 번만(s.flags["fe_<id>"]).
 // 선택지 추가 효과 x(판정 선택지는 ok.x / ng.x): par 부모님 건강 ±, visit 부모님 뵘, famTime 가족과 보낸 달(아이 보며 힘내기 +1)
 import { CHAR, jo } from "./core.js";
-import * as SYN from "./syn.js"; import { spEmp, spWorks } from "./spouse.js";
+import * as SYN from "./syn.js"; import { spEmp, spWorks, onLeave as spOnLeave } from "./spouse.js"; import { BABY_LEAVE_ON } from "./defs.js"; // 12-19 육아휴직 새 규칙
 import * as CAR from "./car.js"; // 12-15 한밤 응급실: 차 있음/없음
 import { movedFam } from "./kids.js"; // 12-08 가족 개편: data/kids/events.json 으로 옮긴 k_ 사건(from "fv:k_*")은 여기서 빼고 아이마다 뜬다
 
@@ -123,7 +123,7 @@ const EVS = [
     K(side(s) ? "\"내 투잡 같이 해 볼래?\"" : "\"주말엔 다른 거 하나 같이 해 볼래?\"", "charm", 40, O("주말 반나절씩 같이 일하기로 했다. 눈빛이 돌아왔다.", { family: 6, aff: 4, mental: 2, ap: 1 }), O("\"나 지금 일 얘기 하려는 거 아니야.\"", { family: -4, aff: -3 })),
     C("\"조금만 더 버텨 보자\"", { family: -6, aff: -4 }, "고개는 끄덕였다. 표정은 그대로였다."),
   ] }) },
-  { id: "s_leave", g: false, ok: (s) => married(s) && !!kidIn(s, 0, 1.5) && working(s), mk: (s) => ({ who: s.fam.spouse, title: "육아휴직은 누가?", text: `어린이집 대기 87번. 둘 중 하나는 육아휴직을 써야 한다. 식탁 위에 휴직 신청서가 한 장 놓였다.`, choices: [
+  { id: "s_leave", g: false, ok: (s) => married(s) && !!kidIn(s, 0, 1.5) && working(s) && !(BABY_LEAVE_ON && (s.me?.gender === "F" || spOnLeave(s))) /* 12-19 휴직이 이미 정해진 판(여자 주인공 본인 휴직 · 배우자가 쉬는 중)에는 안 뜬다 */, mk: (s) => ({ who: s.fam.spouse, title: "육아휴직은 누가?", text: `어린이집 대기 87번. 둘 중 하나는 육아휴직을 써야 한다. 식탁 위에 휴직 신청서가 한 장 놓였다.`, choices: [
     C("내가 쓴다", { cash: -M(s, 300), eye: 8, family: 12, ap: 3, mental: 3 }, "휴직 6개월. 아이 낮잠 시간에 투잡 장부를 정리했다. 팀장 표정은 나중에 생각하기로."),
     C(`${nm(s)}에게 부탁한다`, { cash: -M(s, 150), family: 3, aff: 2 }, "\"대신 퇴근하면 무조건 바통 터치야.\" 계약 성립."),
     C("양가에 부탁드린다", { cash: -M(s, 60), family: -2, mental: -2 }, "용돈을 드리고 맡겼다. 아이가 할머니 말만 듣기 시작했다.", { par: -1 }),

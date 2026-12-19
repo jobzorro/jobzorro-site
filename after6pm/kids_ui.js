@@ -33,7 +33,7 @@ export function famStrip(S, spId, spFace) {
 export function kidWin(S, id) {
   const K = KD(), k = K.kidById(S, id); if (!k) return "";
   const x = K.view(S).kids.find((q) => q.id === id), si = x.si, key = x.face, T = x.type;
-  const album = K.STAGES.map((st, i) => `<div class="${i > si ? "lock" : ""}">${key ? face(key, i, "sq") : `<span class="a6k-av sil sq">${SIL[i]}</span>`}<em>${i > si ? `🔒 ${st.from}세` : st.n}</em></div>`).join("");
+  const album = K.STAGES.map((st, i) => `<div class="${i > si ? "lock" : ""}">${key ? face(key, i, "sq") : `<span class="a6k-av sil sq">${SIL[i]}</span>`}<em>${i > si ? "" : st.n}</em></div>`).join("");
   const L = K.logOf(S, k).slice().reverse().slice(0, 14);
   const played = k.playT === S.t, mom = k.sp !== S.fam.spouse ? (k.sp === "ex" ? "예전 배우자와의 아이" : `${E.jo(E.CHAR[k.sp]?.name || "", "과", "와")}의 아이`) : "";
   return `<div class="a6k-win"><button class="x a6k-x" data-close aria-label="닫기">✕</button>

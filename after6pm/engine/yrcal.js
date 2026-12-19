@@ -209,8 +209,8 @@ export function endPeek(s) {
   if (s.fireAt) { cur = sp ? "family" : "keepgo"; why = `${s.fireAt}세에 파이어를 선언했고 ${end}세까지 달리는 중`; }
   else {
     const L = (s.yearLog || []).slice(-4), g = L.length >= 2 ? (L[L.length - 1].nw - L[0].nw) / (L.length - 1) : 0, left = Math.max(0, end - s.age), proj = fi.nw + Math.max(0, g) * left;
-    cur = proj >= fi.target ? "fire" : "agefail";
-    why = `지금 순자산 ${won(Math.round(fi.nw))} · 최근 한 해 ${g >= 0 ? "+" : "−"}${won(Math.abs(Math.round(g)))} 속도면 ${end}세에 ${won(Math.round(proj))} (목표 ${won(Math.round(fi.target))})`;
+    cur = proj >= (fi.need ?? fi.target) ? "fire" : "agefail"; // 12-19 INV2: 투잡이 생활비를 덮어 내려간 목표
+    why = `지금 순자산 ${won(Math.round(fi.nw))} · 최근 한 해 ${g >= 0 ? "+" : "−"}${won(Math.abs(Math.round(g)))} 속도면 ${end}세에 ${won(Math.round(proj))} (목표 ${won(Math.round(fi.need ?? fi.target))})`;
   }
   const alt = !s.fireAt ? (cur === "fire" ? (sp ? (full ? null : "full") : "family") : "fire") : sp ? (full ? null : "full") : "family";
   const gi = G45.info(s); if (gi && gi.k !== "fire") return { cur, curN: ENDN[cur], why, alt: gi.end, altN: G45.ENDN[gi.end] || gi.n, conds: gi.conds }; // 12-08: 45세에 고른 목표(반파이어 · 전업 투잡 · 가족 · 더 큰 파이어)가 '바꿀 수 있는 엔딩'

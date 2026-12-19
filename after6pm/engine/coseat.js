@@ -16,6 +16,7 @@ import * as RD from "./round.js";
 import * as MVJ from "./move.js";
 import { G45 } from "./goal45.js";
 import { hashStr } from "./rng.js";
+import { on as lvOn } from "./leave.js"; // 12-19 육아휴직 중엔 보직·사내 공모 제안이 없다
 import * as IT from "./items.js"; // 12-14 팀장 보직을 맡으면 기념품 '팀장 명패'
 
 export const SEAT = {
@@ -57,6 +58,7 @@ export function month(s, notes, scenes) {
   const S0 = s.seat; if (S0?.fu?.length) S0.fu = S0.fu.filter((f) => f.cid === cidOf(s) && !out(s)); // 회사를 옮기거나 나오면 뒷장면은 버린다
   if (out(s) || s.co.move || MVJ.busy(s)) return;
   if ((s.co.waitPost ?? -1) > s.t) return; // 12-08 QA: 대기발령 중에는 없음
+  if (lvOn(s)) return; // 12-19 육아휴직 중에는 없음
   { const dp = s.co.seatPay; if (dp?.dispatch && s.t - (s.seat?.k?.dispatch ?? s.t) > 30) delete dp.dispatch; } // 파견 뒷장면을 못 봐도 30달 넘으면 파견 수당은 끝
   const age = s.age ?? 27; if (age >= SEAT.toAge) return;
   { const a1 = (s.startAge ?? 27) + (s.t + 1) / 12; if (!s.g45 && a1 >= G45.age && a1 < G45.last) return; } // 45세 '마지막 5년' 장면이 이달 마감에 들어온다

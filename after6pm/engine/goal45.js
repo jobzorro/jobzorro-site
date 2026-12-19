@@ -42,7 +42,7 @@ export function famMonth(s) {
 }
 export function scene(s) {
   const X = T(), fi = fireInfo(s), fired = !!s.fireAt, P = X.pick || {};
-  const LF = leftOf(s), V = { nw: won(Math.round(fi.nw)), goal: won(Math.round(fi.target)), pct: Math.round(fi.ratio * 100), age: s.fireAt || "", nowK: LF.ageK, left: LF.y, leftK: LF.yK, endK: LF.endK, need: LF.famN };
+  const LF = leftOf(s), V = { nw: won(Math.round(fi.nw)), goal: won(Math.round(fi.need ?? fi.target)), pct: Math.round(fi.ratio * 100), age: s.fireAt || "", nowK: LF.ageK, left: LF.y, leftK: LF.yK, endK: LF.endK, need: LF.famN };
   const ks = fired ? ["more", "full", "fam"] : ["fire", "half", "full", "fam"];
   const choices = ks.map((k) => { const I = infoOf(s, k, true), p = P[k] || {}; return { t: `${p.t || NAME[k]} · ${fill(p.d || "", { goal: won(Math.round(I.goal || 0)), pct: I.pct, prep: I.prep ?? 0, need: I.need ?? "" })}`, eff: {}, text: fill(p.text || "", V), key: k }; });
   return { kind: "event", tag: "마지막 5년", title: fill(fired ? X.firedTitle || "파이어 뒤 {leftK} 해" : X.title || "마지막 {left}년", V), text: fill(fired ? X.firedText : X.text, V), bg: "home", onChoose: "g45", pace: "keep", stem: "etc", yrk: 19, g45: 1, choices };
@@ -69,7 +69,7 @@ export function botPick(s, sc, want) {
 export function infoOf(s, k, pre) {
   const fi = fireInfo(s), G = s.g45 || {}, base = pre || !G.base ? fi.target : G.base, end = RD.endAgeOf(s), atEnd = s.ended === "age";
   const pc = (v) => Math.max(0, Math.round(v * 100));
-  if (k === "fire") { const r = fi.ratio; return { k, n: NAME[k], goal: fi.target, pct: pc(Math.min(3, r)), conds: [{ t: `파이어 기준 채우기(지금 ${pc(Math.min(1, r))}%)`, ok: r >= 1 || !!s.fireAt }, { t: "파이어 선언", ok: !!s.fireAt }], ok: !!s.fireAt }; }
+  if (k === "fire") { const r = fi.ratio; return { k, n: NAME[k], goal: fi.need ?? fi.target, pct: pc(Math.min(3, r)), conds: [{ t: `파이어 기준 채우기(지금 ${pc(Math.min(1, r))}%)`, ok: r >= 1 || !!s.fireAt }, { t: "파이어 선언", ok: !!s.fireAt }], ok: !!s.fireAt }; }
   if (k === "half") { const g = fi.target * G45.half, r = fi.nw / Math.max(1, g); return { k, n: NAME[k], goal: g, pct: pc(Math.min(3, r)), conds: [{ t: `순자산 ${won(Math.round(g))} (지금 ${pc(Math.min(1, r))}%)`, ok: r >= 1 }, { t: `${end}세까지 버티기`, ok: atEnd }], ok: r >= 1 }; }
   if (k === "more") { const g = base * G45.more, r = fi.nw / Math.max(1, g); return { k, n: NAME[k], goal: g, pct: pc(Math.min(3, r)), conds: [{ t: `순자산 ${won(Math.round(g))} (지금 ${pc(Math.min(1, r))}%)`, ok: r >= 1 }], ok: r >= 1 }; }
   if (k === "full") { const p = bestPrep(s), fu = BIG.isFull(s); return { k, n: NAME[k], goal: 0, prep: p, need: G45.prep, pct: Math.round((p / G45.prep) * 100), conds: [{ t: `전업 준비도 ${p}/${G45.prep}`, ok: p >= G45.prep }, { t: "퇴사하고 투잡을 본업으로", ok: fu }], ok: p >= G45.prep && fu }; }

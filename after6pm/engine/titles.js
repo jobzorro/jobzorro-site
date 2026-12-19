@@ -35,7 +35,7 @@ export function award(c) {
     if (!mods[j]) continue;
     const allGood = (c.goodEndsOf(j) || []);
     const tier = goodOf(j).length ? (allGood.length && allGood.every((k) => c.seenEnds.has(k)) ? 3 : 2) : 1;
-    const id = `m_${j}_${tier}`; add(id); if (!mainMod) mainMod = id;
+    const id = `m_${j}_${tier}`; for (let t = 1; t < tier; t++) add(`m_${j}_${t}`); /* 12-19 아래 단계도 같이 */ add(id); if (!mainMod) mainMod = id;
   }
   if (!mainMod) { mainMod = "m_co_1"; add(mainMod); }
   // 명사: 이번 판의 인생 엔딩 모두(대표는 우선순위가 가장 높은 것)

@@ -74,7 +74,7 @@ export function teamDemo(S, k, E, mk) {
 export function nextCard(c) {
   if (!ABS.on()) return ""; const { S, esc, meter } = c, X = ABS.next(S), N = X.next;
   return `<div class="card"><div class="a6ab-h"><span><b>${N ? `다음 단계: ${esc(N.name)}` : "끝 단계예요"}</b></span><span class="tiny muted" style="flex:0 1 auto">지금 ${X.g}단계 · ${esc(X.name)}</span></div>
-    ${N ? `${meter(X.pct, 100, "var(--gold)")}<div class="a6ab-items">${N.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div><div>${N.locks.map((n) => `<span class="a6ab-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
+    ${N ? `${meter(X.pct, 100, "var(--gold)")}<div class="a6ab-items">${N.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now}/${x.need}</b></span>`).join("")}</div>`
       : `<div class="a6ab-one">열 수 있는 칸은 다 열었어요. 숙소를 늘릴지, 정리할지는 내가 정해요.</div>`}</div>`;
 }
 export function bind(c) {

@@ -8,6 +8,7 @@ import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk } from "../core.js";
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
+import * as SPX from "./petsit_species.js"; /* 12-19 종 일곱 갈래 · 돌봄 노트 · 문의 카드 · 직원에게 맡김(스위치 PS_SPECIES_ON. 꺼져 있으면 SPX.ON 이 false 라 아래 갈래가 하나도 안 돈다) */
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -54,20 +55,21 @@ export const psHelp = (s, eff) => Math.min(1.5, helperPower(s, eff) || (s.rel?.[
 const helpName = (eff, def) => CHAR[PS_HELP[eff]]?.name || def;
 export function placeCost(s) { const G = PS_BAL.gate, cut = 1 - 0.2 * Math.min(1, psHelp(s, "ps_biz")); return { dep: Math.round(G.dep * pi(s)), fit: Math.round(G.fit * pi(s) * cut) }; } // 어동훈: 시설 기준을 아는 사람이 있으면 시설비 −20%
 export const regMonths = (s) => Math.max(1, PS_BAL.gate.regMo - (psHelp(s, "ps_biz") >= 0.5 ? 1 : 0));
-function newHome(s, r, pre) { const C = s.petsit, T = PS_BAL.trust, hard = C.homes.length >= baseCap(C); /* 11-28 기본 정원을 넘겨 받는 집은 이해도 숙련이 연 까다로운 집 */ const h = { id: "H" + (++C.seq), n: `${r.pick(AREA)} · ${r.pick(hard ? HARD_N : HOME_N)}`, ...(hard ? { hard: true } : {}), trust: (pre ? T.meet : T.noMeet) + mod(s, "psTrust", 0), pre: !!pre, since: s.t, wk: 0, done: 0 }; C.homes.push(h); return h; }
+function newHome(s, r, pre, card, qs) { const C = s.petsit, T = PS_BAL.trust, hard = C.homes.length >= baseCap(C); /* 11-28 기본 정원을 넘겨 받는 집은 이해도 숙련이 연 까다로운 집 */ const h = { id: "H" + (++C.seq), n: `${r.pick(AREA)} · ${r.pick(hard ? HARD_N : HOME_N)}`, ...(hard ? { hard: true } : {}), trust: (pre ? T.meet : T.noMeet) + mod(s, "psTrust", 0), pre: !!pre, since: s.t, wk: 0, done: 0 }; if (SPX.ON) SPX.dress(s, r, h, card, pre, qs, hard, AREA, HARD_N); C.homes.push(h); return h; }
 function book(s, r) { // 이번 달 예약: 가구마다 0~2주
   const C = s.petsit, B = PS_BAL, pk = B.peak.includes(s.cal) ? B.peakX : 1;
-  for (const h of C.homes) { const p = h.trust >= B.trust.regular ? 0.95 : h.trust >= 40 ? 0.6 : 0.35; let n = r.chance(Math.min(0.98, p * (pk > 1 ? 1.15 : 1))) ? 1 : 0; if (n && (h.trust >= B.trust.regular || pk > 1) && r.chance(0.3 * pk)) n = 2; h.wk = n; h.done = 0; }
-  C.clash = !(s.co.quit || s.co.fired) && C.homes.some((h) => h.wk) && r.chance(B.clash + (s.co.crunchM ? 0.25 : 0)) ? 1 : 0;
+  for (const h of C.homes) { const p = h.trust >= B.trust.regular || (SPX.ON && SPX.steady(s, h)) ? 0.95 : h.trust >= 40 ? 0.6 : 0.35; let n = r.chance(Math.min(0.98, p * (pk > 1 ? 1.15 : 1))) ? 1 : 0; if (n && (h.trust >= B.trust.regular || pk > 1) && r.chance(0.3 * pk)) n = 2; h.wk = n; h.done = 0; }
+  C.clash = !(s.co.quit || s.co.fired) && C.homes.some((h) => h.wk && !(SPX.ON && h.dg)) && r.chance(B.clash + (s.co.crunchM ? 0.25 : 0)) ? 1 : 0;
 }
 const insCut = (C) => [1, 0.5, 0.15][C.ins || 0]; // 보험이 사고 손실을 덮는 정도
 function ev(s, r, home) {
+  if (SPX.ON && home && s._psForce !== "late" && SPX.hasEv(home) && r.chance(SPX.PS_SP.spEvP)) return SPX.spEvent(s, r, home, { ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 }); /* 12-19 새로 배운 종의 집이면 그 종의 사건 */
   const C = s.petsit, P = pi(s), hn = home?.n || "단골 집", vet = psHelp(s, "ps_vet"), vd = Math.round(15 * Math.min(1, vet)), vn = helpName("ps_vet", "동물보건사"), ud = home && UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 /* 11-28 이해도 숙련: 맡은 집 사고의 수습 판정이 쉬워진다 */, L = [
-    { id: "door", ok: () => true, t: "문이 안 열린다", x: `${hn}. 공동현관 번호가 바뀌어 있다. 보호자는 지금 비행기 안이다. 안에서 밥그릇 긁는 소리가 들린다.${home && !home.pre ? " 사전 만남에서 출입을 시험해 보지 않았다." : ""}`,
+    { id: "door", ok: () => true, t: "문이 안 열린다", x: `${hn}. 공동현관 번호가 바뀌어 있다. 보호자는 지금 비행기 안이다. ${SPX.ON && home && !SPX.isBase(home) ? "안은 조용하다." : "안에서 밥그릇 긁는 소리가 들린다."}${home && !home.pre ? " 사전 만남에서 출입을 시험해 보지 않았다." : ""}`,
       c: [{ t: "비상 연락처에 건다", check: { stat: "talk", dc: (home?.pre ? 35 : 60) - ud }, ok: { text: "보호자의 언니가 번호를 알려 줬다. 20분 늦게 들어갔다. 밥은 제때 줬다.", eff: {} }, ng: { text: "아무도 받지 않는다. 결국 그날 방문은 못 했다.", eff: { mental: -4 } } },
         { t: "경비실에 사정을 설명한다", check: { stat: "charm", dc: 55 - ud }, ok: { text: "경비 아저씨가 보호자와 통화한 뒤 문을 열어 줬다.", eff: {} }, ng: { text: "\"세입자 확인 없이는 안 됩니다.\" 맞는 말이라 더 할 말이 없었다.", eff: { mental: -3 } } },
         { t: "내일 다시 온다", eff: {}, text: "하루 굶긴 셈이 됐다. 보호자가 착륙하자마자 까톡이 왔다." }] },
-    { id: "sick", ok: () => true, t: "밥을 안 먹었다", x: `${hn}. 어제 준 사료가 그대로다. 구석에서 나오지 않는다. 화장실 모래도 깨끗하다. 보호자는 사흘 뒤에 온다.`,
+    { id: "sick", sp: ["cat", "dog"], ok: () => true, t: "밥을 안 먹었다", x: `${hn}. 어제 준 사료가 그대로다. 구석에서 나오지 않는다. 화장실 모래도 깨끗하다. 보호자는 사흘 뒤에 온다.`,
       c: [{ t: "본 대로 알리고 지시를 기다린다", eff: { item: "ps_scale" }, text: "사진과 함께 본 것만 적어 보냈다. 한 시간 뒤 답이 왔다. 지정 병원으로 옮기기로 했다. 그날 휴대용 체중계를 샀다. 다음 방문부터 몸무게도 같이 적는다." },
         { t: "바로 병원에 데려간다", eff: { cash: -Math.round(18 * P) }, text: "진료비는 내 카드로 긁었다. 보호자는 고맙다고 했지만, 먼저 물어봤어야 한다는 말도 했다." },
         { t: "하루 더 지켜본다", check: { stat: "sense", dc: 60 - vd - ud }, ok: { text: "저녁에 다시 가 보니 반쯤 먹었다. 낯가림이었다.", eff: {} }, ng: { text: "다음 날 상태가 더 나빠졌다. 보호자가 일정을 접고 돌아왔다.", eff: { mental: -6 } } },
@@ -76,13 +78,13 @@ function ev(s, r, home) {
       c: [{ t: "사정을 말하고 7시에 나간다", eff: {}, text: "약속은 지켰다. 다음 날 팀장의 눈길이 조금 달랐다." },
         { t: "밤 11시에 간다", eff: { hp: -6 }, text: "네 시간 늦게 밥을 줬다. 보고서에 시간을 그대로 적었다." },
         { t: "친구에게 대신 가 달라고 한다", eff: {}, text: "친구가 문 앞에서 찍은 사진을 보호자가 알아봤다. \"이분은 누구세요?\"" }] },
-    { id: "med", ok: () => true, t: "\"약도 먹여 주세요\"", x: `${hn} 보호자의 부탁. 하루 두 번 알약이다. 추가로 ${won(Math.round(2 * P))}을 주겠다고 한다. 나는 약을 먹여 본 적이 없다.`,
+    { id: "med", sp: ["cat", "dog"], ok: () => true, t: "\"약도 먹여 주세요\"", x: `${hn} 보호자의 부탁. 하루 두 번 알약이다. 추가로 ${won(Math.round(2 * P))}을 주겠다고 한다. 나는 약을 먹여 본 적이 없다.`,
       c: [{ t: "범위 밖이라고 거절한다", eff: {}, text: "\"그건 병원에 맡기시는 게 안전해요.\" 보호자는 아쉬워했지만 이해했다." },
         { t: vet ? `받는다(${vn}에게 먹이는 법을 묻고)` : "받는다", check: { stat: "hands", dc: 58 - vd - ud }, ok: { text: "수건으로 감싸고 한 번에 넣었다. 닷새 동안 실수가 없었다. 약통·수건·간식을 한데 넣은 돌봄 가방을 따로 꾸렸다.", eff: { cash: Math.round(10 * P), item: "ps_bag" } }, ng: { text: "약을 뱉었는지 삼켰는지 모르겠다. 손등에 긴 상처가 났다.", eff: { hp: -5, mental: -4 } } }] },
     { id: "board", ok: () => !isPro(s), t: "\"선생님 집에 며칠만 맡기면 안 돼요?\"", x: `${hn} 보호자가 2주 출장을 간다. 방문 말고 아예 데려가 달라고 한다. ${won(Math.round(60 * P))}을 주겠다고 한다. 내 집에서 맡는 건 방문 돌봄과 다른 업종이다.`,
       c: [{ t: "거절한다", eff: {}, text: "\"그건 등록된 곳에서만 할 수 있어요.\" 대신 하루 두 번 방문으로 바꿨다." },
         { t: "이번만 받는다", eff: { cash: Math.round(60 * P) }, text: "2주 동안 집에서 잠을 못 잤다. 돈은 컸다." }] },
-    { id: "hide", ok: () => true, t: "고양이가 안 보인다", x: `${hn}. 30분째 소파 밑에서 나오지 않는다. 보호자는 사진을 기다린다. 밥은 줄어 있고 화장실도 썼다.`,
+    { id: "hide", sp: ["cat"], ok: () => true, t: "고양이가 안 보인다", x: `${hn}. 30분째 소파 밑에서 나오지 않는다. 보호자는 사진을 기다린다. 밥은 줄어 있고 화장실도 썼다.`,
       c: [{ t: "확인한 것만 적어 보낸다", eff: {}, text: "\"소파 밑에서 쉬고 있어요. 밥은 절반 먹었고 화장실 흔적이 있어요.\" 사진은 밥그릇과 화장실만 찍었다." },
         { t: "꺼내서 사진을 찍는다", eff: {}, text: "사진은 예쁘게 나왔다. 그날 뒤로 내가 들어가면 침대 밑으로 숨는다." }] },
     { id: "staffErr", ok: () => isPro(s) && C.staff > 0, t: "직원이 문을 열어 두고 나왔다", x: "새로 온 시터가 방문을 마치고 현관을 덜 닫았다. 고양이가 계단에서 발견됐다. 다친 곳은 없다. 보호자는 화가 많이 났다.",
@@ -97,7 +99,7 @@ function ev(s, r, home) {
         { t: "산책 시간을 늘려 낮 소리를 줄인다", eff: { hp: -4 }, text: "직원들이 하루 두 번 더 나간다. 소리는 줄었고 일은 늘었다." },
         { t: "기준 안이라고 버틴다", eff: { mental: -3 }, text: "구청에서 사람이 나왔다. 이번에는 넘어갔다. 다음에는 모르겠다." }] },
   ];
-  const e = r.pick(L.filter((y) => y.ok() && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
+  const e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
   if (e.id === "late") C.lateT = s.t;
   s._psEv = { id: e.id, h: home?.id };
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
@@ -110,9 +112,9 @@ function ev(s, r, home) {
 export const STG_ON = D.PS_STAGE_ON;
 export const STG_N = ["첫 방문", "첫 단골", "믿고 맡기는 시터", "돌봄 회사"];
 const STG_U = {
-  1: { t: "한 집이 나를 다시 불렀다. 이제 남의 집 열쇠를 맡는 사람이다.", L: [["방문 펫시팅", "지난달 순이익 · 가구 · 단골 · 별점을 한눈에", "book"], ["만남 없이 예약 받기", "바로 받지만 신뢰가 낮게 시작하고 사고가 잦아요", "acc"], ["돌봄 교육", "사고가 줄어요. 나중에 자격 관문에도 쌓여요", "edu"]] },
+  1: { t: "한 집이 나를 다시 불렀다. 이제 남의 집 열쇠를 맡는 사람이다.", L: [["방문 펫시팅", "지난달 순이익 · 가구 · 단골 · 별점을 한눈에", "book"], ["만남 없이 예약 받기", "바로 받지만 신뢰가 낮게 시작하고 사고가 잦아요", "acc"], ["돌봄 교육", "사고가 줄어요. 나중에 자격 관문에도 쌓여요", "edu"], ...(SPX.ON ? [["문의 고르기", "문의가 카드로 와요. 어느 집을 받을지 골라요", "acc"], ["돌봄 노트", "종마다 따로 쌓여요. 다녀올수록, 틀릴수록 늘어요", "note"]] : [])] },
   2: { t: "단골이 세 집. 명절 달력이 먼저 찬다. 혼자 도는 방문에는 끝이 보인다.", L: [["본업화 관문", `단골 ${gateNeed()}가구부터 자격 → 영업장 → 등록 → 보험 → 첫 직원. 다 풀면 돌봄 회사`, "gate"]] },
-  3: { t: "첫 직원이 첫 방문을 다녀왔다. 이제 내가 가지 않아도 약속이 지켜진다.", L: [["돌봄 회사", "유치원 회원 · 호텔 · 직원 방문으로 벌어요", "co"], ["사람 챙기기 · 시터 채용", "직원이 늘면 챙길 일도 늘어요. 못 챙기면 그만둬요", "co"], ["지점 늘리기", "영업장을 다 채우면 한 곳 더 낼 수 있어요", "co"]] },
+  3: { t: SPX.ON ? SPX.SP_TXT.unlock3 : "첫 직원이 첫 방문을 다녀왔다. 이제 내가 가지 않아도 약속이 지켜진다.", L: [["돌봄 회사", "유치원 회원 · 호텔 · 직원 방문으로 벌어요", "co"], ...(SPX.ON ? [["직원에게 맡김", "익숙한 집은 직원이 가요. 가르친 종의 집만 맡길 수 있어요", "co"]] : []), ["사람 챙기기 · 시터 채용", "직원이 늘면 챙길 일도 늘어요. 못 챙기면 그만둬요", "co"], ["지점 늘리기", "영업장을 다 채우면 한 곳 더 낼 수 있어요", "co"]] },
 };
 const STG_CINE = { 1: "ps_first", 2: "ps_trust", 3: "ps_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
 const stgNow = (s) => { const C = s.petsit; return C.g?.staff || C.lv >= 4 ? 3 : C.lv >= 2 || Object.values(C.g || {}).some(Boolean) ? 2 : C.lv >= 1 ? 1 : 0; };
@@ -166,11 +168,17 @@ export default {
     ps_care: { n: "사람 챙기기", ap: 1, hp: 2, mental: -1, desc: "면담·교육·사고 수습. 직원 3명에 한 번. 안 하면 그만두거나 사고가 나요", stat: { talk: 0.3 } },
     ps_mpromo: { n: "유치원 회원 모집", ap: 1, hp: 2, desc: "다음 달 유치원 회원이 늘어요", stat: { mkt: 0.4 } },
     ps_branch: { n: "지점 늘리기", ap: 1, hp: 3, desc: "영업장을 하나 더 내요. 쓸 수 있는 직원 수가 늘어요" },
+    ...(SPX.ON ? { ps_kit: { n: "준비물 사기", ap: 0, hp: 0, desc: "그 종의 준비물을 한 번 사요. 그 종 방문 신뢰가 오르고, 맞는 사건을 판정 없이 넘겨요" }, ps_dg: { n: "직원에게 맡김", ap: 0, hp: 0, desc: "그 집 방문을 직원이 가요. 내 행동력은 안 들지만 신뢰는 절반만 오르고 남는 돈도 줄어요" }, ps_drop: { n: "다른 시터에게 넘기기", ap: 0, hp: 0, desc: "그 집을 믿을 만한 시터에게 소개하고 자리를 비워요" } } : {}), /* 12-19 종 장치 */
   },
   can(s, id, arg) {
     const C = s.petsit, B = PS_BAL, G = B.gate;
+    if (SPX.ON && (id === "ps_meet" || id === "ps_accept")) { const A = SPX.parseArg(s, arg); return C.inq < 1 && !A.card?.ref ? "지금은 문의가 없어요. 소개 글을 쓰거나 후기를 쌓아요" : C.homes.length >= homeCap(s, A.hard) ? `지금은 ${homeCap(s, A.hard)}가구까지 맡을 수 있어요` : null; }
+    if (SPX.ON && id === "ps_kit") { const S = SPX.SPECIES[arg], N = C.sp?.[arg]; return !S?.kit || !N ? "아직 살 준비물이 없어요" : N.kit ? "이미 갖고 있어요" : s.cash < Math.round(S.kit.cost * pi(s)) ? `${won(Math.round(S.kit.cost * pi(s)))}이 있어야 해요` : null; }
+    if (SPX.ON && id === "ps_dg") { const h = C.homes.find((x) => x.id === arg); return !h ? "그 집이 없어요" : h.dg ? null : SPX.dgWhy(s, h); }
+    if (SPX.ON && id === "ps_drop") { const h = C.homes.find((x) => x.id === arg); return !h ? "그 집이 없어요" : h.who ? "이 집은 넘길 수 없어요" : h.done < h.wk ? "이번 달 약속은 지키고 넘겨요" : null; }
+    if (SPX.ON && id === "ps_edu" && arg) { const k = String(arg).replace("s=", ""); if (!C.sp?.[k] || SPX.SPECIES[k]?.base) return "아직 만나 보지 못한 종이에요"; }
     if (id === "ps_meet" || id === "ps_accept") return C.inq < 1 ? "지금은 문의가 없어요. 소개 글을 쓰거나 후기를 쌓아요" : C.homes.length >= homeCap(s, arg === "hard") ? `지금은 ${homeCap(s, arg === "hard")}가구까지 맡을 수 있어요` : null;
-    if (id === "ps_visit") { const h = C.homes.find((x) => (arg ? x.id === arg : true) && x.done < x.wk); return h ? null : "이번 달 남은 방문 약속이 없어요"; }
+    if (id === "ps_visit") { const h = C.homes.find((x) => (arg ? x.id === arg : !(SPX.ON && x.dg)) && x.done < x.wk); return h ? null : "이번 달 남은 방문 약속이 없어요"; }
     if (id === "ps_report") return C.homes.some((h) => h.done > 0) ? (C.rep >= 2 ? "이번 달 보고서는 충분해요" : null) : "이번 달에 다녀온 집이 있어야 해요";
     if (id === "ps_gate") {
       if (!gateOpen(C)) return `단골 ${B.lv[G.lv - 1]}가구가 되면 열려요(지금 ${regulars(C)}가구)`;
@@ -187,19 +195,28 @@ export default {
   },
   act(s, r, id, arg, boost = 1) {
     const C = s.petsit, B = PS_BAL, P = pi(s), G = B.gate;
-    if (id === "ps_meet" || id === "ps_accept") { C.inq = Math.max(0, C.inq - 1); const h = newHome(s, r, id === "ps_meet");
-      if (!C.c128 && CHAR.c128 && clientOk(s, "c128", { board: "petsit" }) && C.homes.length <= 3 && r.chance(0.5)) { // 라윤서(c128, customer.board petsit): 첫 단골 가구 중 하나로 들어온다 · 12-06 연인·배우자·전 연인이면 손님 가구로 안 온다
-        const known = !!s.rel?.c128; C.c128 = s.t + 1; h.n = "국제선 승무원 집 · 고양이 '대리' 한 마리"; h.who = "c128"; if (!s.cast.includes("c128")) s.cast.push("c128"); ensureRel(s, "c128");
-        return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
+    if (id === "ps_meet" || id === "ps_accept") { const A = SPX.ON ? SPX.parseArg(s, arg) : null; if (!A?.card?.ref) C.inq = Math.max(0, C.inq - 1); const h = newHome(s, r, id === "ps_meet", A?.card, A?.qs);
+      if (!C.c128 && CHAR.c128 && clientOk(s, "c128", { board: "petsit" }) && C.homes.length <= 3 && (!SPX.ON || h.sp === "cat") && r.chance(0.5)) { // 라윤서(c128, customer.board petsit): 첫 단골 가구 중 하나로 들어온다 · 12-06 연인·배우자·전 연인이면 손님 가구로 안 온다
+        const known = !!s.rel?.c128; C.c128 = s.t + 1; h.n = "국제선 승무원 집 · 고양이 '대리' 한 마리"; h.who = "c128"; if (SPX.ON) h.sp = "cat"; if (!s.cast.includes("c128")) s.cast.push("c128"); ensureRel(s, "c128");
+        return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } if (SPX.ON && !SPX.isBase(h)) { const S = SPX.SPECIES[h.sp], q = h.ck.map((i) => S.q[i]), g = SPX.stage(s, h.sp); return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? ` · 확인: ${q.join(" · ")}` : " · 확인 없이 시작"}`, ...(g < 1 ? [`${S.n} 노트: ${SPX.SP_STG[0]}`] : [])], msg: !h.pre ? SPX.SP_TXT.accept : h.ck.length >= 3 ? SPX.SP_TXT.meetAll(q.join(", ")) : SPX.SP_TXT.meetNew(q.join(jo(q[0], "과", "와").slice(q[0].length) + " ")) }; }
+      return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
     if (id === "ps_visit") {
-      const h = C.homes.find((x) => (arg ? x.id === arg : true) && x.done < x.wk); h.done++;
-      const rev = Math.round(B.wk * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
-      h.trust = clamp(h.trust + B.trust.visit * boost, 0, 100); if (r.chance(Math.min(0.95, (0.35 + h.trust / 300) * boost))) C.reviews++; // 미니게임(명절 대작전) 점수 boost 가 신뢰·후기에 곱해진다
+      const h = C.homes.find((x) => (arg ? x.id === arg : !(SPX.ON && x.dg)) && x.done < x.wk); h.done++;
+      const fx = SPX.ON ? SPX.visitFx(s, h, stageOf(s)) : null; /* 12-19 종: 처음 보는 종은 신뢰가 절반만 · 준비물 덤 · 전문이면 값 덤 · 회사가 된 뒤에도 내 방문 값은 그대로 */
+      const rev = Math.round(B.wk * D.psK(C, stageOf(s)) * psFlat(fx ? fx.g : stageOf(s)) * P * (B.peak.includes(s.cal) ? 1.15 : 1) * (fx ? 1 + fx.prem : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
+      h.trust = clamp(h.trust + B.trust.visit * boost * (fx ? fx.tk : 1) + (fx ? fx.ta : 0), 0, 100); if (r.chance(Math.min(0.95, (0.35 + h.trust / 300) * boost))) C.reviews++; // 미니게임(명절 대작전) 점수 boost 가 신뢰·후기에 곱해진다
+      if (fx) { const L2 = [`${h.n} 한 주 방문 완료`, `수입 +${won(rev - cost)}${fx.prem > 0 ? ` (${SPX.SPECIES[fx.k].n} 값 덤 +${Math.round(fx.prem * 100)}%)` : ""}`, `신뢰 ${Math.round(h.trust)}${fx.tk < 1 ? " (처음 보는 종이라 절반만 올라요)" : ""}`]; SPX.addPt(s, fx.k, SPX.PS_SP.pts.visit, L2);
+        return { lines: L2, msg: r.pick(["밥그릇을 씻고, 물을 갈고, 화장실을 치웠다. 본 것만 적어 보냈다.", "현관 앞에서 발소리를 죽였다. 문틈으로 먼저 안을 봤다.", ...(fx.k === "cat" || fx.k === "dog" ? ["오늘은 먼저 다가와 다리에 머리를 비볐다. 보고서에 그대로 적었다."] : ["먹은 양과 남긴 양을 나눠 적었다. 모르는 것은 모른다고 적었다."])]) }; }
       return { lines: [`${h.n} 한 주 방문 완료`, `수입 +${won(rev - cost)}`, `신뢰 ${Math.round(h.trust)}`], msg: r.pick(["밥그릇을 씻고, 물을 갈고, 화장실을 치웠다. 본 것만 적어 보냈다.", "현관 앞에서 발소리를 죽였다. 문틈으로 먼저 안을 봤다.", "오늘은 먼저 다가와 다리에 머리를 비볐다. 보고서에 그대로 적었다."]) };
     }
     if (id === "ps_report") { C.rep++; for (const h of C.homes) if (h.done > 0) h.trust = clamp(h.trust + B.trust.report * boost / Math.max(1, C.homes.filter((x) => x.done > 0).length) * 2, 0, 100); C.reviews += 1; C.rating = clamp(C.rating + 0.02, 3.2, 5); /* 12-01: 바닥이 3.5라 3.2~3.5 별점이 보고서 한 번에 3.5로 뛰던 것 */ return { lines: ["다녀온 집의 신뢰 +", "후기 +1"], msg: "\"제공량 40g, 저녁에 확인했을 때 절반 남음.\" 먹었는지 모르는 건 모른다고 적었다." }; }
     if (id === "ps_promo") { C.promo += boost; return { lines: ["다음 달 문의 +"], msg: "동네 게시판에 소개 글을 올렸다. 할 수 있는 것과 안 하는 것을 같이 적었다." }; }
-    if (id === "ps_edu") { C.edu++; return { lines: [`돌봄 교육 ${C.edu}회`, "사고가 줄어요"], msg: "고양이가 불안할 때 보이는 신호 열두 가지를 배웠다." }; }
+    if (SPX.ON && id === "ps_edu" && arg) { const k = String(arg).replace("s=", ""), S = SPX.SPECIES[k], L2 = [`돌봄 교육 ${C.edu + 1}회`, `${S.n} 노트 +${SPX.PS_SP.pts.study}`]; C.edu++; SPX.addPt(s, k, SPX.PS_SP.pts.study, L2); SPX.tipStudy(s, k, L2); /* 12-19 돌봄 노트: 공부하면 한 줄 먼저 적힌다 */ return { lines: L2, msg: SPX.SP_TXT.study(S.n) }; }
+    if (SPX.ON && id === "ps_kit") { const S = SPX.SPECIES[arg], c = Math.round(S.kit.cost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); C.sp[arg].kit = 1; C.mCost = (C.mCost || 0) + c; return { lines: [`${S.kit.n} −${won(c)}`, `${S.n} 방문 신뢰 +${SPX.PS_SP.kitTrust}`, `${S.kit.d}`], msg: SPX.SP_TXT.kit(S.kit.n) }; }
+    if (SPX.ON && id === "ps_dg") { const h = C.homes.find((x) => x.id === arg); if (h.dg) { delete h.dg; return { lines: [`${h.n}: 다시 내가 가요`], msg: SPX.SP_TXT.dgOff }; } h.dg = 1; return { lines: [`${h.n}: 직원에게 맡김`, `맡긴 집 ${SPX.dgN(C)}/${SPX.dgCap(C)}`, "신뢰는 절반만 오르고, 남는 돈은 직원 몫을 뺀 만큼이에요"], msg: SPX.SP_TXT.dgOn }; }
+    if (SPX.ON && id === "ps_drop") { const h = C.homes.find((x) => x.id === arg); C.homes = C.homes.filter((x) => x !== h); return { lines: [`${h.n}: 다른 시터에게 넘겼어요`, `맡은 집 ${C.homes.length}/${homeCap(s)}`], msg: "보호자에게 믿을 만한 시터를 소개했다. 열쇠를 돌려주는 손이 조금 허전했다." }; } /* 12-19 자리를 비워 다른 종을 받는다(자리는 그대로, 무엇으로 채울지만 고른다) */
+    if (SPX.ON && id === "ps_care" && arg) { const k = String(arg).replace("t=", ""), S = SPX.SPECIES[k]; if (S?.teach && SPX.teachable(s).includes(k)) { C.care++; C.sp[k].tch = 1; return { lines: [`사람 챙기기 ${C.care}/${careNeed(C, s)}`, `직원이 ${jo(S.n, "을", "를")} 배웠어요. 이제 ${S.n} 집을 맡길 수 있어요`], msg: S.teach.t }; } }
+    if (id === "ps_edu") { C.edu++; const L0 = [`돌봄 교육 ${C.edu}회`, "사고가 줄어요"]; if (SPX.ON) SPX.tipStudy(s, SPX.tipBase(s), L0); /* 12-19 돌봄 노트: 강아지·고양이 노트에 한 줄 */ return { lines: L0, msg: "고양이가 불안할 때 보이는 신호 열두 가지를 배웠다." }; }
     if (id === "ps_gate") {
       const k = GATES[gateStep(C)][0];
       if (k === "cert") { C.certN++; if (C.certN < G.certN) { const c = Math.round(G.certCost * P / G.certN); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); return { lines: [`자격 공부 ${C.certN}/${G.certN}`], msg: (s.co?.quit || s.co?.fired) ? "매일 두 시간씩 강의를 들었다." : "퇴근하고 두 시간씩 강의를 들었다." }; }
@@ -208,7 +225,7 @@ export default {
       if (k === "place") { const { dep, fit } = placeCost(s), tot = dep + fit, lack = tot - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= tot; addMoney(s, "exp", "펫시팅 센터 개업", tot); C.g.place = true; C.dep = dep; C.invest = tot; log(s, `돌봄 영업장을 구했다. ${won(tot)}`, "work"); return { lines: ["관문 2/5 · 영업장", `보증금 ${won(dep)} · 시설 ${won(fit)}`, `월세 ${won(Math.round(G.rent * P))}이 나가기 시작해요`], msg: psHelp(s, "ps_biz") ? `${jo(helpName("ps_biz", "고양이 카페 사장님"), "이", "가")} 같이 와서 봐 줬다. "CCTV, 이중문, 휴식실. 구청은 이 세 개부터 봐요." 시설비가 줄었다.` : "1층, 바닥 배수, 환기창 둘. 이중문·잠금장치, CCTV, 개별 휴식실. 시설 기준표를 들고 세 군데를 돌았다." }; }
       if (k === "reg") { const mo = regMonths(s); C.regT = s.t + mo; return { lines: ["동물위탁관리업 등록 신청을 넣었어요", `심사 ${mo}개월 · 그동안 월세만 나가요`], msg: mo < G.regMo ? "서류는 미리 한 번 봐 준 대로 갖췄다. 보완 요청 없이 접수됐다." : "서류 봉투가 두꺼웠다. 구청 창구에서 번호표를 뽑았다." }; }
       if (k === "ins") { const lv = arg === "full" ? 2 : arg === "basic" ? 1 : 2; C.ins = lv; C.g.ins = true; return { lines: ["관문 4/5 · 보험", `${lv === 2 ? "넓은 보장" : "기본 보장"} · 월 ${won(Math.round(G.ins[lv] * P))}`], msg: "약관에서 '보장하지 않는 손해'부터 읽었다." }; }
-      if (k === "staff") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 채용", c); C.staff = 1; C.care = 1; C.g.staff = true; C.proT = s.t; C.lv = 4; log(s, "첫 직원을 뽑았다. 이제 돌봄 회사다.", "work"); return { lines: ["관문 5/5 · 첫 직원", "돌봄 회사가 됐어요", "유치원 회원 모집·시터 채용·사람 챙기기가 열려요"], msg: "면접에서 \"고양이가 안 나오면 어떻게 하실 거예요?\"라고 물었다. \"기다릴게요\"라고 답한 사람을 뽑았다." }; }
+      if (k === "staff") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 채용", c); C.staff = 1; C.care = 1; C.g.staff = true; C.proT = s.t; C.lv = 4; log(s, "첫 직원을 뽑았다. 이제 돌봄 회사다.", "work"); const fo = SPX.ON ? SPX.followSet(s) : 0; return { lines: ["관문 5/5 · 첫 직원", "돌봄 회사가 됐어요", "유치원 회원 모집·시터 채용·사람 챙기기가 열려요", ...(fo ? [SPX.SP_TXT.follow(fo)] : [])], msg: "면접에서 \"고양이가 안 나오면 어떻게 하실 거예요?\"라고 물었다. \"기다릴게요\"라고 답한 사람을 뽑았다." }; }
     }
     if (id === "ps_hire") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 채용", c); C.staff++; return { lines: [`직원 ${C.staff}/${staffCap(C)}명`, `월급 ${won(Math.round(B.pro.wage * P))} · 사람 챙기기 ${careNeed(C, s)}번 필요`], msg: "첫 주는 내가 같이 다녔다. 문 여는 법부터 가르쳤다." }; }
     if (id === "ps_care") { C.care++; return { lines: [`사람 챙기기 ${C.care}/${careNeed(C, s)}`], msg: r.pick(["한 명씩 불러 밥을 먹었다. 힘든 집이 어디인지 들었다.", "지난달 사고를 같이 되짚었다. 탓하는 자리가 아니라고 먼저 말했다.", "새 직원의 첫 방문을 뒤에서 지켜봤다."]) }; }
@@ -225,6 +242,7 @@ export default {
     },
     ps_ev(s, r, i, ok) {
       const C = s.petsit, B = PS_BAL, id = s._psEv?.id, h = C.homes.find((x) => x.id === s._psEv?.h), out = [], P = pi(s);
+      if (id === "sp") return SPX.ON ? SPX.spChoose(s, i, ok, h) : out; /* 12-19 종 사건 */
       const tr = (v) => { if (h) { h.trust = clamp(h.trust + v, 0, 100); out.push(`그 집 신뢰 ${v > 0 ? "+" : ""}${v}`); } }, star = (v) => { C.rating = clamp(C.rating + v, 3.2, 5); out.push(`별점 ${v > 0 ? "+" : ""}${v.toFixed(2)}`); }, lose = () => { if (h) { C.homes = C.homes.filter((x) => x !== h); out.push("그 가구가 떠났어요"); } }, pay = (v) => { const c = Math.round(v * P * insCut(C)); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); out.push(`돈 −${won(c)}${C.ins ? " (보험 적용)" : ""}`); };
       if (id === "door") { if (i === 2 || ok === false) { tr(-15); star(-0.08); C.missed++; } else tr(4); }
       else if (id === "sick") { if (i === 0) tr(8); else if (i === 1) tr(3); else if (i === 3) { tr(10); star(0.03); } else if (ok) tr(5); else { tr(-25); star(-0.15); pay(40); } }
@@ -248,6 +266,7 @@ export default {
   monthStart(s, r) { const C = s.petsit; if (C.homes.length) book(s, r); else C.clash = 0; C.rep = 0; C.care = 0; C.mRev = 0; C.mCost = 0; },
   month(s, r, notes, scenes) {
     const C = s.petsit, B = PS_BAL, P = pi(s), T = B.trust; let profit = (C.mRev || 0) - (C.mCost || 0);
+    if (SPX.ON) profit += dgRun(s, r, notes); /* 12-19 직원에게 맡긴 집: 남은 약속을 직원이 채운다 */
     // 약속을 안 간 집: 환불·신뢰·별점
     for (const h of [...C.homes]) { const miss = Math.max(0, h.wk - h.done); if (miss) { C.missed += miss; h.trust = clamp(h.trust + T.miss * miss, 0, 100); C.rating = clamp(C.rating - B.miss.star * miss, 3.2, 5); notes.push(`펫시팅: ${h.n} 방문 약속 ${miss}주를 못 지켰어요. 신뢰와 별점이 내려갔어요.`); if (h.trust <= 5) { C.homes = C.homes.filter((x) => x !== h); notes.push(`펫시팅: ${jo(h.n, "이", "가")} 다른 시터를 구했어요.`); } } }
     // 문의
@@ -256,8 +275,11 @@ export default {
     if (ref && C.inq >= 1 && r.chance(0.15)) notes.push(`펫시팅: ${helpName("ps_ref", "승무원 보호자")}의 동료에게서 문의가 왔어요. "비행 가는 동안 우리 애도 부탁해요."`);
     C.rating = clamp(C.rating + (4.7 + mod(s, "psStar", 0) - C.rating) * 0.04, 3.2, 5);
     // 사건: 사전 만남을 건너뛴 집이 있으면 잦다
-    const risk = C.homes.filter((h) => h.wk > 0), bad = risk.filter((h) => !h.pre);
-    if (C.clash && risk.length && !(s.co.quit || s.co.fired) && s.t - (C.lateT ?? -99) < 3) notes.push("펫시팅: 야근이 방문 약속과 부딪쳤어요. 대신 보낼 수 없어서 겨우 시간을 맞췄어요."); // 12-02 야근 장면은 3달에 한 번(저장 칸 petsit.lateT), 사이 달은 알림 한 줄
+    const risk = C.homes.filter((h) => h.wk > 0 && !(SPX.ON && h.dg)), bad = risk.filter((h) => !h.pre);
+    const crisis = SPX.ON && !scenes.some((x) => x.kind === "event") ? SPX.crisisDue(s, r, C.homes) : null; /* 12-19 처음 보는 종의 첫 고비(맡고 석 달 안에 한 번) */
+    if (SPX.ON) SPX.mkCards(s, r, stageOf(s), gateOpen(C), AREA, HOME_N);
+    if (crisis) { C.evT = s.t; scenes.push(SPX.spEvent(s, r, crisis.h, { q: crisis.q, first: 1, ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 })); }
+    else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && s.t - (C.lateT ?? -99) < 3) notes.push("펫시팅: 야근이 방문 약속과 부딪쳤어요. 대신 보낼 수 없어서 겨우 시간을 맞췄어요."); // 12-02 야근 장면은 3달에 한 번(저장 칸 petsit.lateT), 사이 달은 알림 한 줄
     else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && !scenes.some((x) => x.kind === "event")) { C.lateT = s.t; const sv = s._psForce; s._psForce = "late"; scenes.push(evOf(s, r, r.pick(risk), "late")); s._psForce = sv; C.evT = s.t; }
     else if (risk.length && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (bad.length ? B.ev.noMeetX : 1) * Math.max(0.4, 1 - C.edu * 0.08) * mod(s, "psRisk", 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, bad.length ? r.pick(bad) : r.pick(risk))); }
     // 선배(온다정 c125)를 두 번 넘게 찾아갔으면 자기 단골 한 집을 넘겨준다(한 판에 한 번)
@@ -275,7 +297,7 @@ export default {
       const join = (0.6 + C.mpromo * K.promo * (1 + (s.st.mkt || 0) / 200) + C.mem * K.wom * (C.rating - 3.6) * 1.2 + C.reviews / 60) * (1 + 0.15 * r.normal()), leave = C.mem * (0.03 + Math.max(0, 4.5 - C.rating) * 0.08 + (lack ? 0.03 : 0));
       C.mem = clamp(Math.round(C.mem + Math.max(0, join) - leave), 0, cap); C.mpromo = 0;
       const shut = C.closed === 2 ? 0.5 : C.closed === 1 ? 0.75 : 1; C.closed = 0;
-      const dayRev = Math.round(C.mem * K.dayFee * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) * ((C.rvCut ?? -1) > s.t ? 1 - D.PS_REAL.rival.cut : 1) * P * shut), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) * season * shut), nightRev = Math.round(nights * K.night * P);
+      const dayRev = Math.round(C.mem * K.dayFee * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) * ((C.rvCut ?? -1) > s.t ? 1 - D.PS_REAL.rival.cut : 1) * P * shut * (SPX.ON ? SPX.PS_SP.coK : 1)), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * (clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) + (SPX.ON ? SPX.followNow(C, s.t) : 0)) * season * shut), nightRev = Math.round(nights * K.night * P);
       const visRev = Math.round(C.staff * K.visitPer * B.wk / 5 * P * clamp(regulars(C) / 6 + 0.4, 0.4, 1.2)), wage = Math.round((C.staff * K.wage + K.over * Math.max(0, C.staff - 2) ** 2) * P), sup = Math.round((C.mem * K.supplies + nights * 0.5) * P);
       const rev = dayRev + nightRev + visRev, cost = wage + sup + Math.round(visRev * (1 - K.visitNet));
       s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); profit += rev - cost; C.reviews += Math.round(C.mem / 12 + nights / 60);
@@ -288,6 +310,7 @@ export default {
     }
     if (fix) { s.cash -= fix; addMoney(s, "exp", "펫시팅 비용", fix); profit -= fix; }
     const reg = regulars(C); if (C.lv < 4) C.lv = reg >= B.lv[2] ? 3 : reg >= B.lv[1] ? 2 : reg >= B.lv[0] ? 1 : 0;
+    if (SPX.ON) SPX.dgTrim(C); /* 12-19 이번 달에 직원이 줄었으면 넘치는 집은 다시 내가 */
     C.months++; C.cum += profit; C.last = { profit, homes: C.homes.length, reg, inq: Math.round(C.inq * 10) / 10, fix, pro, rating: C.rating };
     C.hist.push(profit); if (C.hist.length > 24) C.hist.shift();
     UND.fxNote(s, "petsit", C, notes, UND_NOTE); // 11-28 이해도 문턱을 넘은 달에 한 줄(스위치가 꺼져 있으면 아무 일도 안 한다)
@@ -297,22 +320,25 @@ export default {
   value(s) { const C = s.petsit; return C?.g?.place ? Math.round((C.dep || 0) + ((C.invest || 0) - (C.dep || 0)) * 0.35 + (isPro(s) ? Math.max(0, (C.hist.slice(-6).reduce((a, b) => a + b, 0) / 6) * 18) : 0)) : 0; },
   passive(s) { const C = s.petsit; if (!isPro(s) || !C.staff) return 0; const h = C.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) * 0.6 : 0; },
   todos(s) {
-    const C = s.petsit, t = [], left = C.homes.reduce((a, h) => a + Math.max(0, h.wk - h.done), 0);
+    const C = s.petsit, t = [], left = C.homes.reduce((a, h) => a + (SPX.ON && h.dg ? 0 : Math.max(0, h.wk - h.done)), 0);
     if (left) t.push({ lv: 2, text: `펫시팅: 이번 달 방문 약속 ${left}주 남음(안 가면 신뢰가 크게 깎여요)` });
     if (C.inq >= 1 && C.homes.length < homeCap(s)) t.push({ lv: 1, text: "펫시팅: 새 문의가 왔어요. 사전 만남을 잡아요" });
+    else if (SPX.ON && C.homes.length < homeCap(s) && SPX.cards(s).some((c) => c.ref)) t.push({ lv: 1, text: "펫시팅: 소개로 문의가 왔어요" });
     if (C.staff && C.care < careNeed(C, s)) t.push({ lv: 2, text: `펫시팅: 사람 챙기기 ${C.care}/${careNeed(C, s)}` });
     if (gateOpen(C) && gateStep(C) >= 0 && C.regT == null) t.push({ lv: 0, text: `펫시팅: 본업화 관문 ${gateStep(C) + 1}/5 · ${GATES[gateStep(C)][1]}` });
     return t;
   },
   onStart(s) { const C = s.petsit; if (C && !C.homes.length && C.inq < 1) C.inq = 2; if (C) stageOf(s); }, // 시작하면 지인 소개로 첫 문의 둘 · 12-01 단계 기록을 시작할 때 잡아 둔다(스위치가 켜졌을 때만 남는다)
+  spEndRec: (s) => (SPX.ON ? SPX.endRec(s) : null), /* 12-19 판 끝: 다음 회차로 넘길 종 노트(ui.js 가 meta.psSp 에 적는다) */
   stopWhy: () => null, // 12-05 직원이 있어도 접을 수 있다(직원을 내보낼 길이 없어 영영 못 접었다). 접을 때 직원도 함께 정리하고 그 말을 돌려준다
   stopNote: (s) => (s.petsit?.staff ? `직원 ${s.petsit.staff}명도 함께 정리돼요` : ""), // 화면용: 접기 확인 창에 덧붙일 한 줄
-  onStop(s) { const C = s.petsit, n = C?.staff || 0; if (C) { if (C.g.place && C.dep) { s.cash += C.dep; addMoney(s, "inc", "보증금 회수", C.dep); } Object.assign(C, { homes: [], inq: 0, staff: 0, mem: 0, g: { cert: C.g.cert, place: false, reg: false, ins: false, staff: false }, dep: 0, regT: null }); } if (n) log(s, `펫시팅을 접으며 직원 ${n}명을 내보냈다.`, "work"); return n ? `직원 ${n}명도 함께 정리했어요` : ""; },
-  migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; T.g = T.g || { cert: false, place: false, reg: false, ins: false, staff: false }; T.homes = T.homes || []; },
+  onStop(s) { const C = s.petsit, n = C?.staff || 0; if (C) { if (C.g.place && C.dep) { s.cash += C.dep; addMoney(s, "inc", "보증금 회수", C.dep); } Object.assign(C, { homes: [], inq: 0, staff: 0, mem: 0, g: { cert: C.g.cert, place: false, reg: false, ins: false, staff: false }, dep: 0, regT: null }); if (SPX.ON) { C.iq = []; for (const N of Object.values(C.sp || {})) if (N.cr) N.cr = 0; } } if (n) log(s, `펫시팅을 접으며 직원 ${n}명을 내보냈다.`, "work"); return n ? `직원 ${n}명도 함께 정리했어요` : ""; },
+  migrate(s, T) { if (!T.v) T.v = 1; T.hist = T.hist || []; T.g = T.g || { cert: false, place: false, reg: false, ins: false, staff: false }; T.homes = T.homes || []; if (SPX.ON) SPX.migrate(s); },
   milestones: [
     { key: "ps_first", title: "첫 단골", test: (s) => regulars(s.petsit || { homes: [] }) >= 1, lines: ["\"다음 달에도 선생님으로 부탁드려요.\"", "현관 비밀번호가 내 휴대폰에 하나 저장됐다."] },
     { key: "ps_trust", title: "믿고 맡기는 시터", test: (s) => regulars(s.petsit || { homes: [] }) >= 3, lines: ["명절 예약이 석 달 전에 찼다.", "소개로 온 집이 처음부터 열쇠를 줬다."] },
     { key: "ps_company", title: "돌봄 회사", test: (s) => !!s.petsit?.g?.staff, lines: ["간판을 달았다. 등록 번호가 문 옆에 붙었다.", "이제 내가 없는 시간에도 누군가 약속을 지킨다."] },
+    ...(SPX.ON ? [{ key: "ps_sp_first", title: "처음 보는 종", test: (s) => !!s.petsit?.spWin, lines: SPX.SP_TXT.first }, { key: "ps_sp_master", title: "그 종이라면 나", test: (s) => !!s.petsit?.spMs, lines: SPX.SP_TXT.master }] : []), /* 12-19 종 장치 화보 둘 */
     { key: "ps_end_co", end: true, kind: "good", epi: "내 이름을 건 돌봄 회사는 동네에 자리를 잡았다. 지금도 새 직원 면접에서는 같은 질문을 한다. \"고양이가 안 나오면 어떻게 하실 거예요?\"", title: "약속을 지키는 회사", test: (s) => isPro(s) && (s.petsit?.staff || 0) >= 2 && (s.petsit?.months || 0) >= 120, lines: ["간판을 단 지 여러 해가 지났다.", "직원들이 오늘도 남의 집 문을 조용히 연다."] },
     { key: "ps_end_solo", end: true, kind: "good", epi: "회사로 키우지는 않았다. 대신 십 년을 본 고양이가 있다. 그 집 보호자는 지금도 명절마다 나를 부른다.", title: "십 년의 단골", test: (s) => !s.petsit?.g?.place && regulars(s.petsit || { homes: [] }) >= 5 && (s.petsit?.months || 0) >= 120 && (s.petsit?.missed || 0) <= (s.petsit?.months || 0) / 4, lines: ["혼자서 다섯 집을 십 년 넘게 돌봤다.", "돈은 크지 않았다. 약속은 거의 어기지 않았다."] },
     { key: "ps_end_lost", end: true, kind: "bad", epi: "약속을 세 번 어긴 시터에게 다시 열쇠를 주는 집은 없었다.", title: "돌려받은 열쇠", test: (s) => !!s.sj?.active?.includes("petsit") /* 12-01: 내가 접어서 가구가 0이 된 것은 빼기 */ && !isPro(s) && (s.petsit?.missed || 0) >= 12 && (s.petsit?.homes || []).length === 0 && (s.petsit?.months || 0) >= 12, lines: ["못 간 방문이 열두 번을 넘었다.", "마지막 단골이 다른 시터를 구했다."] },
@@ -332,7 +358,7 @@ export default {
     { trait: "fixer", t: "울타리·캣타워를 직접 손본다: 펫시팅 별점 +0.04", m: { psStar: 0.04 } },
     { trait: "traveler", t: "주말마다 떠나 일정이 안 맞는다: 펫시팅 문의 −10%", m: { psInq: 0.9 } },
   ],
-  info: { inc: "부업으로는 월 30~60만. 돌봄 회사가 되면 달라져요", hours: "약속한 날 저녁" },
+  info: { inc: SPX.ON ? "혼자 돌면 월 50~110만. 돌봄 회사가 되면 달라져요" : "부업으로는 월 30~60만. 돌봄 회사가 되면 달라져요", hours: "약속한 날 저녁" },
 };
 const UND_NOTE = [[300, "노령·대형 같은 까다로운 집을 한 곳 더 맡을 수 있고, 사고가 났을 때 수습 판정이 쉬워져요."], [600, "직원을 가르치는 속도가 붙었어요. 사람 챙기기 한 번에 네 명까지 챙겨요."]];
 function evOf(s, r, home, id) { // 지정한 사건(야근)을 연다
@@ -347,3 +373,36 @@ function rivalScene(s) {
     { t: `시설을 손본다 (−${f})`, eff: { hp: -5 }, text: "미끄럼 방지 바닥을 새로 깔고 낮잠 방을 따로 냈다. 사진을 보내자 하트가 줄줄이 달렸다." },
   ] };
 }
+
+// ── 12-19 직원에게 맡긴 집(PS_SPECIES_ON): 달이 넘어갈 때 남은 약속을 직원이 채운다. 값은 회사 단가(봇 60판: 내 방문 단가로 주면 파이어 35 → 72%), 남는 돈은 직원 몫을 뺀 visitNet(55%), 신뢰는 절반 ──
+function dgRun(s, r, notes) {
+  const C = s.petsit, B = PS_BAL, P = pi(s); let net = 0, n = 0; if (!C.homes.some((h) => h.dg)) return 0;
+  if (!C.g?.staff || !C.staff) { for (const h of C.homes) delete h.dg; return 0; }
+  SPX.dgTrim(C);
+  for (const h of C.homes) { if (!h.dg) continue;
+    while (h.done < h.wk) { h.done++; n++;
+      const fx = SPX.visitFx(s, h, stageOf(s)), rev = Math.round(B.wk * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) /* 직원이 가는 방문은 회사 단가(내가 직접 갈 때만 예전 단가) */ * P * (B.peak.includes(s.cal) ? 1.15 : 1) * (1 + fx.prem)), base = Math.round(rev * B.fee + B.travel * P), cost = base + Math.round((rev - base) * (1 - B.pro.visitNet));
+      s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); net += rev - cost;
+      h.trust = clamp(h.trust + B.trust.visit * SPX.PS_SP.dg.trust, 0, 100); if (r.chance(Math.min(0.95, 0.35 + h.trust / 300) * 0.5)) C.reviews++; } }
+  if (n) notes.push(`펫시팅: 맡긴 집 방문 ${n}주를 직원이 다녀왔어요. 남은 돈 ${won(net)}.`);
+  return net;
+}
+
+// ── 12-19 미니게임 '오늘 누가 어디로'(petsit2, 미니게임 페이즈 6번): 돌봄 회사가 된 뒤 큰 일에 섞인다. 종 장치(PS_SPECIES_ON)가 켜져 있을 때만 ──
+// 대성공 → 다음 달 선택지 한 장 '믿고 맡기는 직원'(맡길 수 있는 집 +1, 많아야 +2. 드는 것: 다음 달 행동력 1) · 아쉬움 → '약속 시간에 늦었어요' 문자(사과하러 갈지 고른다)
+// mg_phase.js 를 맨 위에서 불러오면 읽는 순서가 꼬인다(화상과외와 같은 까닭) → 다 읽힌 뒤에 불러와 넣는다
+export const PS_MG2 = { dgMax: 2, sorry: 3 }; /* 미니게임으로 늘릴 수 있는 맡길 집 수 · 사과 방문이 올려 주는 신뢰 */
+const MG2 = {
+  job: "petsit", kind: "pool", tag: "방문이 몰린 날",
+  when: (s) => SPX.ON && isPro(s) && !!s.petsit?.g?.staff && (s.petsit.staff || 0) >= 1,
+  head: () => "오늘 방문이 한꺼번에 몰렸다. 누구를 어디로 보낼까",
+  card: () => ({ title: "믿고 맡기는 직원", bg: "home", text: "동선을 짜 준 대로 다녀온 직원이 퇴근길에 말했다. \"사장님, 그 동네는 이제 눈 감고도 가요. 한 집 더 맡겨 주셔도 돼요.\"",
+    choices: [{ t: "동선을 한 번 같이 돌아 준다 (다음 달 행동력 −1)", eff: { ap: -1 }, text: "한 집 한 집 같이 돌며 열쇠 두는 곳과 밥 주는 순서를 다시 짚었다.", run: (s2) => { const C = s2.petsit; if (!C?.g?.staff || (C.dgX || 0) >= PS_MG2.dgMax) return []; C.dgX = (C.dgX || 0) + 1; return [`맡길 수 있는 집 +1 (${SPX.dgCap(C)}집까지)`]; } },
+      { t: "지금대로 둔다", eff: {}, text: "\"조금만 더 손에 익으면 그때 부탁할게요.\" 직원이 고개를 끄덕였다." }] }),
+  ask(s) { const C = s.petsit, h = (C?.homes || []).slice().sort((a, b) => a.trust - b.trust)[0], id = h?.id, nm = h?.n || "단골 집";
+    return { title: "\"약속 시간에 늦었어요\"", bg: "home", text: `${nm} 보호자에게서 문자가 왔다. "오늘 방문이 한 시간 늦었네요. 아이가 문 앞에서 기다렸어요."`,
+      choices: [{ t: "간식을 들고 사과하러 간다 (스태미너 −3)", eff: { hp: -3 }, text: "문 앞에서 고개를 숙였다. \"다음부터는 제가 직접 시간을 챙기겠습니다.\" 보호자가 문을 조금 더 열어 주었다.", run: (s2) => { const x = s2.petsit?.homes.find((y) => y.id === id); if (!x) return []; x.trust = clamp(x.trust + PS_MG2.sorry, 0, 100); return [`그 집 신뢰 +${PS_MG2.sorry}`]; } },
+        { t: "문자로 사과한다 (멘탈 −1)", eff: { mental: -1 }, text: "\"죄송합니다. 동선을 다시 짜겠습니다.\" 답장은 오지 않았다." }] }; },
+  news: "직원들의 하루 동선을 처음으로 짜서 내보냈다.",
+};
+export const mgReady = import("../mg_phase.js").then((M) => { M.reg("petsit2", MG2); return true; }).catch(() => false); /* 시험에서는 await PS.mgReady 뒤에 본다 */

@@ -3,7 +3,7 @@
 // - 화면은 ui.js yearShow() 가 막 내리는 연출 → 숫자 → (광고 자리) → 올해의 장면 → 한 줄 정리 → 본잡 신호 순서로 그린다.
 // - 본잡 전환 신호: 올해 투잡 이익(12달 합, 적자 달 포함) ÷ 지금 연봉. 1배 = 가능성, 1.5배 = 강하게 권유, 2배 = "나와라!", 3배 = 아직도 회사에?
 //   같은 단계는 다시 묻지 않고(s.fullAsk), 더 높은 단계에 오르면 다시 묻는다. 비상금 6개월치는 안내만 한다(막지 않음).
-import { D, won, jo, salary, netWorth, fireInfo, monthlySpend, jobYear } from "./core.js";
+import { D, won, jo, salary, netWorth, fireInfo, monthlySpend, jobYear, kidCut } from "./core.js";
 import * as GEN from "../gen/data.js";
 import * as HL from "./heroine.js"; // 11-25 올해 그 사람 한 줄
 import * as TU from "./jobs/tutoring.js"; // 11-28 과외 본업 체크 목록(스위치 TU2_ON 이 켜졌을 때만 쓴다)
@@ -66,7 +66,7 @@ export function yearTip(s, u) { // u: 0~1 난수 한 번(전과 같은 자리에
 const sum = (a, f) => a.reduce((x, y) => x + (+f(y) || 0), 0);
 
 // 해 시작 기준점(순자산·파이어·번아웃 수). 새 판 첫 달과 결산 직후에 잡는다
-export function yearMark(s) { s.yr0 = { nw: Math.round(netWorth(s)), fire: +fireInfo(s).ratio.toFixed(3), burn: s.burnouts || 0, t: s.t, year: s.year }; }
+export function yearMark(s) { s.yr0 = { nw: Math.round(netWorth(s)), fire: +fireInfo(s).ratio.toFixed(3), kc: kidCut(s), /* 12-19 KIDCUT 아이 키운 몫(없으면 줄을 안 띄움) */ burn: s.burnouts || 0, t: s.t, year: s.year }; }
 
 // 올해 숫자 모으기(12월 hist 를 넣은 뒤, s.t 를 올리기 전에 부른다)
 export function yearData(s) {
@@ -97,8 +97,8 @@ export function yearData(s) {
   const quitThisYear = yt(s.moments?.quit) || (s.co.quit && (s.log || []).some((l) => yt(l.t) && /퇴사|사직|본잡으로/.test(l.text)));
   const firedThisYear = s.co.fired && (s.log || []).some((l) => yt(l.t) && /해고|퇴임|구조조정/.test(l.text));
   return {
-    year: s.year, months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.target,
-    past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0), hi, ev,
+    year: s.year, months: H.length, work, annual, salSum, bon, side, x: +x.toFixed(2), inv, nw0: y0.nw, nw, fire0: y0.fire, fire: +fi.ratio.toFixed(3), target: fi.need ?? fi.target, /* 12-19 INV2: 투잡이 생활비를 덮어 내려간 목표 */ kcY: y0.kc == null ? 0 : Math.max(0, kidCut(s) - y0.kc), /* 12-19 올해 아이 키운 몫 */
+    past, hasJob: (s.sj?.active || []).length > 0, firstBlack: side > 0 && prevSide <= 0 && s.hist.some((h) => h.t < y0.t && h.side < 0), hi, ev, lv: !ev && work && s.co.lvY === s.year, /* 12-19 12월에 육아휴직 중이라 평가가 없는 해 */
     married: yt(s.fam.marriedT), baby: s.fam.kids.some((k) => yt(k.born)), burnHit: (s.burnouts || 0) > (y0.burn || 0), minMental,
     quit: !!quitThisYear, fired: !!firedThisYear, age: Math.floor(s.age), first: s.t - y0.t < 12 && y0.t <= 0,
     hl: (() => { try { return HL.yearLine(s, y0.t); } catch (e) { return ""; } })(), // 11-25 올해 인생 사건이 있었던 가까운 사람 한 줄

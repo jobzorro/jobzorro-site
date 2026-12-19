@@ -198,7 +198,7 @@ export function storyReplayMenu() {
   const ov = document.createElement("div");
   ov.className = "sto-ov sto-m"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "이야기 다시 보기");
   const any = STORY_LIST.some((x) => seen.includes(x.k));
-  ov.innerHTML = `<div class="sto-menu"><h3>이야기 다시 보기</h3><p>${any ? "본 이야기를 다시 볼 수 있어요" : "아직 본 이야기가 없어요. 게임을 시작하면 하나씩 열려요"}</p><div class="sto-list">${STORY_LIST.map((x) => { const ok = seen.includes(x.k); return `<button class="sto-item" type="button" data-sto="${x.k}"${ok ? "" : " disabled"}><span class="sto-ic">${ok ? x.ic : "🔒"}</span><span class="sto-t"><b>${x.n}</b><small>${ok ? x.d : "아직 안 본 이야기"}</small></span><span class="sto-ch">${ok ? "›" : ""}</span></button>`; }).join("")}</div><button class="sto-btn sto-close" type="button">닫기</button></div>`;
+  ov.innerHTML = `<div class="sto-menu"><h3>이야기 다시 보기</h3><p>${any ? "본 이야기를 다시 볼 수 있어요" : "아직 본 이야기가 없어요. 게임을 하면서 본 이야기가 여기에 모여요"}</p><div class="sto-list">${STORY_LIST.map((x) => { const ok = seen.includes(x.k); return `<button class="sto-item" type="button" data-sto="${x.k}"${ok ? "" : " disabled"}><span class="sto-ic">${ok ? x.ic : "🔒"}</span><span class="sto-t"><b>${x.n}</b><small>${ok ? x.d : "아직 안 본 이야기"}</small></span><span class="sto-ch">${ok ? "›" : ""}</span></button>`; }).join("")}</div><button class="sto-btn sto-close" type="button">닫기</button></div>`;
   const close = () => { document.removeEventListener("keydown", onKey, true); ov.remove(); };
   function onKey(e) { if (e.key === "Escape" && document.querySelectorAll(".sto-ov").length === 1) { e.preventDefault(); e.stopPropagation(); close(); } }
   ov.querySelector(".sto-close").onclick = close;

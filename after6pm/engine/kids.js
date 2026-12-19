@@ -18,6 +18,7 @@ import * as SPO from "./spouse.js";
 import { CHAR, jo, log, addMoney, kidAidScene, addAff } from "./core.js";
 import { hashStr } from "./rng.js";
 import * as CAR from "./car.js"; // 12-15 한밤 응급실 차 갈래
+import * as LVE from "./leave.js"; // 12-19 여자 주인공 본인 육아휴직
 
 // ───────── 손잡이 ─────────
 export const KID = {
@@ -227,6 +228,9 @@ function ivfScene(s) {
 }
 function twoLineScene(s) {
   const nm = nmOf(s), n = (s.fam.kids || []).length;
+  if (pgOn() && meF(s)) return ev({ who: s.fam.spouse, expr: "blush", title: "두 줄", text: n ? `이번엔 웃음부터 났다. 화장실 선반 위 테스트기에 선명한 두 줄. 사진을 찍어 ${nm}에게 보냈다. 답장은 느낌표 열 개와 한 줄이었다. "우리 가족, 한 명 더."` : `화장실 문을 잠그고 삼 분을 셌다. 테스트기에 선명한 두 줄. 문을 열자 ${jo(nm, "이", "가")} 서 있었다. 말보다 먼저 테스트기를 내밀었다. 머릿속에 기쁨과 계산기가 동시에 켜졌다.`, onChoose: "kd_x", // 12-19 여자 주인공판(내가 임신한다)
+    choices: [{ t: "일을 줄이고 몸부터 챙긴다", eff: { family: 10, mental: 5, ap: -1 }, text: "병원은 늘 둘이 갔다. 초음파 속 작은 심장 소리에 둘 다 울었다.", x: { famTime: 1 } },
+      { t: "태어나기 전에 바짝 벌어 둔다", eff: { cash: M(s, 150), cashAs: "출산 전 부업", hp: -8, family: 2 }, text: `통장은 든든해졌다. 밤늦게 돌아와 누우면 ${jo(nm, "이", "가")} 내 배에 손을 얹고 하루 이야기를 들려줬다.` }] });
   return ev({ who: s.fam.spouse, expr: "blush", title: "두 줄", text: n ? `이번엔 둘 다 웃음부터 났다. 화장실 선반 위 테스트기에 선명한 두 줄. ${jo(nm, "이", "가")} 테스트기를 사진으로 찍어 두었다. "우리 가족, 한 명 더."` : `화장실에서 ${jo(nm, "이", "가")} 나를 불렀다. 목소리가 떨렸다. 테스트기에 선명한 두 줄. 머릿속에 기쁨과 계산기가 동시에 켜졌다.`, onChoose: "kd_x",
     choices: [{ t: "일을 줄이고 곁에 있는다", eff: { family: 10, mental: 5, ap: -1 }, text: "병원은 늘 둘이 갔다. 초음파 속 작은 심장 소리에 둘 다 울었다.", x: { famTime: 1 } },
       { t: "태어나기 전에 바짝 벌어 둔다", eff: { cash: M(s, 150), cashAs: "출산 전 부업", hp: -8, family: 2 }, text: "통장은 든든해졌다. 밤늦게 돌아오면 배 위에 손을 얹고 하루 이야기를 했다." }] });
@@ -237,6 +241,49 @@ function usScene(s) {
   return ev({ who: s.fam.spouse, expr: "smile", title: tw ? "심장이 두 개" : "초음파", text: tw ? `${jo(nm, "과", "와")} 나란히 앉은 진료실. 의사가 화면을 한참 보더니 웃었다. "어… 심장이 두 개네요. 쌍둥이예요. ${what}." ${jo(nm, "이", "가")} 내 팔을 꽉 잡았다.` : `${jo(nm, "과", "와")} 나란히 앉은 진료실. 화면 속 작은 심장이 콩콩 뛴다. 의사가 웃으며 말했다. "${what}이네요. 아주 씩씩해요."`, onChoose: "kd_x",
     choices: [{ t: tw ? "태명을 둘 짓자" : "태명을 짓자", eff: { family: 5, mental: 3 }, text: tw ? "'콩이'와 '팥이'. 이름부터 사이가 좋다." : "태명은 '콩콩이'. 둘이 동시에 같은 이름을 말해서 한참 웃었다.", x: { famTime: 1 } },
       { t: "벌써 육아용품 목록을 짠다", eff: { mental: 2, stat: { num: 0.3 } }, text: `표가 세 장이 됐다. ${jo(nm, "이", "가")} 웃으며 고개를 저었다. "아기 오기 전에 당신부터 지치겠다."` }] });
+}
+// ───────── 12-19 임신 화보 3단계(스위치 D.BABY_LEAVE_ON) ─────────
+// 남은 달 7 이하 · 5 이하(초음파 장면에 그림만) · 2 이하. 첫 임신은 셋 다, 그 뒤 임신은 마지막 것만 다시.
+// 그림: 아내판 = 개인 컷 img/lv/<id>_preg1~3.webp(lvCut, 본 것은 s.lvSeen → 앨범) · 여자 주인공판 = img/kidcg/pg_<얼굴>_1~3.webp(obImg) · 출산 날 pg_<얼굴>_birth.
+// 그림이 없으면(빌드 목록 LV_CUTS·KID_IMG 에 없으면) 글 장면만 뜬다. 본 단계는 s.fam.kd.preg.ph(0~3)
+const pgOn = () => !!D.BABY_LEAVE_ON;
+const meF = (s) => s.me?.gender === "F";
+const pgKey = (s, k) => { const av = /^pF\d+$/.test(s.me?.avatar || "") ? s.me.avatar : "pF1", key = `pg_${av}_${k}`; return hasCg(key) ? `img/kidcg/${key}.webp` : null; }; // 얼굴을 안 고른 판은 화면과 같이 첫 얼굴(pF1)
+const firstPreg = (s) => (meF(s) ? (s.fam.kids || []).length === 0 : spKids(s, s.fam.spouse).length === 0);
+function pgArt(s, sc, n) {
+  if (!sc) return sc;
+  if (meF(s)) { const p = pgKey(s, n); if (p && !sc.obImg) sc.obImg = p; return sc; }
+  const sp = s.fam.spouse, p = LOVE.cutPath(sp, "preg" + n); if (!p || sc.lvCut) return sc;
+  s.lvSeen = s.lvSeen || {}; if (s.lvSeen[`${sp}_preg${n}`] == null) s.lvSeen[`${sp}_preg${n}`] = s.t;
+  sc.lvCut = p; return sc;
+}
+function pregScene(s, n) {
+  const nm = nmOf(s), I = jo(nm, "이", "가"), F = meF(s), kn = (s.fam.kids || []).length, K1 = (s.fam.kids || []).filter((k) => k.named !== false).sort((a, b) => a.born - b.born)[0];
+  const work = !(s.co?.quit || s.co?.fired), c = M(s, 30), c2 = M(s, 5);
+  if (n === 1) return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "입덧", kdSp: s.fam.spouse, onChoose: "kd_x",
+    text: F ? `${work ? "출근길 지하철에서 손잡이를 잡고 눈을 감았다. 속이 울렁거려 두 정거장 먼저 내렸다." : "아침부터 속이 울렁거려 밥 냄새도 맡기 힘들다."} 집에 와 거울 앞에 옆으로 서 본다. 아직 아무 티도 안 난다. 그런데 손은 자꾸 배로 간다.`
+      : `${I} 식탁 건너편에서 초음파 사진을 내밀었다. 아직 콩알만 한 점 하나다. "냄새 때문에 밥은 못 먹겠는데, 이건 자꾸 보게 돼." 헐렁한 니트 위로 한 손이 배에 가 있었다.`,
+    choices: F ? [{ t: "오늘은 일찍 눕는다", eff: { hp: 4, mental: 2 }, text: "눕자마자 잠들었다. 알람은 평소보다 삼십 분 늦게 맞췄다." },
+      { t: `먹을 수 있는 걸 찾아 쟁여 둔다(${c2}만)`, cost: c2, eff: { cash: -c2, cashAs: "입덧 간식", mental: 3, family: 2 }, text: "크래커와 탄산수. 겨우 찾은 조합을 한 상자 사 두었다." }]
+      : [{ t: "먹을 수 있는 걸 찾아 온 동네를 돈다", eff: { hp: -3, family: 6, mental: 2 }, text: "새벽 한 시에 구한 건 복숭아 통조림이었다. 반 통을 비우고 잠든 얼굴을 한참 봤다.", x: { famTime: 1 } },
+        { t: "집안일을 내가 다 맡는다", eff: { ap: -1, family: 5 }, text: "설거지, 빨래, 분리수거. 다음 달은 손이 조금 모자라겠다. 그래도 괜찮다." }] });
+  const sib = kn && K1 ? ` ${jo(callOf(K1), "이", "가")} 가방 맨 위에 제 인형을 하나 넣어 두었다.` : "";
+  return ev({ who: F ? undefined : s.fam.spouse, expr: "smile", title: "출산 가방", kdSp: s.fam.spouse, onChoose: "kd_x",
+    text: F ? `거울 속 배가 이제 발끝을 가린다. 양말은 앉아서 신는다. 현관 옆에는 다 싼 가방이 놓여 있다.${sib}${work ? " 회사 인수인계 문서는 어제 넘겼다." : ""} 남은 건 기다리는 일뿐이다.`
+      : `아기 방 바닥에 가방이 열려 있다. ${I} 배냇저고리를 개다가 허리를 짚고 돌아봤다. 배가 이제 발끝을 가린다.${sib} "가방은 다 쌌는데, 마음은 아직 덜 쌌어."`,
+    choices: F ? [{ t: `남은 준비물을 채운다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "출산 준비", family: 4, mental: 2 }, text: "기저귀, 손수건, 카시트. 목록에 줄이 다 그어졌다." },
+      { t: "오늘은 아무것도 안 한다", eff: { hp: 5, mental: 3 }, text: "소파에 누워 태동을 셌다. 왼쪽 갈비뼈 아래가 단골 자리다." }]
+      : [{ t: `남은 준비물을 같이 채운다(${c}만)`, cost: c, eff: { cash: -c, cashAs: "출산 준비", family: 5, mental: 2 }, text: "기저귀, 손수건, 카시트. 목록에 줄이 다 그어졌다.", x: { famTime: 1 } },
+        { t: "병원 가는 길을 같이 걸어 본다", eff: { family: 4, mental: 3 }, text: "천천히 걸어 십오 분. 돌아오는 길에 붕어빵을 나눠 먹었다.", x: { famTime: 1 } }] });
+}
+// 임신 중 달마다: 단계 화보 장면(초음파 단계는 month 의 초음파 줄이 그림만 붙인다)
+function pregStage(s, scenes) {
+  const f = s.fam, P = kd(s).preg; if (!pgOn() || !P || f.pregnant == null) return;
+  const left = f.pregnant - s.t;
+  if (P.ph == null) P.ph = left <= 2 ? 3 : left <= 5 ? 2 : left <= 7 ? 1 : 0; // 예전 저장(임신 중에 저장된 판): 지난 단계는 건너뛴다
+  const home = meF(s) || together(s); // 아내판은 같이 사는 달에만(주말부부 달은 건너뛴다)
+  if (P.ph < 1 && left <= 7) { P.ph = 1; if (home && firstPreg(s)) scenes.push(pgArt(s, pregScene(s, 1), 1)); }
+  if (P.ph < 3 && left <= 2) { P.ph = 3; if (home) scenes.push(pgArt(s, pregScene(s, 3), 3)); }
 }
 function nameScene(s, k, i, n) {
   const nm = nmOf(s), P = plan(s, k.sp, k.slot), L = (k.cand || P.names).slice(0, 3), gw = k.g === "M" ? "아들" : "딸";
@@ -273,7 +320,10 @@ export function month(s, r, scenes, notes) {
   if (f.pregnant != null) { // 임신 중: 5달쯤 남았을 때 초음파
     if (D0.preg && !D0.preg.us && f.pregnant - s.t <= 5) { D0.preg.us = 1; const U = !D0.twin && (K().events || []).find((e) => e?.id === "ke_ultra" && e.choices?.length);
       const pk = U && { pre: true, id: "pre", name: "", g: D0.preg.g?.[0] || "F", type: D0.preg.ty?.[0] || "sweet", sp: f.spouse, slot: D0.preg.sl?.[0] || 1, born: f.pregnant, seen: {} };
-      const sc = U && together(s) ? evScene(s, U, pk) : null; scenes.push(sc ? { ...sc, tag: "우리 가족 · 초음파", pace: "keep" } : usScene(s)); } // 글 담당의 ke_ultra(쌍둥이는 엔진 장면)
+      const sc = U && together(s) ? evScene(s, U, pk) : null; const us = sc ? { ...sc, tag: "우리 가족 · 초음파", pace: "keep" } : usScene(s); // 글 담당의 ke_ultra(쌍둥이는 엔진 장면)
+      if (pgOn()) { D0.preg.ph = Math.max(D0.preg.ph || 0, 2); if (firstPreg(s) && (meF(s) || together(s))) pgArt(s, us, 2); } // 12-19 임신 화보 2단계: 초음파 장면에 그림만 붙인다
+      scenes.push(us); }
+    try { pregStage(s, scenes); } catch (e) { console.warn("[임신 화보]", e); } // 12-19 임신 화보 1·3단계
     return;
   }
   if (f.plan === "done") return;
@@ -298,7 +348,7 @@ export function conceive(s, months) {
   f.pregnant = s.t + months; D0.tryT = null; D0.pn = (D0.pn || 0) + 1;
   const tw = n <= 1 && hf(`${s.seed}|twin|${D0.pn}|${s.t}`) < KID.twin, sl = spKids(s, f.spouse).length + 1, sls = tw ? [sl, sl + 1] : [sl];
   const pl = sls.map((x) => plan(s, f.spouse, x)); // 임신하는 순간 자리·성별·성향·얼굴이 정해진다(초음파 사건이 {child}·성향 줄을 쓴다)
-  D0.twin = tw ? 1 : 0; D0.preg = { g: pl.map((x) => x.g), sl: sls, ty: pl.map((x) => x.type), fc: pl.map((x) => [x.face, x.face2]), us: 0, pn: D0.pn };
+  D0.twin = tw ? 1 : 0; D0.preg = { g: pl.map((x) => x.g), sl: sls, ty: pl.map((x) => x.type), fc: pl.map((x) => [x.face, x.face2]), us: 0, pn: D0.pn, ...(pgOn() ? { ph: 0 } : {}) };
   return true;
 }
 // 장면 '두 줄'(scenes.json life_pregnancy)이 아이 없는 판에 뜰 수 있는지: 계획을 접었거나 나이가 넘었으면 안 뜬다
@@ -313,14 +363,15 @@ function birth(s, r, scenes, notes) {
   f.happy = clamp(f.happy + 20, 0, 100);
   const n = f.kids.length, nm = nmOf(s), tw = born.length > 1;
   const sjOn = (s.sj?.active || []).length > 0, lost = sjOn ? "투잡에 쓰던 시간" : "잠자던 시간"; // 12-13 투잡이 없는 판
-  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${jo(nm, "이", "가")} 지친 얼굴로 웃었다. "한 번에 둘이야, 우리." ${lost}이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
+  const text = tw ? `새벽 네 시, 울음소리가 두 번 났다. ${pgOn() && meF(s) ? `${jo(nm, "이", "가")} 내 손을 잡고 울다가 웃었다.` : `${jo(nm, "이", "가")} 지친 얼굴로 웃었다.`} "한 번에 둘이야, 우리." ${lost}이 통째로 사라졌다. 그런데 이상하게 힘이 난다.`
     : n === 1 ? `새벽 3시 수유, 새벽 5시 기저귀. ${lost}이 사라졌다. 그런데 이상하게 힘이 난다.`
     : n === 2 ? `둘째가 왔다. 첫째가 까치발로 침대를 들여다보며 속삭였다. "내 동생이야?" 손이 두 배로 바빠졌다. 웃음도 두 배다.`
     : `셋째. 이제 식탁 의자가 다섯 개다. ${jo(nm, "이", "가")} 아기를 안고 말했다. "얘 얼굴 좀 봐. 형아·누나 다 닮았어."`;
-  { const kc = n === born.length && D.LOVE_TENSION_ON ? LOVE.cutFor(s, f.spouse, "kid") : null; scenes.push({ kind: "story", title: "아이가 태어났다", text, choices: [{ t: "계속", eff: {}, text: "" }], ...(kc ? { lvCut: kc, who: f.spouse } : {}) }); }
+  { const kc = n === born.length && D.LOVE_TENSION_ON ? LOVE.cutFor(s, f.spouse, "kid") : null; const bp = pgOn() && meF(s) ? pgKey(s, "birth") : null; // 12-19 여자 주인공 출산 날 화보(img/kidcg/pg_<얼굴>_birth.webp, 없으면 지금 공통 화보)
+    scenes.push({ kind: "story", title: "아이가 태어났다", text, choices: [{ t: "계속", eff: {}, text: "" }], ...(kc ? { lvCut: kc, who: f.spouse } : {}), ...(bp ? { obImg: bp, obOnly: 1, tag: "우리 가족" } : {}) }); }
   born.forEach((k, i) => scenes.push(nameScene(s, k, i, born.length)));
   log(s, tw ? "쌍둥이가 태어났다." : `${n === 1 ? "첫째" : n === 2 ? "둘째" : "셋째"}가 태어났다.`, "life");
-  try { const ln = SPO.onBirth(s); if (ln) notes.push(ln); } catch (e) { console.warn(e); }
+  try { const ln = pgOn() && meF(s) ? LVE.onBirth(s) : SPO.onBirth(s); if (ln) notes.push(ln); } catch (e) { console.warn(e); } // 12-19 여자 주인공 판은 본인이 쉰다(회사에 안 다니면 휴직 없음 · 남편은 쉬지 않는다)
   { const A = D.KID_AID; let amt = 0; for (let j = n - born.length; j < n; j++) amt += A.birth[Math.min(j, A.birth.length - 1)] || 0;
     if (amt) { s.cash += amt; addMoney(s, "inc", "출산 지원금", amt); }
     if (n === born.length) notes.push(`나라 지원: 출산 지원금 +${amt}만 · 부모 급여 달마다 ${A.parent[0]}만(첫돌까지, 그다음 한 해는 ${A.parent[1]}만) · 아동 수당 달마다 ${A.child}만(${A.childTo}세 전까지)`);
@@ -474,6 +525,9 @@ export function demo(s, kind) {
   }
   if (kind === "ultra") { f.kids = []; f.pregnant = null; D0.twin = 0; conceive(s, 5); D0.preg.us = 0; const sc = [], nt = []; month(s, { chance: () => false }, sc, nt); return sc[0] || null; }
   if (kind === "chat") { mk(2, [13.5, 10]); f.plan = "done"; const sc = []; kd(s).chT = -99; chatMonth(s, { chance: () => true, pick: (L) => L[0] }, sc); return sc[0] || null; }
+  { const mp = /^preg([123])$/.exec(kind || ""); if (mp) { const n = +mp[1]; f.kids = []; f.pregnant = null; D0.twin = 0; conceive(s, [0, 7, 5, 2][n]); // 12-19 임신 화보 시험: #auto18-wed-kid_preg1 · preg2 · preg3
+    if (n === 2) { D0.preg.us = 0; const sc = []; month(s, { chance: () => false }, sc, []); return sc[0] || null; } D0.preg.ph = n; return pgArt(s, pregScene(s, n), n); } }
+  if (kind === "leave" || kind === "back") return LVE.demo(s, kind); // 12-19 주인공 육아휴직 시작 · 복직 장면: #auto18-wed-kid_leave · kid_back
   const m = /^stage([0-3])$/.exec(kind || ""); if (m) { const a = STAGES[+m[1]].from; mk(3, [a + 3.5, a + 1.5, a + 0.3]); f.plan = "done"; return null; }
   const me = /^ev_(ke_[a-z0-9_]+)$/.exec(kind || ""); if (me) { const e = (K().events || []).find((q) => q.id === me[1]); if (!e) return null; const lo = e.age?.[0] ?? 0; if (!(f.kids || []).length || e.need?.includes("sib")) mk(e.older || e.need?.includes("sib") ? 2 : 1, e.older ? [lo + 0.3, Math.min(lo, 1)] : [lo + 0.05, Math.max(0, lo - 2)]); for (const k of f.kids) k.born = s.t - Math.round(((k === f.kids[0] ? lo + 0.05 : Math.min(lo, 1) - 0.2)) * 12); f.kids.forEach((k) => { k.seen = {}; k.st = stageIdx(ageOf(s, k)); }); return evScene(s, e, f.kids[0]); }
   if (kind === "ev") { if (!(f.kids || []).length) mk(2, [1, 0.2]); const E0 = (K().events || []).filter((e) => e?.choices?.length); for (const k of f.kids) for (const e of E0) if (evOk(s, e, k)) return evScene(s, e, k); return slot46Scene(s); }

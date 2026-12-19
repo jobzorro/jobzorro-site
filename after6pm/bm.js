@@ -37,7 +37,7 @@ export const BM = {
 };
 import * as RD from "./engine/round.js";
 // 12-05 1회차 첫 3년(순위 판) 잠금. rankLock 이 달린 자리(행동력 둘 · 미니게임 건너뛰기권 · 만점 보장권 · 광고 다시 도전)를 S 가 순위 판일 때 막는다
-export const LOCK_MSG = "1회차 첫 3년에는 쓸 수 없어요", LOCK_BTN = "3년 뒤 열려요";
+export const LOCK_MSG = "1회차 첫 3년에는 쓸 수 없어요", LOCK_BTN = "지금은 못 써요";
 export const rankLocked = (slot, S) => !!BM.slots[slot]?.rankLock && !!S && typeof RD.rankLock === "function" && !!RD.rankLock(S);
 const LS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
 // 11-25: #QA·#Qa 처럼 대문자로 들어와도 켜진다(전에는 소문자 #qa 만 알아봤다). 열어 둔 화면에서 주소만 바꿔도(hashchange) 바로 다시 연다

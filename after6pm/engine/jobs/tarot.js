@@ -5,6 +5,7 @@
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, pushUnl, creditRoom, addLoan } from "../core.js";
 import * as SYN from "../syn.js";
+import * as MGP from "../mg_phase.js"; // 12-19 미니게임 페이즈(논란 사건. 함수 안에서만 쓴다)
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 import * as TRR from "../tr_rpg.js"; // 12-15 상담 주제 RPG(숨김 스위치 TR_RPG_ON, 기본 꺼짐). 끄면 아래 rpg 줄은 모두 건너뛴다
@@ -118,7 +119,7 @@ function checkLv(s, out) {
   const T = s.tarot; let up = false;
   for (let g = 0; g < 5; g++) {
     const nn = nextNeed(s); if (!nn.length || !nn.every((x) => x.cur >= x.goal)) break;
-    if (T.lv < 5) { T.lv++; up = true; out.push(`타로 Lv${T.lv} ${LV[T.lv - 1].n}!`, `열림: ${LV[T.lv - 1].open}`); log(s, `타로 Lv${T.lv} ${LV[T.lv - 1].n}`, "work"); if (T.lv === 4) T.subOn = true; }
+    if (T.lv < 5) { T.lv++; up = true; out.push(`타로 Lv${T.lv} ${LV[T.lv - 1].n}!`, ...(D.TR_STAGE_ON ? [] : [`열림: ${LV[T.lv - 1].open}`])); /* 12-19 단계 보드가 켜져 있으면 같은 달 '○단계 해금' 알림이 같은 말을 한다 → 한 번만 */ log(s, `타로 Lv${T.lv} ${LV[T.lv - 1].n}`, "work"); if (T.lv === 4) T.subOn = true; }
     else { T.brand = true; up = true; out.push("타로 브랜드 완성! 예약제·상담실·워크숍·굿즈"); log(s, "타로 브랜드가 됐다. 예약 대기가 일상이다.", "work"); break; }
   }
   return up;
@@ -465,7 +466,7 @@ export default {
     T.months++;
     if (TR_FAME.on && TR_FAME.cr?.on && T.lv >= 3) { const C = TR_FAME.cr; /* 12-17 위기: 논란 바람 */
       if ((T.crT || 0) > 0) { T.crT--; if (T.crT === 0) notes.push("타로: 논란이 가라앉았어요. 새 문의가 다시 예전만큼 들어와요."); }
-      else if (T.months >= C.from && T.months - (T.crM ?? -999) >= C.gap && r.chance(C.p)) { T.crT = C.mo; T.crM = T.months; T.crN = (T.crN || 0) + 1; notes.push(`타로: '점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌어요. 새 문의가 ${Math.round((1 - C.k) * 100)}%쯤 줄었어요. 단골은 그대로 찾아와요.`); }
+      else if (T.months >= C.from && T.months - (T.crM ?? -999) >= C.gap && r.chance(C.p)) { T.crT = C.mo; T.crM = T.months; T.crN = (T.crN || 0) + 1; MGP.event(s, "tarot4", { job: "tarot" }); /* 12-19 미니게임 페이즈: 댓글 창에 직접 답하기 */ notes.push(`타로: '점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌어요. 새 문의가 ${Math.round((1 - C.k) * 100)}%쯤 줄었어요. 단골은 그대로 찾아와요.`); }
     }
     if (TR_FAME.on && T.lv >= 3 && T.months % 12 === 0 && (T.paid || 0) > 0) { const pct = Math.round((fameK(T) / TR_FAME.lo - 1) * 100); if (pct >= 5) notes.push(`타로: 지금까지 돈 받고 본 상담 ${T.paid.toLocaleString("ko-KR")}건. 찾는 사람이 늘어 1회 값이 처음보다 ${pct}% 올랐어요.`); } /* 12-17 성장형: 오른 것은 눈에 보이게 */
     // 위탁: 후배가 남은 문의의 70%를 읽는다

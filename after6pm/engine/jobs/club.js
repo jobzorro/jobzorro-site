@@ -216,7 +216,7 @@ export function bigMeet(s, sc, i) { // 이 선택이 큰 모임인가(미니게�
 export function mgEffect(s) {
   const M = s._clMg, C = s.club, B = CL_MG, out = []; if (M === undefined) return out; delete s._clMg; if (!D.CLUB_MG_ON || !M || !C?.kind || !Number.isFinite(+M.score)) return out;
   const x = clamp(+M.score, 0, 1), k = (x - 0.5) * 2, y = Math.floor(s.t / 12); C.mg = { y, n: C.mg?.y === y ? C.mg.n + 1 : 1, tot: (C.mg?.tot || 0) + 1 };
-  out.push(`자리 배정 ${M.grade || "보통"}`);
+  out.push(`${M.name || "자리 배정"} ${M.grade || "보통"}`); /* 12-19 다른 게임으로 한 판이면 그 이름(club_mg_ui.js 가 name 을 넣는다) */
   const v = Math.round(k * B.sat); if (v) { C.sat = clamp(C.sat + v, 0, 100); out.push(`만족도 ${v > 0 ? "+" : "−"}${Math.abs(v)}`); }
   if (x >= B.best) { C.promo = (C.promo || 0) + B.promo; out.push("입소문이 나서 다음 달 새 회원 +"); if (C.members < capOf(s)) { C.members++; C.peak = Math.max(C.peak || 0, C.members); out.push("회원 +1명"); } }
   else if (x < B.low && C.members > CL_BAL.thin) { C.members--; out.push("회원 −1명"); }

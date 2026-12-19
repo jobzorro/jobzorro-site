@@ -89,26 +89,27 @@ export default {
     const leads = T.leads.length ? `<div class="sec">시범수업 문의 ${T.leads.length}건</div>${T.leads.map((l) => {
       const fee = TU.TU2 ? TU.leadFee(S, l) : TU.feeOf(S, { ...l, grp: false }), p = TU.trialP(S, l), full = ua + l.wk > T.open;
       return `<div class="room"><div class="body"><div class="row"><div class="grow" style="min-width:0"><div class="nm">${esc(TU.leadLabel(l))}</div>
-        <div class="tiny"><span class="tag ${["isl", "ovs"].includes(l.reg) ? "purple" : ""}">${esc(TU.regName(l.reg))}</span> <span class="tag ${l.how === "ref" ? "green" : ""}">${esc(TU.howName(l.how))}</span> <span class="tag">주 ${l.wk}회</span> <span class="tag">${esc(l.mood)}</span></div></div>
+        <div class="tiny"><span class="tag ${["isl", "ovs"].includes(l.reg) ? "purple" : ""}">${esc(TU.regName(l.reg))}</span> <span class="tag ${l.how === "ref" ? "green" : ""}">${esc(TU.howName(l.how))}</span> <span class="tag">주 ${l.wk}회</span> <span class="tag">${esc(l.mood)}</span></div>${TU.BOOK && TU.storyOf(l) ? `<div class="tiny" style="margin-top:3px">"${esc(TU.storyOf(l))}"</div>` : ""}</div>
         <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(fee)}</div><div class="tiny muted">${TU.firstTrial && TU.firstTrial(S) ? "첫 수업은 성공" : `성공 ${Math.round(p * 100)}%`}</div></div></div>
-        <div class="row"><span class="grow tiny muted">${full ? "시간표가 꽉 찼어요. 타임을 늘리세요" : l.how === "app" ? `과외온 수수료 ${Math.round(T.cut * 100)}%` : "수수료 없음"}</span><button class="btn sm gold" data-act="tu_trial" data-arg="${esc(l.id)}">시범수업 ⚡1</button></div></div></div>`;
+        <div class="row"><span class="grow tiny muted">${full ? "시간표가 꽉 찼어요. 타임을 늘리세요" : l.how === "app" ? `과외온 수수료 ${Math.round(T.cut * 100)}%` : "수수료 없음"}${TU.BOOK ? TU.bookHints(S, l, true).map((x) => ` · ${esc(x)}`).join("") : ""}</span><button class="btn sm gold" data-act="tu_trial" data-arg="${esc(l.id)}">시범수업 ⚡1</button></div></div></div>`;
     }).join("")}` : "";
     // 5) 학생 카드
     const studs = T.studs.length ? `<div class="sec">정규 학생 ${TU.heads(S)}명${I2 && I2.open ? ` · 수업안 ${I2.n}/${I2.cap}명${I2.full ? "(본업)" : ` · 본업이면 ${I2.capFull}명까지`}` : ""}</div>${demHead(c)}${T.studs.map((st) => `<div class="room"><div class="body">
       <div class="row"><div class="grow" style="min-width:0"><div class="nm">${esc(TU.studLabel(st))}</div>
-        <div class="tiny"><span class="tag ${["isl", "ovs"].includes(st.reg) ? "purple" : ""}">${esc(TU.regName(st.reg))}</span> <span class="tag ${st.how === "app" ? "" : "green"}">${esc(TU.howName(st.how))}</span> <span class="tag">${st.grp ? `${st.size}명 · 1타임` : `주 ${st.wk}회`}</span>${st.pause ? ' <span class="tag blue">방학 휴식</span>' : ""}</div></div>
-        <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(st.fee)}</div><div class="tiny muted">${st.months}개월째${TU.TU2 && st.hr ? ` · 시간당 ${st.hr}만` : ""}</div></div></div>
+        <div class="tiny"><span class="tag ${["isl", "ovs"].includes(st.reg) ? "purple" : ""}">${esc(TU.regName(st.reg))}</span> <span class="tag ${st.how === "app" ? "" : "green"}">${esc(TU.howName(st.how))}</span> <span class="tag">${st.grp ? `${st.size}명 · 1타임` : `주 ${st.wk}회`}</span>${st.pause ? ' <span class="tag blue">방학 휴식</span>' : ""}${TU.BOOK && st.dj ? ' <span class="tag gold">제자</span>' : ""}</div></div>
+        <div style="text-align:right"><div class="gold" style="font-weight:900">월 ${won(st.fee)}</div><div class="tiny muted">${TU.BOOK && !st.grp ? `${TU.durTxt(st.months)}째` : `${st.months}개월째`}${TU.TU2 && st.hr ? ` · 시간당 ${st.hr}만` : ""}</div></div></div>
       <div class="row small" style="gap:6px"><span style="min-width:64px">학생 만족</span><div class="grow">${meter(st.sat, 100, "var(--blue)")}</div><b style="min-width:26px;text-align:right">${pct(st.sat)}</b></div>
       <div class="row small" style="gap:6px"><span style="min-width:64px">학부모 만족</span><div class="grow">${meter(st.par, 100, st.par < 50 ? "var(--red)" : "var(--gold)")}</div><b class="${st.par < 50 ? "bad" : ""}" style="min-width:26px;text-align:right">${pct(st.par)}</b></div>
-      <div class="row small"><span class="muted">${st.g === "성인" ? "시험 없음(성인)" : `성적 ${st.sc}점${st.last ? ` <b class="${st.last > 0 ? "good" : "bad"}">(${st.last > 0 ? "+" : ""}${st.last})</b>` : ""}`}</span><span class="grow"></span><button class="btn sm danger" data-tudrop="${esc(st.id)}">수업 마무리</button></div>${st.dm?.length ? `<div class="row small" style="gap:6px"><span class="grow tiny bad" style="min-width:0">요구 ${st.dm.length} · ${st.dm.map((x) => `"${esc(x)}"`).join(" ")}</span><button class="btn sm" data-tudem="${esc(st.id)}">선 긋기</button></div>` : ""}${TU.TU2 ? planRow(c, st) : ""}
+      <div class="row small"><span class="muted">${st.g === "성인" ? "시험 없음(성인)" : `성적 ${st.sc}점${st.last ? ` <b class="${st.last > 0 ? "good" : "bad"}">(${st.last > 0 ? "+" : ""}${st.last})</b>` : ""}`}</span><span class="grow"></span><button class="btn sm danger" data-tudrop="${esc(st.id)}">수업 마무리</button></div>${st.dm?.length ? `<div class="row small" style="gap:6px"><span class="grow tiny bad" style="min-width:0">요구 ${st.dm.length} · ${st.dm.map((x) => `"${esc(x)}"`).join(" ")}</span><button class="btn sm" data-tudem="${esc(st.id)}">선 긋기</button></div>` : ""}${TU.BOOK && TU.bookHints(S, st).length ? `<div class="tiny muted">${TU.bookHints(S, st).map(esc).join(" · ")}</div>` : ""}${TU.TU2 ? planRow(c, st) : ""}
     </div></div>`).join("")}` : '<div class="card tiny muted">아직 정규 학생이 없어요. 과외온에서 학생을 모집하고, 문의가 오면 시범수업을 하세요. 처음엔 메시지 200통에 1건 성사라는 말도 있어요.</div>';
     // 6) 지난달 정산
     const bill = L && (L.rev || L.mat) ? `<div class="card"><h3>지난달 정산 <small>${L.ex ? esc(L.ex) : ""}</small></h3><div class="kv">
       <div><div class="k">수업료</div><div class="v">${won(L.rev)}</div></div><div><div class="k">자료 판매</div><div class="v">${won(L.mat)}</div></div>
       <div><div class="k">수수료·비용</div><div class="v bad">−${won(L.cost)}</div></div><div><div class="k">수업 진행</div><div class="v ${L.q >= 100 ? "good" : "bad"}">${L.q}%</div></div></div>
       <div class="tiny muted" style="margin-top:6px">수업을 다 못 하면 수업료 일부를 환불·보강으로 미뤄요. 회사 마감 주간엔 한 타임이 펑크 날 수 있어요.</div></div>` : "";
+    const bookC = TU.BOOK && (T.lv >= 3 || TU.bookInfo(S).out > 0 || TU.bookInfo(S).n > 0) ? bookCard(c) : ""; /* 12-19 제자 장부 */
     if (TU.TUSTG) return staged(c, { grid, cols, n, ua, mx, net, f30, leads, studs, L, EV, CHC, I2, evTipX, canPrep, popPct, fitCol, hasSt });
-    return `${boardHead("tutoring")}${head}${TU.TU2 ? undCard(c) : ""}${tt}${TU.TU2 ? priceCard(c) : ""}${f30}${evalCard}${TU.TU2 ? bagCard(c) : ""}${ops}${TU.TU2 ? fullCard(c) : ""}${leads}${studs}${bill}`;
+    return `${boardHead("tutoring")}${head}${TU.TU2 ? undCard(c) : ""}${tt}${TU.TU2 ? priceCard(c) : ""}${f30}${evalCard}${TU.TU2 ? bagCard(c) : ""}${ops}${TU.TU2 ? fullCard(c) : ""}${leads}${studs}${bookC}${bill}`;
   },
 
   bind(c) {
@@ -215,7 +216,7 @@ function fullCard(c) {
   return `<div class="card"${TU.TUSTG ? nwAt(c, "full") : ""}><h3>${I.full ? "본업 운영" : "본업으로 가려면"}${TU.TUSTG ? nwTag(c, "full") : ""} <small>${I.full ? `수업안 ${I.cap}/${I.capFull}명까지 열림` : `${okN}/${L.length} 채움`}</small></h3>${rows}
     ${TU.TUSTG && !I.full ? `<div class="tiny muted" style="margin-top:6px">다 채우기 전에 퇴사하면 문의가 모자라요.</div><details style="margin-top:2px"><summary class="tiny muted" style="cursor:pointer;display:inline-block">자세히 ▾</summary><div class="tiny muted">다 채우기 전에 퇴사하면 본업 수업안 상한(${I.capFull}명)이 다 안 열려요. 본업은 낮 타임까지 채워야 해서 모집 채널을 넓혀야 차요.</div></details>` : `<div class="tiny muted" style="margin-top:6px">${I.full ? `본업 수업안 상한(${I.capFull}명)은 위 조건과 살아 있는 모집 채널(${live}/3)이 찬 만큼 열려요.` : `다 채우기 전에 퇴사하면 본업 수업안 상한(${I.capFull}명)이 다 안 열리고 문의가 모자라요. 본업은 낮 타임까지 채워야 해서 모집 채널을 넓혀야 차요.`}</div>`}
     ${I.full ? `<div class="row wrap" style="gap:6px;margin-top:8px">${TU.dayWhy(S) ? (TU.TUSTG ? `<span class="tu-lock" style="margin-top:0">🔒 낮 타임 종합반 · ${esc(TU.dayWhy(S))}</span>` : `<span class="tag" style="opacity:.75">낮 타임 종합반: ${esc(TU.dayWhy(S))}</span>`) : '<button class="btn sm" data-tuday="1">낮 타임 종합반 열기(1타임)</button>'}${T.studs.filter((x) => x.grp).map((x) => `<button class="btn sm ${x.ta ? "gold" : ""}" style="white-space:normal;min-width:0" data-tuta="${esc(x.id)}">${esc(TU.studLabel(x))} ${x.ta ? "· 조교 반(되찾기)" : "· 조교에게 넘기기"}</button>`).join("")}</div>` : ""}
-    <div class="sec" style="margin-top:8px">모집 채널 <small class="muted">살아 있음 ${live}곳 · 방치하면 달마다 식어요</small></div>${chans}${lk.length ? `<div>${lk.map((x) => `<span class="tu-lock">🔒 ${esc(x.n)} · ${esc(x.why)}</span>`).join("")}</div><details class="tu-more"><summary>잠긴 채널이 하는 일 ▾</summary><div class="tiny muted" style="margin-top:4px">${lk.map((x) => `${esc(x.n)}: ${esc(x.tip)}`).join("<br>")}</div></details>` : ""}</div>`;
+    <div class="sec" style="margin-top:8px">모집 채널 <small class="muted">살아 있음 ${live}곳 · 방치하면 달마다 식어요</small></div>${chans}</div>`;
 }
 // 수업료: 시세 · 오토 | 직접 · 인상 통보
 const PXD = { hr: null, t: -1 }; // 직접 정할 때 고르는 중인 값(저장하지 않는 화면 상태)
@@ -297,7 +298,7 @@ function staged(c, P) {
     <div class="row wrap small" style="margin-top:8px"><span>열어 둔 타임</span><div class="stepper"><button data-tuopen="-1">−</button><b>주 ${T.open}</b><button data-tuopen="1">+</button></div><span class="grow"></span><span class="tag ${TU.examOf(S.cal) ? "red" : TU.isVac(S.cal) ? "blue" : TU.SEASON[S.cal - 1] >= 1.2 ? "gold" : ""}">${S.cal}월</span></div>
     <div class="tu-one">${esc(SEAS_TIP(S.cal))} · ${TU.employed(S) ? "6타임 넘으면 회사 눈치·체력 ↓" : "퇴사해서 낮 수업도 가능"}</div></div>`;
   // 3) 평가 방식: 한 줄 + 펼치기(수업 적합도는 여기에만)
-  const evOne = EV.fit < 100 ? (I2 ? `노트 ${I2.total}장 가운데 ${I2.fresh}장이 지금 평가에 맞아요. 연구로 다시 맞추세요.` : "적합도가 낮으면 성적이 덜 올라요. 연구로 올리세요.") : EV.warn ? (P.canPrep ? `개편 전에 미리 연구해 두면 덜 떨어져요(${EV.prep}/${CHC.prepMax}).` : `미리 준비 ${EV.prep}/${CHC.prepMax} 완료.`) : "지금은 수업이 평가에 잘 맞아요.";
+  const evOne = EV.fit < 100 ? (I2 ? `노트 ${I2.total}장 가운데 ${I2.fresh}장이 지금 평가에 맞아요. 연구로 다시 맞추세요.` : "적합도가 낮으면 성적이 덜 올라요. 연구로 올리세요.") : EV.warn ? (P.canPrep ? `개편 전에 미리 연구해 두면 덜 떨어져요${TU.BOOK && D.TU_REAL_ON ? ". 개편 뒤 흔들리는 달도 짧아져요" : ""}(${EV.prep}/${CHC.prepMax}).` : `미리 준비 ${EV.prep}/${CHC.prepMax} 완료.`) : "지금은 수업이 평가에 잘 맞아요.";
   const evalCard = !sh.eval ? "" : `<div class="card"${nwAt(c, "eval")}><h3>평가 방식${nwTag(c, "eval")} <small>${esc(EV.name)}${EV.n ? ` · 개편 ${EV.n}번째` : ""}</small></h3>
     <div class="row small" style="gap:6px"><span style="min-width:96px">수업 적합도</span><div class="grow">${meter(EV.fit, 100, P.fitCol)}</div><b class="${EV.fit < 60 ? "bad" : EV.fit >= 90 ? "good" : ""}" style="min-width:42px;text-align:right">${EV.fit}${TU.TU2 ? "%" : "/100"}</b></div>
     ${EV.warn ? `<div class="row wrap" style="margin-top:6px;gap:4px"><span class="tag red">개편 예고 · 약 ${EV.left}달 뒤</span><span class="tiny muted">다음: ${esc(EV.nextName)}</span></div>` : ""}
@@ -318,12 +319,23 @@ function staged(c, P) {
     ${L.q < 100 ? '<div class="tu-one">수업을 다 못 하면 수업료 일부를 환불·보강으로 미뤄요.</div>' : ""}</div>` : "";
   // 6) 다음 단계까지
   const X = N.next, next = `<div class="card"><h3>${X ? `다음 단계: ${esc(X.name)}` : "끝 단계예요"} <small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
-    ${X ? `${meter(N.pct, 100, "var(--gold)")}<div class="tu-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div><div>${X.locks.map((k) => `<span class="tu-lock">🔒 ${esc(k)}</span>`).join("")}</div>`
-      : `<div class="tu-one">열 수 있는 칸은 다 열었어요. 그룹·자료 매출이 연봉을 넘으면 '모니터 속 일타 선생' 엔딩이에요.</div>`}</div>`;
+    ${X ? `${meter(N.pct, 100, "var(--gold)")}<div class="tu-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>`
+      : `<div class="tu-one">열 수 있는 칸은 다 열었어요. 그룹·자료 매출이 연봉을 넘으면 '모니터 속 일타 선생' 엔딩이에요.</div>${TU.BOOK ? bookBar(c) : ""}`}</div>`;
   const studs = sh.studs && T.studs.length ? P.studs.replace('<div class="sec">', `<div class="sec"${nwAt(c, "studs")}>`).replace("</div>", `${nwTag(c, "studs")}</div>`) : "";
   const und = sh.und ? undCard(c).replace("<small>(수업 적합도)</small>", "").replace('class="card a6und"', `class="card a6und"${nwAt(c, "und")}`).replace("<h3>업의 이해도", `<h3>업의 이해도${nwTag(c, "und")}`) : "";
-  const html = `${boardHead("tutoring")}${STG_CSS}${todo}${P.leads}${P.f30}${tt}${studs}${sh.price ? priceCard(c) : ""}${evalCard}${und}${sh.bag ? bagCard(c) : ""}${ops}${sh.full ? fullCard(c) : ""}${bill}${next}`;
+  const html = `${boardHead("tutoring")}${STG_CSS}${todo}${P.leads}${P.f30}${tt}${studs}${sh.book ? bookCard(c, `${nwAt(c, "book")}`, nwTag(c, "book")) : ""}${sh.price ? priceCard(c) : ""}${evalCard}${und}${sh.bag ? bagCard(c) : ""}${ops}${sh.full ? fullCard(c) : ""}${bill}${next}`;
   STG_N = null; return html;
+}
+
+// 12-19 제자 장부 칸: 제자 수(5단계면 수업료 배율과 막대) · 최근 세 줄 · 펼치면 장부 전체
+function bookBar(c) { const B = TU.bookInfo(c.S); return `<div class="row small" style="gap:6px;margin-top:6px"><span style="min-width:64px">제자</span><div class="grow">${c.meter(Math.min(B.n, B.full), B.full, B.n >= B.full ? "var(--green)" : "var(--gold)")}</div><b style="min-width:54px;text-align:right">${B.n}/${B.full}명</b></div>`; }
+function bookCard(c, attr = "", tag = "") {
+  const { S, esc } = c, B = TU.bookInfo(S), row = (x) => `<div class="tiny" style="padding:3px 0;border-top:1px solid rgba(128,128,128,.18)">${x.dj ? '<span class="tag gold">제자</span> ' : ""}${esc(TU.bookRow(x))}</div>`;
+  const top = B.lv5 ? `${B.yrs} 넘게 가르친 제자 <b>${B.n}/${B.full}명</b> · 수업료 <b class="gold">×${B.k.toFixed(2)}</b>${B.n < B.full ? " · 제자가 늘수록 수업료가 올라요" : ""}` : `${B.yrs} 넘게 가르친 제자 <b>${B.n}명</b>`;
+  return `<div class="card"${attr}><h3>제자 장부${tag} <small>떠난 학생 ${B.out}명</small></h3><div class="small">${top}</div>
+    ${B.now.length ? `<div class="tiny muted" style="margin-top:4px">지금 가르치는 제자: ${esc(B.now.join(" · "))}</div>` : ""}
+    <div style="margin-top:6px">${B.rows.length ? B.rows.slice(0, 3).map(row).join("") : '<div class="tiny muted">아직 떠난 학생이 없어요. 학생이 떠나면 이름으로 한 줄이 남아요.</div>'}</div>
+    ${B.rows.length > 3 ? `<details class="tu-more" style="margin-bottom:-4px"><summary>장부 펼치기 ▾</summary><div style="margin-top:4px">${B.rows.slice(3).map(row).join("")}</div></details>` : ""}</div>`;
 }
 
 // 12-16 요구사항 · 흔들리는 때 · 유명도 줄(학생 목록 머리)
@@ -331,6 +343,6 @@ function demHead(c) {
   const S = c.S, T = S.tutoring; if (!D.TU_REAL_ON) return ""; const n = TU.demSum(S), R = D.TU_REAL, L = [];
   if (TU.slumpOn(S)) L.push(`<div class="tiny bad">${c.esc(T.slump.why)}. ${T.slump.t - S.t}달 동안 새 문의가 줄고 그만두는 학생이 늘어요.</div>`);
   if (n) L.push(`<div class="tiny">학부모 요구 <b class="bad">${n}개</b>${TU.demAp(S) ? ` · 수업 행동력 +${TU.demAp(S)}` : ""} · 새 문의 −${Math.round(Math.min(R.dem.lamMax, n * R.dem.lam) * 100)}% <span class="muted">선을 그으면 요구가 사라지고 학부모 만족이 ${-R.dem.par} 내려가요.</span></div>`);
-  if (T.lv >= 5) L.push(`<div class="tiny muted">유명도 ${Math.round(D.tuRen(T) * 100)}/100 · 후기와 별점이 쌓일수록 수업료가 올라요(지금 ×${D.tuK(T).toFixed(2)}).</div>`);
+  if (T.lv >= 5 && !TU.BOOK) L.push(`<div class="tiny muted">유명도 ${Math.round(D.tuRen(T) * 100)}/100 · 후기와 별점이 쌓일수록 수업료가 올라요(지금 ×${D.tuK(T).toFixed(2)}).</div>`);
   return L.length ? `<div class="card" style="padding:10px 12px">${L.join("")}</div>` : "";
 }

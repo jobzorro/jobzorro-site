@@ -1,7 +1,7 @@
 // 배우자의 일과 수입(대표 결정 11-25)
 // - 인물마다 나이별 월급표가 있다(data/spouse_pay.json ← tools/make_spouse_pay.py ← data/spouse_tracks.json). 결혼한 시점의 나이에 맞는 월급으로 들어오고, 해마다 오르고, 승진하면 뛴다.
 //   내 회사 사람(rel)은 배율이라 결혼할 때 내 회사 종류의 급여를 곱한다. 의사(페이닥터)·회계사·PB는 세게, 프리랜서·서비스직은 낮게.
-// - 육아휴직: 아이가 태어나면 열두 달 쉰다. 그동안은 육아휴직 급여(첫 석 달 상한 250만 · 다음 석 달 200만 · 그 뒤 여섯 달은 급여의 80%, 상한 160만)만 들어오고 승급이 멈춘다.
+// - 육아휴직: 아이가 태어나면 열두 달 쉰다(12-19: 공기업·공무원형 18달 · 스타트업 6달, 아래 leaveMonths). 그동안은 육아휴직 급여(첫 석 달 상한 250만 · 다음 석 달 200만 · 그 뒤 여섯 달은 급여의 80%, 상한 160만)만 들어오고 승급이 멈춘다.
 //   프리랜서·자영업은 급여가 없다(석 달 150만, 그 뒤는 일을 줄여 60%). 복직하면 멈췄던 자리에서 다시 오른다.
 // - "그만둘까": 아이가 둘이 되면 성향에 따라 묻는다(likely 는 늘, torn 은 절반, never 는 묻지 않고 '안 그만둔다'는 장면). 그만두면 수입이 0, 대신 가족 행복이 오르고 아이 비용이 줄고 손을 보탠다.
 //   막내가 일곱 살이 되면 다시 일해 볼지 묻는다(경력 단절만큼 승급이 밀리고 급여 85%).
@@ -57,11 +57,18 @@ export function payNow(s) {
   const st = L.steps.find((x) => m <= x[0]) || L.steps[L.steps.length - 1];
   return Math.round(st[2] ? Math.min(st[1], full * st[2]) : st[1]);
 }
+// 12-19 배우자 직장 갈래별 육아휴직 달 수(스위치 D.BABY_LEAVE_ON, 직장인만. 프리랜서·자영업은 그대로): 공기업·공무원형 18 · 스타트업 6 · 그 밖 12.
+// 내 회사 사람(rel)은 아이가 태어난 달의 내 회사 유형(내가 회사를 나왔으면 12). 급여표가 없는 팀 사람(t**)은 id 둘째 글자(b 대기업 · f 금융 · m 중견 · p 공기업 · s 스타트업).
+// 급여는 열두 달까지만 나온다(payNow 의 L.months) → 18달 갈래의 13~18달째는 무급, 6달 갈래는 석 달 250 · 석 달 200 뒤 복직.
+const LV_M = { public: 18, gov: 18, startup: 6 }, TEAM_K = { b: "big", f: "fin", m: "mid", p: "public", s: "startup" };
+export function leaveKind(s, id) { const o = P[id]; if (o?.rel) return s.co && !(s.co.quit || s.co.fired) ? s.co.type : ""; if (o) return o.track || ""; const m = /^t([bfmps])/.exec(id || ""); return m ? TEAM_K[m[1]] : ""; }
+export const leaveMonths = (s, id) => ((P[id]?.leave || "emp") !== "emp" ? SP.leave.self.months : D.BABY_LEAVE_ON ? LV_M[leaveKind(s, id)] ?? SP.leave.emp.months : SP.leave.emp.months);
 // 아이가 태어난 달: 육아휴직을 시작한다. 알림 한 줄을 돌려준다
 export function onBirth(s) {
-  const B = box(s); if (!B || B.quit) return ""; const kind = P[B.id]?.leave || "emp", L = SP.leave[kind], n = CHAR[B.id].name;
-  B.leaveFrom = s.t; B.leaveTo = s.t + L.months; B.pause = (B.pause || 0) + L.pause;
-  return kind === "emp" ? `${jo(n, "이", "가")} 육아휴직에 들어갔다(${L.months}달). 그동안 월급 대신 육아휴직 급여가 들어온다: 첫 석 달 최대 250만 · 다음 석 달 200만 · 그 뒤 160만. 승급은 멈춘다`
+  const B = box(s); if (!B || B.quit) return ""; const kind = P[B.id]?.leave || "emp", L = SP.leave[kind], n = CHAR[B.id].name, M = leaveMonths(s, B.id);
+  const from = D.BABY_LEAVE_ON ? s.t + 1 : s.t; // 12-19 아이가 태어난 달 월급은 이미 들어왔다 → 휴직은 다음 달부터 센다(전에는 태어난 달을 첫 달로 세어 250만이 두 달뿐이었다)
+  B.leaveFrom = from; B.leaveTo = from + M; B.pause = (B.pause || 0) + (kind === "emp" ? M : L.pause);
+  return kind === "emp" ? `${jo(n, "이", "가")} 육아휴직에 들어갔다(${M}달). 그동안 월급 대신 육아휴직 급여가 들어온다: 첫 석 달 최대 250만 · 다음 석 달 200만${M > 12 ? " · 그 뒤 여섯 달 160만 · 마지막 여섯 달은 무급" : M > 6 ? " · 그 뒤 160만" : ""}. 승급은 멈춘다`
     : `${jo(n, "이", "가")} 일을 줄였다(${L.months}달). 프리랜서·자영업이라 육아휴직 급여는 없다: 석 달은 ${CHAR[B.id].gender === "M" ? "나라 지원" : "출산 급여"} 150만, 그 뒤는 벌이의 60%`;
 }
 const sc = (s, k, title, text, choices) => ({ kind: "event", who: s.fam.spouse, tag: "가족", once: "big", expr: k === "never" ? "smile" : "neutral", bg: "home", title: `${CHAR[s.fam.spouse].name} · ${title}`, text, onChoose: "sp_ev", sp: k, best: [], choices });

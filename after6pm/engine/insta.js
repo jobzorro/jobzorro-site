@@ -17,6 +17,7 @@ import * as CREW from "./igcrew.js"; // 12-13 인플루언서 이야기(찾아�
 import * as RPG from "./ig_rpg.js"; // 12-14 분야 RPG 묶음 1(스위치 IG_RPG_ON 이 꺼져 있으면 아무것도 읽지 않는다)
 import * as TR from "./tree.js"; // 12-15 묶음 5: 공통 스킬 트리 틀(순수 함수)
 import * as IGT from "./ig_tree.js"; // 12-15 묶음 5: 인별 트리 데이터·칭호
+import * as IPL from "./insta_plat.js"; // 12-19 플랫폼 묶음: 올릴 글 후보(네 칸) · 플랫폼 적응 과제 · 글 화보(스위치 IG_PLAT_ON)
 // 12-15 묶음 5: 찍은 트리 칸의 효과 합(스위치를 끄면 늘 0 → 아래 곱하기·더하기가 고치기 전과 같은 값)
 const tx = (s, k) => { const T = IG_RPG_ON ? s.ins?.rpg?.tr : null; return T ? TR.fx(IGT.IG_TREE, T, k) : 0; };
 const offCap = (s) => 4 + tx(s, "slots"); // 협찬함 칸(묶음 5 에이전시 계약 +2)
@@ -257,6 +258,7 @@ export function moveNow(s) {
   I.f = Math.round(from * keep); if (I.sub?.f) I.sub.f = Math.round(I.sub.f * keep);
   P.at = P.era; P.holdT = null; P.newM = M.newM; P.prep = 0; P.n = (P.n || 0) + 1; P.mvT = s.t; P.mvF = [from, I.f]; P.mvFT = s.t; // 12-10 이사 첫 화면의 팔로워 줄
   const nm = platOf(P.at).n, lines = [`${jo(nm, "으로")} 갈아탔다: 팔로워 ${fmt(from)} → ${fmt(I.f)}(${Math.round(keep * 100)}%가 따라왔다)`, `석 달은 올리기 ⚡+${M.newAp}(새 문법 익히기)`];
+  if (IPL.IG_PLAT_ON) { IPL.adStart(s, P.at); const al = IPL.adAfterMove(s, plH(s)); if (al.length) { lines.pop(); lines.push(...al); } else if (IPL.adTarget(s) != null) lines.push(`적응 과제 ${IPL.adLeft(s)}개가 남았다`); } // 12-19 적응 과제(버티며 미리 다 했으면 바로 손에 익는다)
   log(s, `인별: 대세를 따라 ${jo(nm, "으로")} 옮겼다(팔로워 ${fmt(from)} → ${fmt(I.f)}${late >= 12 ? `, ${Math.floor(late / 12)}년 버틴 뒤` : ""})`, "work");
   return { ok: true, lines, msg: `${jo(nm, "으로")} 이사했다. 따라온 사람 ${Math.round(keep * 100)}%.` };
 }
@@ -320,7 +322,7 @@ export function reach(s) {
   const faceF = cc.face === "face" ? (pfFx(s).noCharm ? 1 : clamp(1 + ((s.st.charm || 0) - 30) / 400, 1, 1.15)) : FACES[cc.face].g;
   const algoF = (s.era?.algo ? 0.55 : 1) * (I.algoHit && I.algoHit.fmt === cc.fmt && I.algoHit.until > s.t ? 0.5 : 1);
   const langF = clamp(1 + ((s.st.lang || 0) - 40) / 500, 0.95, 1.2);
-  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s) * pfMul(s) * (1 + tx(s, "reach")); // 12-15 묶음 5: 트리 칸
+  return REACH_K.v * consF * st.m * hotF * rhythm * temp * faceF * (topicFit(s) ? 1.1 : 1) * algoF * spF(m) * langF * mod(s, "instaMult", 1) * (s.ins?.cc?.topic === "fit" ? mod(s, "instaFit", 1) : 1) /* 12-09 체력왕: 운동 계정만 */ * (SYN.on(s, "insta_hobby") ? 1.2 : 1) * BIG.fullGrow(s) * pfReach(s) * pfMul(s) * (1 + tx(s, "reach")) * IPL.adMul(s); // 12-15 묶음 5: 트리 칸 · 12-19 서툰 문법(적응 과제를 안 끝낸 채 석 달이 지나면)
 }
 // 예전 이름 호환(다른 파일이 부를 수 있다)
 export function grow(s) { ens(s); return reach(s); }
@@ -596,13 +598,15 @@ export function act(s, r, id, arg, boost = 1) {
   if (IG_RPG_ON && id === "in_meet") return rpgMeet(s, r, arg); // 12-14 묶음 2: 분야 모임
   if (id === "in_post" || id === "in_reel") {
     ensureKx(s, r);
-    const kind = id === "in_reel" ? "drift" : POSTS[arg] ? arg : "on";
+    const pc = id === "in_post" ? IPL.candOf(s, arg, plH(s)) : null; // 12-19 고른 후보 카드(c0~c2 · on = 0번). 끄면 null
+    const kind = id === "in_reel" ? "drift" : pc ? pc.kind : POSTS[arg] ? arg : "on";
     const fk = id === "in_reel" ? "reels" : I.cc.fmt, F = FMTS[fk];
     const uf = upFactor(s); countUp(s); I.postT = s.t;
     if (fk === "reels" || fk === "vlog") I.reels++; else I.posts++;
     const kindM = kind === "off" ? 0.6 : 1;
     const mxOn = kind === "on" && mixOn(s), vv = F.vol * (mxOn ? RPG.IG_LATE.vol : 1), z = r.normal(); // 12-15 묶음 6: 섞은 글은 운의 폭 ×1.6(끄면 F.vol 그대로)
     let g = (25 + I.f * 0.012 * sat(I.f, kxOf(s))) * reach(s) * boost * F.g * kindM * uf * Math.exp(vv * z - vv * vv / 2);
+    if (pc) g *= pc.mul; // 12-19 고른 칸의 노출 배수(0번 카드는 1)
     const cu = IG_RPG_ON && I.rpg ? mgCard(s, I, id, kind) || useCard(s, I, kind) : null; if (cu) g *= (1 + RPG.IG_RPG.card.per * cu.st) * (cu.w ? 1 + RPG.IG_G.mate.per : 1); // 12-14 분야 RPG: 노트의 콘텐츠 카드 한 장(노출 +3%/★, 12-16 밸런스: 예전 +5%/★ · 함께 찍은 카드 +5% 더 · 미니게임 대성공이면 ★3 인생샷 카드). 난수는 쓰지 않는다
     const imB = IG_RPG_ON && I.rpg ? RPG.imgOf(I.rpg) : null; // 12-15 묶음 3: 이 글을 올리기 전 계정 이미지
     if (IG_RPG_ON && I.rpg) g *= memePost(s, I, fk, cu, kind, g, lines);
@@ -617,7 +621,7 @@ export function act(s, r, id, arg, boost = 1) {
     // 일관성: 감각은 '컨셉대로'의 완성도에만
     const c0 = I.cons;
     if (kind === "on") I.cons = clamp(I.cons + (2.5 + (s.st.sense || 0) / 40) * (1 - I.cons / 130), 0, 100);
-    else if (kind === "drift") { I.cons = clamp(I.cons - 4, 0, 100); s.mental = clamp(s.mental + 1, 0, 100); }
+    else if (kind === "drift") { I.cons = clamp(I.cons - 4 + (pc?.two ? IPL.K.two : 0), 0, 100); s.mental = clamp(s.mental + 1, 0, 100); } // 12-19 형식·성격이 둘 다 다른 글은 일관성이 더 빠진다
     else { I.cons = clamp(I.cons - 12, 0, 100); s.mental = clamp(s.mental + 3, 0, 100); }
     if (IG_RPG_ON && I.rpg && kind === "on") I.cons = clamp(I.cons + RPG.IG_G.cons * RPG.lowLv(I.rpg, I.cc.topic) + tx(s, "cons"), 0, 100); /* 12-15 묶음 5: 톤 고정·룸인 액자 */ // 12-14 묶음 2: 분야 Lv1~3 컨셉대로 글의 일관성 +0.1/단계(12-16 밸런스: 예전 +0.3)
     if (id === "in_reel" && I.cc.fmt !== "reels") I.cons = clamp(I.cons - 2, 0, 100);
@@ -633,7 +637,10 @@ export function act(s, r, id, arg, boost = 1) {
     // '진짜 사람': 얼굴 공개 컨셉·브이로그(현장)는 올리기만 해도 달마다 한 번씩 오른다
     if (I.cc.face === "face" && I.rmFaceT !== s.t) { I.rmFaceT = s.t; lines.push(...realAdd(s, IG_CH.real.face)); }
     if (fk === "vlog" && I.rmVlogT !== s.t) { I.rmVlogT = s.t; lines.push(...realAdd(s, IG_CH.real.vlog)); }
-    feedPush(s, kind, g, hit, fk);
+    feedPush(s, kind, g, hit, pc ? pc.cell : fk);
+    const px = pc ? IPL.posted(s, pc, vir, plH(s)) : id === "in_reel" && IPL.IG_PLAT_ON ? { lines: [], first: false, cg: IPL.cgPost("reels", I.cc.topic, hashStr(`${I.seed}:rl:${s.t}:${I.reels}`), { hit: vir, f: I.f, used: IPL.usedOf(I) })?.file } : null; // 12-19 고른 칸 기록 · 연습 글 · 화보
+    if (px) { lines.push(...px.lines); if (I.feed[0]) { I.feed[0].cl = pc ? pc.cell : "reels"; if (px.cg) I.feed[0].cg = px.cg; }
+      const ps = pc && px.scene ? IPL.postScene(pc, px.scene, plH(s), px.cg) : null; if (ps) { if (s.pending) s.sceneQ.push(ps); else openScene(s, ps); } } // 처음 올린 칸 · 터진 글은 화보 한 장
     if (FACES[I.cc.face].eye && company(s) && !pfFx(s).noEye) lines.push(...applyEff(s, { eye: fk === "reels" || fk === "vlog" ? 1.5 : 0.7 }));
     if (SYN.on(s, "insta_pr")) { for (const rm of s.pr.rooms) if (rm.status === "open") rm.buzz = Math.min(100, (rm.buzz || 0) + 2 + I.f / 4000); lines.push("파티룸 입소문 +"); }
     gainStat(s, fk === "reels" || fk === "vlog" ? "mkt" : "sense", 0.3);
@@ -863,6 +870,23 @@ const EV = (ev, title, text, choices, extra = {}) => ({ kind: "event", tag: "인
 const C = (t, ig, text = "") => ({ t, eff: {}, ig, text });
 const CK = (t, stat, dc, ok, ng) => ({ t, check: { stat, dc }, ok: { text: ok[0], eff: {}, ig: ok[1] }, ng: { text: ng[0], eff: {}, ig: ng[1] } });
 
+// 12-19 플랫폼 묶음(insta_plat.js)에 넘기는 손잡이와 화면이 부르는 것
+export const IG_PLAT_ON = IPL.IG_PLAT_ON;
+function plH(s) {
+  return { fn: (cell) => FMTS[cell]?.n || cell, pn: (i) => plName(i), pi: (x) => SYN.pi(x), apply: (ig, out) => applyIg(s, null, ig, {}, out),
+    // 적응 과제를 다 끝낸 날: 팬심·팔로워 조금 + 화보 장면
+    done: (k, text) => { const I = s.ins, out = [`${plName(I.pf.at)}의 문법이 손에 익었다`]; I.fan = clamp(I.fan + IPL.K.famFan, 0, 100); const g = addF(s, fGain(s, IPL.K.famFp, 3000)); out.push(`팬심 +${IPL.K.famFan}`, `팔로워 +${fmt(g)}`);
+      log(s, `인별: ${plName(I.pf.at)}에 자리를 잡았다`, "work");
+      const sc = { kind: "story", tag: "인별그램", ...(IPL.cgHas(IPL.cgFit(k)) ? { cine: IPL.cgFit(k) } : {}), title: `${plName(I.pf.at)} · 손에 익다`, text, choices: [{ t: "계속", eff: {}, text: "" }] };
+      if (s.pending) s.sceneQ.push(sc); else openScene(s, sc); return out; } };
+}
+export const postCands = (s) => (IPL.IG_PLAT_ON && ens(s)?.cc ? IPL.cands(s, plH(s)) : []);
+export const adaptInfo = (s) => (IPL.IG_PLAT_ON && ens(s)?.cc ? IPL.adInfo(s, plH(s)) : null);
+export const adaptWhy = (s, id, oi) => (banned(s) ? "계정 정지 중이에요" : IPL.adWhy(s, id, oi, plH(s)));
+export function adaptDo(s, id, oi) { ens(s); if (banned(s)) return { ok: false, msg: "계정 정지 중이에요", lines: [] }; return IPL.adDo(s, id, oi, plH(s)); }
+export const adaptRaw = (s) => IPL.adRaw(s);
+export { IPL };
+
 // 12-13 인플루언서 이야기에 넘기는 손잡이와 화면 행동(댓글 · 합방하자고 하기)
 export const crewH = (s) => ({ EV, C, CK, won, pi: SYN.pi(s) });
 export const crewList = (s) => (ens(s), CREW.ON() ? CREW.list(s) : []);
@@ -941,7 +965,7 @@ export function pfMoveScene(s) {
   return EV("pf_move", `대세가 바뀌었다 · ${nw.n}`, `${again ? `내가 ${old.n}에서 버티는 사이 대세가 또 바뀌었다. 이번엔 ${nw.n}.` : `탐색 탭이 조용하다. 사람들이 ${jo(nw.n, "으로")} 옮겨 갔다.`} ${nw.d}.${pfLine(P.era)} 브랜드 담당자도 "그쪽 계정은 없으세요?"라고 묻는다. 팔로워 ${fmt(I.f)}명 가운데 지금 옮기면 ${keep}%쯤 따라온다(감각과 팬심이 높을수록 많이).`, [
     C(`지금 갈아탄다(팔로워 약 ${keep}%만 따라옴 · 석 달은 올리기 ⚡+${M.newAp})`, { mvGo: 1 }, `프로필 맨 위에 "이사 갑니다"를 고정했다. 따라온 사람도, 인사만 남긴 사람도 있다.`),
     C(`조금 더 버틴다(노출이 해마다 ${Math.round(M.decayY * 100)}%씩 빠짐 · 늦을수록 따라오는 비율 −${mvShow().late}%p)`, { mvStay: 1 }, "여기 남은 사람들도 있다. 다만 새로 오는 사람이 눈에 띄게 줄었다."),
-  ], { rec: IGMV <= 0 ? 0 : 1, ch: "move" });
+  ], { rec: IGMV <= 0 ? 0 : 1, ch: "move", ...(IPL.IG_PLAT_ON && IPL.cgHas(IPL.cgMove(P.era)) ? { cine: IPL.cgMove(P.era) } : {}) }); // 12-19 대세가 바뀌는 화보
 }
 // AI 계정 홍수(6년 차): 협찬 단가가 해마다 내려간다. '진짜 사람' 신뢰도가 방패
 export function aiFloodScene(s) {
@@ -957,8 +981,9 @@ function chScene(s, r, notes) {
   if (s.t >= P.next) {
     const h = hashStr(I.seed + ":pf" + (P.era + 1));
     P.era++; if (P.holdT == null) P.holdT = s.t; P.next = s.t + M.gap - M.gapJit + h % (2 * M.gapJit + 1); P.warn = 1;
-    if (I.f < M.smallF) { P.at = P.era; P.holdT = null; P.mvT = s.t; P.mvF = null; notes.push(`인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다. 계정이 아직 작아 가볍게 옮겼다`); return null; }
+    if (I.f < M.smallF) { P.at = P.era; P.holdT = null; P.mvT = s.t; P.mvF = null; IPL.adSkip(s); notes.push(`인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다. 계정이 아직 작아 가볍게 옮겼다`); return null; }
     log(s, `인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다`, "work");
+    IPL.adStart(s, P.era); // 12-19 새 대세의 적응 과제(버티는 동안 미리 할 수 있다)
     return pfMoveScene(s);
   }
   if (!P.warn && s.t >= M.warnT && P.era === 0) { P.warn = 1; return I.f >= 100 ? pfWarnScene(s) : null; }
@@ -972,7 +997,7 @@ function chMonth(s, notes, posted) {
     if (!I.rmAct) { const d = posted ? R.idle : R.none, b = I.real; I.real = clamp(I.real + d, 0, 100); if (Math.floor(b / 10) !== Math.floor(I.real / 10) && I.real < 50 && s.t >= IG_CH.ai.t0) notes.push(`인별: '진짜 사람' 신뢰도 ${Math.round(I.real)}. 얼굴·현장이 안 보여 AI 계정과 구분이 안 간다는 말이 나온다`); }
     I.rmV = 0; I.rmAct = 0;
   }
-  if (P.newM > 0) { P.newM--; if (!P.newM) notes.push(`인별: ${platOf(P.at).n}의 문법이 손에 익었다(올리기 품이 원래대로)`); }
+  if (P.newM > 0) { P.newM--; if (!P.newM) notes.push(IPL.adRaw(s) ? `인별: 올리기 품은 원래대로 돌아왔다. 다만 ${platOf(P.at).n}의 문법이 아직 서툴다(노출 −${Math.round((1 - IPL.K.raw) * 100)}%, 적응 과제 ${IPL.adLeft(s)}개 남음)` : `인별: ${platOf(P.at).n}의 문법이 손에 익었다(올리기 품이 원래대로)`); }
   if (!I.lawT && s.t >= L.t0) { I.lawT = s.t; notes.push(`인별: 광고 표시 단속이 세졌다. 숨긴 광고가 들킬 확률 ×${L.mul}`); }
   if (holding(s)) { const m = holdM(s); if (m > 0 && m % 12 === 0) notes.push(`인별: ${platOf(P.at).n}에서 버틴 지 ${m / 12}년. 노출 −${Math.round((1 - pfReach(s)) * 100)}%, 지금 갈아타면 ${Math.round(moveKeep(s) * 100)}%가 따라온다`); }
 }
@@ -1813,8 +1838,9 @@ export function autoPlay(s, r, opt = {}) {
   if (banned(s)) return null;
   // 챌린지(11-26): 이사가 오면 IGMV 달(기본 6) 버티다 갈아탄다. 막 하는 봇은 1년 반 버틴다
   if (holding(s) && holdM(s) >= (opt.mvWait ?? (smart ? IGMV : 18))) moveNow(s);
+  if (smart && IPL.IG_PLAT_ON && !s.pending) { IPL.adBot(s, plH(s)); if (s.pending) return null; } // 12-19 적응 과제(끝내면 화보 장면이 열린다)
   if (!can(s, "in_engage")) return { id: "in_engage", arg: smart ? autoPicks(s, rr, true) : undefined };
-  if (upsThisMonth(s) < needOf(s) && !(smart === false && rr.chance(0.25))) return { id: "in_post", arg: smart || I.cons > 40 ? "on" : rr.pick(["on", "drift", "off"]) };
+  if (upsThisMonth(s) < needOf(s) && !(smart === false && rr.chance(0.25))) return { id: "in_post", arg: smart || I.cons > 40 ? (smart ? IPL.botArg(s, plH(s)) : "on") : rr.pick(["on", "drift", "off"]) }; // 12-19 똑똑한 봇은 후보 카드를 고른다
   // 챌린지: 신뢰도가 낮으면 두 달에 한 번쯤 현장 촬영(약속을 채운 뒤, 행동력이 남을 때)
   if (smart && realOn(s) && I.real < 65 && s.t % 2 === 0 && upsThisMonth(s) >= needOf(s) && !canShoot(s)) fieldShoot(s);
   const fitO = (I.offers || []).find((o) => o.fit);

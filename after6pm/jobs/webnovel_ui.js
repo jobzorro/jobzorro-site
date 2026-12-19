@@ -246,7 +246,7 @@ export default {
       body = `<div class="card"><h3>새 작품 기획 <small>${WN.LEN_ON ? "다섯 가지를 골라요" : "네 가지를 골라요"}</small></h3>
         <div class="tiny muted">${W.carry ? `접은 작품 독자 ${n0(W.carry)}명이 따라와요.` : W.pen ? `필명 팬 ${n0(W.pen)}명 중 절반이 새 작품으로 따라와요.` : "필명 팬 0명. 1화부터 맨땅이에요."} 어떤 조합이 터질지는 이번 인생에서 써 봐야 알아요.</div>
         <div class="wn-lab"><b>큰 장르</b><span>${esc(G.tip)}</span></div>
-        <div class="wn-chips">${Object.entries(WN.GENRES).map(([k, v]) => { const open = WN.genreOpen(S, k); return `<button class="wn-chip ${k === d.g ? "on" : ""} ${open ? "" : "lock"}" ${open ? `data-wng="${k}"` : `data-wnlock="Lv${v.lv} ${esc(WN.LEVELS[v.lv].n)}부터 열려요"`}>${esc(v.n)}${open ? "" : `<small>Lv${v.lv}</small>`}</button>`; }).join("")}</div>
+        <div class="wn-chips">${Object.entries(WN.GENRES).map(([k, v]) => { const open = WN.genreOpen(S, k); if (!open) return ""; /* 12-19 아직 못 쓰는 장르는 보여 주지 않는다(조건 예고 금지) */ return `<button class="wn-chip ${k === d.g ? "on" : ""} ${open ? "" : "lock"}" ${open ? `data-wng="${k}"` : `data-wnlock="Lv${v.lv} ${esc(WN.LEVELS[v.lv].n)}부터 열려요"`}>${esc(v.n)}${open ? "" : `<small>Lv${v.lv}</small>`}</button>`; }).join("")}</div>
         <div class="tiny muted" style="margin-top:3px">속도 ${"●".repeat(Math.max(1, Math.round(G.rate * 14)))} · 크기 ${"●".repeat(Math.max(1, Math.round(G.cap * 4)))} · 기본 독자층 ${ga === "m" ? "남성향" : ga === "f" ? "여성향" : "가리지 않음"}</div>
         <div class="wn-lab"><b>세부 장르·소재</b><span>이번에 떠오른 ${hand.rand.length + hand.life.length}장</span></div>
         <div class="wn-chips">${hand.rand.map((k) => subChip(k, k === d.sub, "data-wns")).join("")}${hand.life.map((x) => subChip(x.k, x.k === d.sub, "data-wns")).join("")}</div>
@@ -483,7 +483,7 @@ function page2(c) {
   const X = WN.stageNext(S);
   const rules = fold("연재·유료 전환 규칙", `<div class="tiny muted">필명으로 쓰는 직장인 작가. 매달 연재 주기만큼 비축분이 빠져나가요. 모자라면 펑크, 독자가 빠져요. 50화 + 매니지먼트 계약이면 유료(한 화 100원, 플랫폼·회사 떼고 작가 몫 약 42원). ${WN.LEN_ON ? "기획할 때 고른 길이만큼 쓰면 완결(단편은 유료 계약 없이 이력만)" : "100화면 완결"}, 완결작은 인세가 조금씩 계속 들어와요.</div>`);
   const nextC = `<div class="card"${at("next")}><div class="wn2-h"><b>${X.name ? `${X.goal ? "다음 목표" : "다음 단계"}: ${esc(X.name)}` : "끝 단계예요"}</b>${nw("next")}${big ? "" : `<span class="tiny muted">지금 Lv${W.lv} ${esc(WN.LEVELS[W.lv].n)}</span>`}</div>
-    ${X.name ? `${meter(X.pct, 100, "var(--gold)")}${X.items ? `<div class="wn2-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.t ? esc(x.t) : `${x.now.toLocaleString()}/${x.need.toLocaleString()}`}</b></span>`).join("")}</div>` : `<div class="small" style="margin-top:4px">${esc(X.need)}</div>`}<div>${X.locks.map((n) => `<span class="wn2-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
+    ${X.name ? `${meter(X.pct, 100, "var(--gold)")}${X.items ? `<div class="wn2-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.t ? esc(x.t) : `${x.now.toLocaleString()}/${x.need.toLocaleString()}`}</b></span>`).join("")}</div>` : `<div class="small" style="margin-top:4px">${esc(X.need)}</div>`}`
       : `<div class="small good" style="margin-top:4px">최고 단계 IP 작가. 작법 강의가 열렸어요.</div>`}
     ${!big && W.maxEp < 20 && ghostLeft <= 12 ? `<div class="small bad" style="margin-top:6px">20화의 유령까지 ${ghostLeft}개월 · 3년 안에 20화를 넘겨야 해요</div>` : ""}${rules}</div>`;
 

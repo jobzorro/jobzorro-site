@@ -205,7 +205,7 @@ function startPage(c) {
   const danger = C.loan > 0 && (() => { const d = CH.danger(S); return d.late > 0 || d.loss > 0 || d.flow < 0 || d.runway <= 6 || d.lv >= 2; })() ? dangerCard(c) : "";
   const next = `<div class="card chx-stg" style="margin-top:10px"><h3>다음 단계: ${esc(NX ? NX.name : CH.LV[1].n)} <small>지금 0단계 · ${esc(N.name)}</small></h3>
     ${meter(N.pct, 100, "var(--gold)")}<div class="chx-items">${(NX ? NX.items : []).map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.won ? `${won(x.now)}/${won(x.need)}` : `${x.now}/${x.need}`}</b></span>`).join("")}</div>
-    <div class="chx-one">첫 매장을 여는 달에 보드가 커져요.</div><div>${(NX ? NX.locks : []).map((n) => `<span class="chx-lock">🔒 ${esc(n)}</span>`).join("")}</div></div>`;
+    <div class="chx-one">첫 매장을 여는 달에 보드가 커져요.</div></div>`;
   return `${boardHead("chicken")}${today}${C.step >= 2 ? row(CH.TYPES.deliv.n, qd) + row(CH.TYPES.hall.n, qh) : ""}${areaCard(c)}${danger}${next}`;
 }
 // 커진 보드(첫 매장부터): 요약 한 줄 · (위험 신호) · (상권: 분석이 열렸거나 갱신이 석 달 안) · 접힌 매장 카드 · (출점 · 법인 전환)

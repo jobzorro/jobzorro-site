@@ -212,7 +212,7 @@ export default {
     const items = `<div class="card"><h3>아이템 <small>${B.items.length}/${BY.slots(B)}개</small></h3>
       <div class="tiny muted">${BY.copyOn() ? "잘 팔리면 따라 파는 곳이 붙어 마진이 깎여요. 갈아타거나 규격 설명·인증으로 버텨요." : (BY.churnOn() ? "유행은 몇 달이면 바뀌어요. 새 상품을 들이지 않으면 손님이 다른 가게로 가요. 한 분야로 좁히면 규격 설명이 쌓여 반품이 줄어요." : "유행에는 수명이 있어요. 식기 전에 다음 아이템을 찾아 둬요. 한 분야로 좁히면 규격 설명이 쌓여 반품이 줄어요.")}</div>
       ${freshRow(S, B)}${B.items.map(item).join("") || `<div class="tiny muted" style="margin-top:6px">아직 고른 아이템이 없어요.</div>`}${specs ? `<div style="margin-top:6px">${specs}</div>` : ""}${helpBox(S)}
-      ${B.cands.length ? `<div class="sec" style="margin-top:10px">후보 셋 <span class="muted small">· 숫자 ${Math.round(S.st.num || 0)}${(S.st.num || 0) < 90 ? " (높을수록 정확히 보여요)" : ""}</span></div>${B.cands.map(cand).join("")}${U.on && !U.see ? (BY.STG_ON() ? `<span class="by-lock">🔒 정확한 반품률·인증 위험 · 이해도 숙련</span>` : `<div class="tiny muted" style="margin-top:4px;opacity:.7">잠김 · 업의 이해도 숙련(300점)부터 반품률과 인증 위험이 정확히 보여요. 지금 ${Math.round(U.v).toLocaleString()}점</div>`) : ""}${B.items.length >= BY.slots(B) ? `<div class="tiny muted" style="margin-top:4px">자리가 찼어요. 고르면 가장 ${BY.copyOn() ? "식었거나 따라잡힌" : "식은"} 아이템과 바뀌어요.</div>` : ""}` : ""}
+      ${B.cands.length ? `<div class="sec" style="margin-top:10px">후보 셋 <span class="muted small">· 숫자 ${Math.round(S.st.num || 0)}${(S.st.num || 0) < 90 ? " (높을수록 정확히 보여요)" : ""}</span></div>${B.cands.map(cand).join("")}${B.items.length >= BY.slots(B) ? `<div class="tiny muted" style="margin-top:4px">자리가 찼어요. 고르면 가장 ${BY.copyOn() ? "식었거나 따라잡힌" : "식은"} 아이템과 바뀌어요.</div>` : ""}` : ""}
       <div class="acts" style="padding:0;margin-top:8px">${actRow("by_find")}${actRow("by_post", undefined, `비교 글 쓰기 (${B.postN}편)`)}</div>${recBox(S, B, won)}</div>`;
     // 방식 네 단계
     const us = BY.upStep(B), gs = BY.gateStep(B);
@@ -252,7 +252,7 @@ export default {
           ${subRow(S, B)}${feeBox(B, won)}${wcRow}${B.dry || (mode >= 2 && B.q.length && B.wc < BY.qMin(S)) ? `<div class="by-warn">운전자금이 바닥났어요. 확정된 견적 ${BY.quoted(B)}건이 기다려요.</div>` : ""}
           <div class="acts" style="padding:0;margin-top:8px">${ordActs}</div></div>`;
         const nextS = `<div class="card"><h3>다음 단계: ${esc(N.name)} <small>${pct}%</small></h3>${meter(pct, 100, "var(--gold)")}<div class="by-items">${N.items.map((x) => `<span>${esc(x[0])} <b class="${x[1] >= x[2] ? "ok" : ""}">${x[1].toLocaleString("ko-KR")}/${x[2].toLocaleString("ko-KR")}</b></span>`).join("")}</div>
-          <div class="acts" style="padding:0;margin-top:6px">${N.act}</div><div>${N.locks.map((n) => `<span class="by-lock">🔒 ${esc(n)}</span>`).join("")}</div>
+          <div class="acts" style="padding:0;margin-top:6px">${N.act}</div>
           ${mode === 2 ? `<details class="more"><summary>개인 통관으로 재고 들이기 ▾</summary><div class="more-b tiny muted">구매대행이 아니에요. 걸리면 큰돈을 물고 등록까지 잃을 수 있어요.<div class="acts" style="padding:0;margin-top:4px">${actRow("by_smug")}</div></div></details>` : ""}</div>`;
         return `${boardHead("buying")}${today}${BZU.card(c)}${dayCard(S, won)}${items}${mode >= 2 ? fold("flow", "주문 흐름", `진행 ${BY.inflight(B)}건 · 묶인 ${won(tied)}`, flowBody()) + fold("people", "사람과 광고", peopleSub, peopleBody) : ""}${nextS}`;
       }

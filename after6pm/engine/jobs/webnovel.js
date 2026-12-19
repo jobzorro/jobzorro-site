@@ -6,6 +6,7 @@ import * as D from "../defs.js";
 import { addMoney, log, won, jo, gainStat, mod, applyEff, CHAR, pushUnl } from "../core.js";
 import { hashStr } from "../rng.js";
 import * as SYN from "../syn.js";
+import * as MGP from "../mg_phase.js"; // 12-19 미니게임 페이즈(완결 사건. 함수 안에서만 쓴다)
 import * as SJ from "../sj.js";
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 import * as TREE from "../tree.js"; // 12-16 묶음 G: 공통 스킬 트리 틀(순수 함수)
@@ -1398,6 +1399,7 @@ export default {
       if (w.sc !== undefined && w.ep >= WN_CH.grow.from && up > 0 && miss === 0) { const GR = WN_CH.grow, gq = clamp(((s.st?.write || 0) - GR.w0) / (GR.w1 - GR.w0), 0, 1), lim = GR.lim * gq; if (gq > 0 && (w.grow || 0) < lim) { if (!w.grow) notes.push(`웹소설 '${w.n}': 문장이 입소문을 탄다. 필력으로 조금씩 만회 중(한도 +${Math.round(lim * 100)}%)`); w.grow = Math.round(Math.min(lim, (w.grow || 0) + GR.per * gq) * 1000) / 1000; } }
       stageCheck(s, r, w, notes, scenes);
       if (rpgOn(s)) rpgMonth(s, r, w, up, notes, scenes); // 12-14 RPG: 인지도 · 싹 · 조합 도감 · 첫 계약 달
+      if (w.ep < w.goal && w.goal - w.ep <= 10 && w.goal >= 60 && (W.lv || 0) >= 4) MGP.event(s, "webnovel4", { job: "webnovel", n: w.n, ep: w.ep, g: w.g }, w.t0); /* 12-19 미니게임 페이즈: 긴 작품 완결을 앞두고 떡밥 거두기(작품마다 한 번) */
       // 완결
       if (w.ep >= w.goal) finish(s, r, notes, scenes);
     } else W.tired = clamp(W.tired - 20, 0, 100);

@@ -26,6 +26,8 @@ import * as REG from "./reg.js"; // 새 투잡 플러그인 등록표(engine/job
 import * as UND from "./und.js"; // 11-28 업의 이해도 공통 틀(달마다 쌓기, 스위치 UND_ON)
 import { yearScene, yearMark } from "./yearend.js"; // 연말 결산(v4.24)
 import { famMonth, FAM_CHOOSE } from "./famev.js"; // 가족 이벤트(v4.25)
+import * as LVE from "./leave.js"; // 12-19 주인공 본인 육아휴직(스위치 D.BABY_LEAVE_ON)
+import * as MGP from "./mg_phase.js"; // 12-19 미니게임 페이즈: 사건에 붙는 판 · 다음 달 선택지 한 장(스위치 D.MG_PHASE_ON)
 import * as KD from "./kids.js"; // 12-08 가족 개편: 출산 흐름·아이 성향·단계·사건·말(engine/kids.js)
 import * as XBK from "./exback.js"; // 12-13 지나간 연인이 돌아온다
 import { affMonth, AFF_CHOOSE, affDate } from "./affair.js"; // 바람(v4.25)
@@ -107,7 +109,7 @@ const growMult = (s, k) => [...cardsOf(s), ...GC.extraMods(s)].reduce((a, t) => 
 
 // ───────── 새 인생 ─────────
 export const INV_OPEN = { t: 12, seed: 5000 }; // 투자 해금: 1년 차 이후 + 모은 돈 5,000만
-export function investOpenScene(s) { return story("투자가 열렸다", `통장에 ${won(Math.round(s.cash))}이 모였다. 은행 앱이 먼저 알아봤다. "고객님, 투자 상품을 둘러보세요." 이제 '나' 화면의 투자·대출 칸에서 ETF에 돈을 넣고 뺄 수 있어요. 넣어 둔 돈은 해마다 평균 4%쯤 불어나지만, 시장이 꺾이면 줄기도 해요. 가끔 솔깃한 투자 제안도 찾아와요. 여섯 달 치 생활비는 현금으로 남겨 두세요.`); }
+export function investOpenScene(s) { return story("투자가 열렸다", `통장에 ${won(Math.round(s.cash))}이 모였다. 은행 앱이 먼저 알아봤다. "고객님, 투자 상품을 둘러보세요." 이제 '나' 화면의 투자·대출 칸에서 ETF에 돈을 넣고 뺄 수 있어요. ${D.INV2_ON ? `시장은 길게 보면 해마다 ${D.INV2.guide}%쯤 올라요. 잦은 매매와 솔깃한 제안으로 새는 몫을 빼면 손에 남는 건 해마다 ${D.INV2.net}%쯤, 물가보다 느려요. 하락장에는 첫 달에 크게 빠지고, 버틴 계좌만 회복장 첫 달의 반등을 받아요.` : "넣어 둔 돈은 해마다 평균 4%쯤 불어나지만, 시장이 꺾이면 줄기도 해요."} 가끔 솔깃한 투자 제안도 찾아와요. 여섯 달 치 생활비는 현금으로 남겨 두세요.`); }
 export const investOpen = (s) => !!s.flags?.invOpen || s.invest > 0 || (!s.rd && s.t >= INV_OPEN.t);
 export const START_BOND = { army: 35, club: 30, univ: 32 }; // 시작 인맥의 첫 호감
 export const CO_KNOWN = [30, 27, 24, 21]; // 여자 주인공이 시작할 때 아는 회사 동료들의 호감(12-13)
@@ -195,7 +197,7 @@ export function newGame(o) {
   try { CT.initCos(s); } catch (e) { console.warn(e); } // 12-06 회사 이력·종류별 두 벌 이름·회사 밖 새 얼굴 6명(해시 난수, s.rs 안 씀)
   // N회차(회귀): 지난 인생의 선물
   const ng = o.ng || {};
-  s.ng = { n: Math.max(1, ng.n || 1), hard: !!ng.hard, gifts: ng.gifts || [], past: ng.past || [], hl: ng.hl || {}, wvGone: ng.wvGone || [] }; if (ng.und && Object.keys(ng.und).length) s.ng.und = ng.und; if (ng.csPt) s.ng.csPt = ng.csPt; if (ng.igCb && ng.igCb.length) s.ng.igCb = ng.igCb; if (ng.wnCb && ng.wnCb.length) s.ng.wnCb = ng.wnCb; /* 12-16 웹소설 장르 RPG: 지난 인생 조합 도감(끈 판이면 값이 없어 아무 일도 안 한다) */ if (ng.vbCb && ng.vbCb.length) s.ng.vbCb = ng.vbCb; /* 12-15 바이브 분야 RPG 묶음 4: 지난 인생 조합 도감 */ if (ng.trCb && ng.trCb.length) s.ng.trCb = ng.trCb; /* 12-15 타로 주제 RPG 묶음 3: 지난 인생 조합 도감 */ /* 12-15 인별 분야 RPG 묶음 4: 지난 인생에서 찾은 명조합(조합 도감) */ /* 12-10 컨설팅 고객 유형 노트 경험(절반은 cs.js 에서) */ // 11-25 wvGone: 지난 판들에 간 판 변화 길(3회차 특전은 안 가 본 길에만) // hl: 지난 회차의 히로인 결말·본 사건(heroine.js ngIn) // past: 지난 인생 히든 길 기록(v4.30 회차의 길)
+  s.ng = { n: Math.max(1, ng.n || 1), hard: !!ng.hard, gifts: ng.gifts || [], past: ng.past || [], hl: ng.hl || {}, wvGone: ng.wvGone || [] }; if (ng.und && Object.keys(ng.und).length) s.ng.und = ng.und; if (ng.csPt) s.ng.csPt = ng.csPt; if (ng.psSp) s.ng.psSp = ng.psSp; /* 12-19 펫시팅 종 노트(절반은 jobs/petsit_species.js 에서) */ if (ng.igCb && ng.igCb.length) s.ng.igCb = ng.igCb; if (ng.wnCb && ng.wnCb.length) s.ng.wnCb = ng.wnCb; /* 12-16 웹소설 장르 RPG: 지난 인생 조합 도감(끈 판이면 값이 없어 아무 일도 안 한다) */ if (ng.vbCb && ng.vbCb.length) s.ng.vbCb = ng.vbCb; /* 12-15 바이브 분야 RPG 묶음 4: 지난 인생 조합 도감 */ if (ng.trCb && ng.trCb.length) s.ng.trCb = ng.trCb; /* 12-15 타로 주제 RPG 묶음 3: 지난 인생 조합 도감 */ /* 12-15 인별 분야 RPG 묶음 4: 지난 인생에서 찾은 명조합(조합 도감) */ /* 12-10 컨설팅 고객 유형 노트 경험(절반은 cs.js 에서) */ // 11-25 wvGone: 지난 판들에 간 판 변화 길(3회차 특전은 안 가 본 길에만) // hl: 지난 회차의 히로인 결말·본 사건(heroine.js ngIn) // past: 지난 인생 히든 길 기록(v4.30 회차의 길)
   if (ng.cash) s.cash += ng.cash;
   for (const j of ng.know || []) if (D.SIDEJOBS[j]) { SJ.found(s, j, "지난 인생의 기억"); s.sj.know[j] = (s.sj.know[j] || 0) + 10; }
   for (const id of ng.friends || []) if (inPlay(CHAR[id])) { if (!s.cast.includes(id)) s.cast.push(id); const x = ensureRel(s, id); x.aff = Math.max(x.aff, 30); x.deja = true; }
@@ -233,21 +235,23 @@ export function spouseAp(s) {
   if (HL.isAway(s, s.fam.spouse)) return 0; // 11-25 주말부부: 멀리 있는 동안은 손을 못 보탠다
   if ((s.fam.opposeUntil ?? -1) > s.t) return -1;
   let a = s.fam.spouseType === "동업형" ? 4 : 3;
-  if (s.fam.kids.some((k) => s.t - k.born < 12)) a = 0; else if (s.fam.kids.some((k) => s.t - k.born < 84)) a = Math.floor(a / 2);
+  if (!D.RESP_AP_ON) { if (s.fam.kids.some((k) => s.t - k.born < 12)) a = 0; else if (s.fam.kids.some((k) => s.t - k.born < 84)) a = Math.floor(a / 2); } /* 12-19 RESP: 아이가 있어도 배우자 손은 그대로 */
   a += SPO.quitAp(s); // 11-25 일을 그만둔 배우자는 손을 더 보탠다
   return a;
 }
 // 아이 보며 힘내기(v4.25): 아이 1명당 +1(최대 2), 지난달·이번 달 가족과 시간을 보냈으면 +1
 export function kidMotiveAp(s) { return KD.motive(s); } // 12-08 가족 개편: 아이 1명당 +1(셋까지) + 가족과 보낸 달 +1, 합계 3까지(대표 결정)
+/* 12-19 책임감(RESP_AP_ON): 아이가 생길 때마다 행동력 +1, 상한 없음 */
+export function respAp(s) { return D.RESP_AP_ON ? (s.fam.kids || []).length : 0; }
 export function calcApMax(s) {
   let ap = 4 + Math.floor(s.hp / 13) + Math.floor((s.st.body || 0) / 50);
-  if (!s.co.quit && !s.co.fired) { ap += D.RANKS[s.co.rank].ap; if (s.co.remote > 0) ap -= 1; } else ap += FP.apOut(s); // 12-06 대표: 회사를 나오면 +2 고정(fullprep.js FULLPREP.ap1·ap1M)
+  if (!s.co.quit && !s.co.fired) { if (!LVE.on(s)) { ap += D.RANKS[s.co.rank].ap; if (s.co.remote > 0) ap -= 1; } } else ap += FP.apOut(s); // 12-06 대표: 회사를 나오면 +2 고정(fullprep.js FULLPREP.ap1·ap1M)
   ap += mod(s, "apBonus", 0);
   ap -= kidsAp(s);
   if (s.grad && !s.grad.done) ap -= 1; // 대학원 수업
   if (s.fam.parents < 45 && s.fam.parents > 0) ap -= 1;
   if (s.mental < 25) ap -= 2;
-  ap += spouseAp(s) + kidMotiveAp(s) + (s.h2?.ap || 0) + LS.apOf(s); // v4.30 다른 방식 히든 길(부부 사업 +1·사내 TF −1)
+  ap += spouseAp(s) + kidMotiveAp(s) + respAp(s) + (s.h2?.ap || 0) + LS.apOf(s); // v4.30 다른 방식 히든 길(부부 사업 +1·사내 TF −1)
   ap += s.apNext;
   if (s.burnLeft > 0) ap = Math.floor(ap * 0.5);
   return Math.max(3, ap);
@@ -265,9 +269,9 @@ export const companySpots = (s) => D.coSpots(s?.co?.type);
 export const spotLocked = (s, sp) => sp.lockRank !== undefined && (s.co.rank || 0) < sp.lockRank;
 const coOpenSpots = (s) => companySpots(s).filter((sp) => !spotLocked(s, sp));
 // 회식(11-25): 회식이 뜬 달에만 s.co.party = { t, k, title, done }. partyOn = 이번 달 회식이 아직 남아 있다
-export const partyOn = (s) => !!(s.co.party && s.co.party.t === s.t && !s.co.party.done && !(s.co.quit || s.co.fired));
+export const partyOn = (s) => !!(s.co.party && s.co.party.t === s.t && !s.co.party.done && !(s.co.quit || s.co.fired) && !LVE.on(s));
 const NOPARTY = typeof process !== "undefined" && !!process.env?.NOPARTY; // 봇 시험용: 회식 달 끔(회식 규칙을 넣기 전과 견줄 때)
-function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
+function setParty(s) { const co = s.co, p = !NOPARTY && !(co.quit || co.fired) && !LVE.on(s) && s.t >= D.CO_PARTY.from ? D.coParty(co.type, s.cal) : null; if (p) { co.party = { t: s.t, k: p.k, title: p.n }; toast(s, `이번 달 ${p.n}! 지도의 회사 앞에 모여요(빠지면 ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss})`); } else delete co.party; }
 const BOSS_ID = CHARS.find((c) => c.co && c.rank === "boss")?.id;
 function partyGather(s) { // 회식 달: 팀장·사수와 이번 달 회사에 나온 사람들이 회사 앞에 모인다(난수 안 씀)
   if (!partyOn(s)) return;
@@ -278,7 +282,7 @@ function partyGather(s) { // 회식 달: 팀장·사수와 이번 달 회사에 
 }
 // 지금 회사에 없는 회사 장소(회식이 끝난 회사 앞, 이직 전 회사의 장소, 옛 저장의 pantry·dinner)에 선 사람과 느낌표를 있는 장소로 옮긴다(난수 안 씀)
 export function fixCoSpots(s) {
-  if (s.co.quit || s.co.fired) { for (const k of D.CO_SPOT_IDS) if (s.spot?.[k]) delete s.spot[k]; return; } // 11-25 회사를 나온 달: 회사 장소에 서 있던 사람을 치운다
+  if (s.co.quit || s.co.fired || LVE.on(s)) { for (const k of D.CO_SPOT_IDS) if (s.spot?.[k]) delete s.spot[k]; return; } // 11-25 회사를 나온 달: 회사 장소에 서 있던 사람을 치운다
   const L = coOpenSpots(s), ok = new Set(L.map((sp) => sp.id)), all = new Set(D.CO_SPOT_IDS); if (!L.length) return; if (partyOn(s)) ok.add("dinner");
   let i = 0; for (const k of Object.keys(s.spot || {})) { if (!all.has(k) || ok.has(k)) continue; for (const id of s.spot[k] || []) { const sp = L[i++ % L.length]; (s.spot[sp.id] = s.spot[sp.id] || []).push(id); } delete s.spot[k]; }
   if (!partyOn(s)) s.bangs = (s.bangs || []).filter((b) => !b.party);
@@ -288,7 +292,7 @@ export function fixCoSpots(s) {
 function rollBangs(s) {
   let h = hashStr(String(s.seed) + ":bang:" + s.t); const rnd = () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) | 0; return ((h >>> 0) % 100000) / 100000; }, pick = (L) => L[Math.floor(rnd() * L.length)], wpick = (L) => { const W = L.map((x) => 1 / restMul(x)), T = W.reduce((a, b) => a + b, 0); let v = rnd() * T; for (let k = 0; k < L.length; k++) { v -= W[k]; if (v <= 0) return L[k]; } return L[L.length - 1]; }; // 12-03 QA: 묶음이 큰 장소 장면은 무게 1/restMul(장면이 8개로 늘어도 느낌표 수는 예전만큼)
   const spots = D.REGIONS.filter((rg) => rg.id !== "company" && !(rg.unlock && !rg.unlock(s))).flatMap((rg) => rg.spots.map((sp) => ({ rg: rg.id, sp })));
-  const coSp = s.co.quit || s.co.fired ? [] : coOpenSpots(s);
+  const coSp = s.co.quit || s.co.fired || LVE.on(s) ? [] : coOpenSpots(s);
   const n = BANG.n[0] + Math.floor(rnd() * (BANG.n[1] - BANG.n[0] + 1)), used = new Set(), out = [];
   const Q = queuedIds(s); // 12-02 이번 달 큐·미뤄 둔 장면에 있는 장면은 느낌표로 또 띄우지 않는다
   const fresh = (x) => !used.has(x.id) && !Q.has(x.id) && (s.seen[x.id] === undefined || s.t - s.seen[x.id] >= bangRest(x)) /* 12-03 · 12-05 묶음 3: 단막 쉬는 기간(장소 36 · 회사·생활 24)과 BANG.fresh 중 긴 쪽 */, ok = (x) => { try { return sceneOk(s, x); } catch (e) { return false; } };
@@ -365,7 +369,7 @@ function refreshSpots(s) {
     if (!r.chance(rel?.lover ? 0.85 : 0.62)) continue;
     const HG0 = HL.hangs(s, id) || c.hangouts, HG = HG0.filter((h) => h !== "home").length ? HG0.filter((h) => h !== "home") : ["cafe"]; // 12-13 대표 "왜 우리 집에 자꾸 다른 사람들이 들어오지": 인물 자료의 home 은 '집 근처'라 우리 집엔 안 세운다(가족만)
     const loc = r.pick(HG.filter((h) => SPOT_LOCS.has(h)).length ? HG.filter((h) => SPOT_LOCS.has(h)) : HG); // 11-24 지도에 없는 장소(club)를 뽑아 그 달에 안 나오던 것 고침
-    if (loc === "office" && (s.co.quit || s.co.fired || (FIT.isCoWorker(id) && !CT.isNowMate(s, id)))) continue; // 11-25 퇴사·해고 뒤에는 회사 장소에 사람을 세우지 않는다(그달에 다른 곳에서도 못 만나던 것은 다음 달 뽑기에서 풀린다)
+    if (loc === "office" && (s.co.quit || s.co.fired || LVE.on(s) || (FIT.isCoWorker(id) && !CT.isNowMate(s, id)))) continue; // 11-25 퇴사·해고 뒤에는 회사 장소에 사람을 세우지 않는다(그달에 다른 곳에서도 못 만나던 것은 다음 달 뽑기에서 풀린다)
     const cands = loc === "office" ? coOpenSpots(s) : Object.values(D.SPOTS).filter((sp) => sp.loc === loc || sp.alt === loc); // 11-25 회사는 지금 회사 종류의 장소에만
     if (!cands.length) continue;
     const sp = r.pick(cands.filter((x) => x.id !== "home").length ? cands.filter((x) => x.id !== "home") : cands);
@@ -383,11 +387,12 @@ export function monthStart(s) {
   s.month = { inc: {}, exp: {}, notes: [] };
   s.co.workDone = 0; s.co.crunchM = 0;
   if (s.ob) obMonth(s); // 12-03 본가 이벤트(부양비 시작)·연금 이벤트(현금 +1,000): 돈은 여기서 바로, 이야기는 s.storyQ 로
-  if (!s.co.quit && !s.co.fired && s.co.rank >= 1 && R(s).chance(0.08 + 0.05 * s.co.rank)) { s.co.crunchM = 1; toast(s, "이번 달은 마감 주간! 회사 일 +1"); }
+  if (!s.co.quit && !s.co.fired && !LVE.on(s) && s.co.rank >= 1 && R(s).chance(0.08 + 0.05 * s.co.rank)) { s.co.crunchM = 1; toast(s, "이번 달은 마감 주간! 회사 일 +1"); }
   refreshSpots(s);
   setParty(s); // 11-25 회식이 뜨는 달인지(느낌표를 뽑기 전에 정한다)
   try { rollBangs(s); } catch (e) { console.warn(e); s.bangs = []; } // 11-24 이번 달에만 뜨는 느낌표
   SJ.refresh(s, R(s));
+  if (LVE.on(s)) fixCoSpots(s); // 12-19 육아휴직 중엔 회사 칸에 사람을 세우지 않는다(SJ.refresh 가 세운 회사 사람을 치운다. 난수 차례는 그대로)
   try { partyGather(s); } catch (e) { console.warn(e); } // 11-25 회식 달이면 팀 사람들이 회사 앞에 모인다
   PR.monthStart(s);
   if (SJ.isActive(s, "cs")) CS.monthStart(s, R(s)); else { s.cs.leads = 0; s.cs.monthRev = 0; s.cs.newThisMonth = 0; }
@@ -443,6 +448,7 @@ export function canAct(s, id, arg) {
   if (D.STUDY_ACTS.includes(id) && arg !== undefined && (!D.STATS[arg] || !studyK(arg))) return `${jo(D.STATS[arg] || "그 능력치", "은", "는")} 공부로 안 올라요(운동·꾸미기·사람)`; // v4.28 생활형
   if (/^(sj_|hb_)/.test(id)) { const why = SJ.can(s, id, arg); if (why) return why; }
   if (["co_lunch", "co_project", "co_resume"].includes(id) && (s.co.quit || s.co.fired)) return "회사를 그만뒀어요";
+  { const why = LVE.lockWhy(s, id); if (why) return why; } // 12-19 육아휴직 중엔 회사 행동을 못 한다
   { const P = REG.byAct(id); if (P) { const why = P.can ? P.can(s, id, arg) : null; if (why) return why; } }
   if (SIDE_ACTS0.test(id)) { const j = jobOf(id); const why = j === "pr" ? PR.can(s, id, arg) : j === "cs" ? CS.can(s, id, arg) : j === "airbnb" ? AB.can(s, id, arg) : j === "ucafe" ? UC.can(s, id, arg) : INS.can(s, id, arg); if (why) return why; }
   if (/^bg_/.test(id)) { const why = BIG.can(s, id, arg); if (why) return why; }
@@ -481,7 +487,7 @@ export function applyEff(s, eff, who) {
   if (eff.cash) { s.cash += eff.cash; addMoney(s, eff.cash > 0 ? "inc" : "exp", eff.cashAs || "그 밖의 일", Math.abs(eff.cash)); /* cashAs: 가계부에 적을 이름(버닝 이벤트 등) */ out.push(`돈 ${eff.cash > 0 ? "+" : ""}${won(eff.cash)}`); }
   if (eff.hp) { s.hp = clamp(s.hp + eff.hp, 0, s.hpMax); out.push(`스태미너 ${sgn(eff.hp)}`); }
   if (eff.mental) { s.mental = clamp(s.mental + eff.mental, 0, 100); out.push(`멘탈 ${sgn(eff.mental)}`); }
-  if (eff.eye && !(s.co.quit || s.co.fired)) { const e = eff.eye > 0 ? eff.eye * eyeMult(s) : eff.eye; s.co.eye = clamp(s.co.eye + e, 0, 100); out.push(`회사 눈치 ${sgn(Math.round(e))}`); }
+  if (eff.eye && !(s.co.quit || s.co.fired) && !LVE.on(s)) { const e = eff.eye > 0 ? eff.eye * eyeMult(s) : eff.eye; s.co.eye = clamp(s.co.eye + e, 0, 100); out.push(`회사 눈치 ${sgn(Math.round(e))}`); }
   if (eff.boss && !(s.co.quit || s.co.fired)) { const b = eff.boss > 0 ? bossUp(s, eff.boss) : eff.boss; s.co.boss = clamp(s.co.boss + b, 0, 100); out.push(`${SEAT.bossN(s)} 호감 ${sgn(b)}`); } // 11-25 회사 느낌표용
   if (eff.family) { s.fam.happy = clamp(s.fam.happy + eff.family, 0, 100); out.push(`가족 ${sgn(eff.family)}`); }
   if (eff.stat) for (const [k, v] of Object.entries(eff.stat)) { if (!s.st[k] && s.st[k] !== 0) continue; const g = v > 0 ? gainStat(s, k, v, curSrc || "ev") : (s.st[k] = clamp(s.st[k] + v, 0, statCap(s)), v); if (k === "body") syncSta(s); out.push(`${D.STATS[k]} ${sgn(+g.toFixed(1))}`); } // v4.28: 장면 능력치도 곡선을 거친다
@@ -521,6 +527,7 @@ const sgn = (x) => (x > 0 ? "+" : "") + (Math.round(x * 10) / 10);
 export function eyeMult(s) { return D.COMPANY_TYPES[s.co.type].eye * mod(s, "eyeMult", 1) * (s.cs.nick === "real" ? 1.4 : 1) * (SYN.on(s, "real_face") ? 1.2 : 1); }
 // 11-27 가게를 열 때 들어간 돈과 넘길 때 돌려받은 돈을 그해 동안 따로 센다(연말 결산의 본잡 전환 신호가 '운영 이익만' 보고 성급하게 "나와라"를 외치지 않게)
 const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에어씨앤씨 오픈", "치킨 창업비", "무인카페 기계 교체", "무인카페 출입 인증기"]), CAP_IN = new Set(["지점 양도·보증금", "권리금 매각", "에어씨앤씨 숙소 양도" /* 12-17 QA */, "무인카페 양도", "보증금 회수", "치킨 양수도", "파티룸 엑시트"]); // 11-27 QA: 낼 때와 받을 때의 짝을 맞췄다(펫시팅도 같은 이름을 쓰지만 연말에 0 밑으로는 안 내려가 영향이 작다)
+const SIDE_OPEX = ["청소팀 월급", "명의 용돈", "미등록 숙박 과태료", "공동 코치 몫", "환불", "마케팅 대행", "인별 비용", "인별 공구 환불", "가구·소품 교체", "벌금·과태료", "가맹점 분쟁"]; // 12-19 달 순수익에서 빼는 운영비(개업·설비 같은 한 번 투자는 넣지 않는다)
 export function addMoney(s, side, k, v) { const m = s.month[side]; m[k] = (m[k] || 0) + v; if (side === "exp" && CAP_OUT.has(k)) s.capY = (s.capY || 0) + v; else if (side === "inc" && CAP_IN.has(k)) s.capY = (s.capY || 0) - v; }
 
 export const GAIN_MIN = { side: 0.1, etc: 0.3 }; if (typeof process !== "undefined" && process.env?.GFB) GAIN_MIN.side = +process.env.GFB; // 아무 역량도 안 오른 행동에 주는 최소 성장(투잡 행동은 작게: 밸런스)
@@ -942,7 +949,7 @@ export function callName(s, c) {
 const fillMe = (s, t) => FIT.fork(s, String(t || "")).replace(/\{me\}/g, s.me.name || "나"); // 12-13 {co:다닐 때|나온 뒤} · {sj:투잡 있을 때|없을 때}
 const fillMeSc = (s, sc) => { const f = (t) => (typeof t === "string" ? fillMe(s, t) : t), fr = (x) => (x ? { ...x, text: f(x.text) } : x); return { ...sc, text: f(sc.text), choices: (sc.choices || []).map((c) => ({ ...c, t: f(c.t), text: f(c.text), ...(c.ok ? { ok: fr(c.ok) } : {}), ...(c.ng ? { ng: fr(c.ng) } : {}) })) }; }; // 12-12 장면 글·선택지·결과에 내 이름을 한꺼번에 넣는다(첫 만남·이야기·프러포즈·고백에 {me}가 그대로 나오던 것)
 function roleTalk(s, r, id, ovr) { // ovr: 밖에서 만난 장소 이야기로 바꾼 첫마디(12-13)
-  const c = CHAR[id], rel = s.rel[id]; if (!c.rank || s.co.quit || s.co.fired) return null; // 회사를 나온 뒤에는 회사 대사를 쓰지 않는다
+  const c = CHAR[id], rel = s.rel[id]; if (!c.rank || s.co.quit || s.co.fired || LVE.on(s)) return null; // 회사를 나온 뒤에는 회사 대사를 쓰지 않는다(12-19 육아휴직 중에도)
   if (FIT.isCoWorker(id) && !CT.isNowMate(s, id)) return null; // 12-06 다른 회사·옛 회사 사람에게는 회사 대사를 쓰지 않는다
   const band = rel.aff >= 45 ? "high" : rel.aff >= 20 ? "mid" : "low", T = CT.aboveTalk(s, id) || RT.by?.[id]?.[band] || RT.roles?.[c.rank]?.[band]; // 12-06 내 직급이 같거나 높으면 위 직급 대사(MOVE.above)
   if (!T?.opts?.length) return null;
@@ -1170,7 +1177,7 @@ function confessBackScene(s, id) {
 function nextArc(s, id, confess) {
   const c = CHAR[id], rel = s.rel[id]; if (!c?.arc) return null;
   if (!CT.arcOk(s, id)) return null; // 12-06 회사 이야기는 지금 회사 사람일 때만(새 연애 인물은 글이 중립이라 상관없이)
-  if (c.co && (s.co.quit || s.co.fired)) return null; // 11-25 퇴사 뒤에는 회사 사람의 이야기 장면(회사에서 벌어지는 글)을 안 띄운다
+  if (c.co && (s.co.quit || s.co.fired || LVE.on(s))) return null; // 11-25 퇴사 뒤에는 회사 사람의 이야기 장면(회사에서 벌어지는 글)을 안 띄운다
   let st = c.arc.find((a) => a.stage === rel.stage + 1);
   if (!st || rel.aff < st.gate) return null;
   st = FIT.dress(s, "arc", `${id}:${st.stage}`, st, id); if (!st) return null; // 12-13 가게·투잡·달이 있어야 맞는 이야기(바꿀 글이 있으면 그 글로)
@@ -1414,15 +1421,16 @@ export function choose(s, i) {
   const sc = s.pending; if (!sc) return null;
   const ch = sc.choices[i]; const r = R(s);
   let res, okv = null;
-  if (ch.check) { okv = r.chance(chk(s, ch.check)); res = okv ? ch.ok : ch.ng; } else res = { text: ch.text, eff: ch.eff };
+  if (ch.check) { okv = MGP.okv(s, sc, i, r.chance(chk(s, ch.check))); /* 12-19 판정 자리에 끼운 미니게임(없으면 그대로) */ res = okv ? ch.ok : ch.ng; } else res = { text: ch.text, eff: ch.eff };
   res = res || { text: "", eff: {} };
   if (res.eff?.flag === "lover" && sc.who && CHAR[sc.who] && isRomanceable(s, CHAR[sc.who]) && !s.rel[sc.who]?.lover && sc.onChoose !== "hl_beat") { const ans = confessAnswer(s, sc.who, sc.onChoose === "lv_ev" ? "" : res.text); if (ans) res = ans; } // 11-24 고백 과정
   curSrc = "sc:" + (sc.id || sc.onChoose || sc.kind || "ev"); // v4.28 장면 능력치 출처
   const lines = applyEff(s, res.eff, sc.who);
   try { lines.push(...sceneStat(s, sc, ch, okv)); } catch (e) { console.warn(e); }
   if (sc.kind === "arc" && sc.who) { s.rel[sc.who].stage = Math.max(s.rel[sc.who].stage, sc.stage); if (okv !== false) (s.rel[sc.who].mem = s.rel[sc.who].mem || {})[sc.stage] = i; } // mem: 단계마다 고른 선택지(고백 장면이 이 추억을 되짚는다). 12-05 판정에 실패한 판은 적지 않는다(실패한 일을 "그날 잘해 줬잖아요"로 되짚던 것. 예전 저장에 적힌 값은 그대로)
-  if (sc.kind === "wedding" && ch.wed) { marry(s, sc.who); try { HL.onWed(s, sc.who); } catch (e) { console.warn(e); } const FT = fireTargets(s), hx = s.ng?.hard ? 1.25 : 1, eok = (v) => Math.round(v * hx / 100) / 100 + "억"; /* 12-12 어려움 모드는 목표가 1.25배(fireCheck 와 같은 값) */ lines.push(`파이어 목표 ${eok(FT.single)} → ${eok(FT.married)}`); s.sceneQ.unshift(story("목표가 바뀌었다", `둘이 살 집, 언젠가 태어날 아이, 양가 부모님. 가계부를 다시 짜 보니 혼자일 때 ${eok(FT.single)}이던 파이어 목표가 ${eok(FT.married)}이 됐어요. ${hx > 1 ? "더 넓은 집, 매달 꺼내 쓸 돈까지 다시 셌다." : "집은 12억에서 15억짜리로, 매달 꺼내 쓸 돈은 600만에서 830만으로."} 대신 이제 같이 버는 사람, 저녁에 손을 보태 줄 사람이 있다(행동력 +2).`)); }
+  if (sc.kind === "wedding" && ch.wed) { marry(s, sc.who); try { HL.onWed(s, sc.who); } catch (e) { console.warn(e); } const FT = fireTargets(s), hx = s.ng?.hard ? 1.25 : 1, eok = (v) => Math.round(v * hx / 100) / 100 + "억"; /* 12-12 어려움 모드는 목표가 1.25배(fireCheck 와 같은 값) */ lines.push(`파이어 목표 ${eok(FT.single)} → ${eok(FT.married)}`); s.sceneQ.unshift(story("목표가 바뀌었다", `둘이 살 집, 언젠가 태어날 아이, 양가 부모님. 가계부를 다시 짜 보니 혼자일 때 ${eok(FT.single)}이던 파이어 목표가 ${eok(FT.married)}이 됐어요. ${hx > 1 ? "더 넓은 집, 매달 꺼내 쓸 돈까지 다시 셌다." : "집은 12억에서 15억짜리로, 매달 꺼내 쓸 돈은 600만에서 830만으로."} 대신 이제 같이 버는 사람, 저녁에 손을 보태 줄 사람이 있다(행동력 +${s.fam.spouseType === "동업형" ? 4 : 3}).`)); }
   if (sc.onChoose) { const extra = SCENE_FN[sc.onChoose]?.(s, r, i, okv, sc); if (extra) lines.push(...extra); }
+  MGP.after(s, sc, i, okv, lines); /* 12-19 미니게임 페이즈: 판정 자리에 끼운 판의 뒤처리 */
   if (ch.up && INS.upOn(s)) { try { lines.push(...INS.quickPost(s, r, ch.up, /^hobby_/.test(sc.where || "") ? D.HOBBIES[sc.where.slice(6)]?.n : "")); } catch (e) { console.warn(e); } } // 12-13 대표 "이벤트에서 인별에 올린다 했는데 반영이 안 된다": 선택지 up = 바로 올리기
   curSrc = null;
   if (s._sceneText) { res = { ...res, text: s._sceneText }; s._sceneText = null; } // 결과가 확률로 갈리는 장면(투자 이벤트)
@@ -1434,7 +1442,7 @@ export function choose(s, i) {
   if ((okv === true || (res.eff?.aff || 0) >= 8) && sc.kind !== "year") lines.push(...GC.luckyShard(s, 0.05)); // 좋은 선택: 가끔 카드 조각(v4.25)
   if (sc.kind === "event" && !/^(sj_|af_|fam_|talk_|ms_|sn_|hd_|h2_|lv_|hl_|wd_|pl_|saga)/.test(sc.onChoose || "")) /* 12-08 중심 줄기 장면도 뺀다 */ { const l = SJ.hearInfo(s, r, "event", sc.who); if (l) lines.push(l); }
   try { PL.afterChoose(s); } catch (e) { console.warn(e); } // 12-06 단골 장부: 느낌표·말 걸기·장면 뒤에 오른 등급 장면을 이어 띄운다
-  return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
+  return { text: FIT.fork(s, res.text || ""), lines, ok: okv, check: ch.check ? MGP.label(s, okv) /* 12-19 미니게임으로 정한 판정이면 그 게임 이름으로 */ || `${D.STATS[ch.check.stat]} 판정 ${okv ? "성공" : "실패"}` : null };
 }
 const LOC_REST = 36, LIFE_REST = 24, CO_REST = 24; // 12-01 2차: 장소 장면 쉬는 기간 · 다시 나오는 생활 장면(where any, when.once false) 쉬는 기간. 12-05 묶음 3(안 A): 생활 10 → 24달 · 회사 단막(where office) 10 → 24달(CO_REST)
 // 12-05 묶음 3(안 A): 단막 쉬는 기간을 한 곳에서 읽는다. 장소 단막 = 36달(묶음이 큰 장소는 12달 × 배수 중 긴 쪽) · 회사 단막 = 24달(10달 × 배수 중 긴 쪽) · 생활 단막(any) = when.rest 가 있으면 그 값, 없으면 24달.
@@ -1486,6 +1494,8 @@ export function sceneOk(s, x) {
   if (x.id === "co_headhunter" && !hhFree(s)) return false; // 12-02 헤드헌터 쉬는 기간
   if (x.id === "life_postpartum" && (s.fam.pregnant === null || s.fam.pregnant === undefined)) return false; // 29번: 임신 중에만
   if (x.id === "life_pregnancy" && !KD.surpriseOk(s)) return false; // 12-08 가족 개편: 아이 계획을 접었거나 44세 넘으면 '두 줄' 장면이 안 뜬다
+  if (D.BABY_LEAVE_ON && x.id === "life_parental_leave" && (s.me?.gender === "F" || SPO.onLeave(s))) return false; // 12-19 휴직이 이미 정해진 판(여자 주인공 본인 휴직 · 배우자가 쉬는 중)에는 옛 '육아휴직 고민'이 안 뜬다
+  if (LVE.on(s) && (/^co_/.test(x.id || "") || (w.req || []).includes("!quit"))) return false; // 12-19 육아휴직 중엔 회사에 다니는 사람의 장면(야근·회식·헤드헌터…)을 쉰다
   if (KD.sceneBlock(s, x.id)) return false; // 12-08 같은 해 아이 사건(열·어린이집·입학·학원·사춘기·수능)과 겹치지 않게
   if (w.wedMax && !(s.fam.marriedT != null && s.t - s.fam.marriedT < w.wedMax)) return false; // 12-13 결혼한 지 몇 달 안(신혼집)
   if (w.quitMax && !(s.co.exitT != null && s.t - s.co.exitT < w.quitMax)) return false; // 12-13 회사를 나온 지 몇 달 안(첫 월요일)
@@ -1495,8 +1505,8 @@ export function sceneOk(s, x) {
   if (AFTER_EVAL.has(x.id) && !s.co.lastEval && s.t < 12) return false; // 12-03 1월 시작: 연말 평가를 한 번도 안 받은 신입에게 1~3월 성과급·연봉 협상·동결 장면이 뜨지 않게(예전 3월 시작 판은 첫 1월 전에 평가가 있어 그대로)
   // 11-23 조건 키: 아이 나이 범위(kidMin 이상 kidMax 미만인 아이가 한 명이라도) · 직급 범위(rankMin~rankMax, D.RANKS 순서. 회사에 다닐 때만)
   if (w.kidMin !== undefined || w.kidMax !== undefined) { const lo = w.kidMin ?? 0, hi = w.kidMax ?? 99; if (!s.fam.kids.some((k) => { const a = (s.t - k.born) / 12; return a >= lo && a < hi; })) return false; }
-  if (w.co && (s.co.quit || s.co.fired || ![].concat(w.co).includes(s.co.type))) return false; // 11-25 조건 키 co: 그 회사 종류에 다닐 때만(big·fin·mid·public·startup)
-  if (w.rankMin !== undefined || w.rankMax !== undefined) { if (s.co.quit || s.co.fired || s.co.retired) return false; const rk = s.co.rank || 0; if (rk < (w.rankMin ?? 0) || rk > (w.rankMax ?? 99)) return false; }
+  if (w.co && (s.co.quit || s.co.fired || LVE.on(s) || ![].concat(w.co).includes(s.co.type))) return false; // 11-25 조건 키 co: 그 회사 종류에 다닐 때만(big·fin·mid·public·startup)
+  if (w.rankMin !== undefined || w.rankMax !== undefined) { if (s.co.quit || s.co.fired || s.co.retired || LVE.on(s)) return false; const rk = s.co.rank || 0; if (rk < (w.rankMin ?? 0) || rk > (w.rankMax ?? 99)) return false; }
   if (w.once !== false && x.once !== false && s.seen[x.id] !== undefined && (w.once || x.where === "any")) return false;
   if (w.once === false && s.seen[x.id] !== undefined && danLeft(s, x.id) <= 0) return false; // 12-05 묶음 3(안 A ③): 같은 단막은 한 판에 두 번까지(글이 여러 벌이면 벌마다)
   if (w.once === false && s.seen[x.id] !== undefined && s.t - s.seen[x.id] < (w.rest ?? (x.where === "any" ? LIFE_REST : 0))) return false; // 12-01 2차: 다시 나오는 생활 장면(any)은 본 뒤 10달 쉰다(when.rest 로 장면마다 바꿈. 명절 잔소리 36달). s.seen 은 once:false 장면을 영구히 막지 않는다(위 줄)
@@ -1562,8 +1572,10 @@ function paceScenes(s, list, yearSc) {
     if (out && (office(x) || ((x.onChoose === "ct_first" || x.onChoose === "mv_first" || x.onChoose === "c40") && x.tag === "회사") || x.onChoose === "co_ev" || x.onChoose === "h40" || x.emp)) return false;
     if ((x.onChoose === "co_ev" || x.onChoose === "h40" || x.onChoose === "co_seat") && x.cid && x.cid !== (s.co.cid || "first")) return false; // 12-06 QA2: 옮긴 뒤엔 옛 회사 사건·면담을 버린다
     if (s.co.move && (x.onChoose === "h40" || (x.onChoose === "co_ev" && x.ev === "early"))) return false; // 인수인계 중엔 희망·명예퇴직 면담 없음
+    if (LVE.on(s) && (office(x) || x.onChoose === "co_ev" || x.onChoose === "h40" || x.onChoose === "co_seat")) return false; // 12-19 육아휴직 중엔 미뤄 둔 회사 장면을 꺼내지 않는다
     if (x.who && CHAR[x.who] && office(x) && !s.rel[x.who]) return false;
     if (x.onChoose === "ms_side" && x.side?.job && !SJ.isActive(s, x.side.job)) return false;
+    if (x._sj && x.choices?.length > 1 && !SJ.isActive(s, x._sj)) return false; // 12-19 접은(갈아탄) 투잡의 고르는 장면
     return true; };
   const C = new Map(list.map((x) => [x, cls(x)]));
   const end = !!(s.over || s.ended), dec = !end && list.some(isYear); // 판이 끝나는 달은 더 미룰 달이 없다
@@ -1688,7 +1700,7 @@ const SCENE_FN = {
   pr_want(s, r, i) { return PR.wantChoose(s, i); }, // 11-25 부동산에 원하는 조건 말하기
   full_ev(s, r, i, ok, sc) { if (i !== 0) return []; const job = sc?.fullJob || s._fullJob; const ready = quitReady(s); if (!ready.ok && mod(s, "quitLock", false)) return ["선퇴사 금지! 환승 조건을 먼저 채우세요"]; return AL.startFull(s, job); }, // 12-06 본잡 전환도 인수인계 한 달 + 송별(alum.js). 퇴사는 다음 달 말
   ab_raid(s, r, i, ok) { return AB.raidChoose(s, i, ok); },
-  inv_ev(s, r, i) { const e = D.INV_EV.find((x) => x.id === s.pending.ev); const c = e?.choices[i]; return c ? invChoose(s, r, c) : []; },
+  inv_ev(s, r, i) { const e = D.INV_EV.find((x) => x.id === s.pending.ev); const c = e?.choices[i] ? invCh(s, e, i) : null; return c ? invChoose(s, r, c) : []; },
   tax_ev(s, r, i, ok) { if (i === 0) { s.taxPro = true; log(s, "세무사에게 투잡 세금을 맡겼다.", "money"); return ["세무사 고용: 세금 −15%, 월 기장료 15만"]; } if (i === 1 && !ok) { s.taxPen = 0.1; return ["가산세 +10%"]; } if (i === 2) { s.taxDodge = s.year; return ["…"]; } return []; },
   pr_bedcall(s, r, i) { return PR.bedCallChoose(s, i); }, // 11-26 구청 전화: 지금 침대를 버릴지
   pr_offer(s, r, i, ok) { const o = s._prOffer; if (!o) return []; if (i === 0) return PR.sellRoom(s, o.id, o.price, "권리금 받고 매각"); if (i === 2 && ok) return PR.sellRoom(s, o.id, Math.round(o.price * 1.2), "권리금 받고 매각(흥정 성공)"); return []; },
@@ -1719,6 +1731,7 @@ for (const k of ["wd_ask", "wd_wait", "wd_nv", "wd_glad"]) { if (SCENE_FN[k]) co
 for (const [k, fn] of Object.entries(HL.HL_CHOOSE)) SCENE_FN[k] = fn; // 히로인·히어로 이야기(11-25)
 for (const [k, fn] of Object.entries(PW_CHOOSE)) SCENE_FN[k] = fn;
 for (const [k, fn] of Object.entries(CHB_CHOOSE)) SCENE_FN[k] = fn; // 판이 바뀐다(11-23)
+SCENE_FN.sj_mgp = (...a) => MGP.choose(...a); SCENE_FN.sj_mgpc = (...a) => MGP.chooseCard(...a); MGP.use({ won, jo, log, mgStat, mgTrust, pi: (s) => SYN.pi(s), jobs: () => REG.JOBS }); /* mg_phase.js 는 defs.js 만 불러온다(읽는 순서가 안 꼬이게). 엔진 함수는 여기서 넘긴다 */ // 12-19 미니게임 페이즈: 사건 장면 · 선택지 한 장 · 되묻는 장면
 for (const [k, fn] of Object.entries(MK_CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("mk_")) console.warn(`[시장] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; }
 for (const [k, fn] of Object.entries(INS.CHOOSE)) { if (SCENE_FN[k] || !k.startsWith("ig_")) console.warn(`[인별] onChoose ${k} 이름 확인`); else SCENE_FN[k] = fn; } // 인별 v2 장면
 for (const k of ["sj_open2", "sj_pick2", "sj_swap"]) { if (SCENE_FN[k]) console.warn(`[투잡 칸] onChoose ${k} 이름 확인`); else SCENE_FN[k] = (...a) => SL.SL_CHOOSE[k](...a); } // 12-15 늦게 찾기(slot15.js 가 core.js 를 불러온다)
@@ -1779,7 +1792,7 @@ function buyHouse(s, o) {
   if (own) { s.cash += oldV; if (ml) { s.cash -= ml.amt; s.loans = s.loans.filter((l) => l !== ml); } log(s, `살던 집을 ${won(oldV)}에 팔았다.`, "life"); }
   // 전세 보증금 회수·전세대출 상환
   s.cash += s.house.dep || 0; const jl = s.loans.find((l) => l.n === "전세대출"); if (jl) { s.cash -= jl.amt; s.loans = s.loans.filter((l) => l !== jl); }
-  s.cash -= down; addLoan(s, "주택담보대출", Math.round(o.price * 0.7), 0.042, true);
+  s.cash -= down; addMoney(s, "exp", "집 취득세·중개비", Math.round(o.price * 0.03)); /* 12-19 영수증에 빠져 있던 줄 */ addLoan(s, "주택담보대출", Math.round(o.price * 0.7), 0.042, true);
   s.house = { type: "own", dep: 0, rent: 0, value: o.price, kind: o.kind };
   log(s, `${jo(o.n, "을", "를")} 샀다. ${won(o.price)}`, "life");
   return [`${o.n} 매수`, `주택담보대출 ${won(o.price * 0.7)}`, ...tipL];
@@ -1805,6 +1818,8 @@ export function salary(s) {
 // 배우자 수입(11-25): 인물별 나이마다의 연봉표, 승진, 육아휴직 급여, 퇴사는 engine/spouse.js 가 맡는다
 export function spouseIncome(s) { if (!s.fam.spouse) return 0; try { return SPO.payNow(s); } catch (e) { return 270; } }
 export const spouseStat = (s) => { try { return SPO.statLine(s); } catch (e) { return ""; } };
+export const leaveStat = (s) => { try { return LVE.statLine(s); } catch (e) { return ""; } }; // 12-19 주인공 육아휴직 한 줄("육아휴직 · 9달 남음"). 휴직 중이 아니면 ""
+export const leavePay = (s) => { try { return LVE.pay(s); } catch (e) { return null; } }; // 12-19 이번 달 월급 대신 들어오는 돈 { amt, label }
 // 나라에서 달마다 주는 아이 지원금(11-25, defs.js KID_AID): 부모 급여(0·1세) + 아동 수당 + 아이가 둘이면 다자녀 수당
 export function kidAid(s) { const A = D.KID_AID, K = s.fam.kids || []; if (!K.length) return 0; let a = 0; for (const k of K) { const y = (s.t - k.born) / 12; a += y < 1 ? A.parent[0] : y < 2 ? A.parent[1] : 0; if (y < A.childTo) a += A.child; } if (K.length >= 2 && K.some((k) => (s.t - k.born) / 12 < A.multiTo)) a += K.length >= 3 ? (A.multi3 ?? A.multi) : A.multi; return a; } // 12-08 셋째면 다자녀 수당 multi3
 export function kidAidScene(s, amt) {
@@ -1828,7 +1843,17 @@ const plugSum = (s, f) => REG.JOBS.reduce((a, P) => { if (!P[f] || !s[P.key] || 
 export function netWorth(s) { return s.cash + s.invest + (s.house.dep || 0) + (s.house.value || 0) + PR.value(s) + AB.value(s) + UC.value(s) + plugSum(s, "value") + platValue(s) - debt(s); }
 // 운영 중인 AI 플랫폼·가맹 사업의 가치(1년 순이익의 3배)
 function platValue(s) { const P = s.big?.plat; let v = 0; if (P?.live && P.last) v += Math.max(0, (P.last.rev - P.last.cost) * 36); if (s.big?.fran?.n) v += s.big.fran.n * 90 * 36; return Math.round(v); }
-export function bizPassive(s) { const P = s.big?.plat; return PR.passive(s) + CS.passive(s) + (SJ.isActive(s, "airbnb") ? AB.passive(s) : 0) + (SJ.isActive(s, "ucafe") ? UC.passive(s) : 0) + plugSum(s, "passive") + (s.big?.fran?.n ? s.big.fran.n * 90 : 0) + (P?.live && P.last ? Math.max(0, P.last.rev - P.last.cost) : 0); }
+// 12-19 INV2: 저절로 들어오는 사업 수입은 장부에 실제로 남은 돈(최근 12달 평균 투잡 순수익: 판 변화·부대비용·운영비를 뺀 값)을 넘지 못한다. bizPassiveRaw 는 투잡이 말한 값 그대로
+const sideAvg = (s, a, b) => { const h = (s.hist || []).slice(a, b); return h.length ? h.reduce((q, m) => q + (m.side || 0), 0) / h.length : 0; };
+export function bizPassive(s) { const raw = bizPassiveRaw(s); return D.INV2_ON ? Math.max(0, Math.min(raw, sideAvg(s, -D.INV2.win))) : raw; }
+// 12-19 INV2: 투잡이 생활비를 덮는 힘. hands = 사람·시스템이 굴리는 수입(실제 남은 돈까지만) · own = 내가 직접 뛰어 번 돈 가운데 두 해 연속으로 남긴 만큼 · keep = 직접 뛴 돈을 쳐 주는 몫(투잡마다 다를 수 있다: fire.keep)
+export function fireBiz(s) {
+  const F = D.INV2.fire, y1 = sideAvg(s, -12), y2 = (s.hist || []).length >= 24 ? sideAvg(s, -24, -12) : 0;
+  const hands = bizPassive(s), own = Math.max(0, Math.min(y1, y2) - hands);
+  const act = s.sj?.active || [], keep = F.own * (act.length ? act.reduce((a, k) => a + (F.keep?.[k] ?? 1), 0) / act.length : 1); // 하는 투잡이 둘이면 두 배수의 평균
+  return { hands: Math.round(hands), own: Math.round(own), keep };
+}
+export function bizPassiveRaw(s) { const P = s.big?.plat; return PR.passive(s) + CS.passive(s) + (SJ.isActive(s, "airbnb") ? AB.passive(s) : 0) + (SJ.isActive(s, "ucafe") ? UC.passive(s) : 0) + plugSum(s, "passive") + (s.big?.fran?.n ? s.big.fran.n * 90 : 0) + (P?.live && P.last ? Math.max(0, P.last.rev - P.last.cost) : 0); }
 export function passive(s) { return Math.round(s.invest * 0.04 / 12 + bizPassive(s) * 0.5); }
 export function monthlySpend(s) { return livingCost(s) + housingCost(s) + Math.round(loanPay(s)) + parentPay(s).amt + CAR.spend(s); } // 12-15 차 보험료(1년 치를 12로 나눈 몫, 달 유지비는 없음)
 // 12-03 부모님께 매달 보내는 돈: 본가 이벤트(t=3) 뒤 t=35까지 '부모님 생활비'(회사별), 연금 이벤트(t=37) 뒤로 '부모님 용돈' 10. 부모님 작별 뒤에는 없다. 예전 저장(s.ob 없음)은 0
@@ -1846,10 +1871,16 @@ export function runway(s) {
   return { net: Math.round(net), pool: Math.round(pool), credit: creditRoom(s), late: s.debtLate || 0, months: net >= 0 ? Infinity : Math.max(0, Math.floor(pool / -net)) };
 }
 export function fireTargets(s) { const T = D.FIRE_TARGET; return s?.ob ? { single: T.single, married: T.married } : { single: T.single0 ?? T.single, married: T.married0 ?? T.married }; } // 12-03 새 규칙 판만 31억·41억
+/* 12-19 KIDCUT: 아이를 키운 몫(만원). 결혼한 동안만, 아이마다 지난 해 수 × KID_CUT.yr, 모두 KID_CUT.cap 까지 */
+export function kidCut(s) { if (!D.KIDCUT_ON || !s?.fam?.spouse) return 0; const a = (s.fam.kids || []).reduce((n, k) => n + Math.max(0, Math.floor((s.t - k.born) / 12)), 0); return Math.min(D.KID_CUT.cap, a * D.KID_CUT.yr); }
 export function fireInfo(s) {
   const spend = monthlySpend(s);
-  const nw = netWorth(s), FT = fireTargets(s), target = (s.fam.spouse ? FT.married : FT.single) * (s.ng?.hard ? 1.25 : 1);
+  const nw = netWorth(s), FT = fireTargets(s), target = (s.fam.spouse ? FT.married - kidCut(s) : FT.single) * (s.ng?.hard ? 1.25 : 1);
   const p = passive(s), biz = Math.round(bizPassive(s) * 0.5);
+  if (D.INV2_ON) { // 12-19 투잡이 생활비를 덮는 만큼 목표가 내려간다(최대 cut). 전에는 '사업 수입 절반 ≥ 생활비'를 넘는 순간 한 번에 60%로 내려갔다
+    const fb = fireBiz(s), F = D.INV2.fire, sp = Math.max(1, spend), cover = clamp(clamp((fb.hands / sp - F.lo) / (F.hi - F.lo), 0, 1) + fb.own * fb.keep / sp, 0, 1), need = Math.round(target * (1 - D.INV2.fire.cut * cover)), ratio2 = nw / Math.max(1, need);
+    return { spend, nw, target, need, cover, hands: fb.hands, own: fb.own, keep: fb.keep, passive: p, ratio: clamp(ratio2, 0, 3), ready: ratio2 >= 1 && s.age >= 30 && !s.fireAt };
+  }
   // 사업에서 저절로 들어오는 돈이 생활비를 넘으면 목표의 60%만 모아도 된다(투자 이자는 순자산에 이미 들어 있다)
   const pRatio = nw >= target * 0.6 ? Math.min(1, biz / Math.max(1, spend)) : 0;
   const ratio = Math.max(nw / target, pRatio);
@@ -1860,12 +1891,13 @@ export function fireInfo(s) {
 export function endMonth(s) {
   if (s.pending || s.over || s.ended) return null;
   const r = R(s), M = s.month, notes = M.notes;
+  const leftQ = (s.sceneQ || []).filter(Boolean).slice(-12); // 12-19 지난달 장면 줄이 남은 채 달이 넘어가면(영수증 화면에서 끄고 다시 연 경우) 새 줄이 덮어써 그달 사건이 사라졌다 → 새 줄 앞에 붙인다
   const scenes = []; UNLQ = { sc: scenes, L: [] }; // 11-30 QA 3번: 이달 해금 장면은 따로 모았다가 mergeUnlock 바로 앞에서 넣는다(pushUnl)
   if (s.t === 0) { const f = sasuFirstScene(s); if (f) scenes.push(f); } // 11-24 사수 첫 장면: 화면이 첫 달 머리에 못 띄웠으면(봇·자동 진행) 첫 달 장면 줄 맨 앞에 넣는다
   if (!s.yr0) yearMark(s); // 연말 결산 기준점(새 판 첫 달·옛 저장)
   // 1) 회사
-  const sal = salary(s);
-  if (sal) { s.cash += sal; addMoney(s, "inc", "월급", sal); }
+  const lvP = LVE.pay(s), sal = lvP ? lvP.amt : salary(s); // 12-19 육아휴직 중엔 월급 대신 출산휴가·육아휴직 급여(salary 는 그대로 둔다: 신용 한도·위로금이 쓴다)
+  if (sal) { s.cash += sal; addMoney(s, "inc", lvP ? lvP.label : "월급", sal); }
   const spIn = spouseIncome(s); if (spIn) { s.cash += spIn; addMoney(s, "inc", "배우자 수입", spIn); }
   const wasW = !(s.co.quit || s.co.fired); // 12-06 QA: 이달 처음에 다니고 있었나(해고·권고사직으로 나간 달을 알아본다)
   companyMonth(s, r, notes, scenes);
@@ -1873,14 +1905,15 @@ export function endMonth(s) {
   { const adv = AL.advisorPay(s); if (adv) { s.cash += adv; addMoney(s, "inc", "자문료", adv); } } // 12-06 옛 회사 자문(대표 자리 제안 → advisor)
   stemMark(scenes, "co");
   // 2) 투잡
-  const prProfit = PR.month(s, r, notes, scenes);
-  const csProfit = CS.month(s, r, notes, scenes);
+  let sj0 = scenes.length; const sjMark = (k) => { if (SJ.isActive(s, k)) for (let i = sj0; i < scenes.length; i++) { const x = scenes[i]; if (x && typeof x === "object" && !x._sj) x._sj = k; } sj0 = scenes.length; }; // 12-19 투잡 장면 표시(미뤘다 꺼낼 때 접은 투잡 것은 버린다)
+  const prProfit = PR.month(s, r, notes, scenes); sjMark("pr");
+  const csProfit = CS.month(s, r, notes, scenes); sjMark("cs");
   SJ.month(s, r, notes);
-  if (SJ.isActive(s, "insta")) INS.month(s, r, notes, scenes);
-  const abProfit = SJ.isActive(s, "airbnb") ? AB.month(s, r, notes, scenes) : 0; void abProfit;
-  if (SJ.isActive(s, "ucafe")) UC.month(s, r, notes, scenes);
-  const plugRet = {}; for (const P of REG.JOBS) { if (SJ.isActive(s, P.key)) plugRet[P.key] = P.month(s, r, notes, scenes) || 0; else if (P.idle) P.idle(s, r, notes); }
-  for (const X of REG.STORY) { if (SJ.isActive(s, X.key) && s.sx?.[X.key]) { try { X.month(s, r, notes, scenes); } catch (e) { console.warn("[이야기 보강]", X.key, e); } } } // 기존 투잡 이야기 이벤트
+  if (SJ.isActive(s, "insta")) INS.month(s, r, notes, scenes); sjMark("insta");
+  const abProfit = SJ.isActive(s, "airbnb") ? AB.month(s, r, notes, scenes) : 0; void abProfit; sjMark("airbnb");
+  if (SJ.isActive(s, "ucafe")) UC.month(s, r, notes, scenes); sjMark("ucafe");
+  const plugRet = {}; for (const P of REG.JOBS) { if (SJ.isActive(s, P.key)) plugRet[P.key] = P.month(s, r, notes, scenes) || 0; else if (P.idle) P.idle(s, r, notes); sjMark(P.key); }
+  for (const X of REG.STORY) { if (SJ.isActive(s, X.key) && s.sx?.[X.key]) { try { X.month(s, r, notes, scenes); } catch (e) { console.warn("[이야기 보강]", X.key, e); } } sjMark(X.key); } // 기존 투잡 이야기 이벤트
   BIG.month(s, r, notes, scenes);
   rivalMonth(s, r, notes, scenes); // 라이벌(v4.25): 투잡 이익 압박·반사이익, 등장·이벤트
   for (const j of (s.sj?.active || [])) { const k = j === "cs" ? D.NICHES[s.cs?.niche || "newgrad"]?.stat : D.MG_STAT.of[j]; if (k) gainStat(s, k, D.JOB_XP, "jobxp_" + j); } // v4.28d 실전 경험
@@ -1918,17 +1951,18 @@ export function endMonth(s) {
   if (s.cal === 4 && !s.taxPro && s.lastYearSide >= (s.taxAsk ? 5000 : 2000) && (s.taxAskT ?? -99) < s.t - 6) {
     s.taxAsk = (s.taxAsk || 0) + 1; s.taxAskT = s.t;
     const est = Math.round(s.lastYearSide * 0.11);
-    scenes.push({ kind: "event", tag: "세금", title: s.taxAsk > 1 ? "세무사 친구의 잔소리" : "종합소득세 신고 안내문", onChoose: "tax_ev", text: (s.taxAsk > 1 ? `"작년 투잡 수입이 ${won(s.lastYearSide)}? 그 정도면 혼자 하다 큰일 나." 경비 처리만 잘해도 세금이 확 준다고 한다.` : `국세청 안내문이 왔다. 작년 투잡 이익 ${won(s.lastYearSide)}, 예상 세금 약 ${won(est)}. 5월까지 신고해야 한다. 영수증은 서랍 어딘가에…`), choices: [
+    const taxOut = !!(s.co.quit || s.co.fired), taxMust = taxOut || s.lastYearSide >= salary(s) * 12; // 12-19 대표 지시: 작년 투잡 이익이 연봉만큼 되면 "신고 안 한다"가 사라진다
+    scenes.push({ kind: "event", tag: "세금", title: s.taxAsk > 1 ? "세무사 친구의 잔소리" : "종합소득세 신고 안내문", onChoose: "tax_ev", text: (s.taxAsk > 1 ? `"작년 투잡 수입이 ${won(s.lastYearSide)}? 그 정도면 혼자 하다 큰일 나." 경비 처리만 잘해도 세금이 확 준다고 한다.` : `국세청 안내문이 왔다. 작년 투잡 이익 ${won(s.lastYearSide)}, 예상 세금 약 ${won(est)}. ${taxMust ? (taxOut ? "회사 그늘이 없으니 신고는 온전히 내 몫이다. " : "투잡 이익이 연봉만큼 커졌다. 이제는 조용히 넘어갈 크기가 아니다. ") : ""}5월까지 신고해야 한다. 영수증은 서랍 어딘가에…`), choices: [
       { t: "세무사에게 맡긴다 (월 기장료 15만)", eff: {}, text: "세무사가 경비를 꼼꼼히 챙겨 줬다. 앞으로 세금 15% 절약, 가산세 걱정 끝." },
       { t: "홈택수로 직접 한다", check: { stat: "num", dc: 58 }, ok: { text: "밤새 영수증과 씨름했다. 제대로 냈다.", eff: { mental: -3 } }, ng: { text: "경비 항목을 잘못 넣었다. 가산세 10%가 붙는다.", eff: { mental: -5 } } },
-      { t: (s.co.quit || s.co.fired) ? "이번엔… 신고 안 해도 되겠지?" : "투잡은… 신고 안 해도 되겠지?", eff: {}, text: (s.co.quit || s.co.fired) ? "이번 5월은 조용히 넘어갔다. 회사 그늘이 없는 지금, 정말 괜찮을까." : "회사원이라 그런지 아무 연락도 없었다. 휴." },
+      ...(taxMust ? [] : [{ t: "투잡은… 신고 안 해도 되겠지?", eff: {}, text: "회사원이라 그런지 아무 연락도 없었다. 휴." }]),
     ] });
   }
   if (s.auditAt && s.t >= s.auditAt) { const amt = s.auditAmt || 0; s.auditAt = null; s.cash -= amt; addMoney(s, "exp", "세무조사 추징", amt); if (!(s.co.quit || s.co.fired)) s.co.eye = clamp(s.co.eye + 10 * eyeMult(s), 0, 100); scenes.push(story("세무조사 통지", `신고 안 한 투잡 수입이 잡혔다. 본세에 가산세까지 ${won(amt)} 추징. ${s.co.quit || s.co.fired ? "회사 그늘이 없으니 통지서는 곧장 내 이름으로 왔다." : "회사 원천징수 담당자도 눈치챘다."} 이제라도 세무사를 찾아야겠다.`)); s.taxAsk = 0; s.taxAskT = -99; }
   if (s.cal === 5 && s.lastYearSide > 0) { const tax = Math.round(s.lastYearSide * 0.11 * mod(s, "taxMult", 1) * (helpers(s, "tax").length ? 0.8 : 1) * (s.era.tax ? 1.2 : 1) * (s.taxPro ? 0.85 : 1) * (1 + (s.taxPen || 0))); s.taxPen = 0;
-    if (s.taxDodge === s.year) { if (s.co.quit || s.co.fired) s.auditAt = s.t + r.int(12, 24); /* 회사원은 원천징수라 잘 안 걸린다. 전업이면 1~2년 뒤 조사 */ s.auditAmt = Math.round(tax * 1.45); notes.push("종합소득세: 신고 안 함…"); } else if (tax > 0) { s.cash -= tax; addMoney(s, "exp", "종합소득세", tax); notes.push(`5월 종합소득세 ${won(tax)}`); } }
+    if (s.taxDodge === s.year) { const had = !!s.auditAt; if ((s.co.quit || s.co.fired) && !had) s.auditAt = s.t + r.int(12, 24); /* 회사원은 원천징수라 잘 안 걸린다. 전업이면 1~2년 뒤 조사 · 12-19 이미 잡힌 조사 날짜는 미루지 않고 금액은 쌓는다(예전 저장용: 지금은 회사 밖이면 신고를 꼭 한다) */ s.auditAmt = (had ? s.auditAmt || 0 : 0) + Math.round(tax * 1.45); notes.push("종합소득세: 신고 안 함…"); } else if (tax > 0) { s.cash -= tax; addMoney(s, "exp", "종합소득세", tax); notes.push(`5월 종합소득세 ${won(tax)}`); } }
   // 투자
-  invPhase(s, r, notes); if (s.invest > 0) { const PH = D.INV_PH, ph = s.invPh; const mu = D.INV.mu - ((s.sj?.active || []).length ? PH.sideChurn : 1) * (D.INV.churn || 0) * (s.invHabit ?? 1) + (ph.p === "b" ? PH.bearMu : ph.p === "r" ? PH.recMu : 0) + (s.era.slump ? -0.01 : 0) + (s.era.winter ? -0.008 : 0) + (s.era.recovery ? 0.006 : 0) + helperPower(s, "invest") * 0.001; const ret = Math.round(s.invest * (mu + D.INV.sd * r.normal())); s.invest = Math.max(0, s.invest + ret); addMoney(s, ret >= 0 ? "inc" : "exp", "투자 손익", Math.abs(ret)); }
+  invPhase(s, r, notes); if (s.invest > 0) { const I = invP(), PH = invPH(), ph = s.invPh, ER = D.INV2_ON ? D.INV2.era : INV_ERA0; const mu = I.mu - ((s.sj?.active || []).length ? PH.sideChurn : 1) * (I.churn || 0) * invHabitOf(s) + (ph.p === "b" ? PH.bearMu : ph.p === "r" ? PH.recMu : 0) + (s.era.slump ? ER.slump : 0) + (s.era.winter ? ER.winter : 0) + (s.era.recovery ? ER.recovery : 0) + helperPower(s, "invest") * 0.001; invJump(s, notes); const ret = Math.round(s.invest * (mu + I.sd * r.normal())); s.invest = Math.max(0, s.invest + ret); addMoney(s, ret >= 0 ? "inc" : "exp", "투자 손익", Math.abs(ret)); }
   if (s.house.type === "own") s.house.value = Math.round(s.house.value * (houseIdx(s, s.t + 1) / houseIdx(s, s.t) + (s.era.house ? 0.006 : 0) + HOUSE_MKT.noise * r.normal())); // 11-25 집값 흐름을 따라 오르내린다(전에는 달마다 +0.28%)
   { const hm = houseMood(s, s.t + 1); if (hm.turn) { const own = s.house.type === "own", txt = hm.turn === "top" ? `집값이 꺾였다는 기사가 났다. ${own ? "내 집 값도 당분간 내려간다." : "집을 살 사람은 기다릴 때다."}` : `집값이 바닥을 찍었다는 기사가 났다. ${own ? "내 집 값이 돌아서기 시작한다." : "집을 살 생각이면 지금이 싸다."}`; notes.push(txt); log(s, txt, "era"); } }
   invMonth(s, r, notes, scenes);
@@ -1941,6 +1975,7 @@ export function endMonth(s) {
   try { CAL.calMonth(s, r, notes, scenes); } catch (e) { console.warn("[달력]", e); } // 12-05 묶음 2: 그해 '올해 약속' 하나(이어 간 판·2회차, 4년 차 뒤)
   try { SAGA.month(s, notes, scenes); } catch (e) { console.warn("[중심 줄기]", e); } // 12-08 중심 줄기: 두각 → 2~6막 · 교차 장면(막이 든 해는 40대 달력 큰일 칸을 먼저 차지)
   try { C40.month(s, notes, scenes); } catch (e) { console.warn("[40대 달력]", e); }
+  try { MGP.month(s, notes, scenes); } catch (e) { console.warn("[미니게임 페이즈]", e); } /* 12-19 사건에 붙는 판 · 지난 판이 남긴 장면 */
   try { SAGA.quiet(s, scenes); } catch (e) { console.warn("[중심 줄기 낌새]", e); } try { S2G.month(s, notes, scenes); } catch (e) { console.warn("[2부 목표]", e); } try { SEAT.month(s, notes, scenes); } catch (e) { console.warn("[회사 자리]", e); } try { SL.month(s, r, notes, scenes); } catch (e) { console.warn("[투잡 칸 새 도전·갈아타기]", e); } for (const P of REG.JOBS) if (P.late && SJ.isActive(s, P.key)) { try { P.late(s, notes, scenes); } catch (e) { console.warn("[투잡 늦은 장면]", P.key, e); } } /* 12-16 취미 모임 손님 장면(club_guest.js): 그달 장면이 다 정해진 뒤 빈 자리에만 */ // 12-08 묶음 C: 끝 단계 2부 목표(그달 큰 장면이 있으면 비킨다 · 2호점·후배 팀 몫은 달마다 돈) // 12-08 조용한 달(장면 0)에 줄기 낌새 한 줄 // 12-08 A-1: 40~49세 해마다 큰일 하나 + 반기마다 작은 일 하나(그달 달력 장면이 있으면 다음 달로)
   // 6) 몸과 마음
   bodyMonth(s, r, notes, scenes);
@@ -1955,6 +1990,7 @@ export function endMonth(s) {
   // 8) 기록
   let side = (M.inc["파티룸 매출"] || 0) - (M.exp["파티룸 비용"] || 0) + (M.inc["컨설팅"] || 0) + (M.inc["VOD·전자책"] || 0) + (M.inc["강의료"] || 0) + (M.inc["파티룸 강의료"] || 0) + (M.inc["인별 수익"] || 0) - (M.exp["컨설팅 광고·수수료"] || 0) - (M.exp["광고비"] || 0) - (M.exp["광고 대행 수수료"] || 0) + (M.inc["에어씨앤씨 매출"] || 0) - (M.exp["에어씨앤씨 비용"] || 0) + (M.inc["무인카페 매출"] || 0) - (M.exp["무인카페 비용"] || 0) + (M.inc["파티룸 창업 컨설팅"] || 0) + (M.inc["가맹비"] || 0) + (M.inc["가맹 로열티"] || 0) + (M.inc["AI 플랫폼 구독"] || 0) - (M.exp["플랫폼 서버·인건비"] || 0);
   if (D.SIDECOST_ON) side -= (M.exp["전기·난방비"] || 0) + (M.exp["마케팅비"] || 0) + (M.exp["후기 페이백"] || 0); // 12-16 저녁: 파티룸·에어씨앤씨가 따로 적던 비용 셋도 순수익에서 뺀다
+  side -= SIDE_OPEX.reduce((a, k) => a + (M.exp[k] || 0), 0); // 12-19 옛 투잡 다섯의 운영비 가운데 이름이 빠져 있던 줄(순수익 · 세금 기준 · 연봉의 N배가 부풀던 것)
   const px = {}; for (const P of REG.JOBS) if (plugRet[P.key] !== undefined) { px[P.key] = Math.round(REG.sideOf(P, M, plugRet[P.key])); side += px[P.key]; }
   side += (M.inc["라이벌 반사이익"] || 0) - (M.exp["라이벌 경쟁"] || 0); // 라이벌(v4.25)
   side += (M.inc["시장 영향"] || 0) - (M.exp["시장 영향"] || 0) - (M.exp["투잡 부대비용"] || 0) - SC.scSum(M) /* 12-16 항목별 부대비용 */ + (M.inc["단골·입소문"] || 0) - (M.exp["판 변화"] || 0); // 시장 충격·부대비용(v4.25b)
@@ -1983,6 +2019,7 @@ export function endMonth(s) {
   try { G45.month(s, scenes); } catch (e) { console.warn("[45세 목표]", e); } // 12-08 B: 다음 달이 45세면 연말 결산 바로 뒤에 '마지막 5년' 고르기(pace keep, 결산 달이면 다음 달 맨 앞)
   s.sceneQ = paceScenes(s, scenes.filter(Boolean), yearSc);
   { const paced = s.sceneQ.slice(); if (!s.over && !s.ended) monthStart(s); tidyQ(s, paced); }
+  if (leftQ.length) s.sceneQ = [...leftQ.filter((x) => !s.sceneQ.includes(x)), ...s.sceneQ];
   if (!s.over && !s.ended) foldEvents(s, receipt); // 12-05 묶음 3 안 C-1
   return receipt;
 }
@@ -2152,6 +2189,7 @@ const ev = (id, title, text, choices) => ({ kind: "event", title, text, onChoose
 function companyMonth(s, r, notes, scenes) {
   const co = s.co;
   if (co.quit || co.fired) return;
+  if (LVE.on(s)) return LVE.month(s, notes, scenes); // 12-19 육아휴직 중: 회사 일·평가·회사 사건·겸업 발각·구조조정 없음. 마지막 달에 복직 장면
   if (co.party && co.party.t === s.t && !co.party.done) { co.boss = clamp(co.boss + D.CO_PARTY.miss, 0, 100); notes.push(`${co.party.title}에 빠졌다: ${SEAT.bossN(s)} 호감 −${-D.CO_PARTY.miss}`); } // 11-25 회식이 뜬 달에 안 가고 넘어갔다
   co.perf = clamp(co.perf - 3 * mod(s, "perfDecay", 1), 0, 100);
   { const need = workNeed(s), gap = Math.max(0, need - (co.workDone || 0));
@@ -2280,7 +2318,7 @@ function coEvChoose(s, r, id, i) {
   return out;
 }
 
-export function workNeed(s) { if (s.co.quit || s.co.fired || H40.waiting(s)) return 0; return (D.RANKS[s.co.rank].need || 0) + (s.co.crunchM || 0); } // 12-06 대기발령 중엔 회사 일 0
+export function workNeed(s) { if (s.co.quit || s.co.fired || H40.waiting(s) || LVE.on(s)) return 0; return (D.RANKS[s.co.rank].need || 0) + (s.co.crunchM || 0); } // 12-06 대기발령 중엔 회사 일 0
 export function quitCompany(s, opt = {}) {
   if (s.co.quit || s.co.fired) return { ok: false, msg: "이미 회사를 그만뒀어요" };
   const ready = quitReady(s);
@@ -2361,7 +2399,9 @@ function famCrisis(s, scenes) {
 }
 export function divorce(s, scenes, title = "이혼", text = "\"당신은 늘 바빴어.\" 서류에 도장을 찍는 손이 떨렸다. 통장 잔고가 절반이 됐다.") {
   const id = s.fam.spouse; const half = Math.max(0, Math.round(netWorth(s) / 2));
-  s.cash -= half; addMoney(s, "exp", "이혼 재산분할", half);
+  // 12-19 순자산(집·가게 값 포함)의 절반을 현금에서만 빼서 집 있는 사람이 석 달 뒤 개인회생으로 끝났다 → 현금 → 투자금 → 모자라면 집·가게를 담보로 빌려서 건넨다(순자산은 그대로 절반)
+  let rest = half; { const c = Math.min(rest, Math.max(0, s.cash)); s.cash -= c; rest -= c; const iv = Math.min(rest, Math.max(0, s.invest)); s.invest -= iv; rest -= iv; if (rest > 0) addLoan(s, "재산분할 대출", rest, 0.045, true); }
+  addMoney(s, "exp", "이혼 재산분할", half); if (rest > 0) text += ` 현금으로 모자란 ${jo(won(rest), "은", "는")} 대출을 받아 건넸다.`;
   s.rel[id].spouse = false; s.rel[id].aff = 10; s.fam.spouse = null; s.fam.lowHappy = 0; s.fam.happy = 40;
   s.fam.pregnant = null; // 12-05 전체 점검 ②-1: 임신이 남아 있다가 재혼한 다음 달에 "아이가 태어났다"가 뜨던 것
   XBK.onDivorce(s, id); s.rel[id].exT = s.t; s.rel[id].exKind = "drift"; // 12-05 전체 점검 ②-6: 헤어진 달을 이혼한 달로 적는다(불러올 때 fillState 가 채우던 값과 같은 꼴). 결혼 전에 한 번 헤어졌던 히로인의 옛 exT 가 남아 이혼한 달에 '재회' 장면이 뜨던 것
@@ -2389,8 +2429,34 @@ function lifeMonth(s, r, notes, scenes) {
 // 차분한 선택은 시장 평균, 무리한 선택은 크게 잃을 수 있다. 결과 돈은 장부 '투자 판단 손익'
 const INV_L = "투자 판단 손익";
 // v4.27 시장 국면(데이터 defs INV_PH). 하락장은 몇 달씩 이어지고, 끝나면 회복장이 온다
+// 12-19 INV2: 시장 손잡이(스위치를 끄면 예전 값) · 투자 버릇(잦은 매매로 새는 돈에 곱한다. 예전 저장의 0.3~1.5 도 새 폭 안으로)
+const INV_ERA0 = { slump: -0.01, winter: -0.008, recovery: 0.006 };
+const invP = () => (D.INV2_ON ? D.INV2 : D.INV), invPH = () => (D.INV2_ON ? D.INV2.ph : D.INV_PH);
+export const invHabitOf = (s) => (D.INV2_ON ? clamp(s.invHabit ?? 1, D.INV2.habitMin, D.INV2.habitMax) : s.invHabit ?? 1);
+// 지금 새는 돈(해마다 %p): 화면 '투자 버릇' 줄
+export const invLeak = (s) => +(((s.sj?.active || []).length ? invPH().sideChurn : 1) * (invP().churn || 0) * invHabitOf(s) * 1200).toFixed(1);
+// 12-19 INV2: 하락장 첫 달은 크게 빠지고(hit), 회복장 첫 달은 크게 오른다(pop). 그 달에 계좌에 들어 있던 돈만 받는다 → 하락장 알림을 보고 팔았다가 회복장 알림에 다시 사도 남는 게 없다
+// ph.j: 이 국면의 첫 달 몫을 이미 준 표시(국면이 시작된 달 ph.t). 예전 저장이 국면 한가운데면 주지 않는다
+function invJump(s, notes) {
+  const ph = s.invPh; if (!D.INV2_ON || !ph || ph.p === "n" || ph.j === ph.t || s.t - (ph.t ?? -9) > 1) return;
+  ph.j = ph.t; const k = ph.p === "b" ? D.INV2.ph.hit : D.INV2.ph.pop, amt = Math.round(s.invest * k); if (!amt) return;
+  s.invest = Math.max(0, s.invest + amt); addMoney(s, amt >= 0 ? "inc" : "exp", "투자 손익", Math.abs(amt));
+  notes.push(amt < 0 ? `하락장 첫 달: 계좌 −${won(-amt)}. 큰 낙폭은 처음에 온다` : `회복장 첫 달: 버틴 계좌 +${won(amt)}`);
+}
+// 12-19 INV2: 투자 사건에서 보는 내 사정(화면 '지금 내 사정' 줄과 INV2_EV ctx 가 같은 값을 본다)
+export function invSit(s) {
+  const ph = s.invPh || { p: "n" }, sp = Math.max(1, monthlySpend(s));
+  return { ph: ph.p, phM: ph.p === "n" ? 0 : Math.max(1, s.t - (ph.t ?? s.t) + 1), cashM: Math.floor(Math.max(0, s.cash) / sp), hold: s.invHold || 0, rate: !!s.era?.rate, cold: !!(s.era?.winter || s.era?.slump), warm: !!s.era?.recovery };
+}
+const invSitLine = (s) => { const x = invSit(s), L = [`시장 ${x.ph === "b" ? `하락장 ${x.phM}개월째` : x.ph === "r" ? `회복장 ${x.phM}개월째` : "보통"}`, `비상금 생활비 ${x.cashM}달 치`]; if (x.hold >= 12) L.push(`계좌에 손 안 댄 지 ${Math.floor(x.hold / 12)}년`); if (x.rate) L.push("금리 인상기"); if (x.cold) L.push("경기 한파"); else if (x.warm) L.push("경기 회복기"); return "지금 내 사정 · " + L.join(" · "); };
+// 선택지에 INV2_EV 덧씌우기: 바뀌는 칸(v2)과 지금 사정에 맞는 ctx 하나. 스위치를 끄면 원래 선택지 그대로
+function invCh(s, e, i) {
+  const c = e.choices[i], o = D.INV2_ON ? D.INV2_EV[e.id]?.[i] : null; if (!o) return c;
+  const { ctx, ...v2 } = o, x = invSit(s), hit = (ctx || []).find((q) => q.when(x)); if (!hit) return { ...c, ...v2 };
+  const { when, ...over } = hit; return { ...c, ...v2, ...over };
+}
 function invPhase(s, r, notes) {
-  const PH = D.INV_PH, ph = s.invPh || (s.invPh = { p: "n", u: 0 });
+  const PH = invPH(), ph = s.invPh || (s.invPh = { p: "n", u: 0 });
   if (s.t < ph.u) return;
   if (ph.p === "b") { ph.p = "r"; ph.u = s.t + r.int(PH.rec[0], PH.rec[1]); ph.t = s.t; if (s.invest > 0) notes.push("시장: 하락장이 끝났다. 천천히 회복장이 온다"); } // 11-25 ph.t: 이 국면이 시작된 달(홈 화면 "하락장 N개월째")
   else if (ph.p === "r") { ph.p = "n"; ph.u = s.t; }
@@ -2404,7 +2470,7 @@ function invMonth(s, r, notes, scenes) {
     return false;
   });
   if (s.invest > 0) s.invHold = (s.invHold || 0) + 1;
-  if (D.INV.churn && s.invest >= 1000 && !(s.sj?.active || []).length && !s.flags.invChurn) { s.flags.invChurn = s.t; scenes.push(story("하루 열 번 계좌를 연다", `점심시간에도, 퇴근 지하철에서도 증권 앱을 연다. 오르면 사고, 내리면 판다. 수수료와 세금이 조금씩 샌다. (투잡 없이 회사만 다니면 투자 수익률 연 −${Math.round(D.INV.churn * 1200)}%p. 투자 이벤트에서 차분하게 고를수록 줄고, 투잡을 하면 바빠서 앱을 덜 열어요)`)); }
+  if (invP().churn && s.invest >= 1000 && !(s.sj?.active || []).length && !s.flags.invChurn) { s.flags.invChurn = s.t; scenes.push(story("하루 열 번 계좌를 연다", `점심시간에도, 퇴근 지하철에서도 증권 앱을 연다. 오르면 사고, 내리면 판다. 수수료와 세금이 조금씩 샌다. (투잡 없이 회사만 다니면 투자 수익률 연 −${+(invP().churn * 1200).toFixed(1)}%p. 투자 이벤트에서 차분하게 고를수록 줄고, 투잡을 하면 바빠서 앱을 덜 열어요)`)); }
   // 11-24 단계 해금: 투자는 1년 차가 지나고 모은 돈(현금+투자)이 5,000만을 넘으면 열린다
   if (!s.flags.invOpen) { if (s.invest > 0) s.flags.invOpen = s.t; else if (s.t >= INV_OPEN.t && s.cash + s.invest >= INV_OPEN.seed) { s.flags.invOpen = s.t; scenes.push(investOpenScene(s)); } return; }
   const I = D.INV; if (s.t < I.minT || s.t - (s.invT ?? -99) < I.cool || !r.chance(I.chance)) return;
@@ -2415,26 +2481,27 @@ function invMonth(s, r, notes, scenes) {
   if (!e.mkt && (s.sj?.active || []).length && !r.chance(I.busy)) return; // 투잡하느라 바빠서 유혹을 못 봤다
   s.invT = s.t; s.invSeen = { ...(s.invSeen || {}), [e.id]: s.t };
   let pre = 0;
-  if (e.pre?.inv) { pre = Math.round(s.invest * e.pre.inv); s.invest += pre; addMoney(s, pre >= 0 ? "inc" : "exp", "투자 손익", Math.abs(pre)); }
-  if (e.toRec) { const ph = s.invPh || (s.invPh = { p: "n", u: 0 }); if (ph.p === "n") { ph.p = "r"; ph.u = s.t + r.int(D.INV_PH.rec[0], D.INV_PH.rec[1]); ph.t = s.t; } } // 11-25 투자 1단계: 폭락 뒤 "반드시 +20%" 대신 회복장이 온다(판 사람은 못 탄다)
+  const pre0 = (D.INV2_ON && D.INV2_EV[e.id]?.pre) || e.pre; // 12-19 INV2: 사건이 뜨는 순간의 움직임도 덧씌울 수 있다
+  if (pre0?.inv) { pre = Math.round(s.invest * pre0.inv); s.invest += pre; addMoney(s, pre >= 0 ? "inc" : "exp", "투자 손익", Math.abs(pre)); }
+  if (e.toRec) { const ph = s.invPh || (s.invPh = { p: "n", u: 0 }); if (ph.p === "n") { ph.p = "r"; ph.u = s.t + r.int(invPH().rec[0], invPH().rec[1]); ph.t = s.t; } } // 11-25 투자 1단계: 폭락 뒤 "반드시 +20%" 대신 회복장이 온다(판 사람은 못 탄다)
   if (e.pre?.house && s.house.type === "own") { pre = Math.round(s.house.value * e.pre.house); s.house.value += pre; }
-  const text = (((s.co.quit || s.co.fired) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03))); // 21번: 퇴사자용 문장
+  const text = (((s.co.quit || s.co.fired) && e.textQ) || e.text).replace("{pre}", won(Math.abs(pre))).replace("{div}", won(Math.round(s.invest * 0.03 * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)))) + (D.INV2_ON ? "\n\n" + invSitLine(s) : ""); // 21번: 퇴사자용 문장 · 12-19 INV2 지금 내 사정 한 줄
   log(s, `[투자] ${e.title}`, "money");
-  scenes.push({ kind: "event", tag: "투자", title: e.title, text, onChoose: "inv_ev", ev: e.id, choices: e.choices.map((c) => c.check ? { t: c.t, style: c.style, check: c.check, ok: c.ok, ng: c.ng } : { t: c.t, style: c.style, eff: c.eff || {}, text: "" }) });
+  scenes.push({ kind: "event", tag: "투자", title: e.title, text, onChoose: "inv_ev", ev: e.id, choices: e.choices.map((c0, i) => { const c = invCh(s, e, i); return c.check ? { t: c.t, style: c.style, check: c.check, ok: c.ok, ng: c.ng } : { t: c.t, style: c.style, eff: c.eff || {}, text: "", ...(c.good ? { good: 1 } : {}) }; }) });
 }
 function invChoose(s, r, c) {
   const out = []; let txt = c.out || "";
   const spare = () => Math.max(0, s.cash - monthlySpend(s) * 6);
   if (c.style === "rash" || c.sell >= 1) s.invHold = 0;
-  s.invHabit = clamp((s.invHabit ?? 1) + (D.INV.habit?.[c.style] || 0), 0.3, 1.5); // 투자 습관: 차분할수록 잦은 매매 손실이 준다
+  s.invHabit = D.INV2_ON ? clamp(invHabitOf(s) + (D.INV2.habit[c.style] || 0), D.INV2.habitMin, D.INV2.habitMax) : clamp((s.invHabit ?? 1) + (D.INV.habit?.[c.style] || 0), 0.3, 1.5); // 투자 습관: 차분할수록 잦은 매매 손실이 준다
   if (c.fee) { s.cash -= c.fee; addMoney(s, "exp", INV_L, c.fee); out.push(`회비 −${won(c.fee)}`); }
-  if (c.div) { const d = Math.round(s.invest * c.div); if (c.divCash) s.cash += d; else s.invest += d; addMoney(s, "inc", "배당금", d); out.push(`배당 +${won(d)}${c.divCash ? " (현금)" : " 재투자"}`); }
+  if (c.div) { const d = Math.round(s.invest * c.div * (D.INV2_ON ? D.INV2.evK ?? 1 : 1)); if (c.divCash) s.cash += d; else s.invest += d; addMoney(s, "inc", "배당금", d); out.push(`배당 +${won(d)}${c.divCash ? " (현금)" : " 재투자"}`); }
   if (c.sell) { const v = Math.min(Math.max(0, s.invest), Math.round(s.invest * c.sell)), b = Math.round(v * (c.bonus || 0)); s.invest -= v; s.cash += v + b; if (b) addMoney(s, "inc", "예금 이자", b); out.push(c.sell >= 1 ? `투자금 ${won(v)} 전부 현금으로` : `투자금 ${won(v)} 예금으로${b ? ` (이자 +${won(b)})` : ""}`); }
   if (c.stake) {
     const k = c.stake, own = s.house.type === "own";
-    const fi = Math.min(Math.max(0, s.invest), Math.round(s.invest * (k.inv || 0))), fc = Math.round(spare() * (k.cash || 0)), fa = Math.min(k.amt || 0, Math.max(0, s.cash));
+    const EK = D.INV2_ON ? D.INV2.evK ?? 1 : 1; /* 12-19 INV2: 투자 사건에 거는 돈 전체 배율 */ const fi = Math.min(Math.max(0, s.invest), Math.round(s.invest * (k.inv || 0) * EK)), fc = Math.round(spare() * (k.cash || 0) * EK), fa = Math.min(Math.round((k.amt || 0) * EK), Math.max(0, s.cash));
     let ln = 0;
-    if (k.loan) { const hl = k.loan < 1; ln = hl ? (own ? Math.round(s.house.value * k.loan) : 0) : Math.min(k.loan, creditRoom(s)); if (ln > 0) { addLoan(s, hl ? "추가 담보대출" : "신용대출", ln, hl ? 0.048 : 0.065, hl); out.push(`대출 +${won(ln)}`); } }
+    if (k.loan) { const hl = k.loan < 1, LK = D.INV2_ON ? D.INV2.evK ?? 1 : 1; ln = hl ? (own ? Math.round(s.house.value * k.loan * LK) : 0) : Math.min(Math.round(k.loan * LK), creditRoom(s)); if (ln > 0) { addLoan(s, hl ? "추가 담보대출" : "신용대출", ln, hl ? 0.048 : 0.065, hl); out.push(`대출 +${won(ln)}`); } }
     s.invest = Math.max(0, s.invest - fi); s.cash -= fc + fa; // 가진 것보다 더 빼지 않는다(소수점 음수 방지)
     const st = fi + fc + fa + ln;
     if (st > 0) {
@@ -2454,6 +2521,7 @@ function invChoose(s, r, c) {
     if (s.cash >= dep + 1000) { s.cash -= dep; s.house = { type: "jeonse", dep, rent: 0, value: 0 }; } else { const d2 = Math.min(3000, Math.max(0, Math.round(s.cash))); s.cash -= d2; s.house = { type: "wolse2", dep: d2, rent: 95, value: 0 }; }
     out.push(`집 매도 ${won(v)}`, `대출 상환 ${won(owe)}`, HOUSING_N[s.house.type]);
   }
+  if (c.why && txt) txt += " " + c.why; // 12-19 INV2: 왜 그렇게 됐는지(지금 내 사정)
   if (txt) s._sceneText = txt;
   return out;
 }
@@ -2463,7 +2531,7 @@ function startMacro(s, m, notes, scenes) {
   if (m.m) s.era[m.id] = Math.max(1, Math.round(m.m * k));
   const lines = [];
   if (m.id === "winter" && !(s.co.quit || s.co.fired)) { s.co.freeze = true; lines.push("올해 연봉 동결"); }
-  if (m.id === "crash") { const loss = Math.round(s.invest * 0.28 * k); s.invest -= loss; addMoney(s, "exp", "투자 손익", loss); lines.push(`투자 −${won(loss)}`); }
+  if (m.id === "crash") { const loss = Math.round(s.invest * (D.INV2_ON ? D.INV2.crash : 0.28) * k); s.invest -= loss; addMoney(s, "exp", "투자 손익", loss); lines.push(`투자 −${won(loss)}`); if (D.INV2_ON) { const ph = s.invPh || (s.invPh = { p: "n", u: 0 }); if (ph.p !== "r") { ph.p = "r"; ph.u = s.t + Math.round((D.INV2.ph.rec[0] + D.INV2.ph.rec[1]) / 2); ph.t = s.t; ph.j = undefined; } } /* 12-19 폭락 뒤에는 회복장: 버틴 계좌가 탄다 */ }
   if (m.id === "tax") { s.co.eye = clamp(s.co.eye + 5 * eyeMult(s), 0, 100); }
   log(s, `[경제] ${m.n}`, "era");
   scenes.push({ ...story(`경제 뉴스 · ${m.n}`, (((s.co.quit || s.co.fired) && m.textQ) || m.text) + (lines.length ? ` (${lines.join(", ")})` : "")), warn: scenes.some((q) => q.warn) || s.t - (s.warnT ?? -99) < 3 ? undefined : (s.warnT = s.t, { head: m.n, sub: "경제 뉴스" }) }); // 11-23 큰 사건은 WARNING 화면부터(한 달에 하나, 석 달 간격)
@@ -2587,7 +2655,7 @@ export function todos(s) {
   for (const [id, x] of Object.entries(s.rel)) if (x.lover && s.t - (x.dateT ?? x.last) >= 1) add(s.t - (x.dateT ?? x.last) >= 2 ? 2 : 1, `${jo(CHAR[id].name, "과", "와")} ${s.t - (x.dateT ?? x.last)}개월째 데이트 없음`, "people:" + id);
   if (s.fam.spouse && s.fam.happy < 45) add(s.fam.happy < 25 ? 2 : 1, `가족 행복 ${Math.round(s.fam.happy)}: 가족과 시간 필요`, "act:family");
   if (parentsOn(s) && s.t - s.fam.lastVisit >= 6) add(1, `부모님을 ${s.t - s.fam.lastVisit}개월째 못 뵘`, "parents");
-  if (!(s.co.quit || s.co.fired)) { if (s.co.perf < 30) add(s.cal >= 11 ? 2 : 1, `회사 성과 ${Math.round(s.co.perf)}${s.cal >= 11 ? " · 곧 연말 평가" : ""}`, "desk"); if (s.co.eye >= 50) add(2, `회사 눈치 ${Math.round(s.co.eye)}: 겸업 발각 위험`, "desk"); }
+  if (!(s.co.quit || s.co.fired) && !LVE.on(s)) { if (s.co.perf < 30) add(s.cal >= 11 ? 2 : 1, `회사 성과 ${Math.round(s.co.perf)}${s.cal >= 11 ? " · 곧 연말 평가" : ""}`, "desk"); if (s.co.eye >= 50) add(2, `회사 눈치 ${Math.round(s.co.eye)}: 겸업 발각 위험`, "desk"); }
   const ready = Object.entries(s.rel).filter(([id, x]) => { const c = CHAR[id]; const st = c?.arc?.find((a) => a.stage === x.stage + 1); return st && x.aff >= st.gate && CT.arcOk(s, id) && !!FIT.dress(s, "arc", `${id}:${st.stage}`, st, id); });
   for (const [id] of ready.slice(0, 2)) add(0, `${jo(CHAR[id].name, "과", "와")} 나눌 이야기가 있다`, "people:" + id);
   return t.sort((a, b) => b.lv - a.lv);
@@ -2672,6 +2740,7 @@ function fillState(s) {
   return s;
 }
 export { D, HL };
+export { LVE }; // 12-19 주인공 육아휴직(시험·화면이 읽는다)
 export { KD }; // 12-08 가족 개편: 화면(가족 띠·아이 창·이름 짓기·인물 도감)이 읽는다
 // 11-25 인물 나이: 주인공과 같은 기준(해가 바뀌면 한 살)
 export const charAge = (s, c) => (c?.age || 0) + (ageNow(s) - Math.floor((s.startAge ?? 27) + 1e-9));
@@ -2682,5 +2751,6 @@ export { C40, G45, SAGA, S2G, SEAT }; export { SL }; // 12-15 투잡 칸 새 도
 export const regAvail = (s) => PL.avail(s);
 export const regAsk = (s, k) => PL.ask(s, k);
 export { PL };
+export { MGP }; // 12-19 미니게임 페이즈(화면 · 봇 · 시험이 읽는다)
 export { BARX as BAR }; // 12-09 한잔 장소(화면 고르는 창·시험 주소)
 export const bossNow = (s) => CT.bossOf(s); // 12-09 인물 창: 지금 팀장(회사 팀장 호감 줄)

@@ -339,7 +339,7 @@ export function page(c) {
   // 6) 다음 단계까지(늘 맨 아래)
   const L = V.last, N = X.next, lvI = VB.LV[g];
   const nextC = `<div class="card"${at("next")}><div class="a6vb-h"><span><b>${N ? `다음 단계: ${esc(N.name)}` : "끝 단계예요"}</b>${nw("next")}</span><span class="tiny muted" style="flex:0 1 auto">지금 ${g}단계 · ${esc(lvI.n)}</span></div>
-    ${N ? `${meter(X.pct, 100, "var(--gold)")}<div class="a6vb-items">${N.items.map((x) => `<span>${esc(x.n)}${x.n === "한 업종 사례" && N.ind ? `(${esc(VB.INDS[N.ind]?.n || "")})` : ""} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}${x.unit}</b></span>`).join("")}</div><div>${N.locks.map((n) => `<span class="a6vb-lock">🔒 ${esc(n)}</span>`).join("")}</div>`
+    ${N ? `${meter(X.pct, 100, "var(--gold)")}<div class="a6vb-items">${N.items.map((x) => `<span>${esc(x.n)}${x.n === "한 업종 사례" && N.ind ? `(${esc(VB.INDS[N.ind]?.n || "")})` : ""} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}${x.unit}</b></span>`).join("")}</div>`
       : `<div class="a6vb-one">열 수 있는 칸은 다 열었어요. 매각할지, 키울지, 퇴사할지는 내가 정해요.</div>`}
     ${more(`지난달 순이익 ${L ? won(L.profit) : "-"} · 평판 ${Math.round(V.rep)} · 후기 ${V.refs}건`, `<div class="kv"><div><div class="k">지난달 순이익</div><div class="v ${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${L ? won(L.profit) : "-"}</div></div><div><div class="k">평판</div><div class="v gold">${Math.round(V.rep)}</div></div><div><div class="k">기술 이해</div><div class="v">${Math.round(V.tech)}</div></div><div><div class="k">후기</div><div class="v">${V.refs}건</div></div></div><div class="tiny muted" style="margin-top:4px">"${esc(lvI.line)}"</div>`, "a6vb-box")}</div>`;
 

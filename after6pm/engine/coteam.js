@@ -268,7 +268,7 @@ export function switchCo(s, to, why = "move", opt = {}) {
   co.quit = false; co.fired = false; co.retired = false; co.pip = 0; delete co.exitT;
   co.pay = 0; co.eye = CO_MOVE.eye0; co.warns = 0; co.perf = 50; co.remote = 0; co.discipline = 0;
   delete co.seatPay; if (s.seat) delete s.seat.lead; // 12-08 QA 묶음 D: 보직·파견 수당과 팀장 보직은 그 회사에서만
-  delete co.waitPost; delete co.waitFrom; co.waveNo = 0; delete co.waveLayT; delete co.waveT; co.capB = false; co.capC = false; if (co.mv) delete co.mv.counter; // 12-06 QA2: 대기발령·버틴 횟수·평가 상한·카운터오퍼 표시는 그 회사 것(이직·재취업·부메랑 모두 여기를 거친다)
+  delete co.waitPost; delete co.waitFrom; delete co.leave; /* 12-19 회사를 옮기면 육아휴직 기록은 끝 */ co.waveNo = 0; delete co.waveLayT; delete co.waveT; co.capB = false; co.capC = false; if (co.mv) delete co.mv.counter; // 12-06 QA2: 대기발령·버틴 횟수·평가 상한·카운터오퍼 표시는 그 회사 것(이직·재취업·부메랑 모두 여기를 거친다)
   co.boss = Math.max(0, Math.min(100, CO_MOVE.boss0 + (co.ref?.boss || 0)));
   co.pts = Math.floor((co.pts || 0) * CO_MOVE.ptsKeep); co.yrsRank = Math.floor((co.yrsRank || 0) * CO_MOVE.ptsKeep); co.gradesHere = []; co.workDone = 0; // 승진 점수·직급 연차: ptsKeep 배만 들고 간다(12-06 ③ 확정 1 = 다 들고 감, 계획 첫 값은 0). 12-06 ② 봇: 1(다 들고 감)이면 순자산 −18.9% → −10.8%, 0.5면 −16.4%
   if (why === "move") { // 12-06 ②: "연봉 N% 인상"(payUp) 약속대로 지금 연봉 기준으로 올린다(예전엔 새 회사 종류 기본급에 곱해 금융권→스타트업이면 오히려 깎였다). 누적 상한은 지금까지 다닌 종류 가운데 높은 기본급 기준

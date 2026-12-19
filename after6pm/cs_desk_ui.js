@@ -5,6 +5,7 @@ import { plain as tagOff } from "./engine/extras.js"; // 12-06 QA: 말풍선 꼬
 import * as D from "./engine/defs.js";
 import * as CS from "./engine/cs.js";
 import { s2Card } from "./goal_ui.js"; // 12-08 묶음 C: 끝 단계 뒤 '다음 목표' 칸(후배 양성)
+import * as MTU from "./cs_mentee_ui.js"; // 12-19 멘티 장부: 문의함 · 멘티 목록 칸, 채널 칸의 [보기] 단추(스위치 CS_MENTEE_ON 이 꺼져 있으면 모두 빈 글)
 
 const esc = (t) => tagOff(String(t ?? "")).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const won = (v) => `${(Math.round((v || 0) * 10) / 10).toLocaleString("ko-KR")}만`;
@@ -216,7 +217,7 @@ export function board2(S, h) {
   // 5) 이번 달 문의(1단계) / 고객 모으기(2단계부터)
   const mx = Math.max(0.1, ...I.src.map((x) => x.v)), gl = I.gl;
   const bars = `${I.src.map((x) => `<div class="a6desk-bar"><span>${esc(x.k)}</span><div><i style="width:${Math.round(x.v / mx * 100)}%"></i></div><b>${x.v}</b></div>`).join("")}${gl ? `<div class="a6cs-one">쌓인 몫 ${(gl.y ?? gl.x).toFixed(1)}명분 → 새 고객 ${gl.n}명. 남은 ${gl.c.toFixed(1)}명분은 다음 달로 넘어가요.</div>` : ""}`;
-  const tile = (k, n, v, act, lab, note = "") => `<div class="ch"><b>${n}</b><span class="v">${v}</span>${note}<button class="btn sm" data-act="${act}">${lab}</button></div>`;
+  const tile = (k, n, v, act, lab, note = "") => `<div class="ch"><b>${n}</b><span class="v">${v}</span>${note}<button class="btn sm" data-act="${act}">${lab}</button>${MTU.tileBtn(S, k)}</div>`;
   const tiles = g >= 2 ? `<div class="chs">${tile("kmong", "크멍", cs.ch.kmong.on ? `상세페이지 ${Math.round(cs.ch.kmong.q)} · 수수료 20%` : "입점 전", "cs_kmong", `${cs.ch.kmong.on ? "상세페이지 개선" : "입점"} ⚡1`)}${tile("blog", "네이바 블로그", `글 ${cs.ch.blog.posts}개 · 검색 지수 ${Math.round(cs.ch.blog.idx)}`, "cs_blog", "글쓰기 ⚡1", chanNote(S, "blog"))}${tile("soomgo", "숨꼬", "견적 보내면 바로 고객", "cs_soomgo", "견적 ⚡1")}${g >= 3 ? tile("insta", "인별그램", `팔로워 ${cs.ch.insta.f.toLocaleString()}`, "cs_insta", "카드뉴스 ⚡1", chanNote(S, "insta")) + tile("kakao", "카카우 오픈채팅", `${cs.ch.kakao.m.toLocaleString()}명`, "cs_kakao", "방 운영 ⚡1") + tile("yt", "너튜브", `구독자 ${cs.ch.youtube.subs.toLocaleString()} · 영상 ${cs.ch.youtube.videos}`, "cs_youtube", "영상 ⚡2", chanNote(S, "yt")) : ""}</div>` : "";
   const lead1 = `${r1(I.leads)}건`, srcLine = I.src.slice(0, 3).map((x) => `${esc(x.k)} ${x.v}`).join(" · ");
   const agOn = g >= 4 || !!cs.agency; // 예전 저장: 대행 계약이 있으면 단계와 상관없이 끊을 수 있게(광고는 따로 광고 칸)
@@ -233,10 +234,11 @@ export function board2(S, h) {
   const rule = (g >= 4 || cs.formSeen || cs.cold?.on || cs.cold?.warned) && h.f30 ? box("rule", "rule", "운영 원칙 · AI와 전형 변화", h.f30) : "";
   // 9) 다음 단계까지(늘 맨 아래)
   const X = N.next, next = `<div class="card a6desk a6cs"><h3><span>${X ? `다음 ${g < 4 ? "단계" : "목표"}: ${esc(X.name)}` : "끝 단계예요"}</span><small>지금 ${g}단계 · ${esc(N.name)}</small></h3>
-    ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · 이 단계에서 ${CS.DESK_BAL.s2Wait - X.wait}/${CS.DESK_BAL.s2Wait}달</div>` : ""}<div>${X.locks.map((n) => `<span class="a6cs-lock">🔒 ${esc(n)}</span>`).join("")}</div>` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
+    ${X ? `${h.meter(N.pct, 100, "var(--gold)")}<div class="a6cs-items">${X.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.now.toLocaleString("ko-KR")}/${x.need.toLocaleString("ko-KR")}</b></span>`).join("")}</div>${X.wait ? `<div class="a6cs-one"><b class="good">조건 충족</b> · 이 단계에서 ${CS.DESK_BAL.s2Wait - X.wait}/${CS.DESK_BAL.s2Wait}달</div>` : ""}` : `<div class="a6cs-one">열 수 있는 것은 다 열었어요.</div>`}
     ${h.more(`Lv${N.lv} 「${esc(N.lvN)}」 · 합격 ${N.pass}명 · 활동명 ${esc(h.nickN || "")}`, `<div class="tiny muted">후기 ${N.rev}개 · 고객 ${N.clients}명 · 결제 ${Math.round(I.conv * 100)}%</div>${h.nick || ""}`)}</div>`;
   const jobT = CS.rpgView ? rpgCard(S, h, box) : ""; // 12-14 직무 RPG 직군 표(스위치를 켤 때만. 접힌 칸 하나)
-  return `${h.head || ""}${C?.css || ""}${desk}${strat}${jobT}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
+  const mtC = MTU.cards(S, g); // 12-19 멘티 장부: 문의함(전략 고객 아래) · 멘티 목록
+  return `${h.head || ""}${C?.css || ""}${desk}${strat}${mtC.inbox}${mtC.list}${jobT}${offer}${grp}${prod}${gather}${adsCard}${grow}${full}${book}${rule}${next}${X ? "" : s2Card(S, "cs", esc)}`;
 }
 // ───────── 12-14 직무 RPG 직군 표(스위치 CS_RPG_ON). 엔진은 engine/cs.js rpgView · 조작은 data-cspol="rpg:…" 와 cs_jstudy 행동 ─────────
 // 손님을 받아 본 직군과 본업 직군만 줄이 있다. 벽에 부딪힌 직군만 벽 칸을 연다. 미리 알리는 말은 쓰지 않는다.

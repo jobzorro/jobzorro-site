@@ -13,6 +13,7 @@ const PR_KOCC = (typeof process !== "undefined" && +process.env?.PRK) || D.PR_K;
 import * as PW from "./prwave.js"; // 11-23 컨셉 위기·컨셉 잠금·관리 이득
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
+import * as MGP from "./mg_phase.js"; // 12-19 미니게임 페이즈(재계약 사건. 함수 안에서만 쓴다)
 import * as SP from "./space.js"; // 11-25 건물 장기 임대(월세 그대로)·히든 길 켜짐 여부
 import * as BZ2 from "./jobs/biz2.js"; // 12-17 사업형 공통 틀(스위치 BIZ2_ON). 이 파일 맨 끝에서 use() 로 함수를 넘긴다
 import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(공통 엔진)
@@ -402,7 +403,7 @@ export function contract(s, listingId, o) {
   if (lack > 0) { const lim = 6000 - (s.loans.find((l) => l.n === "사업자대출")?.amt || 0); if (lack > lim + creditRoom(s) * 0.5) return { ok: false, msg: `돈이 ${won(lack)} 모자랍니다(사업자대출 한도 ${won(Math.max(0, lim))})` }; addLoan(s, "사업자대출", Math.min(lack + 100, Math.max(0, lim)), 0.048); s.cash += Math.min(lack + 100, Math.max(0, lim)); }
   s.cash -= total; addMoney(s, "exp", "파티룸 개업 투자", total);
   // 몰래 계약한 숨은 위험은 그대로 따라온다(확인 안 한 정보는 나중에 드러남)
-  const n = pr.rooms.length + 1;
+  const n = Math.max(pr.rooms.length, ...pr.rooms.map((x) => +(String(x.name || "").match(/^(\d+)호점/) || [0, 0])[1])) + 1; // 12-19 넘긴 지점이 있어도 남은 지점과 번호가 겹치지 않게
   const ondolInstalled = !!(o.ondol && L.hid.ondolOk);
   const rm = { id: "R" + (++pr.seq), name: `${n}호점 ${D.DISTRICTS[L.dk].n}`, ...L, concept: o.concept, interior: o.interior ?? 1, ondol: ondolInstalled, price: Math.round(mkt(s, L.dk).price * D.CONCEPTS[o.concept].priceF * it.priceF * sizeP(L)),
     status: "setup", rv: 1, buzz: 0, decor: { ...(L.pre || {}) }, self: o.self ? 3 : 0, selfQ: 0, openT: null, rating: 0, reviews: 0, complaints: 0, months: 0, ap: 0, promo: 0, invested: total, notice: null, last: null, hist: [] };
@@ -798,7 +799,7 @@ function settle(s, r, rm, ctx) {
   }
   // 2년마다 월세 인상
   // 2년마다 재계약. 상가임대차보호법상 인상은 5%까지(11-21: 원래 1.03·1.08 × 임대료 상승기 1.12 × 물가, 상한 없음 → 월세가 매출보다 빨리 올라 말년 적자)
-  if (rm.months > 0 && rm.months % 24 === 0) { const g = rm.hid.landlord === "환영" ? PR_MV.rent.good : PR_MV.rent.up, pct = Math.round(r.range(g[0], g[1]) * 1000) / 10, up = SP.landLock(s) ? 1 : 1 + pct / 100; /* 11-27 재계약마다 +4~6%(환영 +3~4%). 전에는 5%·3% 고정 · 11-25 건물 장기 임대(hidden2 bd_land)면 그대로 */ rm.rent = Math.round(rm.rent * up); notes.push(up > 1 ? `재계약, 월세 ${won(rm.rent)}(+${pct}%${rm.hid.landlord === "환영" ? " · 건물주가 조금만 올렸다" : ""}). 새 자리로 옮기면 그때 시세로 새 계약이다` : `재계약, 월세 ${won(rm.rent)} 그대로(건물 장기 임대)`); }
+  if (rm.months > 0 && rm.months % 24 === 0) { const g = rm.hid.landlord === "환영" ? PR_MV.rent.good : PR_MV.rent.up, pct = Math.round(r.range(g[0], g[1]) * 1000) / 10, up = SP.landLock(s) ? 1 : 1 + pct / 100; /* 11-27 재계약마다 +4~6%(환영 +3~4%). 전에는 5%·3% 고정 · 11-25 건물 장기 임대(hidden2 bd_land)면 그대로 */ { const was0 = rm.rent; rm.rent = Math.round(rm.rent * up); if (up > 1) MGP.event(s, "deal1", { job: "pr", id: rm.id, name: rm.name, was: was0, now: rm.rent, pct, lo: PR_MV.rent.good[0] * 100, months: rm.months }); /* 12-19 미니게임 페이즈: 재계약 자리에서 직접 흥정(결과는 지금 인상 범위 안) */ } notes.push(up > 1 ? `재계약, 월세 ${won(rm.rent)}(+${pct}%${rm.hid.landlord === "환영" ? " · 건물주가 조금만 올렸다" : ""}). 새 자리로 옮기면 그때 시세로 새 계약이다` : `재계약, 월세 ${won(rm.rent)} 그대로(건물 장기 임대)`); }
   if (isPeak(s.cal) && rev > 150 && !scenes.length && r.chance((s.cal === 12 ? 0.16 : 0.09) * (1 - (s.pr.know || 0) / 250) * (helpers(s, "pr_repair").length ? 0.6 : 1))) { const sc = crisis(s, r, rm, rev); if (sc) scenes.push(sc); }
   if (RVW.topOn(rm) && !rm.topOn) notes.push(`플랫폼 상위 노출! 후기 ${rm.reviews}개·별점 ${rm.rating.toFixed(2)} (예약 +${Math.round(D.PR_REVIEW.top.occ * 100)}%)`); else if (!RVW.topOn(rm) && rm.topOn) notes.push("상위 노출에서 밀려났다(후기 50개·별점 4.8)"); rm.topOn = RVW.topOn(rm);
   return { occ, bookings, rev, cost, notes, scenes, need, q, ig, bl, util: Math.min(utilB, cost), ad: adFee, pay: RM.pay, disc: RM.disc, newRev: RM.add, big: Z.split ? bigN : 0, split: Z.split, pAvg: Math.round(pAvg * 10) / 10 };
@@ -955,7 +956,7 @@ export function value(s) { return s.pr.rooms.reduce((a, rm) => a + roomValue(s, 
 // 비수기 대비 현금: 지점 월세(새 지점 포함) N달 치 + 생활비 2달 치
 export const RESERVE_MONTHS = 4;
 export function reserveNeed(s, addRent = 0) { const rents = s.pr.rooms.reduce((a, rm) => a + rm.rent, 0) + addRent; return Math.round((rents * RESERVE_MONTHS + monthlySpend(s) * 2) / 10) * 10; }
-export function passive(s) { if (!s.pr.sys.manager) return 0; return Math.max(0, s.pr.profitHist.slice(-3).reduce((a, b) => a + b, 0) / 3); }
+export function passive(s) { if (!s.pr.sys.manager) return 0; const n = D.INV2_ON ? D.INV2.win : 3, h = s.pr.profitHist.slice(-n); return Math.max(0, h.reduce((a, b) => a + b, 0) / (D.INV2_ON ? Math.max(1, h.length) : 3)); } // 12-19 INV2: 최근 3달 → 12달 평균(연말 성수기 석 달만 보고 파이어가 나던 것)
 export function todos(s) {
   const t = [];
   for (const rm of s.pr.rooms) {

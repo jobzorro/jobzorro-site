@@ -52,6 +52,7 @@ import * as OBU from "./onboard_ui.js"; // 12-03 온보딩 C: 해금 사다리 �
 import { VERSION as GAME_VER } from "./version.js"; // 12-03 설정 창 아래 버전(시트의 버전)
 import * as UND from "./engine/und.js"; // 업의 이해도 회차 이월(11-28)
 import * as DESKU from "./cs_desk_ui.js"; // 취업컨설팅 첨삭 책상(11-28, 스위치 CSDESK_ON)
+import * as CSMU from "./cs_mentee_ui.js"; // 12-19 취업컨설팅 멘티 장부 화면(스위치 CS_MENTEE_ON): 문의함 · 멘티 목록 · 후기 · 채널 창
 import * as UNDU from "./und_ui.js"; // 업의 이해도 공통 카드 · 엔딩 · 홈 · 나 화면 · 명예의 전당(11-28, 스위치 UND_ON)
 import * as RD from "./engine/round.js"; // 회차 구조(11-23) // 파티룸 컨셉 위기(11-23) // 판이 바뀐다(11-23)
 import { UI_PLUGINS } from "./jobs/index.js";
@@ -59,6 +60,7 @@ import * as DK from "./deco_ui.js"; // 방 꾸미기(deco/deco.js 는 열 때 �
 import * as DF from "./engine/decofx.js"; // 12-01 파티룸 꾸미기 단추 하나로(감성 점수 표시)
 import { rivalBox, RIVAL_CINE_TAG } from "./rival_ui.js"; // 라이벌 칸(v4.25)
 import * as CMG from "./jobs/club_mg_ui.js"; // 12-16 취미 모임 큰 모임 미니게임 창
+import * as MGPU from "./mg_phase.js"; // 12-19 미니게임 페이즈: 사건에 붙는 판 시작 창 · 처음 해 보는 일 꼬리표(스위치 D.MG_PHASE_ON)
 import * as SGU from "./saga_ui.js"; // 12-08 중심 줄기 카드(보드 머리 라이벌 칸 위) · 50세 엔딩 줄기 한 줄
 import * as HU from "./hidden_ui.js"; // 히든 길 한 줄·스승 장면 시험(v4.29)
 import * as H2U from "./hidden2_ui.js"; // 다른 방식의 히든 길(v4.30)
@@ -85,6 +87,8 @@ const D = E.D;
 const UJ = {}, PLUG_PAGES = {};
 const $app = document.getElementById("app"), $modal = document.getElementById("modal"), $toast = document.getElementById("toast");
 let S = null, SLOT = 1, META_C = {};
+// 12-19 시험 주소(#auto·#ob·#flow·#jobflow·#intro·#wiz·#gift·#dexsample)를 라이브에서 열면 시험 판이 저장 1번 칸·회차 기록·명예의 전당을 묻지 않고 덮었다 → 내 컴퓨터(localhost)가 아니면 시험 판은 아무것도 저장하지 않는다. 저장 칸에서 진짜 인생을 불러오면 다시 저장한다
+let NOSAVE = typeof location !== "undefined" && /^#(ob\d|jobflow|flow|auto|intro|wiz|gift|dexsample)/.test(location.hash) && !/^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$/.test(location.hostname);
 const ui = { page: "home", region: null, filter: "all", prFlow: null, wiz: null, chain: [], sjf: "all", dir: 0, fold: {} };
 const esc = (x) => XR.plain(String(x ?? "")).replace(/[&<>"]/g, /* 12-06 QA: 말풍선 꼬리표({지문}·{나}·{인물 id})는 대화창 밖 글(알림·카드·기록·도감)에서 떼고 보인다 */ (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const won = E.won, jo = E.jo;
@@ -281,11 +285,11 @@ function myExpr() { if (S.hp < 30 || S.mental < 25) return "sad"; if (S.mental >
 // ───────── 저장 ─────────
 // 저장은 store.js가 맡는다(로그인하면 서버 3칸, 아니면 브라우저 3칸)
 function summary() { return { name: S.me.name, gender: S.me.gender, age: E.ageNow(S), ym: E.ymLabel(S), nw: Math.round(E.netWorth(S)), job: S.co.quit || S.co.fired ? "전업" : `${S.co.name} ${D.RANKS[S.co.rank].n}`, side: S.sj.active.map((k) => D.SIDEJOBS[k].n).join("·"), end: RD.atFork(S) ? null : S.over || S.ended || null }; }
-function save(now) { if (S) { try { const m = meta(); if (PD.dexSync(S, m, E.CHAR)) setMeta(m); } catch (e) {} ST.save(SLOT, E.save(S), summary(), now); } }
+function save(now) { if (S && !NOSAVE) { try { const m = meta(); if (PD.dexSync(S, m, E.CHAR)) setMeta(m); } catch (e) {} ST.save(SLOT, E.save(S), summary(), now); } }
 // 인물 도감·관계도(v4.27): people_ui.js 를 열 때 받는다. kind "dex" | "map" | "dex:<id>"
 function pplOpen(kind) { import("./people_ui.js").then((M) => M.open(kind, { S, E, D, esc, openWin, closeWin, charWin, meta, setMeta, toast, stage: (id) => stageWho(id, "smile", "half", bgUrl(PAGE_BG[{ pr: "pr", cs: "cs", co: "co" }[PD.groupOf(E.CHAR[id])]] || "cafe") || bgUrl("street")), face: (id) => faceSrc(id, "smile"), pix: (id) => pixFace(id, "neutral")(), meFace: () => meSrc("smile"), ak: (id) => (id === "me" ? agedKey(meAv(), meAge()) : agedKey(id, chAge(id))) /* 12-15 관계도 얼굴도 지금 나이 그림 */, lv: { hide: hideAff, aff: shownAff, sig: sigOf, short: sigShort, likes: (id) => knownLikes(id, E.CHAR[id]), album: lvAlbumHtml, albumBind: lvAlbumBind } /* 12-02 연인 전 상대는 관계도·도감에서도 신호로 */ })).catch((e) => toast([], "도감을 불러오지 못했어요")); }
 function meta() { return META_C; }
-function setMeta(m) { META_C = m; ST.setMeta(m); }
+function setMeta(m) { META_C = m; if (!NOSAVE) ST.setMeta(m); }
 function gcx() { return { ...dctx(), E, FX, meBody: () => bodySrc("me", myExpr(), "full") || meSrc(myExpr()) }; } // 성장 카드·가방(cards_ui.js)에 넘기는 것 · 12-15 meBody: 장비 칸 가운데 지금 나이의 내 몸 그림
 function bagGo() { closeWin(); ui.meTab = "bag"; go("me"); window.scrollTo(0, 0); } // 12-14 가방을 열던 곳(카드팩 단추·상점 무료 카드팩)은 나 화면 '가방' 칸으로
 function dctx() { return { S, save, render, toast, openWin, closeWin, meta, setMeta, esc, won }; } // 방 꾸미기(deco_ui.js)에 넘기는 것
@@ -384,10 +388,10 @@ const mgStartT = (job) => [S.sj?.tipT?.[job], S.sj?.rp?.[job]?.t0, S.mk?.t0?.[jo
 const mgRest = (job) => !!job && mgStartT(job).some((t0) => S.t - t0 <= 1);
 const mgDue = (job) => S.mgForce || (mgCnt() < MG_PER_YEAR && S.cal >= (mgMonths()[mgCnt()] ?? 13) && !Object.values(S.mgT || {}).includes(S.t) && !mgRest(job)); // 11-25 같은 달에는 한 판만(상반기 것을 늦게 하면 바로 하반기 것이 또 뜨던 것)
 const MG_EV = { pr: "올해 가장 큰 단체 예약이 들어왔다", cs: "공채 시즌, 의뢰가 한꺼번에 몰렸다", airbnb: "성수기 만실 주간이 시작됐다", ucafe: "1년에 한 번 하는 기계 전체 점검 날", insta: "올해의 콜라보 촬영 제안이 왔다", carwash: "토요일 아침, 같은 주차장에 세 대가 한꺼번에 잡혔다", petsit: "명절 연휴, 맡은 집 여섯 곳의 예약이 한꺼번에 잡혔다", pioneer: "클래스 모집 글에 문의가 한꺼번에 쏟아졌다" };
-const MGJ = { pr_manage: ["pr", "hands"], cs_work: ["cs", "write"], ab_host: ["airbnb", "lang"], uc_check: ["ucafe", "sense"], in_post: ["insta", "sense"] };
+const MGJ = { pr_manage: ["pr", "hands"], cs_work: ["cs", "write"], ...(D.CS_MENTEE_ON ? { cs_c2up: ["cs", "talk"] } : {}) /* 12-19 전략 고객 상담에도 큰 일이 붙는다 */, ab_host: ["airbnb", "lang"], uc_check: ["ucafe", "sense"], in_post: ["insta", "sense"] };
 const MG_SKIP_AT = 3;
 // 이 투잡에서 다음에 나올 미니게임: 같은 투잡에 게임이 여럿이면 번갈아(1탄 → 2탄 → 1탄 …)
-function mgNext(job, plays = (meta().mgPlays || {})[job] || 0, arg) { const keys = mgKeys(job).filter((k) => MG[k]); return mgChoose(S, job, keys, plays, arg); } // 11-24 내 선택에 맞는 게임 중 이번 인생에 가장 덜 한 것(mg_pick.js, S.mgC)
+function mgNext(job, plays = (meta().mgPlays || {})[job] || 0, arg) { const keys = mgKeys(job).filter((k) => MG[k]); return MGPU.forceKey(job) /* 12-19 시험 주소 -mgpk_<키> */ || mgChoose(S, job, keys, plays, arg); } // 11-24 내 선택에 맞는 게임 중 이번 인생에 가장 덜 한 것(mg_pick.js, S.mgC)
 // 투잡 보드를 열면(시작 직후 포함) 그 투잡 다음 미니게임 파일을 조용히 미리 받는다
 function mgWarm(page) { try { if (Object.values(MGJ).some(([j]) => j === page)) mgPrefetch(mgNext(page)); } catch (e) {} }
 function mgOffer(id, arg) {
@@ -399,7 +403,7 @@ function mgOffer(id, arg) {
   mgPrefetch(gk); // 설명을 읽는 동안 미니게임 파일을 받아 둔다
   const canSkip = plays >= MG_SKIP_AT, /* 세 번 해 보면 무료 건너뛰기. 그 전에는 건너뛰기권(돈 버는 자리) */ normalB = +(0.9 + Math.min(200, skill) / 200 * 0.25).toFixed(2);
   const finish = (boost, lines) => { S.mgT = S.mgT || {}; S.mgT[job] = S.t; { const n = mgCnt(); S.mgYr = S.year; S.mgN = n + 1; S.mgK = n ? [...(S.mgK || []), gk] : [gk]; /* 올해 한 게임(같은 게임은 1년에 한 번) */ } S.mgBoost = boost; closeWin(); const res = E.act(S, id, arg); if (!res.ok) { S.mgBoost = 0; return toast([], res.msg); } OBU.note(S, id, arg, E); res.lines = [...lines, ...(res.lines || [])]; afterRes(res); };
-  openWin(`<h2>${esc(G.n)} <span class="tag gold">${S.cal >= 7 ? "하반기의 큰 일" : "상반기의 큰 일"}</span></h2><div class="small"><b class="gold">${esc(MG_EV[job] || "큰 일이 왔다")}</b></div><div class="small muted">${esc(G.desc || "")}</div><div class="tiny muted" style="margin-top:4px">미니게임은 1년에 두 번, 큰 일이 왔을 때만 나와요. 잘하면 능력치가 오르고, 같이 일하는 사람의 믿음도 올라요.</div>
+  openWin(`<h2>${esc(G.n)} <span class="tag gold">${esc(MGPU.tag(S, gk)) || (S.cal >= 7 ? "하반기의 큰 일" : "상반기의 큰 일")}</span></h2><div class="small"><b class="gold">${esc(MGPU.head(S, job, gk) /* 12-19 새 게임의 큰 일 · 큰 일 글이 비어 있던 여섯 투잡 */ || MG_EV[job] || "큰 일이 왔다")}</b></div><div class="small muted">${esc(G.desc || "")}</div><div class="tiny muted" style="margin-top:4px">${esc(MGPU.note()) || "미니게임은 1년에 두 번, 큰 일이 왔을 때만 나와요. 잘하면 능력치가 오르고, 같이 일하는 사람의 믿음도 올라요."}</div>
     <div class="tiny muted" style="margin-top:6px">점수에 따라 이번 달 ${esc(D.ACTIONS[id].n)} 효과가 ×0.7~1.5. ${canSkip ? `건너뛰면 ${D.STATS[stat]} ${skill} 기준 보통 결과예요.` : `${MG_SKIP_AT}번 해 보면 건너뛰기가 생겨요(지금 ${plays}번).`} 하는 법은 시작 화면에서 알려 드려요.</div>
     <div class="row" style="margin-top:12px">${canSkip ? `<button class="btn grow" data-mgskip>건너뛰기 (보통 결과)</button>` : ""}<button class="btn gold grow" data-mgplay>미니게임 하기</button></div>${BMX.bmOn() ? (BMX.rankLocked("mgSkip", S) ? `<button class="btn" style="width:100%;margin-top:8px" disabled>🔒 ${esc(BMX.BM.slots.mgSkip.n)} · ${BMX.LOCK_BTN}</button>` /* 12-05 1회차 첫 3년(순위 판) 잠금 */ : `<button class="btn" style="width:100%;margin-top:8px" data-mgskipbest>${esc(BMX.label("mgSkip"))} · 안 하고 최고 결과</button>`) : ""}
     <button class="btn" style="width:100%;margin-top:8px" data-mgcancel data-close>취소 (이번엔 안 함)</button>`, (w) => {
@@ -430,7 +434,7 @@ function mgOffer(id, arg) {
           if (pick === "mgRetry") { closeWin(); S.mgBmRetry = S.year; return mgOffer(id, arg); }
           if (pick === "mgBest") { sc = 1; r.grade = "대성공"; } }
         const b = +(0.7 + sc * 0.8).toFixed(2), trust = sc >= 0.6 ? E.mgTrust(S, job) : [];
-        finish(b, [`미니게임 ${r.grade || "보통"} · 효과 ×${b}`, ...trust, ...(r.grade === "대성공" ? GC.mgReward(S, E.R(S), job) : []), ...E.mgStat(S, job, r.grade || (sc >= 0.85 ? "대성공" : sc >= 0.6 ? "성공" : "")), ...(plays + 1 === MG_SKIP_AT ? ["이제 건너뛰기를 쓸 수 있어요"] : [])]);
+        finish(b, [`미니게임 ${r.grade || "보통"} · 효과 ×${b}`, ...trust, ...(r.grade === "대성공" ? GC.mgReward(S, E.R(S), job) : []), ...E.mgStat(S, job, r.grade || (sc >= 0.85 ? "대성공" : sc >= 0.6 ? "성공" : "")), ...MGPU.poolDone(S, job, gk, sc, r.grade) /* 12-19 새 게임: 다음 달 선택지 한 장 · 되묻는 장면 예약 */, ...(plays + 1 === MG_SKIP_AT ? ["이제 건너뛰기를 쓸 수 있어요"] : [])]);
       }, true, true);
     };
   }, true, true);
@@ -541,6 +545,7 @@ const fkCtx = () => ({ S: () => S, E, D, RD, $app, esc, won, FX, ST, SLOT: () =>
 function render() {
   bgmGo();
   if (!S) return renderTitle();
+  if (endLeft()) { const idle = () => !$modal.innerHTML && !document.querySelector(".cine, .a6w"); if (idle()) setTimeout(() => { if (endLeft() && idle()) continueChain(); }, 0); return; } // 12-19 남은 결산·이야기부터(continueChain 이 띄운다)
   if (RD.atFork(S)) { if (!S.finR1 && !FIN_ON && S.ob) return finPlay(true); return FK.render(fkCtx()); } // 11-26 만 5년 결산: 갈림길 · 12-11 그 앞에 짧은 피날레
   if (S.over || S.ended) return renderEnding();
   if (!unlocked(ui.page)) ui.page = "home";
@@ -646,7 +651,7 @@ function tileInfo(k) {
   if (k === "home") return `${S.year}.${S.cal}`;
   if (k === "people") return `${Object.keys(S.rel).length}명`;
   if (k === "map") return `${Object.values(S.spot).flat().filter((id) => !S.rel[id]).length} 새 얼굴`;
-  if (k === "sj") return `발견 ${Object.keys(S.sj.found).length}/21`;
+  if (k === "sj") return `발견 ${sjFoundN()}/${sjAllN()}`;
   if (k === "me") { const g = g45I(); return g ? `${g.n} ${g.short}` : `파이어 ${Math.round(E.fireInfo(S).ratio * 100)}%`; } // 12-08 45세에 고른 목표가 있으면 그 진척
   if (k === "co") return S.co.quit || S.co.fired ? "퇴사" : D.RANKS[S.co.rank].n;
   if (k === "hobby") return S.hb.joined.length ? S.hb.joined.map((h) => D.HOBBIES[h].n.replace(/ (모임|클래스|동호회|스터디|크루)$/, "").split(" ").pop()).join("·") : "미가입";
@@ -712,7 +717,7 @@ function relChips() {
 // 12-08 45세 마지막 5년 목표(engine/goal45.js): 고른 판만 { n, short, ok, conds … }, 아니면 null
 function g45I() { try { return E.G45?.info?.(S) || null; } catch (e) { return null; } }
 function moneyWin() {
-  const f = E.fireInfo(S), net = S.lastNet ?? 0, left = Math.max(0, Math.ceil((RD.endAgeOf(S) - S.age) * 12)), FTG = E.fireTargets(S), goal = (S.fam.spouse ? FTG.married : FTG.single) / 10000;
+  const f = E.fireInfo(S), net = S.lastNet ?? 0, left = Math.max(0, Math.ceil((RD.endAgeOf(S) - S.age) * 12)), FTG = E.fireTargets(S), KC = E.kidCut?.(S) || 0, goal = (S.fam.spouse ? FTG.married - KC : FTG.single) / 10000; /* 12-19 KIDCUT */
   const row = (k, v, cls = "", sub = "") => `<tr><th>${k}</th><td class="${cls}">${v}${sub ? `<div class="tiny muted">${sub}</div>` : ""}</td></tr>`;
   const rwI = runwayInfo(); // 12-04 머리줄에서 옮겨 온 경고 한 줄
   openWin(`<h2>내 돈 상황 <button class="x" data-close>✕</button></h2>${rwI ? `<div class="os-rw ${rwI.red ? "bad" : ""}" style="margin:0 0 8px">${rwI.long}</div>` : ""}<table class="mtab">
@@ -721,7 +726,7 @@ function moneyWin() {
     ${row("투잡 월수익", won(S.hist.at(-1)?.side || 0))}
     ${row("대출", won(E.debt(S)), E.debt(S) ? "bad" : "")}
     ${row("순자산", won(f.nw), "gold", "현금 + 투자 + 집 − 대출")}
-    ${row("목표까지", Math.round(f.ratio * 100) + "%", f.ready ? "good" : "", `목표: ${RD.isR1(S) ? (S.ob ? `먼저 3년(${RD.RD.r1End}세) 결산. 역량·자산·인연을 1회차 플레이어 안의 순위로 매겨 등급을 받고, 거기서 갈림길. 그 뒤로는 ` : `먼저 만 5년(${RD.RD.r1End5}세) 결산 등급(${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join("·")}), 거기서 갈림길. 그 뒤로는 `) : ""}${RD.RD.end}세까지 순자산 ${goal}억${S.fam.spouse ? "" : ` (결혼하면 ${FTG.married / 10000}억)`}`)}
+    ${row("목표까지", Math.round(f.ratio * 100) + "%", f.ready ? "good" : "", `목표: ${RD.isR1(S) ? (S.ob ? `먼저 3년(${RD.RD.r1End}세) 결산. 역량·자산·인연을 1회차 플레이어 안의 순위로 매겨 등급을 받고, 거기서 갈림길. 그 뒤로는 ` : `먼저 만 5년(${RD.RD.r1End5}세) 결산 등급(${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join("·")}), 거기서 갈림길. 그 뒤로는 `) : ""}${RD.RD.end}세까지 순자산 ${goal}억${S.fam.spouse ? (KC ? ` (${FTG.married / 10000}억 − 아이 키운 몫 ${won(KC)})` : "") : ` (결혼하면 ${FTG.married / 10000}억)`}${f.need && f.need < f.target ? ` · 투잡이 생활비를 덮어 지금 목표는 ${won(f.need)}` : ""}`)}
     ${(() => { const g = g45I(); return g ? row("마지막 5년 목표", `${esc(g.n)} ${g.short}`, g.ok ? "good" : "", esc(g.conds.map((x) => `${x.ok ? "✓" : "·"} ${x.t}`).join(" / ") + " · 45세에 고른 목표(파이어 판정은 그대로)")) : ""; })()}
     ${row("게임 끝까지", left + "개월", "", `${RD.endAgeOf(S)}세에 ${RD.isR1(S) ? `첫 ${RD.r1Name(S)}을 결산하고 갈림길에 서요` : "인생을 결산해요"}`)}
     ${row("인물도감", `${Object.keys(S.rel).length} / ${CHARS_N}명`)}
@@ -1284,7 +1289,7 @@ function pgPR() {
   const G = PR.stageOf(S), NX = PR.STG_ON ? PR.stageNext(S) : null, nwT = (k) => (pr.stg?.nw?.[k] ? ` <span class="tag gold prx-new" data-prnew="${k}">새로</span>` : ""); // 12-01 보드 단계화(스위치 꺼지면 G = 9, 모두 보임)
   const lackR = open.filter((r) => r.ap < PR.needAp(S, r)), allAp = lackR.reduce((a, r) => a + Math.ceil(PR.needAp(S, r) - r.ap), 0); // 12-01 모두 관리: 모자란 지점에 필요한 만큼(행동력은 한 곳씩 누를 때와 같다)
   const allBtn = PR.STG_ON && G >= 3 && open.length >= 2 ? `<div class="row" style="margin-top:8px"><span class="small ${lackR.length ? "bad" : "muted"}">${lackR.length ? `관리 모자란 곳 ${lackR.length}곳` : "이번 달 관리 다 채움"}${nwT("all")}</span><span class="grow"></span><button class="btn sm ${lackR.length ? "gold" : ""}" data-prmanall ${lackR.length ? "" : "disabled"}>모두 관리 ⚡${allAp}</button></div>` : "";
-  const nxT = NX?.next ? `<div class="tiny muted" style="margin-top:8px">다음 단계 「${esc(NX.next.name)}」까지: ${NX.next.items.map((x) => `${x.n} <b class="${x.now >= x.need ? "good" : ""}">${x.now}</b>/${x.need}${x.u || ""}`).join(" · ")} <span class="muted">· 🔒 ${NX.next.locks.map(esc).join(", ")}</span></div>` : "";
+  const nxT = NX?.next ? `<div class="tiny muted" style="margin-top:8px">다음 단계 「${esc(NX.next.name)}」까지: ${NX.next.items.map((x) => `${x.n} <b class="${x.now >= x.need ? "good" : ""}">${x.now}</b>/${x.need}${x.u || ""}`).join(" · ")}</div>` : "";
   return `${scene}${boardHead("pr")}<div class="card"><h3>파티룸 <small>Lv${pr.lv} 「${lv.n}」${PR.STG_ON ? ` · ${G}단계` : ""}</small></h3>${pr.rooms.length ? `<div class="kv">
     <div><div class="k">지난달 순이익</div><div class="v ${last >= 0 ? "good" : "bad"}">${last >= 0 ? "+" : ""}${won(last)}</div></div>
     <div><div class="k">평균 별점</div><div class="v gold">${avgR ? "★ " + avgR.toFixed(2) : "-"}</div></div>
@@ -1514,7 +1519,7 @@ function pgCo() {
   // 11-25 맵 시안 ③: 회사 장소를 한 곳씩 본다(탭). 느낌표는 그 장소에 붙어 있고, 회식만 맨 위에
   const open = spots.filter((x) => !E.spotLocked(S, x)), cur = spots.find((x) => x.id === ui.coSpot) || open.find((x) => (S.bangs || []).some((b) => b.sp === x.id && !b.party)) || open[0] || spots[0];
   const tabs = `<div class="a6sp-tabs">${spots.map((x) => { const n = (S.bangs || []).filter((b) => b.sp === x.id && !b.party).length, pp = (S.spot[x.id] || []).length; return `<button class="${x === cur ? "on" : ""}" data-cospot="${x.id}">${esc(x.n)}${n ? ` <b>!${n > 1 ? n : ""}</b>` : ""}${pp ? ` <i>${pp}명</i>` : ""}${E.spotLocked(S, x) ? " 🔒" : ""}</button>`; }).join("")}</div>`;
-  return `${MAPD.office?.[co.type] ? `<div class="a6of" style="background-image:url(${MAPD.office[co.type]})"><span>${esc(co.name)} · ${t.n}</span></div>` : ""}${bangCards(bangsAt((q, b) => b.party))}${tabs}${spotBlock(cur, true)}<div class="card"><h3>${esc(co.name)} <small>${t.n} · ${D.RANKS[co.rank].n} · ${Math.floor(co.years)}년 차</small></h3>${H40M.waveTag(S, co.name) ? `<div class="tiny"><b class="bad">${H40M.waveTag(S, co.name)}</b> · 40세 넘은 과장 이상은 해마다 면담 대상이에요</div>` : ""}${H40M.waiting(S) ? `<div class="tiny"><b class="bad">대기발령 ${co.waitPost - S.t}달 남음</b> · 보직이 없어 회사 일 0 · 올해 평가 C 이하</div>` : ""}
+  return `${MAPD.office?.[co.type] ? `<div class="a6of" style="background-image:url(${MAPD.office[co.type]})"><span>${esc(co.name)} · ${t.n}</span></div>` : ""}${bangCards(bangsAt((q, b) => b.party))}${tabs}${spotBlock(cur, true)}<div class="card"><h3>${esc(co.name)} <small>${t.n} · ${D.RANKS[co.rank].n} · ${Math.floor(co.years)}년 차</small></h3>${H40M.waveTag(S, co.name) ? `<div class="tiny"><b class="bad">${H40M.waveTag(S, co.name)}</b> · 40세 넘은 과장 이상은 해마다 면담 대상이에요</div>` : ""}${H40M.waiting(S) ? `<div class="tiny"><b class="bad">대기발령 ${co.waitPost - S.t}달 남음</b> · 보직이 없어 회사 일 0 · 올해 평가 C 이하</div>` : ""}${E.leaveStat(S) ? `<div class="tiny"><b>${esc(E.leaveStat(S))}</b> · 회사 일은 쉬어요 · 이번 달 ${esc(E.leavePay(S)?.label || "육아휴직 급여")} ${won(E.leavePay(S)?.amt || 0)}</div>` : ""}
     <div class="kv"><div><div class="k">월급(실수령)</div><div class="v">${won(E.salary(S))}</div></div><div><div class="k">성과</div><div class="v">${Math.round(co.perf)}</div></div><div><div class="k">${E.SEAT.bossN(S)} 호감</div><div class="v">${Math.round(co.boss)}</div></div>${co.warns ? `<div><div class="k">겸업 경고</div><div class="v bad">${co.warns}회</div></div>` : ""}</div>
     <div style="margin-top:8px" class="small">회사 눈치 ${Math.round(co.eye)} ${meter(co.eye, 100, "var(--orange)")}</div>
     ${coEval()}
@@ -1585,6 +1590,9 @@ function sjWin(k) {
     on("[data-go]", (el) => { closeWin(); go(el.dataset.go); });
   });
 }
+// 12-19 투잡 수를 21로 박아 둬 "발견 25/21"이 나오던 것: 탐색 화면에 나오는 카드(하는 중인 딸린 투잡 포함)를 그대로 센다
+const sjListKeys = () => Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k));
+const sjAllN = () => sjListKeys().length, sjFoundN = () => sjListKeys().filter((k) => SJ.isFound(S, k)).length;
 function pgSJ() {
   const sj = S.sj, act = sj.active;
   const keys = Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) || !D.SIDEJOBS[k].play || SJ.isActive(S, k)).sort((a, b) => (SJ.isActive(S, b) - SJ.isActive(S, a)) || ((SJ.isFound(S, b) ? 1 : 0) - (SJ.isFound(S, a) ? 1 : 0)) || ((D.SIDEJOBS[b].play ? 1 : 0) - (D.SIDEJOBS[a].play ? 1 : 0)) || (S.sj.int[b] || 0) - (S.sj.int[a] || 0));
@@ -1593,9 +1601,9 @@ function pgSJ() {
   const now = act.length ? `<div class="os-sjnow${act.length > 1 ? " two" : ""}">${act.map((k) => { const v = sjLast(k); return `<button class="os-now" data-go="${k}"><b>${ic(D.SIDEJOBS[k].ic)}<span>${esc(D.SIDEJOBS[k].n)}</span></b><span class="s">${esc(tileInfo(k))}${v != null ? ` · 지난달 <i class="${v >= 0 ? "good" : "bad"}">${v >= 0 ? "+" : ""}${won(v)}</i>` : ""}</span><em>보드 ›</em></button>`; }).join("")}</div>`
     : `<div class="card os-sjnone"><b>지금은 회사원 · 투잡 없음</b>${S.ob ? `<div class="ob-sjt">${S.t < SJ.OB.start ? `시작은 <b>8개월 차부터</b>(${SJ.OB.start - S.t}달 남음) · 이해도 100%인 투잡만` : "이해도 100%인 투잡을 지금 시작할 수 있어요"}${OBU.pinOk(S, "sjst") ? ` <button class="btn sm" data-obmap="sjst">투잡 골목 가기 ›</button>` : ""}</div>` : ""}</div>`;
   const info = ui.osInfo === "sj" ? `<div class="card os-info"><div class="small muted">투잡은 정해져 있지 않아요. 너튜브·리포트·세미나, 회사 소문, 그리고 <b class="gold">취미</b>에서 발견해요. 이해도가 100%가 되면 후보가 되고, 그때 내 능력치 궁합과 특성카드 연계가 보여요. 정보는 리서치뿐 아니라 회사·사람·취미·이벤트에서도 조금씩 모여요. 두 개까지 할 수 있고, 하나도 안 해도 괜찮아요. 투잡을 시작하면 성향 카드의 숨은 특성이 공개돼요. 아래 칸을 누르면 그 투잡의 리포트·준비·시작 단추가 나와요.</div></div>` : "";
-  return `${now}<div class="os-sjbar"><span>발견 <b>${Object.keys(sj.found).length}</b>/21 · 하는 중 <b>${act.length}</b>/${SJ.slots(S)}</span><span class="grow"></span><span class="tiny muted">이해도 100%면 후보</span><button class="os-ib${info ? " on" : ""}" data-osinfo="sj" aria-label="설명 보기">${ic("info")}</button></div>${info}
+  return `${now}<div class="os-sjbar"><span>발견 <b>${sjFoundN()}</b>/${sjAllN()} · 하는 중 <b>${act.length}</b>/${SJ.slots(S)}</span><span class="grow"></span><span class="tiny muted">이해도 100%면 후보</span><button class="os-ib${info ? " on" : ""}" data-osinfo="sj" aria-label="설명 보기">${ic("info")}</button></div>${info}
   <div class="acts os-acts1" style="padding:0">${actRow("sj_youtube")}${actRow("sj_seminar")}</div>${H2U.sjBox(S)}
-  <div class="filters">${[["all", "전체 21"], ["found", "발견"], ["play", "지금 플레이 가능"]].map(([k, n]) => `<button class="${(ui.sjf || "all") === k ? "on" : ""}" data-sjf="${k}">${n}</button>`).join("")}</div>
+  <div class="filters">${[["all", `전체 ${keys.length}`], ["found", "발견"], ["play", "지금 플레이 가능"]].map(([k, n]) => `<button class="${(ui.sjf || "all") === k ? "on" : ""}" data-sjf="${k}">${n}</button>`).join("")}</div>
   ${L.length ? `<div class="os-sjcat">${L.map(sjCell).join("")}</div>` : `<div class="card muted small">이 분류에 맞는 투잡이 아직 없어요.</div>`}`;
 }
 
@@ -1740,7 +1748,7 @@ function pgHobby() {
 function pgFamily() {
   const fam = S.fam, sp = fam.spouse && E.CHAR[fam.spouse];
   return `<div class="card"><h3>가족 <small>행복 ${Math.round(fam.happy)}</small></h3>${meter(fam.happy, 100, "var(--purple)")}
-    ${sp ? `<div class="row" style="margin-top:8px"><button data-char="${fam.spouse}" class="fpic">${img(faceSrc(fam.spouse, "blush"))}</button><div class="grow"><b>${esc(sp.name)}</b> <span class="tag pink">${esc(fam.spouseType)}</span><div class="tiny muted">결혼 ${Math.floor((S.t - fam.marriedT) / 12)}년 차 · 배우자 수입 월 ${won(E.spouseIncome(S))}${E.spouseStat(S) ? " · " + esc(E.spouseStat(S)) : ""}</div></div></div>` : ""}
+    ${sp ? `<div class="row" style="margin-top:8px"><button data-char="${fam.spouse}" class="fpic">${img(faceSrc(fam.spouse, "blush"))}</button><div class="grow"><b>${esc(sp.name)}</b> <span class="tag pink">${esc(fam.spouseType)}</span><div class="tiny muted">결혼 ${Math.floor((S.t - fam.marriedT) / 12)}년 차 · 배우자 수입 월 ${won(E.spouseIncome(S))}${E.spouseStat(S) ? " · " + esc(E.spouseStat(S)) : ""}</div></div></div>` : ""}${E.leaveStat(S) ? `<div class="tiny muted" style="margin-top:6px">나 · ${esc(E.leaveStat(S))}</div>` : ""}
     ${KU.famFrame(S)}${KU.planRow(S)}
     <div class="row wrap" style="margin-top:8px">${E.kidAid(S) ? `<span class="tag gold">나라 지원 달마다 ${E.kidAid(S)}만</span>` : ""}<span class="tag">부모님 건강 ${Math.round(fam.parents)}</span><span class="tag">${esc(D.HOUSING[S.house.type]?.n || "")}</span></div>
     <div class="tiny muted" style="margin-top:6px">아이는 행동력을 가져간다(0~1세 −3, ~6세 −2, ~12세 −1 · 모두 합쳐 −4까지). 아이 얼굴을 누르면 아이 창이 열려요. 가족 행복이 20 아래로 ${E.D.LOVE_TENSION_ON && fam.spouse ? `${E.famLimit(S)}개월 가면 이혼(그 전에 위기 장면이 두 번 온다)` : "8개월 가면 이혼"}.</div></div>
@@ -1805,7 +1813,7 @@ function meSum() {
   const flow = [["월급", h ? sgn(h.sal || 0) : "-", "good"], ["투잡 순수익", h ? sgn(h.side || 0) : "-", h && h.side < 0 ? "bad" : h && h.side > 0 ? "good" : ""], [pp ? "생활비·집·부모님" : "생활비·집", "−" + won(live), "bad"], ["대출 이자·상환", lp ? "−" + won(lp) : "0만", lp ? "bad" : ""], ["투자 계좌", won(S.invest), ""], ["지난달 손익", sgn(net), net >= 0 ? "good" : "bad"]];
   return `<div class="os-meh" style="background-image:url(${bgUrl("home") || ""})">${meB ? img(meB, "body", "나") : img(meSrc(myExpr()), "face", "나")}<div class="cap"><b>${esc(S.me.name)}</b><span>${E.ageNow(S)}세 · ${esc(job)}</span><span>명성 ${Math.round(S.fame || 0)}</span>${wearRow()}</div></div>
   <div class="card os-fire"><div class="os-fh"><b>파이어 계산</b><b class="gold">${Math.round(f.ratio * 100)}%</b></div>${meter(f.ratio, 1, "linear-gradient(90deg,#f5a524,#5fe0a0)")}
-    <div class="os-n4"><div><span>순자산</span><b class="gold">${wonS(f.nw)}</b></div><div><span>목표${S.fam.spouse ? "(결혼)" : ""}</span><b>${wonS(f.target)}</b></div><div><span>월 지출 전체</span><b>${wonS(f.spend)}</b></div><div><span>기한 ${RD.endAgeOf(S)}세</span><b>${Math.max(0, RD.endAgeOf(S) - E.ageNow(S))}년 남음</b></div></div>
+    <div class="os-n4"><div><span>순자산</span><b class="gold">${wonS(f.nw)}</b></div><div><span>목표${S.fam.spouse ? "(결혼)" : ""}</span><b>${wonS(f.need ?? f.target)}</b></div><div><span>월 지출 전체</span><b>${wonS(f.spend)}</b></div><div><span>기한 ${RD.endAgeOf(S)}세</span><b>${Math.max(0, RD.endAgeOf(S) - E.ageNow(S))}년 남음</b></div></div>${f.cover > 0.005 ? `<div class="tiny muted" style="margin-top:6px">투잡 덕에 목표 ${wonS(f.target)} → <b class="gold">${wonS(f.need)}</b> (${Math.round(D.INV2.fire.cut * f.cover * 100)}% 낮아짐)<br>${[f.hands > f.spend * D.INV2.fire.lo ? `맡겨 둔 수입 월 ${won(f.hands)} · 생활비의 ${(f.hands / Math.max(1, f.spend)).toFixed(1)}배` : "", f.own > 0 ? `직접 뛰어 두 해 연속 남긴 돈 월 ${won(f.own)}` : ""].filter(Boolean).join(" + ")}</div>` : ""}
     ${f.ready ? `<button class="btn gold" style="width:100%;margin-top:8px;padding:10px" data-fire>파이어 선언하기 (${E.ageNow(S)}세)</button>` : ""}${S.fireAt ? `<div class="tag gold" style="margin-top:6px">${S.fireAt}세 파이어 달성 · ${RD.endAgeOf(S)}세까지 더 달리는 중</div>` : ""}</div>
   <div class="os-mbtns"><button class="btn gold" data-metab="money">투자하기</button><button class="btn" data-metab="money">대출${E.debt(S) > 0 ? ` <b class="bad">${wonS(E.debt(S))}</b>` : ""}</button><button class="btn" data-money>가계부</button></div>
   <div class="card os-flow"><div class="os-fh"><b>한 달 흐름</b><span class="muted">월급·투잡은 지난달, 나머지는 매달</span></div><div class="os-fl">${flow.map(([k, v, c]) => `<div><span>${k}</span><b class="${c}">${v}</b></div>`).join("")}</div></div>`;
@@ -1813,15 +1821,15 @@ function meSum() {
 function meMoney() {
   return `<div class="card"><h3>투자·대출</h3><div class="kv a6c-kvw"><div><div class="k">투자(ETF)</div><div class="v">${won(S.invest)}</div></div>${E.debt(S) > 0 ? `<div><div class="k">대출 합계</div><div class="v bad">${won(E.debt(S))}</div></div><div><div class="k">월 이자·상환</div><div class="v">${won(Math.round(E.loanPay(S)))}</div></div>` : ""}</div>
     ${!E.investOpen(S) ? `<div class="tiny muted">아직은 통장만 들여다보는 중 · 모은 돈 ${won(Math.round(S.cash + S.invest))}</div>` /* 12-14 예고 문구 뺌 */ : `<div class="sec" style="margin-top:8px">투자 조절</div><div class="row wrap">${[100, 500, 1000].map((v) => `<button class="btn sm" data-inv="${v}">+${won(v)}</button>`).join("")}${[500, 1000].map((v) => `<button class="btn sm" data-inv="-${v}">−${won(v)}</button>`).join("")}<button class="btn sm" data-inv="all">전부 빼기</button></div>`}
-    <div class="tiny muted" style="margin-top:4px">월 평균 +0.55%, 흔들림 큼.${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div>
+    <div class="tiny muted" style="margin-top:4px">${D.INV2_ON ? `시장은 길게 보면 해마다 ${D.INV2.guide}%쯤, 새는 몫을 빼면 보통 ${D.INV2.net}%쯤.${S.invest > 0 ? ` 투자 버릇: ${(() => { const h = E.invHabitOf(S); return h <= 0.85 ? "차분한 편" : h < 1.1 ? "보통" : "자주 사고파는 편"; })()} · 잦은 매매로 새는 돈 연 ${E.invLeak(S)}%p.` : ""}` : "월 평균 +0.55%, 흔들림 큼."}${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div>
     <button class="btn" style="width:100%;margin-top:8px" data-money>가계부 · 내 돈 상황 자세히</button></div>
-  <div class="card"><h3>파이어 조건</h3><div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. 매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요.</div></div>
+  <div class="card"><h3>파이어 조건</h3><div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. ${D.INV2_ON ? `투잡이 생활비를 덮어 주는 만큼 목표가 내려가요(가장 많이 ${Math.round(D.INV2.fire.cut * 100)}%). 매니저·대행처럼 맡겨 둔 수입은 생활비를 넘는 몫부터 치고, 생활비의 ${D.INV2.fire.hi}배면 가장 많이 내려가요. 직접 뛰어 번 돈은 손을 떼면 줄어드니 두 해 연속으로 남긴 만큼의 일부만 쳐요. 모두 가계부에 실제로 남은 돈으로 재요.` : "매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요."}</div></div>
   <div class="card"><h3>삶 <small>${esc(D.HOUSING[S.house.type]?.n || "")}${S.house.value ? " · " + won(S.house.value) : ""}</small></h3>
     <div class="acts" style="padding:0">${actRow("house_search")}</div></div>`; // 12-14 부모님 뵙기는 홈 '인맥 활동' 묶음으로
 }
 function meStat() {
   return `<div class="card"><h3>능력치 <small>최대 200 · ${esc(D.MAJORS[S.me.major]?.n || "")} · ${esc(D.JOBS[S.me.job]?.n || "")}</small></h3><div class="radarbox">${radar([{ v: S.st, c: "#f5c04e" }])}</div>${more("능력치 막대·구간 자세히", D.STAT_KEYS.map((k) => { const zi = D.STAT_CURVE.indexOf(E.statZone(S.st[k])), bk = E.brkOn(S, k); return `<div class="statrow stz"><span>${D.STATS[k]}</span>${meter(S.st[k], D.STAT_MAX, k === "body" ? "var(--green)" : "var(--blue)")}<b>${Math.round(S.st[k])}</b><i class="zb z${zi}${bk ? " bk" : ""}">${D.STAT_CURVE[zi].n}${bk ? "·돌파" : ""}</i></div>`; }).join(""))}<details class="stwhere"><summary>오르는 곳 자세히 ▾</summary>${D.STAT_KEYS.map((k) => `<div><b>${D.STATS[k]}</b> <span class="kindtag ${D.STAT_KIND[k]}">${D.STAT_KIND_N[D.STAT_KIND[k]].n}</span> ${D.STAT_WHERE[k]}${E.brkOn(S, k) ? ` <span class="gold">돌파 중(~${S.brk[k] - S.t + 1}달)</span>` : ""}</div>`).join("")}<div class="muted">100부터 더디고 150부터는 스승·큰 성공·아이템 같은 돌파 계기가 있어야 잘 올라요. 같은 방법만 석 달 하면 덜 올라요.</div></details>
-    ${more("스태미너·행동력 계산 자세히", `<div class="tiny muted">스태미너는 매달 쓰는 기력이에요. 최대 스태미너 = 60 + 체력×0.6(지금 ${S.hpMax}). 행동력 = 4 + 스태미너÷13 + 체력÷50${D.RANKS[S.co.rank].ap ? ` ${D.RANKS[S.co.rank].ap}(직급)` : ""}${E.kidsAp(S) ? ` −${E.kidsAp(S)}(육아)` : ""}${E.spouseAp(S) ? ` ${E.spouseAp(S) > 0 ? "+" : "−"}${Math.abs(E.spouseAp(S))}(${E.spouseAp(S) > 0 ? "배우자 도움" : "배우자 반대"})` : ""}${E.kidMotiveAp(S) ? ` +${E.kidMotiveAp(S)}(아이 보며 힘내기)` : ""}${S.co.remote ? " −1(지방 근무)" : ""}. 체력과 감각은 30대 중반부터 조금씩 떨어지니 운동과 구경으로 챙겨 주세요.</div>`)}</div>
+    ${more("스태미너·행동력 계산 자세히", `<div class="tiny muted">스태미너는 매달 쓰는 기력이에요. 최대 스태미너 = 60 + 체력×0.6(지금 ${S.hpMax}). 행동력 = 4 + 스태미너÷13 + 체력÷50${D.RANKS[S.co.rank].ap ? ` ${D.RANKS[S.co.rank].ap}(직급)` : ""}${E.kidsAp(S) ? ` −${E.kidsAp(S)}(육아)` : ""}${E.spouseAp(S) ? ` ${E.spouseAp(S) > 0 ? "+" : "−"}${Math.abs(E.spouseAp(S))}(${E.spouseAp(S) > 0 ? "배우자 도움" : "배우자 반대"})` : ""}${E.kidMotiveAp(S) ? ` +${E.kidMotiveAp(S)}(아이 보며 힘내기)` : ""}${E.respAp?.(S) ? ` +${E.respAp(S)}(책임감)` : ""}${S.co.remote ? " −1(지방 근무)" : ""}. 체력과 감각은 30대 중반부터 조금씩 떨어지니 운동과 구경으로 챙겨 주세요.</div>`)}</div>
   ${(() => { const fd = `<div class="tiny muted">별점 높은 파티룸, 컨설팅 Lv4~5, 인별·너튜브 팔로워가 명성을 올려요. 명성이 높을수록 문의·협찬·강의료가 오르고, 큰 판(가맹·VIP·AI 플랫폼)이 열려요. ${BIG.isFull(S) ? "지금 전업(온잡)이라 명성이 30% 빨리 올라요." : "회사를 나와 전업하면 판이 더 커져요."}</div>`; return (S.fame || 0) < 10 ? `<div class="card" style="padding:6px 12px">${more(`<b>명성 ${Math.round(S.fame || 0)}</b> · 올리는 법`, fd)}</div>` : `<div class="card"><h3>명성·온잡 <small>명성 ${Math.round(S.fame || 0)}/100</small></h3>${meter(S.fame || 0, 100, "var(--purple)")}${more("올리는 법 자세히", fd)}</div>`; })()}
   ${UNDU.meCard(S)}
   <div class="card"><h3>성향 카드 <small>숨은 특성은 그 일을 시작하면 공개</small></h3><div style="display:flex;flex-direction:column;gap:6px">${S.me.traits.map((id) => traitCard(D.TRAITS.find((t) => t.id === id), true)).join("")}</div></div>
@@ -1888,7 +1896,7 @@ function loveWin(id) {
     love ? b("trip", "여행", "⚡3 · 80만") : "",
     x.anv && x.anv.t <= S.t ? b("anniv", `${x.anv.n} 챙기기`, `⚡1 · ${x.anv.n === "100일" ? LK.anniv.cash[0] : LK.anniv.cash[1]}만`, false, true) : "",
     DI ? (DI.lock ? `<div class="a6lv-b lock"><b>따로 보자고 하기</b><span>${esc(DI.lock)}</span></div>` : b("dash", "따로 보자고 하기", DI.ok ? "⚡1" : esc(DI.why), !DI.ok, true)) : // 12-13 QA: ♥가 된 사수는 이 창으로 열리는데 세 번째 말을 꺼낼 단추가 없었다
-    st === "crush" && (sg ? true : x.aff >= 70) && !S.fam.spouse ? (RD.loveOpen(S) ? (cool > 0 ? b("confess", "고백하기", `${cool}달 뒤에 다시 · 아직은 친구로…`, true) : b("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", "⚡1", x.cfBack != null, true)) : `<div class="a6lv-b lock"><b>고백</b><span>${RD.r1Name(S)} 결산 뒤에 열려요</span></div>`) : "", // 12-02 신호가 보이는 사람은 고백 단추가 늘 있다(때는 내가 정한다). 진짜 거절 뒤 냉각이면 이유
+    st === "crush" && (sg ? true : x.aff >= 70) && !S.fam.spouse ? (RD.loveOpen(S) ? (cool > 0 ? b("confess", "고백하기", `${cool}달 뒤에 다시 · 아직은 친구로…`, true) : b("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", "⚡1", x.cfBack != null, true)) : `<div class="a6lv-b lock"><b>고백</b><span>지금은 두근두근까지</span></div>`) : "", // 12-02 신호가 보이는 사람은 고백 단추가 늘 있다(때는 내가 정한다). 진짜 거절 뒤 냉각이면 이유
     propOk ? ((W) => b("propose", W?.label || "프러포즈", W?.sub || "⚡2 · 반지 300만", !!W?.dis, true))(WED.propInfo(S, id)) : "", // 11-25 신중·비혼은 버튼 글이 다르다(wed.js propInfo) · 12-02 관문 셋을 지나야 열린다(canPropose)
     hs ? b("helper", x.helper ? "조력 그만 부탁" : "투잡 도와 달라고", "⚡0") : "",
     x.lover ? b("breakup", "헤어지기", "") : "",
@@ -1907,7 +1915,7 @@ function loveWin(id) {
       <div class="a6lv-g">${acts}</div>
       ${x.lastChat && x.lastChat.q < 2 && S.t - x.lastChat.t <= 1 ? `<button class="btn sm" style="width:100%;margin-top:8px" data-bmredo="${id}">지난 까톡 다시 답하기 · ${esc(BMX.label("chatRedo"))}</button>` : ""}
       ${nowL ? `<div class="small" style="margin-top:6px"><b>요즘</b> ${esc(nowL)}</div>` : ""}
-      <div class="tiny muted" style="margin-top:6px">${st === "luke" ? "오래 말을 안 해서 까톡이 뜸해졌어요. 만나거나 연락을 이어 가면 다시 풀려요. " : "까톡은 찾아가지 않아도 와요(행동력 0). "}${love && far ? "멀리 있어요. 석 달 넘게 연락도 찾아가기도 없으면 서운해해요." : love && lvtOn() && !x.spouse ? "한 달 못 만나면 서운해하고, 두 달이면 위기가 와요. 연락하기는 데이트로 치지 않아요." : love ? "두 달 넘게 못 만나면 서운해해요. 바쁜 달엔 연락하기라도." : RD.loveOpen(S) ? "" : `연애는 ${RD.r1Name(S)} 결산 뒤에 열려요. 지금은 두근두근까지.`}</div></div></div>`,
+      <div class="tiny muted" style="margin-top:6px">${st === "luke" ? "오래 말을 안 해서 까톡이 뜸해졌어요. 만나거나 연락을 이어 가면 다시 풀려요. " : "까톡은 찾아가지 않아도 와요(행동력 0). "}${love && far ? "멀리 있어요. 석 달 넘게 연락도 찾아가기도 없으면 서운해해요." : love && lvtOn() && !x.spouse ? "한 달 못 만나면 서운해하고, 두 달이면 위기가 와요. 연락하기는 데이트로 치지 않아요." : love ? "두 달 넘게 못 만나면 서운해해요. 바쁜 달엔 연락하기라도." : RD.loveOpen(S) ? "" : "지금은 두근두근까지예요. 마음만 쌓아 둬요."}</div></div></div>`,
     (el) => (lvAlbumBind(el, id), el.querySelectorAll("[data-pa]")).forEach((bt) => bt.onclick = () => { const k = bt.dataset.pa; if (S.pending) { closeWin(); return showScene(); } const res = k === "talk" ? talkTo(id) : E.personAct(S, id, k); if (!res.ok) return toast([], res.msg); res.lines = lvFuzz(res.lines, id); closeWin(); afterRes(res); }), false, true);
 }
 const PLC_SPOT = (id) => { for (const [sp, L] of Object.entries(S.spot || {})) if ((L || []).includes(id)) return sp; return null; };
@@ -1937,7 +1945,7 @@ function charWin(id, at) {
       ${here ? btn("talk", "말 걸기", 1) : ""}${x.aff >= 15 ? btn("meetup", "약속 잡기(4만)", 1) : ""}
       ${btn("giftpick", "선물 고르기", 0)}${x.aff >= LVX.LV.drink.min ? btn("drink", `술 한잔(${LVX.LV.drink.cash}만)`, 1) : ""}
       ${x.lover || x.spouse || x.affair ? btn("date", x.affair ? "몰래 만나기(10만)" : "데이트(10만)", 1) + btn("trip", x.affair ? "몰래 여행(80만)" : "여행(80만)", 3) : ""}
-      ${romance && !x.lover && !x.spouse && x.aff >= 70 && !S.fam.spouse && !E.viaDash(S, id) ? (RD.loveOpen(S) ? btn("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", 1) : `<span class="tiny muted" style="align-self:center">고백은 ${RD.r1Name(S)} 결산 뒤에 열려요</span>`) : ""}
+      ${romance && !x.lover && !x.spouse && x.aff >= 70 && !S.fam.spouse && !E.viaDash(S, id) ? (RD.loveOpen(S) ? btn("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", 1) : `<span class="tiny muted" style="align-self:center">지금은 두근두근까지</span>`) : ""}
       ${DI?.ok ? btn("dash", "따로 보자고 하기", 1) : DI?.lock ? `<span class="tiny muted" style="align-self:center">${esc(DI.lock)}</span>` : DI && x.aff >= 30 ? `<span class="tiny muted" style="align-self:center">따로 보자고 하기: ${esc(DI.why)}</span>` : ""}
       ${x.lover && months >= 8 && x.aff >= 85 ? btn("propose", "프러포즈(반지 300만)", 2) : ""}
       ${hs ? btn("helper", x.helper ? "조력 그만 부탁" : "투잡 도와 달라고 부탁", 0) : ""}
@@ -1990,7 +1998,7 @@ function cinePlay(sc, key, done) {
 // 목록은 빌드가 그림이 있는 것만 적는다(gen/data.js LV_CUTS = { c001: ["date", …] }). 목록에 없는 사람·컷은 칸을 숨긴다.
 // 엔진은 장면·행동 결과에 lvCut: "img/lv/c001_date.webp" 를 붙이고 본 컷을 s.lvSeen{"c001_date": 달}에 적는다(love.js cutFor).
 // 인생을 넘는 앨범은 meta.lvAlbum = { c001: ["date", …] }(엔진 albumOut 과 이 화면이 같이 적는다).
-const CUT_K = ["date", "night", "wed", "kid", "end50"], CUT_N = { date: "첫 데이트", night: "둘만의 밤", wed: "결혼식", kid: "아이와 함께", end50: "쉰 살의 우리" };
+const CUT_K = ["date", "night", "wed", "preg1", "preg2", "preg3", "kid", "end50"], CUT_N = { date: "첫 데이트", night: "둘만의 밤", wed: "결혼식", preg1: "아기 소식", preg2: "초음파 보던 날", preg3: "만삭", kid: "아이와 함께", end50: "쉰 살의 우리" }; // 12-19 임신 화보 셋
 function cutList(id) {
   const L = GDATA.LV_CUTS || LVX.LV_CUTS; if (!L || !id) return [];
   const a = Array.isArray(L) || L instanceof Set ? [...L].map(String).filter((q) => q.startsWith(id + "_")).map((q) => q.slice(id.length + 1)) : Array.isArray(L[id]) ? L[id] : L[id] ? Object.keys(L[id]) : [];
@@ -2061,7 +2069,7 @@ function mgDoneMap() {
   const m = meta();
   if (!m.mgDone) { // 옛 저장: 투잡별 판 수(mgPlays)와 번갈아 나오는 순서로 이미 한 게임을 채운다(점수는 모름)
     const d = {};
-    try { for (const [job, p] of Object.entries(m.mgPlays || {})) { const ks = mgKeys(job).filter((k) => MG[k]); for (let i = 0; i < p && ks.length; i++) { const k = ks[i % ks.length]; d[k] = d[k] || { n: 0, best: null, grade: "" }; d[k].n++; } } } catch (e) {}
+    try { for (const [job, p] of Object.entries(m.mgPlays || {})) { const ks = mgKeys(job).filter((k) => MG[k] && !E.MGP.isPhase(k) /* 12-19 새 게임은 옛 기록 채우기에 안 넣는다 */); for (let i = 0; i < p && ks.length; i++) { const k = ks[i % ks.length]; d[k] = d[k] || { n: 0, best: null, grade: "" }; d[k].n++; } } } catch (e) {}
     m.mgDone = d; setMeta(m);
   }
   return m.mgDone;
@@ -2076,7 +2084,7 @@ function mgRecord(key, r, practice = false) {
   } catch (e) {}
 }
 // 모든 미니게임(투잡 순서대로)
-function mgAll() { mg2Init(); const ks = Object.keys(MG).filter((k) => !(["carwash", "buying"].includes(MG[k].base) && !D.SIDEJOBS[MG[k].base]) && !(k === "club1" && !D.CLUB_MG_ON)) /* 11-28 숨겨 둔 투잡의 미니게임은 목록에서도 뺀다 */, bs = [...new Set(ks.map((k) => MG[k].base || k))]; return bs.flatMap((b) => ks.filter((k) => (MG[k].base || k) === b)); }
+function mgAll() { mg2Init(); const dn = meta().mgDone || {}, ks = Object.keys(MG).filter((k) => !(["carwash", "buying"].includes(MG[k].base) && !D.SIDEJOBS[MG[k].base]) && !(k === "club1" && !D.CLUB_MG_ON) && !MGPU.hide(k, dn) /* 12-19 새로 넣은 게임은 해 보기 전까지 목록에 없다 */) /* 11-28 숨겨 둔 투잡의 미니게임은 목록에서도 뺀다 */, bs = [...new Set(ks.map((k) => MG[k].base || k))]; return bs.flatMap((b) => ks.filter((k) => (MG[k].base || k) === b)); }
 function tjxCss() {
   if (document.getElementById("tjxcss")) return;
   const s = document.createElement("style"); s.id = "tjxcss";
@@ -2227,8 +2235,8 @@ function yearShow(sc) {
       ${d.work && d.hasJob && d.annual ? `<div class="tiny" style="color:#b8bde6;margin-top:8px">연봉(${won(d.annual)}) 대비 <b style="color:#fff">${(d.x || 0).toFixed(1)}배</b></div><div class="yr-meter"><i style="width:${xw}%"></i><u style="left:40%" data-l="1배"></u><u style="left:60%" data-l="1.5배"></u><u style="left:80%" data-l="2배"></u></div>` : ""}
       <div class="yr-row"><span>투자 손익</span><b class="${d.inv >= 0 ? "yr-in" : "yr-out"}">${sg(d.inv || 0)}</b></div>
       <div class="yr-row"><span>순자산</span><div><b>${won(d.nw)}</b><small>${won(d.nw0)}에서 ${sg(d.nw - d.nw0)}</small></div></div>
-      <div class="yr-row"><span>파이어 목표(${won(d.target)})까지</span><div><b>${pct(d.fire)}</b><small>작년보다 ${d.fire - d.fire0 >= 0 ? "+" : "−"}${Math.abs(Math.round((d.fire - d.fire0) * 100))}%p</small></div></div>
-      ${ev ? `<div class="yr-row"><span>연말 평가</span><div><b>${esc(ev.g)}${ev.promo ? ` · ${esc(ev.promo)} 승진!` : ""}</b><small>연봉 ${ev.raise ? `+${(ev.raise * 100).toFixed(1)}%` : "동결"}${ev.bonus ? ` · 성과급 ${won(ev.bonus)}` : ""}</small></div></div>` : ""}
+      <div class="yr-row"><span>파이어 목표(${won(d.target)})까지</span><div><b>${pct(d.fire)}</b><small>작년보다 ${d.fire - d.fire0 >= 0 ? "+" : "−"}${Math.abs(Math.round((d.fire - d.fire0) * 100))}%p${d.kcY ? ` · 올해 아이 키운 몫 −${won(d.kcY)}` : ""}</small></div></div>
+      ${ev ? `<div class="yr-row"><span>연말 평가</span><div><b>${esc(ev.g)}${ev.promo ? ` · ${esc(ev.promo)} 승진!` : ""}</b><small>연봉 ${ev.raise ? `+${(ev.raise * 100).toFixed(1)}%` : "동결"}${ev.bonus ? ` · 성과급 ${won(ev.bonus)}` : ""}</small></div></div>` : d.lv ? `<div class="yr-row"><span>연말 평가</span><div><b>육아휴직</b><small>올해는 평가 없음</small></div></div>` : ""}
       ${d.hl ? `<div class="yr-past"><span class="yr-k">올해 그 사람</span><div><span>${esc(d.hl)}</span></div></div>` : ""}
       ${(d.place || []).length ? `<div class="yr-past"><span class="yr-k">오래 다닌 곳</span>${d.place.map((l) => `<div><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
       ${(d.alum || []).length ? `<div class="yr-past"><span class="yr-k">옛 동료</span>${d.alum.map((l) => `<div><span>${esc(l)}</span></div>`).join("")}</div>` : ""}
@@ -2298,7 +2306,7 @@ function showScene() {
   if (sc.warn && !sc._warned) { sc._warned = 1; return warnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-23 큰 사건은 WARNING 화면부터
   if (sc.burn && !sc._burned) { sc._burned = 1; return burnPlay(sc, () => { if (S.pending === sc) showScene(); }); } // 11-24 버닝 이벤트(1회차 5년 차의 큰 건)는 금색 BURNING 화면부터
   if (sc.kind === "year") return yearShow(sc); // 연말 결산은 전용 화면(v4.24)
-  if (sc.obImg && !sc._obimg) { sc._obimg = 1; return showCine({ k: "ob", img: sc.obImg, cg: true, people: [], title: sc.title, line: XR.plain(sc.text).split("\n")[0], when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: sc.tag || "인생" }, () => { if (S.pending === sc) showScene(); }); } // 12-03 포기 장면 둘(그림 한 장 → 고르기)
+  if (sc.obImg && !sc._obimg) { sc._obimg = 1; if (sc.obOnly) sc._cined = 1; /* 12-19 이 그림만(공통 화보 건너뜀) */ return showCine({ k: "ob", img: sc.obImg, cg: true, people: [], title: sc.title, line: XR.plain(sc.text).split("\n")[0], when: `${E.ymLabel(S)} · ${E.ageNow(S)}세`, tag: sc.tag || "인생" }, () => { if (S.pending === sc) showScene(); }); } // 12-03 포기 장면 둘(그림 한 장 → 고르기)
   if (sc.lvCut && !sc._lvcut) { sc._lvcut = 1; const c = cutNorm(sc.lvCut, sc.who); if (c && lvCutPlay({ ...c, title: sc.title, line: sc.kind === "story" ? XR.plain(sc.text).split("\n")[0] : XR.plain(sc.text).split(/(?<=[.!?])\s/).slice(0, 2).join(" ") }, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }, sc.who)) { sc._cined = 1; return; } } // 12-02 장면에 붙은 개인 컷(엔진 lvCut)은 화보 cine 대신 이 그림. 이야기 장면은 컷을 보고 바로 넘어간다
   { const ck = cineKey(sc); if (ck && !sc._cined) { sc._cined = 1; return cinePlay(sc, ck, () => { if (S.pending !== sc) return; if (sc.kind === "story") { E.choose(S, 0); save(); closeWin(); continueChain(); } else showScene(); }); } }
   FX.play(sc.kind === "wedding" ? "win" : "scene");
@@ -2314,6 +2322,7 @@ function showScene() {
     ${KU.sceneHead(S, sc)}${sc.pic ? `<img class="a6pic-sc" src="img/ig/${esc(sc.pic)}.webp" alt="">` : ""}${talk ? dlgHtml(segs, expr) : `<div class="txt">${esc(XR.plain(sc.text))}</div>`}
     ${pre}${KU.nameBox(sc)}<div class="choices">${((H) => sc.choices.map((c, i) => { const short = (x) => x.cost > 0 && S.cash < x.cost, lock = !!c.lock && sc.choices.some((x, j) => j !== i && !x.lock && !short(x)) /* 12-05 2차: 엔진이 lock 을 붙인 선택지(치킨 '통장 경보'의 가족에게 세 번째)는 흐리게 + 안 눌리게. 틀은 아래 '현금이 모자라요'와 같다. 다른 선택지가 하나도 안 눌리는 장면이면 잠그지 않는다(막히지 않게) */, poor = short(c) || lock; /* 11-30 돈이 드는 선택지(구매대행 돈 들여 차별화): 현금이 모자라면 흐리게 + 이유 한 줄 */ return `<button data-ch="${i}" class="${H[i] && !poor ? "a6rec" : ""}" ${poor ? "disabled" : ""}><span>${H[i] && !poor ? `<i class="a6rec-t ${/모 아니면 도/.test(H[i]) ? "g" : ""}">${H[i]}</i>` : ""}${esc(XR.plain(c.t))}${lock ? `<br><small class="muted">${typeof c.lock === "string" ? esc(c.lock) : "지금은 고를 수 없어요"}</small>` : poor ? `<br><small class="bad">현금이 모자라요 · 지금 ${won(Math.max(0, Math.floor(S.cash)))}</small>` : ""}</span>${c.pct != null ? `<span class="pct">${D.STATS[c.check.stat]} ${c.pct}%</span>` : ""}</button>`; }).join(""))(hintsOf(sc))}</div>${S.t < E.HINT_T && hintsOf(sc).some(Boolean) ? `<div class="tiny muted" style="margin-top:4px;text-align:center">처음 2년 동안은 좋은 선택지에 추천 표시가 붙어요</div>` : ""}</div>`, (el) => el.querySelectorAll("[data-ch]").forEach((b) => b.onclick = () => {
     if (b.disabled) return; // 12-05 2차: 잠긴·돈 모자란 선택지는 어떤 경로로 눌려도 넘어가지 않는다
+    if (!b._mg && MGPU.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, meta, setMeta, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; /* 12-19 사건에 붙는 미니게임(재계약 · 재입찰 · 논란 · 완결): 시작 창부터 */
     if (!b._mg && CMG.offer(S, sc, +b.dataset.ch, { openWin, closeWin, esc, meta, setMeta, record: mgRecord, go: () => { b._mg = 1; b.onclick(); } })) return; // 12-16 큰 모임을 여는 선택이면 자리 배정 창부터(끝나면 이어서 고른다)
     if (sc.kidName && sc.choices[+b.dataset.ch]?.custom) { const v = (el.querySelector("[data-a6kname]")?.value || "").trim(); if (!KU.nameOk(v)) return toast([], "이름은 한글 1~4자로 써 주세요"); if (S.fam.kids.some((k) => k.name === v && k.id !== sc.kidName.id)) return toast([], "형제와 다른 이름으로 지어 주세요"); S._kidName = v; } // 12-08 아이 이름 직접 짓기
     const res = E.choose(S, +b.dataset.ch); save(); FX.play(res.ok === false ? "bad" : "ok"); if (sc.who && res.lines) res.lines = lvFuzz(res.lines, sc.who); /* 12-02 연인 전 상대의 호감 숫자는 말로 */
@@ -2354,6 +2363,11 @@ function sjNo() {
   openWin(`<div class="scene"><h2>아직 이르다 <span class="tag gold">투잡 탐색</span></h2><div class="a6dl"><div class="a6dl-s"><span class="a6dl-f">${img(meSrc("neutral"))}</span><div class="a6dl-b"><b>${esc(S.me.name)}<i>속마음</i></b><p>${esc(why)}</p></div></div></div>
     <div class="row" style="margin-top:12px"><button class="btn grow" data-g="co">회사로</button><button class="btn grow" data-g="hobby">취미로</button><button class="btn gold grow" data-close>알겠어</button></div></div>`, (w) => w.querySelectorAll("[data-g]").forEach((b) => b.onclick = () => { closeWin(); go(b.dataset.g); }), false, true);
 }
+// 12-19 저장을 불러온 직후: 달 영수증·결과 창에서 끈 판은 장면 줄(S.sceneQ)이 남아 있다. 전에는 열려 있던 장면(S.pending)만 다시 띄워, 남은 줄이 다음 달 마감에 덮여 사라졌다
+function resumeChain() { if (S && (S.pending || S.sceneQ?.length)) continueChain(); else render(); }
+// 12-19 끝난 달(나이 결산·파이어·1회차 갈림길)에 아직 안 본 결산·이야기가 남았나. 남았으면 피날레·끝 화면·갈림길보다 먼저 보여 준다(THE END 뒤에 연말 결산이 뜨던 것)
+const endKeep = (x) => !!x && (x.kind === "year" || x.kind === "story");
+const endLeft = () => !!S && !S.over && !!S.ended && !FIN_ON && (endKeep(S.pending) || (S.sceneQ || []).some(endKeep));
 function continueChain() {
   if (S.car?.shop && !S.pending && !S.over && !S.ended) { S.car.shop = 0; save(); return CU.carShop(gcx(), continueChain); } // 12-15 '바꿀 때가 됐다'·카시트에서 바꾸기를 고르면 차 상점
   if (S.over && (S.pending || S.sceneQ?.length)) { S.pending = null; S.sceneQ = []; save(); } // 11-23 개인회생·번아웃으로 끝난 달에 줄 서 있던 장면은 버린다(끝 화면 위에 회사 장면이 뜨던 문제)
@@ -2500,7 +2514,7 @@ function settingsWin(slots) { STU.settingsWin(stx(slots), slots); }
 function stx(slots) {
   return { S, SLOT, FX, BGM, ST, E, esc, toast, openWin, closeWin, save, render: () => { if (S) render(); }, renderTitle, startWizard,
     shop: () => bmShopWin(), newLife: () => newLifeAsk(), toSlots: () => { closeWin(); save(true); S = null; renderTitle(); }, login: () => SHOP.loginWin(shx()),
-    loadCode: (n, s) => { SLOT = n; S = s; closeWin(); save(true); artPreload([S.me.avatar, ...Object.keys(S.rel), ...(S.cast || [])].filter(Boolean)); toast([], `${n}번 칸으로 불러왔어요`); render(); },
+    loadCode: (n, s) => { SLOT = n; S = s; closeWin(); save(true); artPreload([S.me.avatar, ...Object.keys(S.rel), ...(S.cast || [])].filter(Boolean)); toast([], `${n}번 칸으로 불러왔어요`); resumeChain(); },
     mainActs: { keys: MAIN_KEYS, get: mainCfg, set: mainCfgSet, def: () => ({ m: MAIN_DEF.m.slice(), x: MAIN_DEF.x.slice() }) }, // 12-13 메인 행동 설정
     lvtOn: lvtOn(), loveNum, guideAgain: S && D.TUT_ON ? () => { closeWin(); ui.page = "home"; render(); window.scrollTo(0, 0); setTimeout(() => OBU.tour(obx()), 120); } : null, /* 12-17 안내 다시 보기 */ version: GAME_VER, round: S ? RD.roundOf(S) : 1, coName: S ? D.COMPANY_TYPES[S.co?.type]?.n || "" : "", page: ui.page, owned: BMX.owned, qa: BMX.qaOn() };
 }
@@ -2605,6 +2619,7 @@ function bind() {
   q("[data-nickk]", (el) => { const r = CS.setNick(S, "nick", el.dataset.nickk); toast([], r.msg); save(); render(); });
   q("[data-cprice]", (el) => { const r = CS.setPrice(S, el.dataset.cprice); toast([], r.msg); save(); render(); });
   q("[data-deskopen]", () => deskOpenWin());
+  q("[data-csm]", (el) => CSMU.click(S, el.dataset.csm, { openWin, closeWin, save, render, toast, doAct })); /* 12-19 컨설팅 멘티 장부: 문의함 받기 · 목록 · 후기 · 채널 창 */
   if (D.CSDESK_ON) q("[data-adopen]", () => DESKU.adWin(S, { openWin, closeWin, save, render, toast })); // 11-30 광고 창
   if (D.CSDESK_ON) { // 11-29 보드 재정비: '새로' 표시 지우기 · 설명 펼치기 · 접이 칸 기억 · 해금 효과(한 번)
     $app.querySelectorAll("[data-a6new]").forEach((el) => el.addEventListener("pointerdown", () => { CS.setPolicy(S, "desk:seen:" + el.dataset.a6new); el.querySelector(".a6cs-new")?.remove(); save(); }, { once: true }));
@@ -2710,18 +2725,20 @@ async function renderTitle() {
   bgmGo();
   ST.setAllow(1 + BMX.extraSlots() + (BMX.qaOn() ? 2 : 0)); // 저장 칸: 기본 1 + 산 만큼(QA 모드는 3칸)
   const slots = await ST.list(), u = ST.who(), m = meta(), hall = await ST.hallList();
+  await MGPU.settled(); /* 12-19 늦게 등록하는 새 미니게임까지 올라온 뒤에 센다(끄면 바로) */
   const done = mgDoneMap(), all = mgAll();
   const loadSlot = async (n) => {
     let s = null;
     try { const t = await ST.load(n); s = t ? E.load(t) : null; } catch (e) { s = null; }
     if (!s) return toast([], "이 칸을 불러오지 못했어요");
-    SLOT = n; S = s; try { const m4 = meta(); m4.mgAv = { avatar: S.me.avatar || null, gender: S.me.gender || "F" }; setMeta(m4); } catch (e) {} artPreload([S.me.avatar, ...Object.keys(S.rel), ...(S.cast || [])].filter(Boolean)); if (u?.nick) S.me.name = u.nick; render();
+    if (NOSAVE) { NOSAVE = false; META_C = await ST.getMeta(); } // 12-19 시험 판에서 나와 진짜 인생을 불러왔다
+    SLOT = n; S = s; try { const m4 = meta(); m4.mgAv = { avatar: S.me.avatar || null, gender: S.me.gender || "F" }; setMeta(m4); } catch (e) {} artPreload([S.me.avatar, ...Object.keys(S.rel), ...(S.cast || [])].filter(Boolean)); if (u?.nick) S.me.name = u.nick; resumeChain();
   };
   // 하던 인생 카드에 쓸 것만 읽는다: 얼굴·주인공 그림·파이어 목표(결혼·어려움 모드면 다름)
   const peek = async (n) => {
     const t = await ST.load(n), s = t ? E.load(t) : null; if (!s?.me) return null;
     const f = E.fireInfo(s), pw = () => { try { return portraitDataURL(s.me.look, s.me.gender, "smile", 5); } catch (e) { return ""; } };
-    return { nw: f.nw, target: f.target, avatar: s.me.avatar || null, gender: s.me.gender, face: img(bodyOr(agedKey(s.me.avatar, meAge(s)), "smile", "face", pw) ?? artOr(s.me.avatar, "smile", pw)) }; // 12-15 저장 칸 얼굴도 그 판의 나이로
+    return { nw: f.nw, target: f.need ?? f.target, avatar: s.me.avatar || null, gender: s.me.gender, face: img(bodyOr(agedKey(s.me.avatar, meAge(s)), "smile", "face", pw) ?? artOr(s.me.avatar, "smile", pw)) }; // 12-15 저장 칸 얼굴도 그 판의 나이로
   };
   const hallWin = () => { const h = hallBox(hall, m, "순위표"); openWin(`<h2>명예의 전당 <button class="x" data-close>✕</button></h2>${h || `<div class="card small muted" style="margin-top:10px">아직 기록이 없어요. 인생을 하나 끝내면 여기에 올라요.</div>`}${UNDU.hallCard(m)}${m.runs?.length ? `<div class="card" style="margin-top:10px;text-align:center"><div class="small">다음 인생은 <b class="gold">${ngNext(m)}회차</b> · 기억 포인트 <b class="gold">${ngPoints(m)}</b> · 최고 파이어 ${m.best ? m.best + "세" : "아직"}</div>${ngCollection(m)}</div>` : ""}`, (w) => hallTabs(w)); };
   TU.draw($app, { ttl: TT.text(m.titles?.eq), slots, u, m, hall, D, CHAR: E.CHAR, BODY, IMG_OF: PD.IMG_OF, esc, won, openWin, closeWin, toast, app: APP, peek, endings: ENDINGS, collection: ngCollection(m),
@@ -2816,7 +2833,7 @@ function renderGift() {
     if (x.id === "know" && ok) extra = `<div class="chips">${m.knownJobs.filter((j) => D.SIDEJOBS[j]).map((j) => `<button class="chip ${(g.know || []).includes(j) ? "on" : ""}" data-gknow="${j}">${esc(D.SIDEJOBS[j].n)}</button>`).join("")}</div>`;
     if (x.id === "friend" && ok) extra = `<div class="chips">${m.pastFriends.filter((id) => E.CHAR[id]).slice(0, 10).map((id) => `<button class="chip ${(g.friend || []).includes(id) ? "on" : ""}" data-gfr="${id}">${esc(E.CHAR[id].name)} · ${esc(E.CHAR[id].job.split("(")[0])}</button>`).join("")}</div>`;
     const btns = x.id === "know" || x.id === "friend" ? "" : `<div class="row"><button class="btn sm" data-gm="${x.id}" ${c ? "" : "disabled"}>－</button><b style="min-width:2em;text-align:center">${c}</b><button class="btn sm gold" data-gp="${x.id}" ${canAdd ? "" : "disabled"}>＋</button></div>`;
-    return `<div class="card gift ${ok ? "" : "lock"}"><div class="row"><div class="grow"><b>${esc(x.n)}</b> <span class="tag gold">${x.cost}점</span><div class="small muted">${esc(x.d)} · 최대 ${x.max}번${ok ? "" : " · 지난 인생 기록이 있어야 열려요"}</div></div>${btns}</div>${extra}</div>`;
+    return `<div class="card gift ${ok ? "" : "lock"}"><div class="row"><div class="grow"><b>${esc(x.n)}</b> <span class="tag gold">${x.cost}점</span><div class="small muted">${esc(x.d)} · 최대 ${x.max}번${ok ? "" : " · 지난 인생 기록이 있어야 해요"}</div></div>${btns}</div>${extra}</div>`;
   };
   const hardOk = (m.runs?.length || 0) >= 2;
   return `<h2>${n}회차 인생</h2><div class="small muted">지난 인생에서 얻은 <b class="gold">기억 포인트</b>로 선물을 골라요. 안 쓴 포인트는 다음 회차로 넘어가요.</div>
@@ -2839,7 +2856,7 @@ function ngGiftsToStart(w) {
   const fr = [...(g.friend || [])]; if (n0 >= 3 && !fr.length && (M0.pastFriends || []).length) fr.push(M0.pastFriends[0]); // 3회차 특전: 지난 판 인연 한 명
   if (r5?.memP && !fr.includes(r5.memP)) fr.push(r5.memP); // 갈림길 기억: 사람 한 명
   const kn = [...(g.know || [])]; if (r5?.memJ && !kn.includes(r5.memJ)) kn.push(r5.memJ); // 갈림길 기억: 투잡의 감
-  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
+  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, psSp: M0.psSp || null /* 12-19 펫시팅 종 노트 */, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
 }
 function ngGiftsToStart_old(w) {
   const g = w.gifts || {};
@@ -3105,7 +3122,7 @@ function finPlay(short) {
     onDone: () => { FIN_ON = false; if (short) S.finR1 = 1; else S.finDone = 1; save(); render(); },
     onGo: (k) => {
       FIN_ON = false; S.finDone = 1; save();
-      if (k === "again") { ST.flush(); S = null; startWizard(SLOT); } else if (k === "slots") { ST.flush(); S = null; renderTitle(); } else render();
+      if (k === "again") { closeWin(); ST.flush(); S = null; startWizard(SLOT); } else if (k === "slots") { ST.flush(); S = null; renderTitle(); } else render();
     },
   });
 }
@@ -3134,13 +3151,14 @@ function renderEnding() {
     { const P = REG.get("webnovel"), cb = P?.cbEndRec ? P.cbEndRec(S, m.wnCb) : null; if (cb) m.wnCb = cb; } // 12-16 웹소설 장르 RPG: 조합 도감은 meta.wnCb 에 모아 다음 판 s.ng.wnCb 로(끈 판이면 그대로)
     { const cb = TRE.cbEndRec(S, m.trCb); if (cb) m.trCb = cb; } // 12-15 타로 주제 RPG 묶음 3: 조합 도감은 meta.trCb 에 모아 다음 판 s.ng.trCb 로(끈 판이면 그대로)
     { const cb = VBE.cbEndRec(S, m.vbCb); if (cb) m.vbCb = cb; } // 12-15 바이브 분야 RPG 묶음 4: 조합 도감은 meta.vbCb 에 모아 다음 판 s.ng.vbCb 로(끈 판이면 그대로) // 12-15 인별 분야 RPG 묶음 4: 조합 도감(명조합 찾은 것)은 회차 공용 기록 meta.igCb 에 모아 다음 판 s.ng.igCb 로(끈 판이면 그대로)
+    { const P = REG.get("petsit"), sp = P?.spEndRec ? P.spEndRec(S) : null; if (sp) m.psSp = sp; } /* 12-19 펫시팅 종 노트: 다음 회차에 절반(끈 판 · 펫시팅을 안 한 판이면 그대로) */
     if (CS.ptEndRec) { const pt = CS.ptEndRec(S); if (pt) m.csPt = pt; } // 이번 판에 컨설팅을 안 했으면 지난 기록을 그대로 둔다 // 12-10 컨설팅 고객 유형 노트: 다음 회차에 절반
     if (UND.jobs().length) m.und = UND.endRec(S); // 11-28 업의 이해도: 다음 회차에 투잡 하나를 골라 가져간다
     UNDU.bestUpdate(m, S); // 11-28 투잡별 최고 이해도(이 기기 기록, 스위치 UND_ON)
     m.wvGone = [...new Set([...(m.wvGone || []), ...WV.goneOut(S)])]; // 11-25 다음 회차 특전: 안 가 본 길만 조건 −10
     const rec = { name: S.me.name, nw: Math.round(f.nw), fireAt: S.fireAt || null, fireM: S.fireAtM || (S.fireAt ? S.fireAt * 12 : null), age, path: S.sj.active.map((k) => D.SIDEJOBS[k].n).join("·") || "회사원", full: BIG.isFull(S), t: Date.now(), kind, hid: [...HU.hidNames(S), ...H2U.names(S)] };
     // 개인회생으로 끝난 판은 명예의 전당에 올리지 않는다
-    if (S.over !== "bankrupt") { m.hall = (m.hall || []).concat(rec).sort((a, b) => b.nw - a.nw).slice(0, 10); S.hallRank = m.hall.indexOf(rec) + 1; if (rec.fireAt) { m.hallFire = (m.hallFire || []).concat(rec).sort(fireSort).slice(0, 10); S.hallFireRank = m.hallFire.indexOf(rec) + 1; } ST.hallSubmit(rec); }
+    if (S.over !== "bankrupt") { m.hall = (m.hall || []).concat(rec).sort((a, b) => b.nw - a.nw).slice(0, 10); S.hallRank = m.hall.indexOf(rec) + 1; if (rec.fireAt) { m.hallFire = (m.hallFire || []).concat(rec).sort(fireSort).slice(0, 10); S.hallFireRank = m.hallFire.indexOf(rec) + 1; } if (!NOSAVE) ST.hallSubmit(rec); }
     else S.hallRank = 0;
     try { finRecord(m, f); } catch (e) { console.warn(e); } // 12-11 칭호·피날레 재료
     setMeta(m); S.recorded = true; save();
@@ -3158,7 +3176,7 @@ function renderEnding() {
     <div class="card"><h3>기억 포인트 +${S.ngGot?.pts || 0} <small>다음은 ${ngNext(m)}회차 · 모은 포인트 ${ngPoints(m)}</small></h3><div class="small">${(S.ngGot?.got || []).map(([p, why]) => `+${p} ${esc(why)}`).join("<br>")}</div>${S.ngGot?.newEnds?.length ? `<div class="small gold" style="margin-top:6px">새 엔딩을 도감에 올렸어요!</div>` : ""}${ngCollection(m)}<div class="tiny muted" style="margin-top:6px">지금까지 ${(m.runs || []).length}판 · 최고 파이어 ${m.best ? m.best + "세" : "아직 없음"}</div></div>
     <button class="btn gold" style="padding:14px" data-again>이 칸에서 ${ngNext(m)}회차 인생</button><button class="btn" style="padding:12px" data-slots>저장 칸으로</button></div>`;
   hallTabs($app);
-  $app.querySelector("[data-again]").onclick = () => { S = null; startWizard(SLOT); };
+  $app.querySelector("[data-again]").onclick = () => { closeWin(); S = null; startWizard(SLOT); };
   $app.querySelector("[data-slots]").onclick = () => { ST.flush(); S = null; renderTitle(); };
 }
 // 12-02 엔딩의 배우자 컷(end50): 결혼한 판이면 그 사람의 "쉰 살의 우리". 이혼·미혼·그림 없는 사람·망한 판은 지금 그대로(칸 없음)
@@ -3222,6 +3240,9 @@ const END_JOB = {
   vibe: { n: "바이브코딩", kv: () => { const L = S.vibe?.appLog || []; return `Lv${S.vibe?.lv || 0} · 납품 ${S.vibe?.delivered || 0}${L.length ? ` · 낸 앱 ${L.length}개 · 대박 ${L.filter((x) => x.vd === "hit").length}개` : ""}`; }, // 12-01 앱 공방: 엔진 appLine(s) 과 같은 글(ui.js 에 vibe 엔진 import 를 늘리지 않으려고 이 줄 안에서 센다)
     epi: () => (endOn("vibe") && (S.vibe?.delivered || 0) > 0 ? `바이브코딩으로 만든 앱 ${S.vibe.delivered}개는 지금도 어딘가에서 돌아간다. 가끔 고쳐 달라는 연락이 온다.` : "바이브코딩 외주는 접었다. 그래도 불편한 게 보이면 직접 만들어 쓴다."),
     fin: () => `70세, ${endKid("손주", "조카네 아이")} 숙제 앱을 하루 만에 만들어 줬다.` },
+  pioneer: { n: "취미 개척", kv: () => { const T = S.pioneer || {}; return `${T.g ? `${T.g}단계 · ` : ""}수강생\u00A0${T.studs || 0}명`; }, // 12-19 취미 개척이 결산·피날레·칭호에서 빠지던 것(v4.80.0 에서 놓침)
+    epi: () => (endOn("pioneer") ? "내가 처음 연 취미 모임은 지금도 열린다. 처음 온 사람의 첫 시간은 여전히 내가 맡는다." : "취미 모임은 다음 사람에게 맡겼다. 공지 글 맨 아래에는 내가 쓴 첫 줄이 아직 남아 있다."),
+    fin: () => `70세, ${endKid("손주", "조카네 아이")}에게 그 취미의 첫 시간을 가르쳤다. 준비물은 예전 그대로였다.` },
 };
 function epilogue() {
   const L = [], sp = S.fam.spouse && E.CHAR[S.fam.spouse], jobs = endJobs(), ended = new Set(REG.endsOf(S).map((e) => e.job));
@@ -3356,6 +3377,8 @@ function autoTest(n) {
   { const m = h.match(/-saga_([A-Za-z0-9_]+)/); if (m) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.cash += 40000; const sc = E.SAGA.demo(S, m[1]); S.co.years = Math.max(S.co.years || 0, S.t / 12); if (/^end/.test(m[1])) { const ye = (E.RD?.endAgeOf?.(S) ?? 50) - S.startAge; S.t = ye * 12; S.age = S.startAge + ye; S.ended = "age"; render(); } else if (sc) { E.openScene(S, sc); render(); showScene(); } else { ui.page = S.saga?.job || "sj"; render(); } } } /* 12-08 중심 줄기 시험: #auto18-cs-saga_<R2~R5|M2~M6|X40|X47|45|late|card|end>[_갈래 suk·ally·far·buy·co·back·lover·side·late·solo·heir·indep·brk][_종류 face·senior·rookie·lover·old·mid·young·unmet·fun·lose] */
   // 12-08 묶음 C 끝 단계 2부 목표 시험: #auto18-<club|tarot|pr|cs>-s2_<goal|intro|ev1~ev6|fin|finlow|af1~af4|done|yr1~yr10[ok|low|quit|off]>[-run_<갈래>] (파티룸은 -prn3 을 같이 주면 방 셋). 그 투잡을 끝 단계로 맞추고 그 장면을 띄우거나(goal·done 은 보드)
   { const m = h.match(/-s2_([a-z0-9]+)/); if (m && E.S2G) { const k = ["club", "tarot", "pr", "cs"].find((j) => new RegExp(`[-_]${j}(?=-|$)`).test(h)) || (S.sj.active || []).find((j) => E.S2G.def(j)); if (k) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.cash += 40000; const rm = (h.match(/-run_[a-z]+/) || [""])[0]; const sc = E.S2G.demo(S, k, m[1] + rm.replace("-", "_")); ui.page = k; save(); render(); if (sc) { E.openScene(S, sc); showScene(); } } } }
+  if (CSMU.ON && h.includes("-csmt")) { if (h.includes("-csmtdemo")) { CS.MT.demo(S); save(); render(); } CSMU.demoWin(S, h, { openWin, closeWin, save, render, toast, doAct }); } /* 12-19 멘티 장부 시험 주소(#auto18-cs-stage4-csmtdemo-csmtwin_list) */
+  MGPU.demoWhen(h, () => { const m1 = MGPU.demo(S, h); if (m1?.sc) { try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; save(); render(); E.openScene(S, m1.sc); showScene(); } }); /* 12-19 미니게임 페이즈 시험 주소(mg_phase.js demo. 늦게 등록하는 게임은 등록을 기다린다) */
   { const c1 = CMG.demo(S, h); if (c1) { S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; try { closeWin(); } catch (e) {} S.pending = null; S.sceneQ = []; S.cash += 3000; ui.page = "club"; save(); render(); const c2 = CMG.demo(S, h); if (c2?.sc) { E.openScene(S, c2.sc); showScene(); if (c2.i != null) setTimeout(() => document.querySelector(`#modal [data-ch="${c2.i}"]`)?.click(), 900); } } } // 12-16 취미 모임 손님 장면 · 큰 모임(club_mg_ui.js demo)
   // 12-08 긴 판 재미 v2 시험: #auto18-goal45pick_half-goal45end(골라 둔 뒤 50세 결산 화면) · #auto18-goal45(45세 목표 고르기) · -goal45fired(파이어한 판) · -goal45pick_half(골라 둔 뒤 홈 머리줄) · #auto18-c40_16(40대 달력 그해 큰일, 연차 14~23)
   { const g4 = /-goal45/.test(h), cm = h.match(/-c40_(\d+)/); if (g4 || cm) { const yt = cm ? (+cm[1] - 1) * 12 + 3 : 216; S.ng = { ...(S.ng || {}), n: Math.max(2, S.ng?.n || 1) }; S.rdCont = true; S.year += Math.floor(Math.max(0, yt - S.t) / 12); S.t = Math.max(S.t, yt); S.age = S.startAge + S.t / 12; S.co.years = Math.max(S.co.years || 0, S.t / 12); S.cash += 40000;

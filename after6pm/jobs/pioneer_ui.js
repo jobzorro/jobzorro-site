@@ -89,7 +89,7 @@ export default {
 // 내가 만든 세상: 업그레이드 나무(칸이 하나씩 채워진다 · 칸마다 한 줄 이야기) + 회원 의견 카드(골라 반영하면 그 갈래가 한 칸 자란다)
 function world(c) {
   const { S, esc, won } = c, T = S.pioneer, TR = PN.treeOf(S), ks = Object.keys(TR), G = Math.max(1, T.g || 1), ops = T.ops || [];
-  const col = (b) => { const n = PN.upN(S, b); return `<div class="a6pn-col"><div class="h">${PN.BR[b].ic} ${esc(PN.BR[b].n)}</div>${TR[b].map(([nm, st], i) => i < n ? `<div class="a6pn-cell on"><b>${esc(nm)}</b><i>${esc(st)}</i></div>` : i === n ? `<div class="a6pn-cell nx"><b>${esc(nm)}</b><i>${G < i + 1 ? `${esc(PN.GR[i + 1])}부터` : ops.some((o) => o.b === b) ? `의견 있음 · ${won(PN.upCost(S, b))}` : "이 갈래 의견을 기다리는 중"}</i></div>` : `<div class="a6pn-cell">🔒 ${esc(nm)}</div>`).join("")}</div>`; };
+  const col = (b) => { const n = PN.upN(S, b); return `<div class="a6pn-col"><div class="h">${PN.BR[b].ic} ${esc(PN.BR[b].n)}</div>${TR[b].map(([nm, st], i) => i < n ? `<div class="a6pn-cell on"><b>${esc(nm)}</b><i>${esc(st)}</i></div>` : i === n ? `<div class="a6pn-cell nx"><b>${esc(nm)}</b><i>${G < i + 1 ? "지금 등급에서는 여기까지" : ops.some((o) => o.b === b) ? `의견 있음 · ${won(PN.upCost(S, b))}` : "이 갈래 의견을 기다리는 중"}</i></div>` : "" /* 12-19 아직 먼 칸은 이름도 보여 주지 않는다 */).join("")}</div>`; };
   const opR = (o, i) => { const why = c.E.canAct(S, "pn_up", o.b); return `<div class="a6pn-op"><div class="q">"${esc(o.tx)}"<i>${esc(o.who)} · ${PN.BR[o.b].ic} ${esc(PN.BR[o.b].n)}</i></div><button data-act="pn_up" data-arg="${o.b}" ${why ? `data-why="${esc(why)}" style="opacity:.5"` : ""}>반영 ⚡1</button></div>`; };
   const done = ks.reduce((a, b) => a + PN.upN(S, b), 0), all = ks.reduce((a, b) => a + TR[b].length, 0);
   return `<div class="card"><div class="row"><b>내가 만든 세상</b><span class="grow"></span><span class="tiny muted">${done}/${all}칸</span></div>
@@ -155,7 +155,7 @@ function board(c) {
   const media = G >= 5 ? `<div class="card"${at("media")}><b>책·영상 · 자문${nw("media")}${nw("adv")}</b><div class="tiny muted">${T.bookOut ? "첫 책이 나왔다 · 인세가 달마다" : `원고 ${Math.min(PN.PN_BAL.book.need, Math.floor(T.bookP))}/${PN.PN_BAL.book.need}`} · 이름값이 높을수록 자문료</div></div>${actRow("pn_media")}` : "";
   const h = (T.hist || []).slice(-12), hm = Math.max(1, ...h.map((x) => Math.abs(x)));
   const hist = T.months >= 6 ? `<div class="card"><b>최근 ${h.length}달 남은 돈</b><div class="a6pn-bars">${h.map((x) => `<i class="${x < 0 ? "neg" : ""}" style="height:${Math.max(4, Math.round(Math.abs(x) / hm * 100))}%"></i>`).join("")}</div></div>` : "";
-  const NX = N.next, nextS = NX ? `<div class="card"><h3>다음 등급: ${esc(NX.name)} <small>지금 ${esc(PN.GR[G])}</small></h3>${meter(NX.pct, 100, "var(--gold)")}<div class="a6pn-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.ok ? "✓" : x.now || "…"}</b></span>`).join("")}</div><div>${NX.locks.map((n) => `<span class="a6pn-lock">🔒 ${esc(n)}</span>`).join("")}</div></div>` : "";
+  const NX = N.next, nextS = NX ? `<div class="card"><h3>다음 등급: ${esc(NX.name)} <small>지금 ${esc(PN.GR[G])}</small></h3>${meter(NX.pct, 100, "var(--gold)")}<div class="a6pn-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.ok ? "✓" : x.now || "…"}</b></span>`).join("")}</div></div>` : "";
   if (P2U.tabs(c) && P2U.tab() === 1) return `${boardHead("pioneer")}${P2U.tabs(c)}${P2U.board2(c)}`; /* 2묶음: 두 번째 모임 탭 */
   return `${boardHead("pioneer")}${P2U.tabs(c)}${head}${P4U.mixCard(c)}${P2U.cardsTop(c)}${meet}${world(c)}${rc}${grow}${P3U.tech(c)}${ledger}${cls}${biz}${media}${hist}${P2U.cardsLow(c)}${P3U.people(c)}${nextS}`;
 }

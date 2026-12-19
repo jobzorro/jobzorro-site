@@ -38,6 +38,7 @@ export const WV_REQ = {
   webnovel: { a: ["mkt", 85], b: ["write", 110], da: ["num", 120], db: ["sense", 115] }, tutoring: { a: ["career", 95], b: ["talk", 130], da: ["career", 120], db: ["talk", 155] },
   chicken: { a: ["talk", 60], b: ["num", 85], da: ["hands", 140], db: ["num", 115] }, vibe: { a: ["sense", 90], b: ["career", 100], da: ["num", 150], db: ["talk", 80] },
 };
+if (D.INV2_ON) WV_REQ.ucafe = { a: ["mkt", 75], b: ["sense", 45], da: ["num", 100], db: ["hands", 120] }; // 12-19 INV2: 무인카페는 갈아타기 조건이 그 투잡으로 오르는 능력치보다 높아 한 판도 못 갈아탔다(1차가 온 달 봇 마케팅 가운데 47 · 감각 23, 2차 숫자감각 107 · 손재주 123). 봇 셋에 하나쯤이 두 번 다 갈아타는 높이로 내린다(80/48 이면 셋에 하나, 72/43 이면 거의 다)
 if (typeof process !== "undefined" && process.env?.WVREQ) Object.assign(WV_REQ, JSON.parse(process.env.WVREQ)); // 봇 시험용
 // 3회차 특전(회차구조 시안, 대표 승인): 지난 판에 안 가 본 길만 조건 −10. tok = "투잡:길"(지난 판들에 간 길은 s.ng.wvGone)
 const reqCutFor = (s, tok) => (tok && (s.ng?.wvGone || []).includes(tok) ? 0 : RD.reqCut(s));
