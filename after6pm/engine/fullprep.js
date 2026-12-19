@@ -28,6 +28,7 @@ const st = (s) => (s.fp = s.fp || { prep: {}, wk: {}, t0: null, last: {}, loss: 
 
 // ── 투잡 묶음 · 대책 셋(k: money 돈 · mkt 마케팅 판정 · talk 말빨 판정) ──
 export const GROUP = { pr: "space", airbnb: "space", ucafe: "space", chicken: "space", carwash: "visit", petsit: "visit", tutoring: "visit", tarot: "visit", buying: "online", insta: "online", vibe: "online", webnovel: "online", club: "meet" }; // 12-16 취미 모임은 전용 묶음 meet(온라인 묶음의 '광고 집행'·'평일 업로드·라이브 시간표'가 모임에 뜨던 것). 손해 세기(hitOf)는 묶음 값이 없으면 기본값이라 그대로다
+if (D.PIONEER_ON && D.PN4_ON) GROUP.pioneer = "meet"; // 12-18 취미 개척: 취미 모임과 같은 meet 묶음(모임·클래스로 사람을 모은다)
 export const groupOf = (job) => GROUP[job] || "online";
 export const hitOf = (job) => FULLPREP.hitJ?.[job] ?? FULLPREP.hitG?.[groupOf(job)] ?? FULLPREP.hit; // 평일 손님 부족 세기
 { const E = typeof process !== "undefined" ? process.env || {} : {}; if (E.FPHG) { const o = JSON.parse(E.FPHG); if (o.hitG) FULLPREP.hitG = { ...FULLPREP.hitG, ...o.hitG }; if (o.hitJ) FULLPREP.hitJ = { ...FULLPREP.hitJ, ...o.hitJ }; } } // 봇 시험용 덮어쓰기
@@ -92,6 +93,10 @@ export const MEAS_J = {
     2: ["비슷한 장르 작가와 서로의 연재를 소개하는 글을 올렸다. 평일 조회수가 같이 올랐다.", "협업 제안 쪽지 열 통 가운데 두 통에 답이 왔다. 한 번 해 보자는 말이 제일 반갑다."] },
   vibe: { 1: ["화·목 저녁 8시 업데이트 공지를 고정했다. 셋째 주부터 같은 사용자들이 먼저 들어왔다.", "평일 아침 7시 개발 일지를 한 달 지켰다. 출근길 사용자가 생겼다."] },
 };
+if (D.PIONEER_ON && D.PN4_ON) MEAS_J.pioneer = { // 12-18 취미 개척: 모임 글 대신 클래스·워크숍 글
+  0: ["평일 저녁 '처음 해 보는 날'을 열었다. 재료값은 내가 냈다. 일곱 명이 왔고 셋이 클래스를 신청했다.", "근처 회사 동호회에 평일 저녁 체험을 열어 줬다. 다음 주에 단체 문의가 들어왔다."],
+  1: ["화·목 저녁 8시를 고정 클래스로 정해 알렸다. 셋째 주부터 같은 얼굴들이 왔다.", "평일 아침 7시 짧은 시연 영상을 한 달 올렸다. 출근길에 본 사람들이 문의를 남겼다."],
+  2: ["근처 회사 교육 담당에게 평일 낮 워크숍을 제안했다. 다음 달 일정표에 이름이 실렸다.", "문화센터에 평일 오전 강좌로 제안했다. 은퇴하신 분들로 첫 반이 찼다."] };
 export const okOf = (job, i) => MEAS_J[job]?.[i] || MEAS[groupOf(job)]?.[i]?.ok || [];
 
 // ── 준비도 네 칸 ──
@@ -158,6 +163,7 @@ export function onQuit(s, ok) { if (!FULLPREP.on) return; st(s).rq = !!ok; markO
 // ── 첫 주 장면 ──
 const WEEK_G = { space: "화요일 오후 2시, 예약표가 비어 있다.", visit: "평일 낮 예약 알림이 한 번도 안 울렸다.", online: "평일 낮 알림이 조용하다." };
 const WEEK_GJ = { ucafe: "화요일 오후 2시, 매장에 손님이 한 명도 없다.", chicken: "화요일 오후 2시, 배달 앱 주문이 한 건도 없다.", airbnb: "화요일 밤, 방이 전부 비어 있다.", buying: "평일 낮 주문 알림이 조용하다.", insta: "평일 낮 협찬 문의 메일함이 조용하다.", vibe: "평일 낮 결제 알림이 조용하다.", webnovel: "평일 낮 조회수 그래프가 바닥에 붙어 있다.", club: "평일 저녁 모임 신청이 조용하다." };
+if (D.PIONEER_ON && D.PN4_ON) WEEK_GJ.pioneer = "평일 낮 클래스 문의가 한 건도 없다."; // 12-18 취미 개척
 const WEEK = {
   hi: ["그래도 준비해 둔 게 있다. 단골 몇 명에게 평일 쿠폰을 보냈다. 오후 4시에 첫 답장이 왔다.", "예상한 일이다. 회사 다니며 모아 둔 손님 명단을 꺼냈다. 이번 주는 이걸로 버틴다."],
   mid: ["주말엔 꽉 찼는데 평일은 다른 가게 같다. 회사 다닐 땐 평일 낮을 본 적이 없다.", "휴대폰만 세 번 새로 고쳤다. 주말 장사와 평일 장사는 다른 일이었다."],

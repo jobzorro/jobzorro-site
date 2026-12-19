@@ -14,6 +14,7 @@ import * as PW from "./prwave.js"; // 11-23 컨셉 위기·컨셉 잠금·관리
 import * as RVW from "./review.js"; // v4.28 경쟁사 가격표·가격 전쟁·후기 사건
 import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
 import * as SP from "./space.js"; // 11-25 건물 장기 임대(월세 그대로)·히든 길 켜짐 여부
+import * as BZ2 from "./jobs/biz2.js"; // 12-17 사업형 공통 틀(스위치 BIZ2_ON). 이 파일 맨 끝에서 use() 로 함수를 넘긴다
 import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(공통 엔진)
 
 // 12-13 파티룸 낮의 일(대표 "본업으로 안 가면 힘든 게 맞다 · 본업으로 가면 더 큰 길이 열리는 느낌"). 글은 data/day_jobs/pr.json
@@ -900,8 +901,8 @@ export function furnChoose(s, i) {
   const o = s._prFurn; if (!o) return []; const rm = s.pr.rooms.find((x) => x.id === o.id); if (!rm) return [];
   const H = D.PR_HARD, R0 = R(s), pay = (v) => { s.cash -= v; addMoney(s, "exp", "가구·소품 교체", v); };
   const st0 = rm.stale || 0;
-  if (i === 0) { pay(o.c); rm.furnAt = s.t + R0.int(H.furn[0], H.furn[1]); rm.rating = clamp(rm.rating + 0.1, 2.5, 4.98); rm.stale = st0 * PR_MV.stale.furn; return [`가구 교체 −${won(o.c)}`, `${rm.name} 별점 +0.1`, ...(st0 >= 0.01 ? [`식상함 −${Math.round(st0 * 100)}% → −${Math.round(rm.stale * 100)}%`] : [])]; }
-  if (i === 1) { const c = Math.round(o.c * 0.45); pay(c); rm.furnAt = s.t + 18; rm.stale = st0 * PR_MV.stale.furnPart; return [`부분 교체 −${won(c)}`]; }
+  if (i === 0) { pay(o.c); if (D.BIZ2_ON) rm.fT = s.t; /* 12-17 사업형 틀: 낡음 막대가 0부터 */ rm.furnAt = s.t + R0.int(H.furn[0], H.furn[1]); rm.rating = clamp(rm.rating + 0.1, 2.5, 4.98); rm.stale = st0 * PR_MV.stale.furn; return [`가구 교체 −${won(o.c)}`, `${rm.name} 별점 +0.1`, ...(st0 >= 0.01 ? [`식상함 −${Math.round(st0 * 100)}% → −${Math.round(rm.stale * 100)}%`] : [])]; }
+  if (i === 1) { const c = Math.round(o.c * 0.45); pay(c); rm.furnAt = s.t + 18; if (D.BIZ2_ON) rm.fT = s.t - 18; /* 12-17 부분 교체는 낡음 절반쯤(40) */ rm.stale = st0 * PR_MV.stale.furnPart; return [`부분 교체 −${won(c)}`]; }
   return [`${rm.name} 별점이 조금씩 내려간다`];
 }
 // 11-27 "이 자리도 오래됐다": 지점마다 한 번(문 연 지 54달, 또는 1년 평균 이익이 고점보다 30% 넘게 줄었을 때)
@@ -1149,3 +1150,4 @@ export const PR_CHOOSE = {
     return ["가격 그대로: 전쟁 동안 시세가 내려가 예약이 조금 준다"];
   },
 };
+BZ2.use("pr", { moveInfo, closeRoom, furnChoose, setConcept, conceptOk, roomStats }); // 12-17 사업형 공통 틀(engine/jobs/biz2.js)

@@ -558,7 +558,7 @@ export const PR_RENT = { per: [5, 8], cap: 160, capSize: 32, min: 80, minSize: 1
 export const PR_SIZE = {
   ppl: (z) => (z <= 17 ? Math.round(z * 20 / 17) : z <= 30 ? Math.round(20 + (z - 17) * 25 / 13) : z < 50 ? Math.round(45 + (z - 30) * 1.75) : 80),
   cap: (z) => (z <= 20 ? Math.round(z * 0.75) : z < 30 ? Math.round(15 + (z - 20) * 2.5) : z < 50 ? 40 + (z - 30) * 2 : 80),
-  pf: (cap) => (cap <= 40 ? Math.max(0.85, Math.pow(cap / 15, 0.55)) : Math.pow(40 / 15, 0.55) * cap / 40),
+  pf: (cap) => (cap < 15 ? Math.max(0.72, cap / 15) /* 12-16 밤 작은 방은 1건 값이 더 낮다(전에는 0.85 바닥) */ : cap <= 40 ? Math.pow(cap / 15, 0.55) : Math.pow(40 / 15, 0.55) * cap / 40),
   small: 1.05, big: [0.15, 0.3, 0.7], occ: [0.85, 0.92, 1.08],
 };
 export const DISTRICTS = {
@@ -592,9 +592,9 @@ export const INTERIORS = [
 export const PR_SEASON = [
 // 11-21 비수기 상향(원래 3월 0.72/0.38 · 4월 0.78/0.42 · 5월 0.82/0.42 · 6월 0.72/0.38 · 9월 0.72/0.38 · 10월 0.82/0.42 · 11월 0.85/0.5)
   { we: 1.25, wk: 0.8, el: 0.8 }, { we: 0.88, wk: 0.5, el: 1.3 } /* 11-25 2월: 성수기 → 비수기 */, { we: 0.8, wk: 0.46, el: 1.3 }, { we: 0.85, wk: 0.48, el: 1.3 }, { we: 0.88, wk: 0.48, el: 1.3 }, { we: 0.8, wk: 0.46, el: 1.3 },
-  { we: 1.2, wk: 0.8, el: 0.8 }, { we: 1.25, wk: 0.85, el: 0.8 }, { we: 0.8, wk: 0.46, el: 1.3 }, { we: 0.88, wk: 0.48, el: 1.3 }, { we: 1.2, wk: 0.8, el: 0.8 } /* 11-25 11월: 비수기 → 성수기(송년 모임) */, { we: 1.5, wk: 1.2, el: 0.3 } /* 12-16 밤 12월 덜 몰리게(전에는 1.7/1.5). 2회차 100판: 24평 안팎 지점 이익 12월 702 → 571만 · 3·4·9·10월 37~56만 · 1월 251만, 파이어 53 → 41% */ /* 11-25 12월 가격 탄력 0.5 → 0.3: 비싸도 온다 */,
+  { we: 1.2, wk: 0.8, el: 0.8 }, { we: 1.25, wk: 0.85, el: 0.8 }, { we: 0.8, wk: 0.46, el: 1.3 }, { we: 0.88, wk: 0.48, el: 1.3 }, { we: 1.2, wk: 0.8, el: 0.8 } /* 11-25 11월: 비수기 → 성수기(송년 모임) */, { we: 1.7, wk: 1.4, el: 0.3 } /* 12-16 밤 2차: 평달 건수를 줄이고(PR_K 0.36 → 0.32) 12월은 30건 넘게. 1차 12월 덜 몰리게(전에는 1.7/1.5). 2회차 100판: 24평 안팎 지점 이익 12월 702 → 571만 · 3·4·9·10월 37~56만 · 1월 251만, 파이어 53 → 41% */ /* 11-25 12월 가격 탄력 0.5 → 0.3: 비싸도 온다 */,
 ];
-export const PR_K = 0.36; // 11-26 60칸 조합(대표 결정): 한 달 60칸(하루 2타임) 기준 예약률 비수기 20~30% · 성수기 40~50% · 12월 60~70%. 봇 300판: 2회차 파이어 32% · 1회차 5년 순자산 가운데 0.87억 · 파산 9%(대표: 그대로 둔다). 전에는 46칸에 0.62 // 11-25 월세를 내리면서 예약률을 낮췄다(0.82 → 0.62). 봇 2회차 파이어가 30% 안팎에 오게 맞춘 값(0.65면 38%, 0.72면 43%, 0.78이면 53%). 1회차는 pr.js PR_R1.occ 로 따로 맞춘다. 봇 손잡이: 환경변수 PRK
+export const PR_K = 0.32; /* 12-16 밤 대표 "한달 평균이 16~20건 … 안될땐 11~14건 … 12월은 30건도 넘고": 2회차 100판 지점 한 곳 평균 18.3건(평달 13~15 · 대목 22~23 · 12월 33), 1건 값 17평 이하 평달 15만 · 24평 18만, 파이어 39% */ // 11-26 60칸 조합(대표 결정): 한 달 60칸(하루 2타임) 기준 예약률 비수기 20~30% · 성수기 40~50% · 12월 60~70%. 봇 300판: 2회차 파이어 32% · 1회차 5년 순자산 가운데 0.87억 · 파산 9%(대표: 그대로 둔다). 전에는 46칸에 0.62 // 11-25 월세를 내리면서 예약률을 낮췄다(0.82 → 0.62). 봇 2회차 파이어가 30% 안팎에 오게 맞춘 값(0.65면 38%, 0.72면 43%, 0.78이면 53%). 1회차는 pr.js PR_R1.occ 로 따로 맞춘다. 봇 손잡이: 환경변수 PRK
 // v4.27 파티룸 업계 현실(과포화·가격 상한·계속 나가는 투자비). 계산은 engine/pr.js
 // priceInfl: 시세가 해마다 오르는 비율(물가 2.5%보다 훨씬 낮음 = 가격은 못 올리는데 비용만 오른다)
 // compIn: 새 파티룸이 생길 확률 추가(달마다) · compMax: 동네 경쟁 상한(기본 최대 + 이만큼)
@@ -717,12 +717,24 @@ export const PR_EASE = ((typeof process !== "undefined" && process.env?.PR_EASE)
 export const CB_STAGE_ON = _sw("CBSTG", "cbstg"); // 12-01 취미 모임 보드 단계화(소모임 → 정기 모임 → 유료 커뮤니티 → 동네 브랜드). 기본 켬. 끄기: CBSTG=0 · 주소 -cbstgoff
 export const AB_STAGE_ON = _sw("ABSTG", "abstg"); // 12-01 에어씨앤씨 보드 단계화(대표 "오케이"). 기본 켬. 끄기: ABSTG=0 · 주소 -abstgoff
 export const AB_TEAM_ON = _sw("ABTEAM", "abteam"); // 12-12 에어씨앤씨 같이 하는 사람들(jobs/abnb_team.js). 기본 켬. 봇 견주기: ABTEAM=0
+export const BIZ2_ON = _sw("BIZ2", "biz2"); /* 12-17 사업형 공통 틀: 파티룸·무인카페·치킨집도 에어씨앤씨처럼 낡음 막대·손보기·바꾸기·지금 넘기면 얼마(engine/jobs/biz2.js · 화면 jobs/biz2_ui.js). 기본 켬. 끄기: 봇 BIZ2=0 · 주소 -biz2off */
+export const AB_BIZ_ON = _sw("ABBIZ", "abbiz"); /* 12-17 에어씨앤씨 사업형: 낡음·손보기·바꾸기·넘기기(engine/jobs/abnb_biz.js). 기본 켬. 끄기: 봇 ABBIZ=0 · 주소 -abbizoff */
+export const BY_BIZ_ON = _sw("BYBIZ", "bybiz"); /* 12-17 구매대행 사업형: 운영 이익 배율 · 가게 낡음 · 손보기 · 채널 바꾸기 · 넘기기(engine/jobs/buying_biz.js). 기본 켬. 끄기: 봇 BYBIZ=0 · 주소 -bybizoff */
 export const TR_STAGE_ON = _sw("TRSTG", "trstg"); // 12-01 타로 보드 단계화(친구 봐주기 → 온라인 무료 상담 → 단골 상담가 → 전문 상담가 → 상담실). 기본 켬. 끄기: TRSTG=0 · 주소 -trstgoff
 export const PS_STAGE_ON = _sw("PSSTG", "psstg"); // 12-01 펫시팅 보드 단계화(대표 "오케이"). 기본 켬. 끄기: PSSTG=0 · 주소 -psstgoff
 export const UC_STAGE_ON = _sw("UCSTG", "ucstg"); // 12-16 무인카페 보드 단계화(셔터 올린 날 → 동네 단골 → 흑자 사장님 → 2호점 → 무인 체인 오너, engine/ucafe.js stg). 기본 켬. 끄기: UCSTG=0 · 주소 -ucstgoff
 export const UC_SHELF_ON = _sw("UCSHELF", "ucshelf"); // 12-16 무인카페 진열 구성(품목 20 · 매장 크기별 칸) · 점검 갈래(청소 · 기계 · 진열) · 관리 대행 부탁 · 상권 지도(engine/ucafe_shelf.js, 손잡이 UC_SHELF 는 이 파일 맨 끝). 기본 켬. 끄기: UCSHELF=0 · 주소 -ucshelfoff
 export const LOVE_TENSION_ON = _sw("LVT", "lvt"); // 12-02 연애 1차 "결혼 전 긴장 묶음"(마음 가리기 · 고백 타이밍 · 경쟁자 · 위기·서운함 · 프러포즈 관문). 기본 켬. 끄기: 봇 LVT=0 · 주소 -lvtoff. 내용은 engine/love.js LVT
 export const PT_QA_ON = _sw("PTQA", "ptqa"); // 12-16 말 걸기 질문·대답 맞추기(대표 "취미에서 사람 질문하고 답이 맞지 않는 경우가 많다"): 그 사람이 물으면 보기 셋이 그 질문의 대답, 좋은 대답은 성격이 정한다(engine/ptalk.js sceneQ · core.js plainTalkQ). 기본 켬. 끄기: 봇 PTQA=0 · 주소 -ptqaoff
+export const CURVE_ON = _sw("CURVE", "curve"); /* 12-17 투잡 수입 곡선 네 갈래(대표 "추천대로 시작"): 하락형 투잡의 시장 온도(engine/curve.js). 기본 켬. 끄기: 봇 CURVE=0 · 주소 -curveoff */
+// 12-17 튜토리얼·지도 개선 A 묶음(지인 후기 "모르고 죽음"·"지도 왔다 갔다"): 살아남는 규칙 카드 · 위험 경고 · 번아웃 칸 · 장소 '다른 곳' 줄 · 뒤로 = 지도 · 정확한 바로 가기. 끄기: 주소 -tutoff
+export const TUT_ON = _sw("TUT", "tut");
+export const PIONEER_ON = typeof process !== "undefined" && process.env?.PIONEER ? process.env.PIONEER !== "0" : _sw("PIONEER", "pioneer"); /* 12-19 4묶음 끝: 기본 켬. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */ /* 12-17 새 투잡 '취미 개척'(engine/jobs/pioneer.js, 1묶음 작업본). 끄면 투잡 목록에 없고 지금 게임과 같다. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */
+export const PN2_ON = PIONEER_ON && _sw("PN2", "pn2"); /* 12-17 취미 개척 2묶음(engine/jobs/pioneer2.js · pioneer2_ev.js): 유행이 오는 해 · 따라 하는 사람 · 유명인 · 모임장 두 개 · 운영진(부모임장·총무·홍보 담당·강사 보조). 끄면 1묶음과 같다. 끄기: 봇 PN2=0 · 주소 -pn2off */
+export const PN3_ON = PN2_ON && _sw("PN3", "pn3"); /* 12-17 취미 개척 3묶음(engine/jobs/pioneer3.js · pioneer3_ev.js): 취미마다 관심 갖는 기존 인물 · 첫 세 명의 갈림 · 나만의 기술 · 연애 인물 서하늬(c162) · 라이벌·유명인 얼굴(c163~c166). 끄면 2묶음과 같다. 끄기: 봇 PN3=0 · 주소 -pn3off */
+export const PN4_ON = PN3_ON && _sw("PN4", "pn4"); /* 12-18 취미 개척 4묶음(engine/jobs/pioneer4.js · pioneer4_ev.js): 시너지 여섯 · 특전 둘 · 숨은 특성 둘 · 단계 화보 · 엔딩 넷 · 운영진 칸 · 10년 섞기 · 클래스 미니게임. 끄면 3묶음과 같다. 끄기: 봇 PN4=0 · 주소 -pn4off */
+if (PN4_ON) MG_STAT.of.pioneer = "talk"; // 12-18 4묶음: 취미 개척 미니게임 대성공·실전 경험 능력치(클래스 = 말빨). 끄면 예전처럼 없음(달마다 실전 경험 능력치가 안 붙는다)
+Object.assign(ACT_SN, { pn_find: "취미 고르기", pn_make: "취미 만들기", pn_meet: "모임 열기", pn_recruit: "사람 모으기", pn_practice: "연습", pn_study: "연구", pn_log: "기록", pn_fee: "참가비", pn_class: "원데이 클래스", pn_course: "정규 과정", pn_biz: "워크숍", pn_media: "책·영상", pn_invest: "사업 장치", pn_up: "의견 반영", pn_open2: "둘째 모임", pn_make2: "둘째 이름 짓기", pn_close2: "둘째 닫기", pn_role: "운영진", pn_pay: "수고비", pn_thanks: "운영진 회식" }); // 12-18 4묶음: 취미 개척 행동 짧은 이름(화면 글만)
 export const PETSIT_ON = true; // 11-26 인물·글·그림을 갖춰 연다(대표 "배포"). 끄려면 false
 export const SIDEJOBS = {
   pr: { n: "파티룸", type: "투자", ic: "door", play: true, fit: ["num", "sense", "hands"], cap: "3,000만~", hours: "주 6~10시간", inc: "월 순수익 약 200만", line: "입지가 전부. 청소·민원은 덤.", hint: "러닝크루·와인·보드게임 모임 뒤풀이에서" },
@@ -750,6 +762,7 @@ export const SIDEJOBS = {
   petsit: { n: "방문 펫시팅", type: "돌봄", ic: "heart", fit: ["sense", "write", "charm"], cap: "거의 0", hours: "약속한 날 저녁", inc: "부업 월 30~60만 · 회사로 키우면 달라짐", line: "노는 시간보다 약속을 지키는 시간.", hint: "고양이·강아지를 키우는 사람들, 동네 게시판에서" },
   club: { n: "취미 모임", type: "네트워크", ic: "users", fit: ["charm", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁", inc: "회원 20명이면 월 60~120만", line: "회원이 많을수록 잘된다. 내가 빠지면 흩어진다.", hard: "큰돈 벌기는 어렵다고 한다.", hint: "모이는 취미를 오래 다니면" },
   vibe: { n: "바이브코딩", type: "전문성", ic: "wrench", fit: ["num", "write", "sense"], cap: "구독료", hours: "주 6시간", inc: "월 100만 안팎", line: "AI에게 말로 시켜 만든다.", hint: "코딩 스터디, 보드게임·밴드 모임에서" },
+  pioneer: { n: "취미 개척", type: "네트워크", ic: "spark", fit: ["sense", "talk", "mkt"], cap: "거의 0", hours: "주 1회 저녁 + 연습", inc: "처음엔 거의 안 남는다 · 이름이 나면 클래스·키트·워크숍", line: "세상에 없던 취미를 만들고, 그 분야 1호 전문가가 된다.", hint: "보드게임·코딩·글쓰기·플라워 모임에서, '이거 하는 사람이 없네' 싶은 순간에" }, // 12-17 스위치 PIONEER_ON(끄면 engine/jobs/index.js 가 지운다)
 };
 // 11-23 투잡 갈래(장면 조건 req "space"·"online"·"platform", 라이벌 사건 글 갈래가 같이 쓴다)
 export const SJ_SPACE = ["pr", "airbnb", "ucafe", "chicken"]; // 가게·공간이 있는 투잡
@@ -1267,6 +1280,9 @@ export const SIDE_ITEMS = {
     { k: "app", n: "모임 앱·결제 수수료", rate: 0.05, of: "rev" }, { k: "gear", n: "장비·비품", fix: 3 }, { k: "move", n: "운영자 교통·식비", per: "runs", v: 1 }, { k: "ad", n: "모집 홍보(앱 노출)", fix: 2 },
     { k: "staff", n: "진행 도우미(20명 넘는 모임)", per: "helps", v: 8 }, // 12-16 정원이 평수를 따라 45명까지 커져서 사람 수에 붙는 비용
   ] },
+  pioneer: { label: "취미 개척 부대비용", items: [ /* 12-17 취미 개척(engine/jobs/pioneer.js). fix 는 등급별(입문자 → 1호 전문가) */
+    { k: "app", n: "모임 앱·결제 수수료", rate: 0.04, of: "rev" }, { k: "gear", n: "도구·연습 재료", fix: [0.5, 1.5, 3, 5, 8] }, { k: "move", n: "운영자 교통·식비", per: "meets", v: 0.4 }, { k: "ad", n: "소개 페이지·사진 정리 도구", fix: [0, 0, 2, 4, 6] },
+  ] },
 };
 // 12-16 저녁 대표 "구매대행 0.69 를 이름 있는 항목으로"(스위치 BY_FEE_ON): 구매대행 수입에서 떼는 판매비용. 값은 그 수입에서 떼는 비율(추정값). 갈래마다 합이 0.31 이면 예전 ×0.69 와 똑같이 남는다.
 //   ord 주문 대행 수수료 · ref 소개비 · stk 재고 판매 마진(마켓 수수료 12%는 BY_BAL.m3.mkt 가 이미 떼서 0) · dl 거래처 납품 이익. 반품 환불(BY_BAL.retLoss)·결제·포장(ovh)·환전 수수료(위 buying 표)와는 겹치지 않는다.
@@ -1285,6 +1301,7 @@ export const SIDE_K = Object.assign({
   tutoring: [1, 1.1, 1.35, 1.7, 2.1], insta: [1, 1, 1.1, 1.25, 1.4], vibe: [1, 1, 1.3, 1.65, 2], tarot: [1, 1, 1.5, 2.6, 4.2], webnovel: [1, 1, 1.1, 1.25, 1.4],
   petsit: [1, 1.2, 1.35], pr: 1.12, airbnb: 1.65, abOcc: 0.86, ucafe: 1.15, chicken: 1.04, carwash: 1.02, buying: 1.015, csStd: 0.85, csPrem: 1.4, csTop: 1.6,
 }, (typeof process !== "undefined" && process.env?.SCK ? JSON.parse(process.env.SCK) : {}));
+if (PN4_ON && SIDE_K.pioneer == null) SIDE_K.pioneer = [1, 1, 1, 1, 1]; // 12-18 4묶음: 취미 개척은 단계별 매출을 등급 돈 줄기(PN_BAL.fee·클래스·키트·워크숍·자문)로 이미 맞췄다(12-17 수입 곡선 · 파이어 27%). 그래서 1 배열(sideK 를 부르지 않아 값도 안 바뀐다). SIDE_ADJ 는 넣지 않는다: 항목별 부대비용 표(SIDE_ITEMS.pioneer)가 있어 비율 공제를 쓰지 않는다 · SJ_SPACE·SJ_PLATFORM 에도 안 넣는다(가게·플랫폼 수수료가 없는 투잡)
 // 12-16 저녁 취미 모임(대표 "C, B가도록하자"): CLUB_GUEST_ON 덤 칸 모임에서도 모임 전용 라이벌·스승 장면을 파티룸 줄기 사이에 '손님 장면'으로(engine/jobs/club_guest.js. 끄기: 봇 CLUBGUEST=0 · 주소 -clubguestoff)
 //   CLUB_MG_ON 큰 모임(분기 모임 크게 열기 · 연합 행사 등)에만 미니게임 한 판(jobs/club.js CLUB_MG · club_mg_ui.js · mg2/club1.js. 끄기: CLUBMG=0 · -clubmgoff)
 export const CLUB_GUEST_ON = !((typeof process !== "undefined" && process.env?.CLUBGUEST === "0") || _hashOn("-clubguestoff"));

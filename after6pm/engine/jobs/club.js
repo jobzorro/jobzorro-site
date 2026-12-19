@@ -27,6 +27,9 @@ export const KINDS = {
 // 엔딩 「대기 명단이 있는 모임」은 그대로 12달(endRun. 대표 결정). 단계 값(C.stg.sg)은 오르기만 해서 이미 오른 저장은 내려가지 않는다
 // 12-16 시계 줄이기(대표 "추천대로"): 12-15부터 모임은 파티룸 2차 고비(42~45세)에서만 시작해, 24달을 기다리면 4단계와 2부 목표를 50세 전에 못 본다 → stgRun 24 → 12.
 //   엔딩(endRun 12)과 같은 달이 된다: 그달엔 엔딩 화보 한 장에 4단계 해금 줄(🔓 모임 연혁)이 붙어 뜬다(STG_CINE 4 → core.js mergeUnlock. 12-05 전과 같은 꼴). 화보를 이미 본 저장은 해금 장면만 뜬다
+// 12-17 대표 "취미 모임은 이걸로 돈 벌기가 진짜 힘들어, 초반에 사람 많게 키우는 게 힘들고 돈을 찔끔찔끔": 새 회원 바탕(0.5)·모집·입소문을 줄이고 회비를 낮춘다. 스위치 CURVE_ON(끄면 전과 같음) · 봇 손잡이 CLS=JSON
+export const CL_SLOW = { on: D.CURVE_ON, base: 0.3, promo: 0.6, wom: 0.7, fee: 0.45, prf: 1 }; /* prf: 내 모임 회원이 파티룸 2차 길 B 감소를 푸는 몫 배율 */ /* 2회차 봇 80판 모임만의 한 달 남는 돈: 전 239 · 350 · 339 · 324만 → 13 · 58 · 60 · 62만(회비 0.6 이면 58 · 128 · 135 · 131). 모임 판 파이어 40 → 33%는 먼저 하던 파티룸 몫 */ if (typeof process !== "undefined" && process.env?.CLS) Object.assign(CL_SLOW, JSON.parse(process.env.CLS));
+const slw = (k) => (CL_SLOW.on ? CL_SLOW[k] : 1);
 export const CL_STG = { stgM3: 6, stgRun: 12, endRun: 12 };
 export const CL_BAL = { need: 6, weeks: 4, rentPer: 6, thin: 8, full: 20, seed: 0.5, wom: 0.05, promo: 1.2, leave: 0.045, thinLeave: 0.1, subPay: 25, subAt: 20, fees: [0.8, 1, 1.25, 1.5], after: 6, afterCost: 15, evP: 0.07, evGap: 10, partnerMax: 2, partnerDc: 55 };
 // 12-16 정원은 평수로(대표 "파티룸 평수에 따라 정원이 차이나게"): 17평 20명 · 20평 26명 · 30평 45명 · 50평부터 80명(defs PR_SIZE.ppl), 종목마다 끝(top: 와인·독서 45 · 보드게임·축구 50 · 밴드 18).
@@ -76,13 +79,14 @@ export function outlook(s) {
   const base = B.leave * K.keep * mod(s, "clLeave", 1);
   return { n: Math.round(C.members * rate), rate, sat: Math.round(sat), why, lv: rate >= base * 2 ? 2 : rate > base * 1.2 ? 1 : 0 };
 }
-export const feeOf = (s) => { const C = s.club, K = KINDS[C.kind]; return K ? Math.round(K.fee * CL_BAL.fees[C.fi ?? 1] * pi(s) * 10) / 10 : 0; };
+export const kindFee = (s, k) => { const K = KINDS[k]; return K ? Math.round(K.fee * CL_BAL.fees[1] * slw("fee") * pi(s) * 10) / 10 : 0; }; /* 12-17 QA: 모임 고르기 단추에 실제 회비 */
+export const feeOf = (s) => { const C = s.club, K = KINDS[C.kind]; return K ? Math.round(K.fee * CL_BAL.fees[C.fi ?? 1] * slw("fee") * pi(s) * 10) / 10 : 0; };
 export const venueOf = (s) => { const K = KINDS[s.club.kind]; return !K || !K.venue ? "none" : myRoom(s) ? "mine" : "rent"; };
 // 파티룸 2차 길 B: 유치한 모임 하나마다, 내 모임 회원 10명마다 감소의 4분의 1이 풀린다
 // 12-16 손잡이로 뺌(CL_PRF): part 유치한 모임 하나당 · mem 내 모임 회원 per 명마다(모임장 취미 하나 = per 명 몫) 풀리는 몫 · cap 다 합친 상한. 봇 시험: CLF='{"cap":0.5}'
 export const CL_PRF = { part: 0.25, mem: 0.25, per: 10, cap: 1 };
 if (typeof process !== "undefined" && process.env?.CLF) Object.assign(CL_PRF, JSON.parse(process.env.CLF));
-export function prFill(s) { const F = CL_PRF, p = s.pr?.partners || 0, m = SJ.isActive(s, "club") && venueOf(s) === "mine" ? Math.floor((s.club?.members || 0) / F.per) : 0; return clamp(F.part * p + F.mem * Math.max(m, hbHome(s)), 0, F.cap); }
+export function prFill(s) { const F = CL_PRF, p = s.pr?.partners || 0, m = SJ.isActive(s, "club") && venueOf(s) === "mine" ? Math.floor((s.club?.members || 0) / F.per) : 0; return clamp(F.part * p + F.mem * slw("prf") * Math.max(m, hbHome(s)), 0, F.cap); }
 // 12-15 대표 "취미 모임의 모임장 정도 되면 투잡이 아니더라도 시너지": 취미 등급 모임장(4)이고 그 취미가 파티룸과 이어지면(D.HOBBIES[id].jobs 에 pr — 러닝·사진·와인·보드게임·밴드·축구 관람)
 // 내 파티룸이 열려 있을 때 그 모임 하나를 회원 10명 몫으로 친다(모임 투잡과 같은 크기, 투잡 칸·잠금과 상관없음). 모임 투잡을 내 파티룸에서 하면 둘 중 큰 쪽. 끄기(측정용): 봇 HBPR=0
 const HBPR_OFF = typeof process !== "undefined" && process.env?.HBPR === "0";
@@ -292,8 +296,8 @@ export default {
     // 만족도: 진행을 채우면 오르고 빠지면 내려간다. 비싼 회비는 깎는다
     C.sat = clamp(C.sat - (C.sat - 60 - mod(s, "clSat", 0)) * 0.08 + (q - 0.75) * 16 - (C.fi >= 2 ? (C.fi - 1) * 2 : 0) - (C.members > cap * 0.95 ? 2 : 0), 0, 100);
     // 새 회원: 모집 + 입소문(썰렁하면 입소문이 안 난다)
-    const thin = C.members < B.thin, wom = thin ? 0 : C.members * B.wom * (C.sat / 70);
-    let join = (0.5 + C.promo * B.promo * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * (1 + 0.15 * r.normal());
+    const thin = C.members < B.thin, wom = thin ? 0 : C.members * B.wom * slw("wom") * (C.sat / 70);
+    let join = ((CL_SLOW.on ? CL_SLOW.base : 0.5) + C.promo * B.promo * slw("promo") * (1 + (s.st.mkt || 0) / 200) + wom) * season * (1 + (s.st.charm || 0) / 400) * (C.prepay ? 0.85 : 1) * mod(s, "clJoin", 1) * (1 + 0.15 * r.normal());
     const leaveR = (B.leave + (thin ? B.thinLeave : 0) + Math.max(0, 55 - C.sat) / 180 + (C.fi >= 2 ? (C.fi - 1) * 0.02 : 0)) * K.keep * (season < 1 ? 1.5 : 1) * mod(s, "clLeave", 1);
     const leave = C.members * leaveR;
     const next = Math.round(C.members + Math.max(0, join) - leave);

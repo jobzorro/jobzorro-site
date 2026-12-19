@@ -22,7 +22,7 @@ const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
 // ───────── 상수(밸런스는 총괄이 최종 조정. 연 판 파이어율 40% 언저리 목표) ─────────
 export const H2_REW = {
   fail: { fix: 90, space: 1.6 }, // 폐업 컨설턴트·실패 강연. 망한 투잡이 공간형이면 단가 ×1.6
-  combo: { cut: 0.08, fix: { pr_insta: 120, tarot_webnovel: 80, tutoring_cs: 100, vibe_ucafe: 80, chicken_airbnb: 110, petsit_airbnb: 90 }, lump: { vibe_ucafe: 600 } }, // 두 투잡 모두 부대비용 −8%p
+  combo: { cut: 0.08, fix: { pr_insta: 120, tarot_webnovel: 80, tutoring_cs: 100, vibe_ucafe: 80, chicken_airbnb: 110, petsit_airbnb: 90, pioneer_vibe: 90 }, lump: { vibe_ucafe: 600 } }, // 두 투잡 모두 부대비용 −8%p
   rival: { fix: 80, cut: 0.15 }, // 라이벌과 동업: 지점 합치기(규모의 경제)
   mentee: { fix: 150 }, // 제자가 임원: 사내 강의 독점
   land: { cut: 0.12 }, // 건물주와 장기 고정 임대: 공간형 투잡 전부
@@ -105,7 +105,9 @@ const COMBOS = { pr_insta: ["pr", "insta", "공간 크리에이터", ["팔로워
   tutoring_cs: ["tutoring", "cs", "입시부터 취업까지 원스톱", ["컨설팅 합격 30명", (s) => s.cs?.passes || 0, 30], "studyst", "과외 학생이 대학에 가고, 졸업하면 취업 컨설팅으로 돌아온다"],
   petsit_airbnb: ["petsit", "airbnb", "반려동물 동반 숙소", ["펫시팅 단골 3가구", (s) => (s.petsit?.homes || []).filter((h) => h.trust >= 70).length, 3], "airbnb", "고양이와 함께 묵는 숙소. 체크인부터 돌봄까지 한 사람이 본다. 보호자는 여행지에서도 보고서를 받는다"],
   vibe_ucafe: ["vibe", "ucafe", "무인 매장 솔루션", ["바이브 Lv3", (s) => s.vibe?.lv || 0, 3], "cowork", "내 무인카페에 쓰던 프로그램을 다른 사장님들께 판다"],
-  chicken_airbnb: ["chicken", "airbnb", "외국인 치맥 투어", ["외국어 100", (s) => s.st.lang || 0, 100], "pub", "숙소 게스트를 내 가게로. 치맥이 여행 코스가 됐다"] };
+  chicken_airbnb: ["chicken", "airbnb", "외국인 치맥 투어", ["외국어 100", (s) => s.st.lang || 0, 100], "pub", "숙소 게스트를 내 가게로. 치맥이 여행 코스가 됐다"],
+  // 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 없다): 취미 개척 × 바이브코딩. 화보 h2_cb_pioneer_vibe
+  ...(D.PIONEER_ON && D.PN4_ON ? { pioneer_vibe: ["pioneer", "vibe", "수강생이 첫 고객이 된 스튜디오", ["가르친 수강생 100명", (s) => Math.floor(s.pioneer?.studs || 0), 100], "cowork", "수업 끝나고 남은 수강생들이 자기 회사 일을 들고 왔다. 모임 신청 페이지를 만들던 손으로 그 회사들의 앱을 만든다"] } : {}) };
 
 export const P2 = {
   fail: { cat: "실패", n: "폐업 컨설턴트", bg: "consult",
@@ -120,7 +122,7 @@ export const P2 = {
     c: [[`${JN(a)} + ${JN(b)} 함께 ${H2_P.comboM >= 24 ? "2년" : "1년"}`, (s, f) => Math.floor((f.bothM || 0) / 12 * 10) / 10, H2_P.comboM / 12], c3],
     where: () => [a, b], live: (s) => act(s, a) && act(s, b), ...(k === "petsit_airbnb" ? { who: () => "c128" } : {}), // 11-26 반려동물 동반 숙소는 라윤서(c128)의 소개로 시작
     hintOk: (s, f) => (f.bothM || 0) >= 6,
-    hint: { title: "두 일이 겹치는 자리", text: () => ({ pr_insta: "촬영팀이 DM을 보냈다. \"피드에 올린 그 파티룸, 저희 촬영 장소로 빌릴 수 있어요?\"", tarot_webnovel: "타로 손님이 말했다. \"선생님 웹소설 주인공 운명, 제 점괘랑 똑같던데요? 다음 화 미리 봐 주세요 ㅎㅎ\"", tutoring_cs: "과외 학생 어머니가 물었다. \"우리 애 대학 가면 취업도 선생님이 봐 주실 수 있어요?\"", petsit_airbnb: `${CHAR.c128?.name || "승무원 보호자"}: "우리 승무원 동료들이 자꾸 물어요. 고양이 데리고 묵을 데 없냐고요. 그쪽 숙소면 믿고 맡길 텐데. 숙소에 돌봄까지 붙이면 제가 단톡방에 바로 올릴게요."`, vibe_ucafe: "옆 동네 무인카페 사장님이 내 관리 화면을 보고 말했다. \"그 프로그램 어디서 샀어요? 저도 쓰고 싶은데.\"", chicken_airbnb: "숙소 게스트가 물었다. \"Is there good chicken near here?\" 내 가게 위치를 알려 줬다. 다음 날 친구 넷을 데려왔다." })[k] },
+    hint: { title: "두 일이 겹치는 자리", text: () => ({ pr_insta: "촬영팀이 DM을 보냈다. \"피드에 올린 그 파티룸, 저희 촬영 장소로 빌릴 수 있어요?\"", tarot_webnovel: "타로 손님이 말했다. \"선생님 웹소설 주인공 운명, 제 점괘랑 똑같던데요? 다음 화 미리 봐 주세요 ㅎㅎ\"", tutoring_cs: "과외 학생 어머니가 물었다. \"우리 애 대학 가면 취업도 선생님이 봐 주실 수 있어요?\"", petsit_airbnb: `${CHAR.c128?.name || "승무원 보호자"}: "우리 승무원 동료들이 자꾸 물어요. 고양이 데리고 묵을 데 없냐고요. 그쪽 숙소면 믿고 맡길 텐데. 숙소에 돌봄까지 붙이면 제가 단톡방에 바로 올릴게요."`, vibe_ucafe: "옆 동네 무인카페 사장님이 내 관리 화면을 보고 말했다. \"그 프로그램 어디서 샀어요? 저도 쓰고 싶은데.\"", chicken_airbnb: "숙소 게스트가 물었다. \"Is there good chicken near here?\" 내 가게 위치를 알려 줬다. 다음 날 친구 넷을 데려왔다.", pioneer_vibe: "수업이 끝나고 수강생 한 명이 남았다. \"선생님, 이 모임 신청 페이지 직접 만드신 거죠? 저희 회사 예약 화면도 하나 만들어 주실 수 있어요?\"" })[k] },
     open: () => `${line}. 두 투잡이 따로 놀지 않고 하나의 일이 됐다.`,
     rew: () => `새 수입원(월 고정)·두 투잡 부대비용 −${Math.round(H2_REW.combo.cut * 100)}${D.CUT_U}${H2_REW.combo.lump[k] ? ` · 첫 계약 ${H2_REW.combo.lump[k]}만` : ""} (둘 다 할 때만)`,
     R: () => ({ fix: H2_REW.combo.fix[k] || 80, cut: { [a]: H2_REW.combo.cut, [b]: H2_REW.combo.cut }, lump: H2_REW.combo.lump[k] || 0 }), risk: "combo" }])),

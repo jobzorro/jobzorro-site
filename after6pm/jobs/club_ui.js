@@ -44,7 +44,7 @@ export default {
     if (CL.STG_ON) { css(); CL.stageOf(S); }
     if (!C.kind) {
       const ks = CL.myKinds(S);
-      const pick = ks.length ? ks.map((k) => { const K = CL.KINDS[k]; return `<button class="btn" style="display:block;width:100%;text-align:left;margin-top:6px" data-act="cl_open" data-arg="${k}"><b>${esc(K.n)}</b> <span class="tiny gold">⚡1</span><div class="tiny muted">월 회비 ${K.fee}만 · 정원 ${K.cap}명 · ${esc(K.d)} · 다닌 횟수 ${S.hb.cnt[k] || 0}번</div></button>`; }).join("") : `<div class="small muted">모이는 취미(와인·독서·보드게임·러닝·밴드·사진·여행·축구 관람)를 ${B.need}번 넘게 다니면 열 수 있어요.</div>`;
+      const pick = ks.length ? ks.map((k) => { const K = CL.KINDS[k]; return `<button class="btn" style="display:block;width:100%;text-align:left;margin-top:6px" data-act="cl_open" data-arg="${k}"><b>${esc(K.n)}</b> <span class="tiny gold">⚡1</span><div class="tiny muted">월 회비 ${won(CL.kindFee(S, k))} · 정원 ${K.cap}명 · ${esc(K.d)} · 다닌 횟수 ${S.hb.cnt[k] || 0}번</div></button>`; }).join("") : `<div class="small muted">모이는 취미(와인·독서·보드게임·러닝·밴드·사진·여행·축구 관람)를 ${B.need}번 넘게 다니면 열 수 있어요.</div>`;
       return `${boardHead("club")}<div class="card"><h3>취미 모임 <small>모임 만들기 전</small></h3><div class="small">다녀 본 취미 중에서 종목을 골라요. 같이 다니던 사람들이 첫 회원이 돼요.</div>${pick}</div>${SJ_PARTNER(c)}`;
     }
     const K = CL.KINDS[C.kind], L = C.last, cap = CL.capOf(S), fee = CL.feeOf(S), v = CL.venueOf(S), need = B.weeks - (C.sub ? 2 : 0);

@@ -9,5 +9,6 @@ import club from "./club_ui.js"; // 11-23 취미 모임
 import petsit from "./petsit_ui.js"; // 11-24 방문 펫시팅
 import carwash from "./carwash_ui.js"; // 11-27 출장 세차
 import buying from "./buying_ui.js"; // 11-27 해외 구매대행
-import { PETSIT_ON, CARWASH_ON, BUYING_ON } from "../engine/defs.js";
-export const UI_PLUGINS = [tarot, webnovel, tutoring, chicken, vibe, club, PETSIT_ON ? petsit : null, CARWASH_ON ? carwash : null, BUYING_ON ? buying : null].filter(Boolean);
+import pioneer from "./pioneer_ui.js"; // 12-17 취미 개척
+import { PETSIT_ON, CARWASH_ON, BUYING_ON, PIONEER_ON } from "../engine/defs.js";
+export const UI_PLUGINS = [tarot, webnovel, tutoring, chicken, vibe, club, PETSIT_ON ? petsit : null, CARWASH_ON ? carwash : null, BUYING_ON ? buying : null, PIONEER_ON ? pioneer : null].filter(Boolean);

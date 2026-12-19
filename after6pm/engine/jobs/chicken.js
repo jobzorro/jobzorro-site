@@ -21,6 +21,7 @@ function famSettle(s, out) { const C = s.chicken; if (C.stores.length || !(C.fam
 import * as BR from "./chbrand.js"; // 11-23 브랜드 선택·브랜드 인기·갈아타기 제안
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 false)
+import * as BZ2 from "./biz2.js"; // 12-17 사업형 공통 틀(스위치 BIZ2_ON). 이 파일 맨 끝에서 use() 로 함수를 넘긴다
 import * as SP from "../space.js"; // 11-25 재계약 인상(건물주 성향)·지점 수 파손 배율·히든 길 켜짐 여부
 const CH_NWK = (typeof process !== "undefined" && +process.env.CHNWK) || 0.7; // 11-27 대표 결정: 순자산에는 가게 값(보증금을 뺀 영업양수도 값)의 70%만 넣는다. 팔 때는 전액. 봇 손잡이 CHNWK
 // 11-25 히든 길 '내 브랜드 독립'(hidden.js): 열린 뒤로는 가맹 본사가 없다. 재료 원가 −mat(매출 대비 %p), 본사 광고 분담금·리뉴얼 요구·본사 사건(근접 출점·영업지역·오너 논란) 없음.
@@ -358,7 +359,7 @@ function f30Choose(s, r, i, ok, name) {
   }
   if (name === "ch_renew") {
     const o = s._chRn || {}, st = C.stores.find((x) => x.id === o.id), R3 = CH_F30.renew; s._chRn = null; if (!st) return out;
-    const fresh = (m) => { st.freshM = m; st.old = false; st.refuseT = undefined; st.rating = clamp(st.rating + 0.05, 3.4, 5); out.push(`새 단장: ${m}달 동안 주문 +${Math.round(R3.boost * 100)}%`); };
+    const fresh = (m) => { if (D.BIZ2_ON) st.rnM = st.months; /* 12-17 낡음 막대가 0부터 */ st.freshM = m; st.old = false; st.refuseT = undefined; st.rating = clamp(st.rating + 0.05, 3.4, 5); out.push(`새 단장: ${m}달 동안 주문 +${Math.round(R3.boost * 100)}%`); };
     if (o.mode === "deny") { if (i === 0) { payBig(s, st, o.cost * R3.late, out); fresh(R3.boostM); } else out.push(...closeStore(s, st.id)); return out; }
     C.renewN = (C.renewN || 0) + 1;
     if (i === 0) { payBig(s, st, o.cost, out); fresh(R3.boostM); }
@@ -438,7 +439,7 @@ function openStore(s, r, type, opts = {}) {
   return [`${st.name} 계약·공사 시작`, `창업비 ${won(q.total)}`, ...(loanAdd ? [`창업대출 ${won(loanAdd)} (5년 원금 상환)`] : []), ...out];
 }
 const avgP = (st) => { const h = st.hist.slice(-6); return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
-export function sellPrice(s, st, f = 1) { const ap = Math.max(0, avgP(st)); return Math.round((st.dep + Math.min(ap * 14, st.invested * 0.9) + st.equip * Math.max(0, 1 - st.months / 60) * 0.3) * f / 10) * 10; }
+export function sellPrice(s, st, f = 1) { const ap = Math.max(0, avgP(st)); return Math.round((st.dep + Math.min(ap * BZ2.chKeyMo(st) /* 12-17 낡을수록 권리금 달 수가 준다(꺼져 있으면 14) */, st.invested * 0.9) + st.equip * Math.max(0, 1 - st.months / 60) * 0.3) * f / 10) * 10; }
 export function closeCost(s, st) { const pen = st.months < 60 ? Math.round(st.invested * 0.15) : 0; return { pen, back: Math.round(st.dep - 500 * pi(s) - pen) }; }
 function payLoan(s, st, out) { const C = s.chicken; const p = Math.min(st.loan || 0, C.loan); if (p > 0) { const l = s.loans.find((x) => x.n === "창업대출"); s.cash -= p; C.loan -= p; if (l) { l.amt -= p; if (l.amt <= 1) s.loans = s.loans.filter((x) => x !== l); } out.push(`창업대출 ${won(p)} 일시 상환`); } }
 // 12-12 점장이 있던 마지막 매장을 넘기거나 닫으면 투잡 칸이 준다. 막지는 않고 알린다(하던 투잡은 그대로)
@@ -622,6 +623,7 @@ export default {
       if (s.era?.winter) dem *= 0.95;
       if (st.app) dem *= 0.985;
       dem *= flagMul(st) * (st.freshM > 0 ? 1 + CH_F30.renew.boost : 1) * (st.old ? 1 - CH_F30.renew.old : 1); // 11-22 깃발·리뉴얼
+      dem *= BZ2.chMul(s, st); // 12-17 사업형 틀: 낡음 · 신메뉴(꺼져 있으면 1)
       dem = Math.max(0.2, dem * (1 + 0.05 * r.normal()));
       const orders = Math.round(T.base * D.sideK("chicken") * dem / 2.4), rev = Math.round(orders * 2.4 * P * st.price);
       const loyal = !indep && !st.old && age0 >= RL.loyal.from ? RL.loyal.mat : 0; // 장기 가맹점 물류 단가 인하
@@ -662,7 +664,7 @@ export default {
         if (st.freshM > 0) st.freshM--;
         if (st.revEv) st.revM = (st.revM || 0) + 1; else if (st.revOff > 0) st.revOff--;
         if (indep) { /* 독립한 가게엔 본사 리뉴얼 요구가 없다 */ }
-        else if (st.months % R3.every === 0 && st.renewAt !== st.months) { st.renewAt = st.months; fsc = renewScene(s, st, "ask"); }
+        else if (st.months % R3.every === 0 && st.renewAt !== st.months) { st.renewAt = st.months; if (BZ2.chSkipAsk(st)) notes.push(`${st.name}: 본사 리뉴얼 공문이 왔다. 얼마 전에 손본 매장이라 이번엔 넘어갔다`); else fsc = renewScene(s, st, "ask"); }
         else if (st.old && st.refuseT !== undefined && st.months - st.refuseT === R3.wait) { if (r.chance(R3.refuseP)) fsc = renewScene(s, st, "deny"); else { st.refuseT = undefined; notes.push(`${st.name}: 본사가 이번 재계약은 넘어갔다. 낡은 매장은 그대로`); } } }
       // 창업대출 원금: 5년 분할(이자는 대출 이자로 따로 나간다)
       if (st.loan > 0) { const p = Math.min(st.loan, Math.round((st.loan0 || st.loan) / 60)); st.loan -= p; C.loan = Math.max(0, C.loan - p); s.cash -= p; addMoney(s, "exp", "창업대출 원금", p); if (st.last) st.last.prin = p; const l = s.loans.find((x) => x.n === "창업대출"); if (l) { l.amt -= p; if (l.amt <= 1) s.loans = s.loans.filter((x) => x !== l); } }
@@ -750,3 +752,4 @@ export default {
     if (SYN.on(s, "ch_night")) { const n = s.chicken.stores.filter((x) => !x.mgr).length; s.co.eye = clamp(s.co.eye + 1.5 * n, 0, 100); }
   },
 };
+BZ2.use("ch", { sellPrice, sellStore, renewCost, CH_F30 }); // 12-17 사업형 공통 틀(engine/jobs/biz2.js)

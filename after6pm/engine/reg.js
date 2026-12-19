@@ -40,7 +40,7 @@ function register(P) {
   // 4) 마일스톤(화보 장면). end: true 면 투잡 엔딩(판 끝 에필로그·엔딩 도감)
   for (const m of P.milestones || []) {
     const x = { key: m.key, title: m.title, test: m.test, lines: m.lines, who: m.who };
-    if (m.end) { if (!m.key.startsWith(P.prefix)) warn(P, `엔딩 ${m.key} 는 접두사 ${P.prefix} 로 시작해야 함`); Object.assign(x, { end: true, job: k, kind: m.kind === "bad" ? "bad" : "good", epi: m.epi || "" }); }
+    if (m.end) { if (!m.key.startsWith(P.prefix) && !m.key.startsWith(P.prefix.slice(0, -1) + "end_")) warn(P, `엔딩 ${m.key} 는 접두사 ${P.prefix} 로 시작해야 함`); Object.assign(x, { end: true, job: k, kind: m.kind === "bad" ? "bad" : "good", epi: m.epi || "" }); }
     D.MOMENTS.push(x);
   }
   // 5) 특전 카드

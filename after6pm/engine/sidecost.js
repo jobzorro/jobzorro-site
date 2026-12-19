@@ -41,6 +41,7 @@ const COUNT = {
   petsit(s) { const C = s.petsit; return C && (C.homes?.length || C.g?.place) ? { visits: (C.homes || []).reduce((a, h) => a + (h.done || 0), 0), site: C.g?.place ? 1 : 0 } : null; },
   buying(s) { const B = s.buying; return B && B.mode >= 2 ? { orders: B.last?.ord || 0 } : null; }, // 주문 대행을 시작한 뒤부터
   carwash(s) { const C = s.carwash, L = C?.last; return C && (C.bases?.length || C.place) ? { runs: C.runs || 0, cars: (L?.mine || 0) + (L?.staffCars || 0) } : null; },
+  pioneer(s) { const T = s.pioneer, g = T?.groups?.[0]; return g?.made ? { stage: T.g || 1, meets: T.last?.meets || 0, rev: ["참가비", "소품", "클래스", "키트", "워크숍·강연", "책·영상·자문"].reduce((a, k) => a + inc(s, "취미 개척 " + k), 0) } : null; }, // 12-17 취미 개척
   club(s) { const C = s.club; return C?.kind && C.members ? { runs: C.last?.hosted || 0, members: C.members, helps: C.members > 20 ? (C.last?.hosted || 0) * Math.ceil((C.members - 20) / 10) : 0, rev: inc(s, "모임 회비") } : null; },
 };
 

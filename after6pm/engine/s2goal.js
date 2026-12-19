@@ -25,7 +25,9 @@ import { hashStr } from "./rng.js";
 
 export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
 export const ON = () => !!D.S2G_ON;
-const DATA = () => GEN.S2GOAL?.jobs || {};
+const PN4 = () => !!(D.PIONEER_ON && D.PN4_ON); // 12-18 취미 개척 4묶음: 꺼지면 jobs.pioneer 를 목록에서 뺀다(4투잡 차례 해시가 끈 판과 같게)
+let _J = null;
+const DATA = () => { if (_J) return _J; const J = GEN.S2GOAL?.jobs; if (!J) return {}; if (PN4() || !J.pioneer) return (_J = J); const { pioneer, ...R } = J; return (_J = R); };
 export const KEYS = () => Object.keys(DATA());
 export const def = (k) => DATA()[k] || null;
 const hn = (x) => hashStr(String(x)) >>> 0;
@@ -43,6 +45,7 @@ export function atEnd(s, k) {
     if (k === "tarot") return !!s.tarot && !TR.stageNext(s).next;
     if (k === "pr") return !!s.pr?.rooms?.length && (PR.STG_ON ? !PR.stageNext(s).next : s.pr.rooms.length >= 3);
     if (k === "cs") { if (!s.cs?.open) return false; return D.CSDESK_ON ? !CS.deskNext(s).next : !D.CS_LEVELS[s.cs.lv]; }
+    if (k === "pioneer") return PN4() && !!s.pioneer?.groups?.[0]?.made && !s.pioneer.groups[0].old && (s.pioneer.g || 0) >= 5; // 12-18 취미 개척: 1호 전문가(5단계) 뒤 · 12-19 새로 만든 취미 길만(글이 "내가 만든 취미로 · 대회가 세상에 하나도 없다")
   } catch (e) { console.warn("[2부 목표] 끝 단계 판정", k, e); }
   return false;
 }
@@ -102,6 +105,7 @@ function fillT(s, k, G, t, money) {
   { const mn = KN()[s.club?.kind] || "우리 모임"; x = x.replace(/\{모임:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(mn, a, b)).split("{모임}").join(mn); } // 12-08 QA2: {모임:을/를} = 받침에 맞는 조사('러닝 크루를')
   x = x.split("{방}").join(String(s.pr?.rooms?.[0]?.name || "").replace(/^\d+호점\s*/, "") || "첫 방"); // 12-08 QA2: 방 이름의 'N호점'은 떼고 쓴다(2부 글은 '호점'을 쓰지 않는다. 지금 2부 글에는 {방}이 없다)
   x = x.split("{곳}").join(String(Math.max(1, (G.c.ally || 0) + 1)));
+  if (x.includes("{취미")) { const pn = s.pioneer?.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」` : "내 취미"; x = x.replace(/\{취미:([^/{}]+)\/([^{}]+)\}/g, (_, a, b) => jo(pn, a, b)).split("{취미}").join(pn); } // 12-18 취미 개척: 내가 만든 취미 이름(「이름」)과 받침에 맞는 조사
   x = x.split("{제목}").join(G.f.loud ? "'운명을 바꾸는 타로'" : G.f.quiet ? "'카드를 덮고 나서 하는 이야기'" : "책");
   if (money != null) x = x.split("{돈}").join(won(Math.abs(Math.round(money * pi(s)))));
   return x;
@@ -249,6 +253,7 @@ export function forceEnd(s, k) {
   if (k === "club") { const C = s.club; if (!C) return false; if (!C.kind) C.kind = (CL.myKinds?.(s) || [])[0] || "wine"; C.members = Math.max(C.members || 0, CL.fullOf(s)); C.months = Math.max(C.months || 0, 40); C.lv = Math.max(C.lv || 0, 3); C.fullRun = Math.max(C.fullRun || 0, 24); if (D.CB_STAGE_ON) CL.stageTest(s, 4); }
   else if (k === "tarot") { if (!s.tarot) return false; s.tarot.lv = 5; if (D.TR_STAGE_ON) TR.stageTest(s, 5); }
   else if (k === "pr") { if (!s.pr) return false; if (PR.STG_ON) PR.stageTest(s, 4); }
+  else if (k === "pioneer") { const T = s.pioneer; if (!T || !PN4()) return false; const g = T.groups?.[0]; if (g && !g.made) Object.assign(g, { hb: g.hb || "scent", nm: g.nm || "나만의 향", way: g.way || { w: "cafe", p: "work", m: "play" }, made: true, t0: g.t0 ?? s.t }); T.g = Math.max(T.g || 0, 5); } // 12-18 시험 주소: 1호 전문가로 맞춘다
   else if (k === "cs") { if (!s.cs?.open) return false; if (D.CSDESK_ON) { CS.deskTestStage(s, 4); const c2 = s.cs.c2; if (c2?.open && !Object.keys(c2.open).some((x) => /:top$/.test(x))) c2.open["total:top"] = s.t; } else s.cs.lv = Math.max(s.cs.lv, D.CS_LEVELS.length); }
   return true;
 }

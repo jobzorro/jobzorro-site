@@ -82,10 +82,15 @@ const DEF = () => ({
 
 // ───────── 계산 도우미(화면에서도 씀) ─────────
 export const callsOn = (T) => T.lv >= 4;
+// ── 12-17 성장형(대표 "명성과 실력이 올라가서 돈버는 투잡"): 돈 받고 본 상담이 쌓일수록 1회 값이 오른다(lo → hi, n 건마다 남은 몫의 1/e). 초반은 덜 받고 후반은 더 받는다 ──
+//   끄기: 봇 CURVE=0 · 주소 -curveoff. 손잡이 TRF=JSON. 저장 칸 없음(T.paid 를 읽는다)
+export const TR_FAME = { on: D.CURVE_ON, lo: 0.5, hi: 1.3, n: 2000, cr: { on: true, from: 24, p: 0.05, gap: 14, mo: 4, k: 0.55 } }; /* 12-17 대표 "가격과 위기로 35~40%": hi 1.6 → 1.3 + 논란 바람 → 2회차 봇 80판 11 · 76 · 192 · 257 · 319 · 313만, 파이어 45 → 38%(hi 1.4 · 약한 바람은 34%) */ /* 12-17 cr: 논란 바람(타로 시작 24달 뒤부터, 달마다 p, 지난 바람 뒤 gap달 쉬고, mo달 동안 새 문의 × k · 단골은 그대로) */ /* 2회차 봇 60판: 11 · 82 · 209 · 294 · 371 · 364만, 파이어 42%(끔 16 · 119 · 207 · 237 · 260 · 237) */ if (typeof process !== "undefined" && process.env?.TRF) Object.assign(TR_FAME, JSON.parse(process.env.TRF));
+export const crK = (T) => (TR_FAME.on && TR_FAME.cr?.on && (T?.crT || 0) > 0 ? TR_FAME.cr.k : 1);
+export const fameK = (T) => (TR_FAME.on ? TR_FAME.lo + (TR_FAME.hi - TR_FAME.lo) * (1 - Math.exp(-(T?.paid || 0) / TR_FAME.n)) : 1);
 export function unitPrice(s) {
   const T = s.tarot; if (T.lv < 3) return 0;
   const base = (callsOn(T) ? TR_BAL.unitCall : TR_BAL.unitText) * D.sideK("tarot", T.lv); // 텍스트 1장 0.5·3장 1.0 → 통화 30분 3만이 섞이면 평균(TR_BAL)
-  return r1(base * priceList(s)[priceIx(s)].m * (T.niche ? nicheX(s, "unit") : 1) * (T.room === "lease" ? 1.3 : T.room === "hourly" ? 1.1 : 1) * (T.brand ? 1.25 : 1) * (pkOn(s) ? TR_F30.peak.unit + tx(s, "pkUnit") : 1) * SYN.pi(s) * (rpgOn(s) ? rpgUnit(s) * setMix(s).p : 1)); // 묶음 3: 상담 세트(스프레드 건당 값 · 찰떡 · 명조합) // 12-15 주제 RPG: Lv7 그 주제 건당 값
+  return r1(base * priceList(s)[priceIx(s)].m * (T.niche ? nicheX(s, "unit") : 1) * (T.room === "lease" ? 1.3 : T.room === "hourly" ? 1.1 : 1) * (T.brand ? 1.25 : 1) * (pkOn(s) ? TR_F30.peak.unit + tx(s, "pkUnit") : 1) * SYN.pi(s) * fameK(T) * (rpgOn(s) ? rpgUnit(s) * setMix(s).p : 1)); // 묶음 3: 상담 세트(스프레드 건당 값 · 찰떡 · 명조합) // 12-15 주제 RPG: Lv7 그 주제 건당 값
 }
 export function capPerRead(s, boost = 1) {
   const T = s.tarot;
@@ -260,7 +265,7 @@ function makeLeads(s, r) {
   const mult = seas * priceDemand(s, T) * (0.7 + T.rep / 100 * 0.6) * (T.niche ? nicheX(s, "lead") : 1) * (SYN.on(s, "tr_insta") ? 1.12 + tx(s, "insta") : 1)
     * mod(s, "trLead", 1) * mod(s, "trMult", 1) /* 12-09 trMult(퍼포먼스 마케터·타로 덱·점집 분위기)는 전엔 아무 데서도 안 읽혔다 */ * (T.seen.includes("e12") ? (T.empathy ? 1.03 : T.bot ? 0.95 : 0.92 + tx(s, "ai")) : 1) * (T.room === "lease" ? 1.15 : 1) * (T.boundary ? 0.92 + tx(s, "bnd") : 1) * (s.era?.winter ? 0.95 : 1) * SJ.ramp(s, "tarot") * SJ.skillRamp(s, "tarot") * (1 + (T.buzzH || 0) / 100) * (TR_F30.style[T.style ?? 1]?.lead || 1) * (pkOn(s) ? TR_F30.peak.lead * (s.cal === 11 && T.pk.k === 2 ? TR_F30.peak.suneung : 1) : 1); // 유료 첫 달부터 초반 고생 · v4.25b 배우는 기간
   const cap = LEAD_CAP[T.lv - 1] * (T.brand ? 1.4 : 1) * (s.fullJob === "tarot" ? 1.25 : 1);
-  const raw = (base + rep) * mult;
+  const raw = (base * crK(T) + rep) * mult; /* 12-17 논란 바람: 새 문의만 준다 */
   const lead = cap * (1 - Math.exp(-raw / cap)) * (1 + 0.1 * r.normal());
   T.leads = Math.max(0, Math.round(lead * (rpgOn(s) ? rpgLeadPost(s) : 1))); // 12-15 주제 RPG: Lv5 그 주제 문의 +6%(상한 뒤, 끈 판 ×1)
   T.repeatLeads = Math.min(T.leads, Math.round(rep * mult * (T.leads / Math.max(1, raw))));
@@ -458,6 +463,11 @@ export default {
   month(s, r, notes, scenes) {
     const T = s.tarot, pi = SYN.pi(s), M = s.month;
     T.months++;
+    if (TR_FAME.on && TR_FAME.cr?.on && T.lv >= 3) { const C = TR_FAME.cr; /* 12-17 위기: 논란 바람 */
+      if ((T.crT || 0) > 0) { T.crT--; if (T.crT === 0) notes.push("타로: 논란이 가라앉았어요. 새 문의가 다시 예전만큼 들어와요."); }
+      else if (T.months >= C.from && T.months - (T.crM ?? -999) >= C.gap && r.chance(C.p)) { T.crT = C.mo; T.crM = T.months; T.crN = (T.crN || 0) + 1; notes.push(`타로: '점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌어요. 새 문의가 ${Math.round((1 - C.k) * 100)}%쯤 줄었어요. 단골은 그대로 찾아와요.`); }
+    }
+    if (TR_FAME.on && T.lv >= 3 && T.months % 12 === 0 && (T.paid || 0) > 0) { const pct = Math.round((fameK(T) / TR_FAME.lo - 1) * 100); if (pct >= 5) notes.push(`타로: 지금까지 돈 받고 본 상담 ${T.paid.toLocaleString("ko-KR")}건. 찾는 사람이 늘어 1회 값이 처음보다 ${pct}% 올랐어요.`); } /* 12-17 성장형: 오른 것은 눈에 보이게 */
     // 위탁: 후배가 남은 문의의 70%를 읽는다
     if (T.agent && T.lv >= 3 && T.queue > 0) {
       const n = Math.round(T.queue * 0.7), rev = Math.round(n * unitPrice(s) * 0.85), cut = Math.round(rev * (0.4 + tx(s, "agentCut"))), fee = Math.round(rev * feeRate(T));

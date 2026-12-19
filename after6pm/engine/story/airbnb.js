@@ -209,7 +209,7 @@ export default {
       if (ev === "s13" && u) {
         if (u.reg === "illegal" && u.house && (i === 0 || ok)) { u.reg = "legal"; return ["합법 등록 완료(등록 숙소 노출 +8%)"]; }
         if (u.reg === "illegal" && u.house && i === 1 && !ok) { u.banned = Math.max(u.banned || 0, 1); return ["1개월 노출 중단"]; }
-        if (u.reg === "illegal" && !u.house && i === 0) { const m = AB.close(s, u.id); return [m.msg || "숙소 정리"]; }
+        if (u.reg === "illegal" && !u.house && i === 0) { const m = AB.close(s, u.id, { noKey: true }); return [m.msg || "숙소 정리"]; }
         if (u.reg === "legal" && i === 0) { for (const x of A.units) AB.setAdr(s, x.id, x.adr * 1.05); return ["1박 요금 +5%"]; }
       }
       if (ev === "s14" && i === 1) { X.cut = {}; for (const x of A.units) { X.cut[x.id] = x.adr; AB.setAdr(s, x.id, x.adr * 0.8); } X.cutAdr = s.t; return ["모든 숙소 1박 요금 −20%(석 달 뒤 원래대로)"]; }
@@ -217,7 +217,7 @@ export default {
       if (ev === "s21" && i === 0 && u) { AB.setAdr(s, u.id, u.adr * 1.1); u.rating = clamp(u.rating - 0.04, 3.4, 4.99); return [`${u.name} 1박 요금 +10%`, "기대치 상승: 별점 −0.04"]; }
       if (ev === "s22" && u) {
         if (i === 0) { const up = ok ? 1.05 : 1.1; u.rent = Math.round(u.rent * up); u.owner = true; return [`${u.name} 월세 +${Math.round((up - 1) * 100)}% (${won(u.rent)})`]; }
-        if (i === 1) { const m = AB.close(s, u.id); return [m.msg || "숙소 정리"]; }
+        if (i === 1) { const m = AB.close(s, u.id, { noKey: true }); return [m.msg || "숙소 정리"]; }
       }
       return [];
     },

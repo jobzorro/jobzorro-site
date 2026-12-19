@@ -1,5 +1,6 @@
 // 프랜차이즈 치킨 보드: 매장 카드(배달퉁 별점·플레이스 순위·11% 막대·알바·점장), 창업 준비 체크리스트, 개인회생 위험 신호.
 import * as CH from "../engine/jobs/chicken.js";
+import * as BZ2U from "./biz2_ui.js"; // 12-17 사업형 공통 카드(낡음·손보기·신메뉴 바꾸기·지금 넘기면 얼마, 스위치 BIZ2_ON)
 import { bigAsk } from "../ask_ui.js"; // 12-05 2차: 큰돈·되돌릴 수 없는 일 확인 창 규칙
 import * as BR from "../engine/jobs/chbrand.js"; // 브랜드(11-23)
 import { tycoonScene } from "../tycoon_ui.js"; // 12-05 보드 외관: 매장마다 거리 판 하나(0곳도 판 하나)
@@ -69,7 +70,7 @@ function plLines(c, st, big) {
 function ageLine(c, st) {
   const { esc } = c, A = CH.ageInfo(st), col = { open: "gold", dip: "red", reg: "green" }[A.k] || "";
   const lk = st.luck === undefined ? "" : st.months >= 6 ? ` · 자리 성적 <b class="${st.luck >= 1 ? "good" : "bad"}">동네 평균 ${st.luck >= 1 ? "+" : "−"}${Math.abs(Math.round((st.luck - 1) * 100))}%</b>` : " · 자리 성적은 여섯 달 장사해 봐야 알아요";
-  return `<div class="tiny" style="margin-top:6px"><span class="tag ${col}">${esc(A.n)}</span> <span class="muted">${esc(A.t)}</span>${lk}</div>`;
+  return `<div class="tiny" style="margin-top:6px"><span class="tag ${col}">${esc(A.n)}</span> <span class="muted">${esc(A.t)}</span>${lk}</div>${BZ2U.card(c, "chicken", st) /* 12-17 사업형 공통 카드(매장 카드 두 곳 모두 여기서) */}`;
 }
 function payLine(c, st) {
   const { S, won } = c, p = CH.payback(S, st);
@@ -146,7 +147,7 @@ function storeCard(c, st) {
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
-    ${st.months >= 1 ? `<details class="more"><summary>양수도·폐점 · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span><button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button><button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
+    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
   </div>`, S.chicken.stores.length <= 1, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button>` : "");
 }
 
@@ -181,7 +182,7 @@ function storeCardBig(c, st, nwOn) {
     <div class="row small" style="margin-top:8px"><span>투자금 회수 <b class="gold">${pct(Math.max(0, st.cum), st.invested)}%</b></span><span class="grow"></span><span class="tiny muted">누적 ${won(Math.round(st.cum))} / 투자 ${won(st.invested)}</span></div>
     ${meter(Math.max(0, st.cum), st.invested, "var(--gold)")}
     ${payLine(c, st)}
-    ${st.months >= 1 ? `<details class="more"><summary>양수도·폐점 · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span><button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button><button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
+    ${st.months >= 1 ? `<details class="more"><summary>${BZ2U.on() ? "폐점" : "양수도·폐점"} · 더 보기 ▾</summary><div class="more-b"><div class="row wrap"><span class="grow tiny muted">매장을 넘기거나 닫아요. 누르면 한 번 더 물어봐요.</span>${BZ2U.on() ? "" /* 12-17 넘기기는 위 공통 카드에 */ : `<button class="btn sm" data-chsell="${st.id}">양수도 ${won(sp)}</button>`}<button class="btn sm danger" data-chclose="${st.id}">폐점${cc.pen ? `(위약금 ${won(cc.pen)})` : ""}</button></div></div></details>` : ""}
   </div>`;
   const f = c.fold("ch-" + st.id, sum, body, false, "room", lowAp ? `<button class="btn sm" data-act="ch_shift" data-arg="${st.id}">근무 ⚡1</button>` : "");
   return nwOn ? f.replace("<details ", `<details data-chnew="store" `) : f;

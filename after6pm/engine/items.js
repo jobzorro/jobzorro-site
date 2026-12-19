@@ -64,6 +64,11 @@ const GEAR = [
   G("cl_mic", "club", "분위기 띄우는 무선 마이크", 40, { clSat: 2 }, "모임 만족도 +2"),
   G("cl_flag", "club", "멀리서도 보이는 모임 깃발", 50, { clJoin: 1.04 }, "새 회원 +4%"),
 ];
+// 12-18 취미 개척 4묶음(스위치가 켜졌을 때만). 효과 키는 pioneer4.js 가 mod()로 읽는 것: pnRc 모집으로 오는 사람 · pnQ 클래스 문의 · pnDecay 이름값 식는 속도
+if (D.PIONEER_ON && D.PN4_ON) GEAR.push(
+  G("pn_box", "pioneer", "뚜껑만 열면 수업이 되는 마법 재료 상자", 60, { pnRc: 1.04 }, "모집으로 오는 사람 +4%"),
+  G("pn_cam", "pioneer", "손끝까지 담는 원조의 시연 카메라", 80, { pnQ: 1.04 }, "클래스 문의 +4%"),
+);
 // 세트 효과: 그 투잡 장비 2개를 다 모으면(120달부터 켜진다) · 11-25 성장 +%(그 투잡 핵심 능력치 성장 +6%, 벽 구간에서 특히 셈)
 export const SETS = {
   pr: { n: "파티룸 풀세트", m: { star: 0.04, growMult: { sense: 1.06, hands: 1.06 } }, d: "별점 +0.04, 예약률 약 +5% · 감각·손재주 성장 +6%" },
@@ -81,6 +86,7 @@ export const SETS = {
   buying: { n: "1인 물류실", m: { byRet: 0.93, growMult: { lang: 1.06, num: 1.06 } }, d: "반품 −7% · 외국어·숫자 성장 +6%" },
   club: { n: "우리 모임 아지트", m: { clLeave: 0.92, growMult: { talk: 1.06, charm: 1.06 } }, d: "모임 이탈 −8% · 말빨·매력 성장 +6%" },
 };
+if (D.PIONEER_ON && D.PN4_ON) SETS.pioneer = { n: "원조의 작업실", m: { pnDecay: 0.9, growMult: { sense: 1.06, talk: 1.06 } }, d: "이름값 식는 속도 −10% · 감각·말빨 성장 +6%" }; // 12-18 취미 개척
 // 기념품 18개: 이벤트·이정표에서만. 얻을 때 멘탈 + 작은 영구 효과
 const MEMO = [
   MM("m_letter", "손님의 감사 편지", 6, { monthMental: 0.3 }, "매달 멘탈 +0.3", ["ev", "gift"]),

@@ -16,6 +16,7 @@ const LOC_N = { home: "우리 집 근처", gym: "헬스장", cafe: "동네 카�
 function places(c) {
   if (c.hire) return ["회사 · 새 얼굴"];
   if (c.co) return ["회사 · 같은 팀"];
+  if (c.group === "취미 개척") return ["취미 개척 모임"]; // 12-17 QA: 새 취미 모임에서만 만난다
   return [...new Set((c.hangouts || []).map((h) => LOC_N[h] || h))];
 }
 function roleHint(c) {

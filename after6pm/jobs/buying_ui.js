@@ -3,7 +3,7 @@ import P, * as BY from "../engine/jobs/buying.js";
 import { boardCard as undBoardCard } from "../und_ui.js"; // 11-30 커진 보드: 공통 '업의 이해도' 카드를 맨 위 요약 줄 아래(접힌 칸들 뒤)에
 
 import { plain } from "../engine/extras.js";
-import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
+import * as BZU from "./buying_biz_ui.js"; /* 12-17 사업형 상점·회사 상태 카드(스위치 BY_BIZ_ON) */ import { loanText } from "../ask_ui.js"; // 12-05 2차: 큰돈 확인 창 규칙
 const A = BY.BY_BAL;
 const esc = (t) => plain(String(t ?? "")).replace(/[&<>"]/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m])); // 12-12 조력 칸(helpBox)·낮의 일 칸이 쓴다(전에는 없어서 조력자가 있으면 보드가 터질 수 있었다)
 // 12-05 2차: '정리·내보내기' 단추 밑 글이 '늘리기·채용' 설명 그대로 나왔다(행동 설명이 한 벌뿐이라). 엔진이 실제로 하는 일로 바꿔 적는다. 막힌 이유가 나올 때는 그대로 둔다
@@ -104,7 +104,7 @@ function stgDemo(c, g) {
 const OPENF = new Set(); // 11-30 커진 보드에서 펼쳐 둔 카드(다시 그려도 그대로)
 // 12-06 아이템 회전 시험(#auto18-buying-bystg-byst3-byfresh5 · -byfresh8): 마지막 새 상품 n달 전 + 식은 재고 하나(유예 없음)
 // 12-12 낮의 일 시험: #auto18-buying-byst3-byday(평일 낮 장면) · -byask(못 간 낮이 쌓인 장면) · -byst4-byroad(나온 뒤 · 본업 길)
-let DAYDEMO = false;
+let BZDEMO = false; function bzDemo(c) { BZDEMO = true; const h = location.hash || "", sc = BZU.demo(c.S, { offer: /-bybzoffer\b/.test(h), sold: /-bybzsold\b/.test(h) }); if (sc && sc.kind) STGSC = sc; } /* 12-17 시험 주소 -bybzdemo · -bybzoffer · -bybzsold(buying_biz_ui.js) */ let DAYDEMO = false;
 function dayDemo(c, k) { const S = c.S, B = S.buying; DAYDEMO = true; B.dy = { n: 9, lost: 1840, got: 0, sum: 0, ask: 9, askN: 0, fs: 0, half: [S.t - 3], seen: {} };
   if (k === "road") { S.co.quit = true; S._fullFrom = S.t; Object.assign(B.dy, { got: 11, sum: 3260, fs: 4 }); }
   STGSC = BY.DAYX.demo[k](S); }
@@ -165,7 +165,7 @@ export default {
   bind(c) { if (typeof document !== "undefined") document.querySelectorAll("details[data-byf]").forEach((el) => el.addEventListener("toggle", () => { if (el.open) OPENF.add(el.dataset.byf); else OPENF.delete(el.dataset.byf); }));
     if (typeof document !== "undefined") document.querySelectorAll("[data-bygo]").forEach((el) => el.addEventListener("click", () => { const d = document.querySelector(`details[data-byf="${el.dataset.bygo}"]`); if (!d) return; d.open = true; OPENF.add(el.dataset.bygo); d.scrollIntoView({ behavior: "smooth", block: "start" }); })); // 12-05 할 일 줄 → 그 칸 펴기
     if (STGSC && c.E.openScene) { const sc = STGSC; STGSC = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } // 시험 주소 -byul: 해금 장면
-    if (CPSC && c.E.openScene) { const sc = CPSC; CPSC = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } }, // 시험 주소 -bycpred: 레드오션 직전 장면
+    if (CPSC && c.E.openScene) { const sc = CPSC; CPSC = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); } BZU.bind(c); /* 12-17 사업형 손보기·채널·넘기기 */ }, // 시험 주소 -bycpred: 레드오션 직전 장면
   page(c) {
     css();
     if (!CPDEMO && BY.copyOn() && typeof location !== "undefined" && /^#auto\d+.*buying.*bycopy/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) cpDemo(c); // 자동 진행이 끝난 뒤 처음 그릴 때
@@ -174,7 +174,7 @@ export default {
     if (!EVEDEMO && typeof location !== "undefined" && /^#auto\d+.*buying.*-by(eve|duty|thinhi)\b/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) eveDemo(c);
     if (!THINDEMO && typeof location !== "undefined" && /^#auto\d+.*buying.*-bythin\b/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) { THINDEMO = true; BY.thinTest(c.S); } // 12-16 시험 주소 -bythin: 문턱은 넘었고 여윳돈이 얇은 보드('직접 매입 준비'를 누르면 물음)
     if (!DAYDEMO && typeof location !== "undefined" && /^#auto\d+.*buying.*-by(day|ask|road)/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) dayDemo(c, /-by(day|ask|road)/.exec(location.hash)[1]);
-    if (STGDEMO && !FRDEMO && typeof location !== "undefined" && /-byfresh(\d+)/.test(location.hash || "")) frDemo(c, +/-byfresh(\d+)/.exec(location.hash)[1]); // 12-06 회전 시험(직접 매입형 시험 뒤에)
+    if (STGDEMO && !FRDEMO && typeof location !== "undefined" && /-byfresh(\d+)/.test(location.hash || "")) frDemo(c, +/-byfresh(\d+)/.exec(location.hash)[1]); if (!BZDEMO && typeof location !== "undefined" && /^#auto\d+.*buying.*-bybz(demo|offer|sold)/.test(location.hash || "") && c.S.t >= +(/^#auto(\d+)/.exec(location.hash)[1])) bzDemo(c); /* 12-17 사업형 시험(보드 단계 시험 뒤에) */ // 12-06 회전 시험(직접 매입형 시험 뒤에)
     const { S, won, esc, actRow, boardHead, meter } = c, B = S.buying, L = B.last, Pi = S.pi || 1, mode = B.mode;
     const tied = BY.tied(B), wcAll = B.wc + tied, wcNeed = BY.wcNeed(S), rNeed = BY.rsvNeed(S), each = BY.orderCost(S), fxd = B.fx0 ? (B.fx / B.fx0 - 1) * 100 : 0;
     const head = `${boardHead("buying")}<div class="card"><h3>해외 구매대행 <small>${BY.LV_N[mode]}</small></h3>
@@ -254,7 +254,7 @@ export default {
         const nextS = `<div class="card"><h3>다음 단계: ${esc(N.name)} <small>${pct}%</small></h3>${meter(pct, 100, "var(--gold)")}<div class="by-items">${N.items.map((x) => `<span>${esc(x[0])} <b class="${x[1] >= x[2] ? "ok" : ""}">${x[1].toLocaleString("ko-KR")}/${x[2].toLocaleString("ko-KR")}</b></span>`).join("")}</div>
           <div class="acts" style="padding:0;margin-top:6px">${N.act}</div><div>${N.locks.map((n) => `<span class="by-lock">🔒 ${esc(n)}</span>`).join("")}</div>
           ${mode === 2 ? `<details class="more"><summary>개인 통관으로 재고 들이기 ▾</summary><div class="more-b tiny muted">구매대행이 아니에요. 걸리면 큰돈을 물고 등록까지 잃을 수 있어요.<div class="acts" style="padding:0;margin-top:4px">${actRow("by_smug")}</div></div></details>` : ""}</div>`;
-        return `${boardHead("buying")}${today}${dayCard(S, won)}${items}${mode >= 2 ? fold("flow", "주문 흐름", `진행 ${BY.inflight(B)}건 · 묶인 ${won(tied)}`, flowBody()) + fold("people", "사람과 광고", peopleSub, peopleBody) : ""}${nextS}`;
+        return `${boardHead("buying")}${today}${BZU.card(c)}${dayCard(S, won)}${items}${mode >= 2 ? fold("flow", "주문 흐름", `진행 ${BY.inflight(B)}건 · 묶인 ${won(tied)}`, flowBody()) + fold("people", "사람과 광고", peopleSub, peopleBody) : ""}${nextS}`;
       }
       // 커진 보드: 맨 위 요약 한 줄 · 오늘 할 일 두 줄, 나머지는 눌러야 펼쳐진다
       const stockN = B.items.reduce((a, it) => a + (it.stock || 0), 0), warnIt = BY.copyOn() ? B.items.find((it) => BY.sellers(it) >= BY.BY_COPY.warn) : null;
@@ -263,8 +263,8 @@ export default {
       const top = `<div class="card"><h3>${BY.LV_N[mode]} <small>${mode}/4단계</small></h3>
         <div class="by-sum">지난달 순익 <b class="${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</b> · 재고 <b>${stockN.toLocaleString("ko-KR")}개</b>${warn ? ` · <b class="bad">⚠ ${esc(warn)}</b>` : ""}</div>${feeBox(B, won)}${todoS2}</div>`;
       const gateSub = mode >= 4 ? `거래처 ${B.dl}/${BY.dealerCap(S)}곳 · 묶인 물량 ${won(B.flt)}` : `${gs < 0 ? "모두 통과" : `${Math.max(0, gs)}/4 통과 · 다음 ${BY.GATES[gs][1]}`}`;
-      return `${boardHead("buying", false, undefined, true)}${top}${dayCard(S, won)}${fold("items", "아이템", `${B.items.length}/${BY.slots(B)}개 · 재고 ${stockN.toLocaleString("ko-KR")}개${warnIt ? ` · ${warnIt.n} ${BY.CP_N[BY.cpState(warnIt)]}` : ""}`, items)}${fold("bank", "통장", `쓸 수 있는 ${won(B.wc)} · 묶인 ${won(tied)}`, bank)}${fold("flow", "주문 흐름", `진행 ${BY.inflight(B)}건 · 이번 달 ${B.mOrd || 0}건`, flowBody(`${subRow(S, B)}<div class="acts" style="padding:0;margin-top:8px">${ordActs}</div>`))}${fold("people", "사람과 광고", peopleSub, people)}${fold("gate", mode >= 4 ? "거래처" : "본업화 관문", gateSub, `<div class="card"><h3>-</h3>${next}</div>`)}${undBoardCard(S, "buying")}`;
+      return `${boardHead("buying", false, undefined, true)}${top}${BZU.card(c)}${dayCard(S, won)}${fold("items", "아이템", `${B.items.length}/${BY.slots(B)}개 · 재고 ${stockN.toLocaleString("ko-KR")}개${warnIt ? ` · ${warnIt.n} ${BY.CP_N[BY.cpState(warnIt)]}` : ""}`, items)}${fold("bank", "통장", `쓸 수 있는 ${won(B.wc)} · 묶인 ${won(tied)}`, bank)}${fold("flow", "주문 흐름", `진행 ${BY.inflight(B)}건 · 이번 달 ${B.mOrd || 0}건`, flowBody(`${subRow(S, B)}<div class="acts" style="padding:0;margin-top:8px">${ordActs}</div>`))}${fold("people", "사람과 광고", peopleSub, people)}${fold("gate", mode >= 4 ? "거래처" : "본업화 관문", gateSub, `<div class="card"><h3>-</h3>${next}</div>`)}${undBoardCard(S, "buying")}`;
     }
-    return `${head}${dayCard(S, won)}${bank}${flow}${items}${stage}${people}`;
+    return `${head}${BZU.card(c)}${dayCard(S, won)}${bank}${flow}${items}${stage}${people}`;
   },
 };

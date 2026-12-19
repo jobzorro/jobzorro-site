@@ -426,6 +426,10 @@ export function newWork(s, r, g, opt) {
   makePlan(s, r, fillCombo(s, r, g, opt || {}));
   return startPlan(s).work;
 }
+// ── 12-17 성장형(대표 "명성과 실력이 올라가서 돈버는 투잡"): 완결작 인세가 처음 값의 floor 밑으로는 줄지 않고(스테디셀러), 새 작품을 완결하면 옛 작품 인세가 lift 만큼 오른다 ──
+//   저장: 작품 줄 x.tb(인세 첫 값, 없으면 처음 볼 때 지금 값) · W.liftN(신작 효과 횟수). 끄기: 봇 CURVE=0 · 주소 -curveoff. 손잡이 WNG=JSON
+export const WN_GROW = { on: D.CURVE_ON, floor: 0.2, lift: 0.04 }; /* 2회차 봇 60판: 6~10년 91 · 11~15년 148 · 16년~ 235만(끔 87 · 137 · 200), 파이어 37%(끔 35%). floor 0.4 · lift 0.08 은 파이어 67% */ if (typeof process !== "undefined" && process.env?.WNG) Object.assign(WN_GROW, JSON.parse(process.env.WNG));
+function tailDecay(x) { const v = Math.round(x.tail * 0.96 * 10) / 10; if (!WN_GROW.on) return v < 1 ? 0 : v; if (x.tb == null) x.tb = x.tail; const fl = Math.round(x.tb * WN_GROW.floor * 10) / 10; const w = Math.max(v, fl); return w < 1 ? 0 : w; }
 function finish(s, r, notes, scenes) {
   const W = s.webnovel, w = W.work;
   const avg = w.rev3.length ? w.rev3.reduce((a, b) => a + b, 0) / w.rev3.length : 0;
@@ -434,6 +438,7 @@ function finish(s, r, notes, scenes) {
   if (!sh && revCheck(s, r, w, scenes, true)) tail = Math.round(Math.max(tail * w.rev * 0.5, w.peak * 0.012 * w.rev)); // 완결 때 역주행: 인세가 붙는다
   if (rpgOn(s) && RPG.gLv(W.rpg, w.g) >= 9) tail = Math.round(tail * (1 + RPG.WN_G.lv9.tail)); // 12-16 장르 Lv9 거장: 그 장르 완결작 인세 +15%
   if (rpgOn(s)) { const k = tx(s, "tail"); if (k) tail = Math.round(tail * (1 + k)); } // 12-16 묶음 G '완결까지 달린 독자'
+  if (WN_GROW.on && tail > 0) { let up = 0; for (const x of W.works) if (x.tail > 0 && x.done !== false) { const v = Math.round(x.tail * WN_GROW.lift * 10) / 10; x.tail = Math.round((x.tail + v) * 10) / 10; up += v; } if (up >= 1) { W.liftN = (W.liftN || 0) + 1; notes.push(`웹소설: 신작이 끝나자 옛 작품도 다시 읽혀요. 완결작 인세가 한 달 ${won(Math.round(up))} 늘었어요.`); } } /* 12-17 성장형: 신작이 끝나면 옛 작품도 다시 읽힌다 */
   W.works.push(shelfRow(s, w, true, tail));
   if (sh) { W.shN = (W.shN || 0) + 1; const P = LN.sh.pen; W.pen = Math.round((W.pen || 0) + (P[0] + w.peak * P[1]) * clamp(1 - (W.pen || 0) / P[2], 0, 1)); } else W.done++; // 12-16 단편 완결: 완결 편수 대신 단편 수, 필명 팬이 조금 붙는다(팬이 많아지면 덜)
   if (w.paid) W.paidDone++;
@@ -1354,7 +1359,7 @@ export default {
     const W = s.webnovel, pi = SYN.pi(s), seas = SEASON[(s.cal || 1) - 1];
     let rev = 0, tailInc = 0, ipInc = 0, cost = 0;
     // 완결작 인세(롱테일)·2차 판권 원작료
-    for (const x of W.works) if (x.tail > 0) { tailInc += x.tail; x.tail = Math.round(x.tail * 0.96 * 10) / 10; if (x.tail < 1) x.tail = 0; }
+    for (const x of W.works) if (x.tail > 0) { tailInc += x.tail; x.tail = tailDecay(x); }
     tailInc = Math.round(tailInc * pi);
     if (W.ipPay.left > 0) { ipInc = W.ipPay.amt; W.ipPay.left--; }
     if (W.ai) cost += Math.round(5 * pi);
@@ -1440,7 +1445,7 @@ export default {
     W.hist.push(profit); if (W.hist.length > 24) W.hist.shift();
     return profit;
   },
-  idle(s) { const W = s.webnovel; if (!W) return; for (const x of W.works) if (x.tail > 0) x.tail = Math.round(x.tail * 0.96 * 10) / 10; },
+  idle(s) { const W = s.webnovel; if (!W) return; for (const x of W.works) if (x.tail > 0) x.tail = tailDecay(x); },
   value(s) { const W = s.webnovel; if (!W) return 0; return Math.round(W.works.reduce((a, x) => a + (x.tail || 0), 0) * 6 * SYN.pi(s)); },
   passive(s) { const W = s.webnovel; if (!W || !s.sj?.active?.includes(K)) return 0; return Math.round(W.works.reduce((a, x) => a + (x.tail || 0), 0) * SYN.pi(s) + (W.ipPay.left > 0 ? W.ipPay.amt : 0)); },
   todos(s) {

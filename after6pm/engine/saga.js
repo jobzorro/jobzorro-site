@@ -69,7 +69,7 @@ function mainJob(s) {
   return b;
 }
 const peopleOf = (role, job) => Object.entries(PEOPLE()).filter(([id, p]) => id.startsWith("c") && p && p.role === role && p.job === job && CHAR[id]).map(([id, p]) => ({ id, ...p }));
-function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "스물다섯 살 신인", shop: `새로 문을 연 ${JN(job)}` }; }
+function rookieOf(s, job) { const p = peopleOf("rookie", job)[0]; return p ? { id: p.id, n: CHAR[p.id].name, shop: p.shop || "" } : { id: null, n: "스물다섯 살 신인", shop: job === "pioneer" && D.PN4_ON ? "새로 생긴 원데이 클래스" : `새로 문을 연 ${JN(job)}` }; } // 12-18 취미 개척은 가게가 아니라 클래스
 function pickRival(s, job, late) {
   // ① 라이벌이 연인·배우자가 된 판
   for (const [id, x] of Object.entries(s.rel || {})) if (x?.rival && (x.lover || x.spouse) && CHAR[id]) { const rx = (s.rv?.list || []).find((q) => q.who === id); return { id, n: CHAR[id].name, shop: rx?.n || PEOPLE()[id]?.shop || "", kind: "lover", rx: rx?.id || null }; }
@@ -78,6 +78,8 @@ function pickRival(s, job, late) {
   const okW = (w) => w && CHAR[w] && !s.rel?.[w]?.spouse && !s.rel?.[w]?.lover;
   // ② 투잡 얼굴 라이벌(인물이 있는 라이벌, 선배 출신이 아닌) — 구매대행은 석재겸(c145)
   // 12-08 3차: rival.js 목록에 인물이 없으면 people.json 의 role rival(구매대행 석재겸 c145 → rx by_big · 취미 모임 옥지선 c159 → rx 없음)
+  // 12-18 취미 개척 4묶음: rival.js 라이벌 대신 2묶음의 '따라 하는 사람' 공하람(c163)이 줄기 라이벌이 된다(그가 내 모임을 따라 한 판만. 가게 이름 = 그가 차린 모임)
+  if (job === "pioneer" && D.PIONEER_ON && D.PN4_ON) { const cp = (s.pioneer?.cp?.L || []).find((x) => x.who === CHAR.c163?.name); if (cp && okW("c163")) return { id: "c163", n: CHAR.c163.name, shop: cp.nm || "", kind: "face", rx: null }; }
   const pp = peopleOf("rival", job).find((p) => okW(p.id)), ppRx = pp ? Object.keys(RIVAL_WHO).find((k) => RIVAL_WHO[k] === pp.id) || null : null;
   const face = L.find((x) => x.st !== "gone" && okW(x.who) && !x.sen) || (pp ? { id: ppRx, who: pp.id, n: CHAR[pp.id].name } : null);
   if (face) return { id: face.who, n: CHAR[face.who].name, shop: PEOPLE()[face.who]?.shop || face.n || "", kind: "face", rx: face.id };
@@ -143,7 +145,7 @@ function open(s, late) {
 function V(s) {
   const G = s.saga || {}, rv = G.rv || {}, ms = G.ms || {}, rk = G.rk || {}, sn = SJ.ENTRY?.[G.job]?.who;
   const sp = s.fam?.spouse && CHAR[s.fam.spouse] ? CHAR[s.fam.spouse].name : "배우자";
-  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : G.job === "club" ? CLB.KINDS?.[s.club?.kind]?.n || "내 모임" : null; // 12-08 3차: 취미 모임은 모임 종류 이름(와인 모임·러닝 크루…, 받침이 갈려서 글에서는 조사를 바로 붙이지 않는다)
+  const myShop = G.job === "pr" ? s.pr?.rooms?.[0]?.name : G.job === "ucafe" ? s.uc?.stores?.[0]?.name : G.job === "club" ? CLB.KINDS?.[s.club?.kind]?.n || "내 모임" : G.job === "pioneer" && D.PN4_ON ? (s.pioneer?.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」` : "내 모임") : null; // 12-08 3차: 취미 모임은 모임 종류 이름(와인 모임·러닝 크루…, 받침이 갈려서 글에서는 조사를 바로 붙이지 않는다)
   return { rv: [rv.n || "그 사람", rv.id], rk: [rk.n || "신인", rk.id], ms: [ms.n || "스승", ms.id], sn: [sn && CHAR[sn] ? CHAR[sn].name : "선배", sn && CHAR[sn] ? sn : null], sp: [sp, s.fam?.spouse || null],
     rvShop: rv.shop || `${rv.n || "그 사람"}네 가게`, msCall: ms.id === "s001" && s.me?.gender === "M" ? "누나" : MS_CALL[ms.id] || PEOPLE()[ms.id]?.call || "선생님", job: JN(G.job), myShop: myShop || `내 ${JN(G.job)}`, age: String(Math.floor(s.age || 0)) };
 }

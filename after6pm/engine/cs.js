@@ -524,7 +524,7 @@ export function monthStart(s, r) {
   cs.conv = clamp(0.17 + trust * 0.35 + (s.st.talk - 40) / 250 + clamp(((s.st.charm || 0) - 40) / 800, -0.03, 0.06) + D.CS_PRICE[D.CS2_ON ? c2ConvKey(s) : cs.price].conv + mod(s, "convBonus", 0) + (SYN.on(s, "grad_cs") ? 0.04 : 0) + G.conv, 0.05, 0.8);
   cs.conv *= 1 - premStat(s).cut * CS_CH.prem.conv; // 11-27 AI: 비싼 상품은 결제 전환도 조금 준다
   if (coldOn(s) && cs.niches.some((k) => k !== "career")) cs.conv = Math.min(0.85, cs.conv + CS_CH.cold.conv); // 11-27 채용 한파: 돈을 주고서라도 붙어야 하니 결제도 는다
-  const leadX = leads * cs.conv * (D.CS2_ON ? c2Dem(s, "essay", "light").d : 1) * (D.CS_HANDS_ON ? B2.light[clamp(deskStage(s), 1, 4) - 1] : 1) * (D.CS2_ON ? bzX(s, "light") : 1) /* 12-16 단계가 오르면 가벼운 첨삭은 줄고 위 상품으로 옮겨 간다 */, n = D.CSDESK_ON ? dkGauge(s, "lead", leadX) : r.poisson(leadX); // 처방형: 가벼운 상품도 내 값이 시세보다 비싸면 덜 온다
+  const leadX = leads * cs.conv * (D.CS2_ON ? c2Dem(s, "essay", "light").d : 1) * (D.CS_HANDS_ON ? (D.CURVE_ON ? B2.lightUp : B2.light)[clamp(deskStage(s), 1, 4) - 1] : 1) * (D.CS2_ON ? bzX(s, "light") : 1) /* 12-16 단계가 오르면 가벼운 첨삭은 줄고 위 상품으로 옮겨 간다 */, n = D.CSDESK_ON ? dkGauge(s, "lead", leadX) : r.poisson(leadX); // 처방형: 가벼운 상품도 내 값이 시세보다 비싸면 덜 온다
   const kmShare = leads ? src.크멍 * mult / leads : 0;
   const seq0 = cs.seq;
   for (let i = 0; i < n; i++) addClient(s, r, r.chance(kmShare) ? "크멍" : "문의");

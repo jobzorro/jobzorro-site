@@ -6,6 +6,8 @@ import { CHAR, addMoney, log, jo, won, gainStat, meetScene, openScene, sceneOk, 
 import { DISC, SCENES } from "../gen/data.js";
 import * as GEN_ALL from "../gen/data.js";
 export const TIPS = GEN_ALL.SJ_TIPS || {}; // 11-25 투잡 진입 정보(data/sj_tips.json): 시작한 첫 달 창과 알림 종에서 본다
+const PN4 = () => !!(D.PIONEER_ON && D.PN4_ON); /* 12-18 취미 개척 4묶음(B1 단서·데이터): 끄면 3묶음과 같다 */
+if (!PN4()) delete TIPS.pioneer; // 12-18 조사 노트(data/sj_tips.json pioneer)는 4묶음이 켜졌을 때만
 import * as INS from "./insta.js"; // 12-13 취미 사진 → 인별(함수 안에서만 쓴다)
 import * as REG from "./reg.js"; // 새 투잡 플러그인(투잡 칸 +1·접기 조건)
 
@@ -112,6 +114,7 @@ export const PLACES = {
   club: ["모임 공간", "모임장이 회비 장부와 대관 일정을 보여 줬다. 사람을 모으는 게 일이다."],
   vibe: ["코딩 공방", "AI로 앱을 만드는 사람들이 노트북을 펴고 있다. 만드는 것보다 파는 게 어렵단다."],
 };
+if (D.PIONEER_ON) PLACES.pioneer = ["원데이 클래스 골목", "처음 듣는 취미의 클래스 간판이 줄지어 있다. 강사 한 분이 웃었다. \"3년 전엔 저 혼자였어요.\""]; // 12-17 취미 개척(스위치가 켜졌을 때만)
 if (!D.ACTIONS.sj_visit) D.ACTIONS.sj_visit = { n: "투잡 장소 가 보기", track: "일", ap: 1, hp: 3, desc: "그 투잡을 하는 곳에 직접 가 본다(이해도 +)" };
 // 탐색이 열리는 달(엔진 monthStart → refresh 에서): 이야기에 나온 투잡 몇 개에 관심이 조금 생긴다
 function obOpen(s) {
@@ -291,7 +294,7 @@ export function act(s, r, id, arg) {
 
 // ───────── 발견 장면 ─────────
 export function discScene(s, hobby, job) {
-  const d = DISC.find((x) => x.hobby === hobby && x.job === job);
+  const d = DISC.find((x) => x.hobby === hobby && x.job === job && (job !== "pioneer" || PN4())); // 12-18 취미 개척 발견 장면(data/hobby_scenes.json disc_*_pioneer)은 4묶음이 켜졌을 때만
   const j = D.SIDEJOBS[job], h = D.HOBBIES[hobby];
   const text = d?.text || `${h.n} 뒤풀이에서 ${j.n} 이야기가 나왔다. "${j.line}" 생각보다 가까운 사람이 하고 있었다.`;
   return { kind: "disc", job, hobby, title: d?.title || `취미에서 찾은 투잡 · ${j.n}`, tag: "투잡 발견", text: text + (j.play ? "" : " (이 투잡은 다음 업데이트에서 열린다)"), onChoose: "sj_disc", choices: [
@@ -570,6 +573,19 @@ export const ENTRY = {
     ask: "\"견적서에 '수정 2회까지'라고 써요. 그게 내 시간이에요.\"", help: ["num", "선배 납품 검수를 하루 도왔다. 로그인 버튼 하나에 버그가 셋."],
     next: "의뢰가 이어지고 있어요. 이제 유지보수 계약을 만들고 한 업종 패키지를 준비해요." },
 };
+// 12-18 취미 개척 4묶음: 탐색 선배(노지현 c029 · 원데이 클래스를 처음 연 공방 사장) · 준비 · 첫 달 충격 · 코치 팁. 스위치가 켜졌을 때만.
+//   취미 개척 엔진은 초반 고생 배율(ramp)을 곱하지 않는다(자기 곡선이 이미 낮다). 그래서 f0·rm·pt 는 화면·선배 장면용 값이고, 첫 달 충격·코치 한마디는 엔진이 SJ.ramp 를 부를 때만 뜬다.
+if (PN4()) ENTRY.pioneer = { st: "talk", need: 35, f0: 0.5, rm: 12, pt: 48, disc: 0, who: "c029", whoN: "원데이 클래스를 처음 연 공방 사장",
+    prep: { cost: 5, list: ["좋아하는 것 하나를 혼자 세 번 해 보고 순서 적기", "원데이 클래스 두 곳에 손님으로 가 보기", "첫 모임 안내문 한 장 만들기"] },
+    acts: { pn_recruit: "mkt", pn_practice: "qual", pn_log: "rev" },
+    shock: "첫 모임. 공지는 일주일 전에 올렸다. 온 사람은 친구 하나. 재료는 여섯 명 몫을 샀다. 참가비로는 재료값도 안 나왔다.",
+    tips: [{ a: "pn_recruit", k: "mkt", t: "사람은 저절로 안 와요. 달마다 '사람 모으기'를 하나씩 해요. 첫 세 명이 남으면 그다음은 그 사람들이 데려와요." }, { a: "pn_practice", k: "qual", t: "가르치려면 내 손이 먼저 익어야 해요. '연습'을 거르지 마요." }, { a: "pn_log", k: "rev", t: "한 일을 남겨요. '기록'이 쌓이면 처음 보는 사람도 나를 믿어요." }],
+    sen: [
+      { t: "\"처음 1년은 거의 안 남아요. 참가비 받아 봐야 재료값이랑 자리값 내면 끝이에요. '가르쳐 주세요'라는 사람이 올 때부터 돈이 돼요. 저는 그게 2년 걸렸어요.\"", m: "첫 1년은 거의 안 남음 · 참가비는 재료값·자리값 · 돈은 클래스부터(2년쯤)" },
+      { t: "\"클래스 다음은 키트예요. 집에서 혼자 해 보게 상자에 담아 팔아요. 회사에서 워크숍 문의가 오면 그게 제일 커요. 근데 회사 다니면서는 평일 낮에 못 나가니까 다 못 받아요.\"", m: "클래스 → 키트 → 기업 워크숍 · 회사 다니는 동안은 덜 붙음" },
+      { t: "\"무서운 건 따라 하는 사람이 아니에요. 취미도 유행을 타요. 뜰 때 내 이름이 안 나 있으면 남 좋은 일만 해요. 평소에 기록을 남겨 둬요. 사람이 늘면 혼자 다 하지 말고 운영진을 세우고요.\"", m: "유행 때 이름값이 있어야 문의가 내게 옴 · 평소 기록 · 사람이 늘면 운영진" }],
+    ask: "\"참가비는 처음부터 받아요. 공짜로 열면 공짜 손님만 와요.\"", help: ["hands", "선배 공방 클래스를 하루 도왔다. 수강생 여덟 명 손을 다 봐 주고 나니 저녁엔 내 손이 떨렸다."],
+    next: "고정 멤버가 생겼어요. 이제 실력을 쌓고 기록을 남겨서 '가르쳐 주세요'라는 말을 들을 차례예요." };
 // 행동 정의(defs.js 는 건드리지 않고 여기서 붙인다)
 D.ACTIONS.sj_prep = D.ACTIONS.sj_prep || { n: "투잡 준비하기", track: "일", ap: 1, hp: 2, desc: "시작 전 강의·시장조사·연습(3번까지). 초반 고생이 줄고 핵심 역량 +" };
 D.ACTIONS.sj_senior = D.ACTIONS.sj_senior || { n: "선배 찾아가기", track: "일", ap: 1, hp: 2, cash: -3, desc: "그 투잡을 하는 선배에게 커피를 산다. 현실 숫자·함정·첫 3달 할 일" };
@@ -780,7 +796,7 @@ export function candMonth(s, notes, scenes) {
 }
 
 // 곳곳에서 조금씩 듣는 투잡 정보(v4.25): 회사·사람·이벤트에서 이해도가 조금씩 오른다
-const WHO_JOB = [[/디자이너|인테리어|포토|사진|스타일/, ["insta", "pr", "airbnb"]], [/개발|엔지니어|데이터|프로그래/, ["vibe"]], [/수의|동물|펫|고양이|반려|시터/, ["petsit"]], [/작가|에디터|기자|웹툰|PD|편집/, ["webnovel", "insta"]], [/교사|강사|선생|과외|대학원|연구/, ["tutoring", "cs"]], [/사장|카페|바리스타|요리|셰프|자영업|가게/, ["ucafe", "chicken", "pr"]], [/부동산|중개|건축|공인/, ["airbnb", "pr"]], [/인사|HR|채용|컨설/, ["cs"]], [/타로|명리|상담|심리/, ["tarot"]], [/마케|MD|브랜드|광고/, ["insta", "vibe"]], ...(D.CARWASH_ON ? [[/건물주|관리사무소|세차|광택|폐수|수입차/, ["carwash"]]] : []), ...(D.BUYING_ON ? [[/무역|구매|직구|수입|해외|물류|통관|셀러|쇼핑몰|승무원|유학/, ["buying"]]] : [])]; // 12-13 대표 "해외 구매대행은 단서를 찾을 수가 없다"
+const WHO_JOB = [...(PN4() ? [[/공방|원데이|클래스|취미|모임 운영|동호회|공예|도예|목공/, ["pioneer"]]] : []) /* 12-18 취미 개척: 공방·클래스·모임 운영 하는 사람에게서. 맨 앞(공방 사장이 '사장' 줄에 먼저 걸리지 않게) */, [/디자이너|인테리어|포토|사진|스타일/, ["insta", "pr", "airbnb"]], [/개발|엔지니어|데이터|프로그래/, ["vibe"]], [/수의|동물|펫|고양이|반려|시터/, ["petsit"]], [/작가|에디터|기자|웹툰|PD|편집/, ["webnovel", "insta"]], [/교사|강사|선생|과외|대학원|연구/, ["tutoring", "cs"]], [/사장|카페|바리스타|요리|셰프|자영업|가게/, ["ucafe", "chicken", "pr"]], [/부동산|중개|건축|공인/, ["airbnb", "pr"]], [/인사|HR|채용|컨설/, ["cs"]], [/타로|명리|상담|심리/, ["tarot"]], [/마케|MD|브랜드|광고/, ["insta", "vibe"]], ...(D.CARWASH_ON ? [[/건물주|관리사무소|세차|광택|폐수|수입차/, ["carwash"]]] : []), ...(D.BUYING_ON ? [[/무역|구매|직구|수입|해외|물류|통관|셀러|쇼핑몰|승무원|유학/, ["buying"]]] : [])]; // 12-13 대표 "해외 구매대행은 단서를 찾을 수가 없다"
 export function hearInfo(s, r, src, who) {
   const QN = questOn(s) && s.t < QUEST.months && !(s.sj.active || []).length; // 초반 퀘스트 동안은 소문이 더 잘 들리고, 처음 듣는 투잡부터 들린다
   const P = ({ co: 0.3, people: 0.35, event: 0.18 }[src] || 0.2) * (QN ? QUEST.hearX : 1);

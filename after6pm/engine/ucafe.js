@@ -7,6 +7,7 @@ import * as UND from "./und.js"; // 11-28 업의 이해도 효과(함수 안에�
 import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 켜짐 여부
 import * as SH from "./ucafe_shelf.js"; // 12-16 진열 구성 · 점검 갈래 · 상권 지도(스위치 UC_SHELF_ON, 꺼져 있으면 아무 일도 안 한다)
 export { SH };
+import * as BZ2 from "./jobs/biz2.js"; // 12-17 사업형 공통 틀(스위치 BIZ2_ON). 이 파일 맨 끝에서 use() 로 함수를 넘긴다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 11-21 밸런스(기획 unmanned.json: 월매출 330~450만, 순익 중위 140만). 원래: 하루 기본 88잔, 잔당 원가 0.055(스페셜티 0.075), 렌탈 45만
@@ -130,6 +131,7 @@ export function month(s, r, notes, scenes) {
     cups *= mod(s, "ucRepeat", 1);
     if (s.era.winter) cups *= 0.9;
     if (D.UC_SHELF_ON) cups *= SH.cupsMul(s, st, U, oldQ(st), quality); // 12-16 기본 0.92 × 음료 칸 × 기계 점검
+    cups *= BZ2.ucMul(s, st); // 12-17 사업형 틀: 새 머신 · 분위기 바꾸기(꺼져 있으면 1)
     cups = Math.max(0, Math.round(cups * 30 * (1 + 0.07 * r.normal())));
     const shX = D.UC_SHELF_ON ? SH.sales(s, st, cups, U) : null; // 12-16 음료 칸 · 간식 판매 · 버림(만원)
     const numF = clamp(1.03 - (s.st.num || 0) / 2000, 0.95, 1.03); // 숫자: 재고·원가·정산을 꼼꼼히 본다(숫자 60이면 1)
@@ -178,6 +180,7 @@ export function month(s, r, notes, scenes) {
   hoursAsk(s, scenes, n0);
   if (U.stores.length && !U.beanUp && r.chance(0.015)) { U.beanUp = 6; notes.push("국제 원두값 급등! 6개월 동안 원두·우유 원가 +35%"); }
   if (D.UC_SHELF_ON) SH.monthEnd(s); // 12-16 동네 지도가 생긴 달
+  BZ2.ucMonth(s, r, notes, scenes, n0); // 12-17 매장 넘겨받고 싶다는 연락(스위치 BIZ2_ON)
   U.hist.push(Math.round(total)); if (U.hist.length > 24) U.hist.shift();
   return total;
 }
@@ -289,6 +292,7 @@ export function f30Scene(s, r, what) { // 시험용
 const ucStore = (s, sc) => s.uc.stores.find((x) => x.id === sc?.f30?.id);
 // 장면 선택(core.js 가 SCENE_FN 에 붙인다). 봇 기본 선택: 모두 0번
 export const UC_CHOOSE = {
+  uc_bzoffer: (s, r, i, ok, sc) => BZ2.CHOOSE.uc_bzoffer(s, r, i, ok, sc), /* 12-17 매장 넘겨받고 싶다는 연락(jobs/biz2.js) */
   uc_hours(s, r, i, ok, sc) { const st = ucStore(s, sc); if (!st) return []; stgOpenBy(s, "ops"); if (i === 1) return [setNight(s, st.id, false, true).msg, "보드 '영업 방식'에서 매장마다 바꿀 수 있어요"]; st.night = true; return [`${st.name}: 24시간 영업`]; },
   uc_night(s, r, i, ok, sc) {
     const st = ucStore(s, sc), o = sc?.f30; if (!st || !o) return [];
@@ -330,8 +334,8 @@ export function undSurvey(s, l) {
   return { traffic: l.traffic, vs: Math.round((l.traffic / A.traffic - 1) * 100), cups: Math.round(cups / 10) * 10 };
 }
 export function saleQuote(s, st) {
-  const S = UC_CH.sale, a = avg(st), yrs = machAge(st) / 12;
-  const mo = Math.max(S.min, S.mo - S.perRival * rivalN(st) - S.perAge * Math.max(0, Math.floor(yrs) - S.ageFree)) * (st.months >= 6 ? 1 : S.young);
+  const S = UC_CH.sale, a = avg(st), yrs = machAge(st) / 12, yrsK = (st.fxT != null && s.t - st.fxT < 6 ? Math.max(machAge(st), st.fxA0 || 0) : machAge(st)) / 12; /* 12-17 QA: 머신 바꾼 지 6달 안에는 바꾸기 전 나이로 권리금을 매긴다(넘기기 직전 공짜 렌탈 교체 막기) */
+  const mo = Math.max(S.min, S.mo - S.perRival * rivalN(st) - S.perAge * Math.max(0, Math.floor(yrsK) - S.ageFree)) * (st.months >= 6 ? 1 : S.young);
   const key0 = a > 0 ? Math.round(a * mo) : -Math.round(S.clear * st.size * SYN.pi(s)), und = key0 > 0 && UND.at(s, "ucafe", UND.TH.장인) ? Math.round(key0 * UC_UND.key) : 0, key = key0 + und; // und: 업의 이해도 장인부터 권리금 협상 몫
   const mach = st.machine === "buy" ? Math.round(S.mach * Math.max(0.2, 1 - yrs / S.machLife)) : 0;
   return { dep: st.dep, mach, key, mo: Math.round(mo * 10) / 10, avg: Math.round(a), total: Math.max(0, st.dep + mach + key), ...(und ? { und } : {}) };
@@ -351,6 +355,7 @@ export const machAge = (st) => st.mAge ?? st.months ?? 0; // 기계 나이(달)
 export const rentalOf = (st) => st.rentalFee ?? UC_BAL.rental; // 월 렌탈비(물가 반영 전)
 export const regOn = (s) => s.uc?.ch?.regT != null && s.t > s.uc.ch.regT; // 규제 시행 중(장면을 본 다음 달부터)
 const ageUp = (st) => { const A = UC_CH.age, a = machAge(st); return a >= A.from ? Math.min(A.upMax, (Math.floor((a - A.from) / 12) + 1) * A.up * KA) : 0; }; // 고장 확률 더하기
+export const ageHit = (st) => ({ q: oldQ(st), up: ageUp(st) }); // 12-17 사업형 틀(biz2.js) 낡음 막대의 '매출 −%'
 const oldQ = (st) => { const A = UC_CH.age, a = machAge(st); return a >= A.swap ? Math.min(A.qMax, (Math.floor((a - A.swap) / 12) + 1) * A.qDown) : 0; }; // 교체 시기를 넘긴 기계의 맛 깎임
 export function breakOf(s, st, q = 1, dX = SP.dmgX(s.uc.stores.length)) { return ((st.machine === "buy" ? 0.04 : 0.025) + ([7, 8].includes(s.cal) ? 0.03 : 0) - q * 0.02 + ageUp(st)) * (st.night === false ? UC_F30.night.brk : 1) * dX; }
 function leaseApply(s, st, up) { const was = st.rent; st.rent = Math.round(st.rent * (1 + up)); st.rentAsk = null; st.leaseT = s.t; log(s, `${st.name} 월세 재계약 ${won(was)} → ${won(st.rent)}`, "work"); return `${st.name} 월세 ${won(was)} → ${won(st.rent)} (+${Math.round(up * 1000) / 10}%)`; }
@@ -360,11 +365,11 @@ export const swapCost = (s, st, to) => { const buy = (to || st.machine) === "buy
 // 기계 교체. to 를 주면 방식도 바꾼다("rent": 구매 기계를 렌탈로). 렌탈 재계약은 목돈 없이 월 렌탈비만 오른다
 export function swapMachine(s, id, to) {
   const st = s.uc.stores.find((x) => x.id === id), A = UC_CH.age; if (!st) return { ok: false, msg: "매장이 없어요" };
-  if (machAge(st) < A.swap) return { ok: false, msg: "아직 바꿀 때가 아니에요" };
+  if (machAge(st) < BZ2.ucFixFrom()) return { ok: false, msg: "아직 바꿀 때가 아니에요" }; // 12-17 사업형 틀이 켜져 있으면 3년부터(꺼져 있으면 7년)
   const kind = to || st.machine, c = swapCost(s, st, to);
   if (c > 0 && s.cash < c) { st.mHold = true; return { ok: false, msg: `${st.name}: 기계값 ${won(c)}이 모자라 이번엔 그대로 쓴다` }; }
   if (c > 0) { s.cash -= c; addMoney(s, "exp", "무인카페 기계 교체", c); }
-  st.machine = kind; if (kind === "rent") st.rentalFee = A.rental2; st.mAge = 0; st.mHold = false; st.swapAsk = null; st.broken = 0;
+  if (D.BIZ2_ON) { st.fxA0 = machAge(st); st.fxT = s.t; } /* 12-17 QA */ st.machine = kind; if (kind === "rent") st.rentalFee = A.rental2; st.mAge = 0; st.mHold = false; st.swapAsk = null; st.broken = 0; if (D.BIZ2_ON) st.freshT = s.t + BZ2.BZ2.uc.fresh; /* 12-17 사업형 틀: 새 머신 효과(장면에서 바꿔도 같게) */
   log(s, `${st.name} 커피 머신 교체(${kind === "buy" ? `구매 ${won(c)}` : `렌탈 월 ${won(Math.round(A.rental2 * SYN.pi(s)))}`})`, "work");
   return { ok: true, msg: kind === "buy" ? `${st.name} 새 기계 구매(${won(c)}): 고장률이 처음으로 돌아갔어요` : `${st.name} 새 기계로 렌탈 재계약(월 ${won(Math.round(A.rental2 * SYN.pi(s)))}): 고장률이 처음으로 돌아갔어요` };
 }
@@ -373,10 +378,10 @@ export function chRows(s, st) {
   const A = UC_CH.age, LS = UC_CH.lease, RG = UC_CH.reg, a = machAge(st), pi = SYN.pi(s), out = [];
   { const y = Math.floor(st.months / 12), tr = Math.round(trend(st) * 100), q = saleQuote(s, st);
     out.push({ k: "이 자리", v: `${y + 1}년 차 · 이익 추세 ${st.months < 12 ? "아직 1년이 안 됐어요" : avg12(st) < 0 ? "1년 평균 적자" : tr <= -5 ? `고점보다 ${-tr}% 줄었어요` : "고점 근처"}${st.moveAsk && moveDue(st) ? " · 옮길 때가 됐어요" : ""}`, bad: tr <= -UC_CH.move.drop * 100 || (st.months >= 12 && avg12(st) < 0) });
-    out.push({ k: "지금 팔면", v: q.key >= 0 ? `권리금 약 ${won(q.key)}(이익 ${q.mo}달 치${q.und ? ` + 협상 ${won(q.und)} · 업의 이해도 덕분` : ""}) + 보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""}` : `권리금 없음 · 보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} − 철거비 ${won(-q.key)}`, bad: q.key < 0, btn: ["ucclose", "양도"] }); }
+    if (!D.BIZ2_ON) out.push({ k: "지금 팔면", v: q.key >= 0 ? `권리금 약 ${won(q.key)}(이익 ${q.mo}달 치${q.und ? ` + 협상 ${won(q.und)} · 업의 이해도 덕분` : ""}) + 보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""}` : `권리금 없음 · 보증금 ${won(q.dep)}${q.mach ? ` + 머신 ${won(q.mach)}` : ""} − 철거비 ${won(-q.key)}`, bad: q.key < 0, btn: ["ucclose", "양도"] }); }
   out.push({ k: "주변 경쟁", v: `${st.comp}곳${rivalN(st) ? ` (문 연 뒤 +${rivalN(st)})` : ""} · 1곳마다 잔 수 −6% · 이번 달 또 생길 확률 ${rivalN(st) >= UC_CH.crowd.max ? 0 : Math.round(crowdP(st) * 1000) / 10}%`, bad: st.comp >= 4 });
   const bp = Math.max(0, Math.round(breakOf(s, st, 1) * 1000) / 10), old = a >= A.swap;
-  out.push({ k: "기계", v: `${Math.floor(a / 12)}년 ${a % 12}달 · 고장 달 ${bp}%${old ? ` · 낡아서 맛 −${Math.round(oldQ(st) * 100)}%` : a >= A.from ? " · 해마다 고장 +" : ""}${st.machine === "rent" ? ` · 렌탈 월 ${won(Math.round(rentalOf(st) * pi))}` : ""}`, bad: old,
+  if (!D.BIZ2_ON) out.push({ k: "기계", v: `${Math.floor(a / 12)}년 ${a % 12}달 · 고장 달 ${bp}%${old ? ` · 낡아서 맛 −${Math.round(oldQ(st) * 100)}%` : a >= A.from ? " · 해마다 고장 +" : ""}${st.machine === "rent" ? ` · 렌탈 월 ${won(Math.round(rentalOf(st) * pi))}` : ""}`, bad: old,
     btn: old ? ["ucswap", st.machine === "buy" ? `새 기계 ${won(swapCost(s, st))}` : `재계약 월 ${won(Math.round(A.rental2 * pi))}`] : null });
   out.push({ k: "월세", v: `${won(st.rent)} · 다음 재계약까지 ${LS.every - (st.months % LS.every)}달(${leaseTxt()})` });
   const left = RG.t - s.t;
@@ -480,3 +485,4 @@ export function stageTest(s, g, unlock) {
   if (!D.UC_STAGE_ON || !s.uc) return null; s.uc.stg = { sg: g, sn: unlock ? Math.max(1, g - 1) : g };
   if (!unlock) return null; const sc = []; stageTick(s, [], sc); return sc[0] || null;
 }
+BZ2.use("uc", { saleQuote, close, swapMachine, swapCost, machAge, rivalN, ageHit, storeStats, rentalOf, UC_CH }); // 12-17 사업형 공통 틀(engine/jobs/biz2.js)

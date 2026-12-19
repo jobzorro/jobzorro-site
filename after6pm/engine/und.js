@@ -61,6 +61,9 @@ const NEW = {
   vibe: { n: "바이브코딩", sub: "개발 감각", k: 17.1, cum: (s) => (s.vibe?.delivered || 0) + VIBE_DOM * vibeDomSum(s),
     note: (s) => `끝낸 의뢰 ${s.vibe.delivered || 0}건 · 도메인 이해도 합 ${Math.round(vibeDomSum(s))}`, how: "의뢰를 끝낼 때마다 쌓이고, 도메인 이해도가 오른 만큼 더해져요(도메인 이해도 1점 = 의뢰 0.15건 몫). 도메인 이해도는 6년 차부터 분야를 정하고 그 업계 일을 하거나 사람을 만나면 올라요. 전문(600)부터 견적이 정확해져 의뢰마다 범위가 늘 위험이 보이고, 수정 요청과 재작업이 조금 줄어요. 장인(1,000)부터는 도메인 밖 문의가 덜 줄어요." },
 };
+// 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 칸이 없다): 모임을 연 달마다 회원 수만큼 + 가르친 수강생(누적) 몫. k 는 짧은 봇(2회차 40판, 12-18)으로 10년 차 가운데 약 1,000점이 되게 맞춘 값(3.3일 때 1,371점)
+if (D.PIONEER_ON && D.PN4_ON) NEW.pioneer = { n: "취미 개척", sub: "취미 이해", k: 1.95, tick: (s) => (s.pioneer?.groups?.[0]?.made ? 1 + last(s.pioneer, "fans") / 10 : 0), cum: (s) => (+s.pioneer?.studs || 0) / 5,
+  note: (s) => `${s.pioneer.groups?.[0]?.nm ? `「${s.pioneer.groups[0].nm}」 · ` : ""}회원 ${Math.round(s.pioneer.groups?.[0]?.fans || 0)}명 · 가르친 수강생 ${Math.floor(s.pioneer.studs || 0).toLocaleString()}명`, how: "모임을 연 달마다, 회원이 많을수록 쌓여요. 클래스에서 가르친 수강생도 다섯 명마다 한 달 몫이 더해져요." };
 export const VIBE_DOM = 0.15;
 export const vibeDomSum = (s) => sum(Object.values(s.vibe?.dom?.u || {}), (v) => +v);
 // 바이브코딩 도메인 이해도(업종별): [{ k, n, v(0~100), on 지금 고른 분야인지 }]

@@ -5,6 +5,7 @@
 // 저장 칸: S.obq = { c: 행동 횟수(퀘스트용), done: { 퀘스트 번호: 끝낸 달 }, miss: { 번호: 지나간 달 } } · S.obU = "새로 열림" 카드를 보여 준 마지막 달 · S.obTour = 첫 달 안내를 봤다(1)
 // CSS 클래스는 모두 ob- 로 시작한다(style.css 맨 끝 '온보딩 C' 칸).
 import * as SJ from "./engine/sj.js";
+import { TUT_ON } from "./engine/defs.js";
 
 export const obOn = (S) => !!S?.ob && !S?.flags?.noProbation;
 const T = (S) => S?.t ?? 0;
@@ -74,7 +75,7 @@ const firstSide = (S) => { const t0 = S.flags?.questDone; return (S.hist || []).
 // 각 퀘스트: from·to(이 달 안에 못 하면 지나간다, to 없으면 끝낼 때까지), goals = [이름, 지금, 목표, 갈 화면]
 const QUESTS = [
   { n: 1, title: "첫 월급까지", from: 0, to: 0, goals: (S) => [["성과 내기", cnt(S, "work"), 3, "co"], ["사수에게 말 걸기", cnt(S, "sasu"), 1, "co"]], done: "이번 달 말, 첫 월급이 들어와요" },
-  { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
+  { n: 2, title: "몸이 자본", from: 1, to: 1, goals: (S, E) => [["운동", cnt(S, "gym"), 2, "map:town:gym"], ["동료 둘과 인연", coMates(S, E), 2, "co"]], hint: "체력이 곧 행동력이에요" },
   { n: 3, title: "수습 통과", from: 2, to: 2, goals: (S) => [["팀장 호감 55", Math.round(S.co?.boss || 0), 55, "co"], ["취미 모임 나가기", cnt(S, "hb"), 1, "hobby"]] },
   { n: 4, title: "먼저 자료를 찾자 1", from: 3, to: 3, goals: (S) => [["투잡 너튜브 보기", cnt(S, "yt"), 3, "sj"]] },
   { n: 5, title: "먼저 자료를 찾자 2", from: 4, to: 4, goals: (S) => [["투잡 장소 직접 가 보기", Object.keys(S.sj?.vis || {}).length, 3, "map:sjst"]] },
@@ -125,7 +126,7 @@ export function questWin(c) {
   const { S, E, esc } = c, q = questNow(S, E); if (!q) return;
   c.openWin(`<h2>${NUM[q.n]} ${esc(q.title)} <button class="x" data-close>✕</button></h2><div class="small muted">메인 퀘스트 ${q.n}/9${q.to != null ? ` · 이번 달 안에` : ""}${q.hint ? ` · ${esc(q.hint)}` : ""}</div>
     <div class="ob-qw">${q.G.map(([n, v, need, go]) => `<button class="${v >= need ? "ok" : ""}" data-obgo="${esc(go)}"><i>${v >= need ? "✓" : ""}</i><b>${esc(n)}</b><span>${Math.min(v, need).toLocaleString()}/${need.toLocaleString()}</span><em>›</em></button>`).join("")}</div>
-    <div class="tiny muted" style="margin-top:8px">누르면 할 수 있는 곳으로 가요.</div>`, (w) => w.querySelectorAll("[data-obgo]").forEach((b) => b.onclick = () => { c.closeWin(); const g = b.dataset.obgo; if (g.startsWith("map:")) return c.goMap(g.slice(4)); c.go(g); }));
+    <div class="tiny muted" style="margin-top:8px">누르면 할 수 있는 곳으로 가요.</div>`, (w) => w.querySelectorAll("[data-obgo]").forEach((b) => b.onclick = () => { c.closeWin(); const g = b.dataset.obgo; if (g.startsWith("map:")) { const [r, sp] = g.slice(4).split(":"); return c.goMap(r, sp); } /* 12-17 지도 A(M5): map:지역:장소 */ c.go(g); }));
 }
 
 // ── 첫 달 화면 안내: 돈 · 능력치 · 행동력 · 퀘스트 · 다음 달(건너뛰기 있음) ──
@@ -141,7 +142,7 @@ export const tourDue = (S) => obOn(S) && T(S) === 0 && !S.obTour && (S.ng?.n || 
 export function tour(c) {
   const { S } = c; let i = 0; document.querySelector(".ob-tour")?.remove();
   const ov = document.createElement("div"); ov.className = "ob-tour"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "화면 안내"); document.body.appendChild(ov);
-  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); };
+  const end = () => { ov.remove(); S.obTour = 1; c.save(); window.removeEventListener("resize", paint); if (TUT_ON) rulesCard(c); }; /* 12-17 화면 안내 끝(건너뛰어도) → 살아남는 규칙 한 장 */
   function paint() {
     const [sel, h, t0] = TOUR[i], t = typeof t0 === "function" ? t0() : t0, el = document.querySelector(sel);
     if (!el) { if (++i >= TOUR.length) return end(); return paint(); }
@@ -155,6 +156,18 @@ export function tour(c) {
     ov.querySelector("[data-obskip]").onclick = (e) => { e.stopPropagation(); end(); window.scrollTo(0, 0); };
   }
   window.addEventListener("resize", paint); paint();
+}
+
+// 12-17 튜토리얼 A(T1): 판이 끝나는 규칙 두 가지를 1회차 첫 달에 한 장으로. 설정 '안내 다시 보기'에서도 연다
+export function rulesCard(c) {
+  document.querySelector(".ob-tour")?.remove();
+  const ov = document.createElement("div"); ov.className = "ob-tour tjx-rules"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "살아남는 규칙"); document.body.appendChild(ov);
+  ov.innerHTML = `<div class="ob-tour-box tjx-rules-box"><div class="ob-tour-k">살아남는 규칙</div><b>이 인생이 끝나는 건 딱 두 가지예요</b>
+    <ul><li><b>🔥 번아웃 3번</b><span>멘탈이 바닥나면 번아웃이 와요. 홈 멘탈 옆 ●●● 칸이 다 차면 끝. 멘탈 30 밑이면 쉬기부터.</span></li>
+    <li><b>💳 카드값 연체 3달</b><span>현금이 모자라 카드값이 밀리면 연체가 쌓여요. 3달이면 개인회생. 비상금을 조금은 남겨 두세요.</span></li></ul>
+    <p>회사에서 잘려도 인생은 계속돼요. 다만 투잡을 하면 회사가 눈치챌 수 있으니, 회사 일은 꼭 채우세요.</p>
+    <div class="ob-tour-r"><button class="btn sm gold" data-obrules>알겠어요</button></div></div>`;
+  ov.querySelector("[data-obrules]").onclick = (e) => { e.stopPropagation(); ov.remove(); };
 }
 
 // ── 지도의 투잡 골목(5개월 차부터): 투잡마다 장소 하나, 가 보면 이해도 + ──

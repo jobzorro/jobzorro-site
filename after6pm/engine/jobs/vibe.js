@@ -2,6 +2,7 @@
 // 사내 자동화 → 내 소개 사이트 → 지인·동네 가게 파일럿 → 재능마켓 외주 → 유지보수(리테이너) → 내 앱 구독 → 매각 또는 문 닫기.
 // 현실 고생: 매달 바뀌는 도구·구독료, 끝없는 수정 요청, 새벽 장애, 보안 사고, 해외 반값 견적, 회사 겸직 눈치.
 // 규약: engine/jobs/README.md
+import * as CV from "../curve.js"; // 12-17 하락형: AI 붐 뒤 단가가 내려간다
 import * as D from "../defs.js";
 import { addMoney, log, won, gainStat, mod, applyEff, R, jo, CHAR, isGone } from "../core.js";
 import * as SYN from "../syn.js";
@@ -396,6 +397,7 @@ function logApp(s, A) {
 const openProj = (V) => V.projects.filter((p) => !p.lock); // 검수 답을 기다리는 건(lock)은 이번 달에 못 만진다
 const curProj = (V, id) => { const L = openProj(V); return L.find((p) => p.id === id) || L.find((p) => p.own) || L.slice().sort((a, b) => (a.due ?? 99) - (b.due ?? 99))[0]; };
 const newestPaid = (V) => V.projects.filter((p) => !p.own).at(-1);
+export const mHeat = (s) => CV.heat(s, "vibe"); /* 12-17 화면용: 유지보수 · 구독 표시에 곱한다 */
 function income(s, name, v) { if (!v) return; s.cash += v; addMoney(s, "inc", name, v); }
 function expense(s, name, v) { if (!v) return; s.cash -= v; addMoney(s, "exp", name, v); }
 
@@ -771,6 +773,7 @@ export function makeOffer(s, r, ch, dom, t = s.t, km = 1) { // t: 의뢰가 보�
   else { price = r.range(200, 400); need = Math.max(5, r.int(6, 9) - Math.min(2, Math.floor((V.cases[ind] || 0) / 4))); }
   price = r5(price * D.sideK("vibe", V.lv) * pi * (1 + V.rep / 400) * mod(s, "vbPrice", 1) * ((SYN.on(s, "vb_uc") || SYN.on(s, "vb_space")) && ch !== "pkg" ? 1.1 : 1));
   if (dom) price = r5(price * domPriceMul(s, dom));
+  if (price > 0 && CV.curveOn("vibe")) price = Math.max(5, r5(price * CV.heat(s, "vibe"))); /* 12-17 하락형: 시작 뒤 첫 1년 반은 할 줄 아는 사람이 적어 값이 높고, 만드는 사람이 늘며 내려간다 */
   if (compOn("a") && (ch === "post" || ch === "pkg")) price = r5(price * Math.max(VB_COMP_K.a.cutLo, 1 - VB_COMP_K.a.cut * compYr(s))); // 12-01 4차 시안 a: 경쟁이 단가를 누른다(재능마켓은 marketMul 이 따로 누른다)
   if (price > 0) price += r5(need * VB_APP.ai.work * pi); // 12-01 견적서에 AI 사용료(만들기 한 칸 1만)를 얹는다
   const bid = compOn("a") && ch !== "friend" ? Math.round(VB_COMP_K.a.n0 + VB_COMP_K.a.nYr * compYr(s) + r.int(0, 2)) : 0;
@@ -1294,7 +1297,7 @@ export default {
       if (tIn && t.base && s.t - (t.rt ?? t.t) >= VB_CH.x.renew) { const nf = retFee(s, t); t.rt = s.t; if (nf !== t.fee) { notes.push(`${t.nm}: 재계약 · 월 ${won(t.fee)} → ${won(nf)}`); t.fee = nf; } } // 재계약: 오른 이해도 반영
       ret += t.fee;
     }
-    income(s, "바이브코딩 유지보수", ret);
+    income(s, "바이브코딩 유지보수", Math.round(ret * CV.heat(s, "vibe"))); /* 12-17 하락형 */
     // 3) 내 앱들(12-01 앱 공방: 앱마다 따로 자라고, 따로 벌고, 따로 시든다)
     let mr = 0, srv = 0, onceIn = 0, clDone = false, outN = 0, outLost = 0;
     const B = VB_COMP_K.b, banA = V.ban ? topApp(s) : null;
@@ -1326,7 +1329,8 @@ export default {
     }
     if (outN) { notes.push(`새벽 3시 서버 장애${outN > 1 ? ` ${outN}번` : ""}: ${outLost ? `앱 사용자 ${outLost}명 이탈` : "이탈한 사용자는 없었다"}${employed(s) ? ", 다음 날 회사에서 졸았다" : ""}`); if (employed(s)) applyEff(s, { eye: 1 }); }
     const aiCall = Math.round(appAiCall(s));
-    income(s, "바이브코딩 구독 매출", mr + onceIn); V.onceIn = onceIn; // 한 번 구매 매출은 반복 수입(5단계 조건)에 넣지 않는다
+    income(s, "바이브코딩 구독 매출", Math.round((mr + onceIn) * CV.heat(s, "vibe"))); /* 12-17 하락형: 비슷한 앱이 늘어 구독 값이 눌린다 */ V.onceIn = onceIn; // 한 번 구매 매출은 반복 수입(5단계 조건)에 넣지 않는다
+    CV.yearNote(s, "vibe", V, notes, { hold: (y) => `바이브코딩: 시작한 지 ${y}년. 아직 AI로 이걸 만들 줄 아는 사람이 적어서, 부르는 값이 그대로 통해요.`, down: (y, p) => `바이브코딩: 시작한 지 ${y}년. AI로 만드는 사람이 부쩍 늘었어요. 같은 일에 받는 값이 작년보다 ${p}% 내려갔어요.`, floor: (y) => `바이브코딩: 시작한 지 ${y}년. 값은 더 내려가지 않아요. 오래 맡겨 온 손님들이 이 선을 받쳐 줘요.` }); /* 12-17 하락형: 일어난 일만 한 줄 */
     if (V.bigFree > 0) V.bigFree--;
     // 4) 도구·서버·하청 + 12-01 AI 비용(코디 구독 + 작업 사용량 + 앱 AI 호출비, 요금 인상 배율 aiX)
     if (r.chance(0.06)) { const old = toolCost(s); V.tp = clamp(V.tp * r.pick([0.8, 1.2, 1.3, 1.5]), 0.7, 1.8); if (V.tool) notes.push(`코디 구독료 변경: 월 ${won(old)} → ${won(toolCost(s))}`); }
@@ -1366,7 +1370,7 @@ export default {
     if (V.hide && employed(s) && V.lv >= 3 && r.chance(0.04)) { V.hide = 0; applyEff(s, { eye: 12 }); notes.push("인사팀이 사업자등록 기록으로 미신고 겸직을 찾아냈다(회사 눈치 +12)"); }
     // 7) 이번 달 이익
     const sum = (o, ks) => ks.reduce((a, n) => a + (o[n] || 0), 0);
-    const rev = sum(M.inc, MONEY.inc), profit = rev - sum(M.exp, MONEY.exp), rec = ret + mr;
+    const rev = sum(M.inc, MONEY.inc), profit = rev - sum(M.exp, MONEY.exp), rec = ret + mr; /* 12-17 QA 지적: rec 는 시장 배율 전 값(rev 는 뒤). 맞추면 단계 조건 · 하청 수입이 바뀌어 밸런스를 다시 재야 해서 전체 밸런스 때 */
     V.last = { rev, profit, ret, mrr: mr, once: onceIn, srv, ai: ai.total, q, need, fx: V.fx, tool: toolCost(s) };
     V.hist.push(Math.round(profit)); V.revH.push(Math.round(rev)); V.recH.push(Math.round(rec));
     for (const h of [V.hist, V.revH, V.recH]) if (h.length > 24) h.shift();

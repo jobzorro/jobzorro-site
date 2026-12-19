@@ -116,6 +116,10 @@ const STG_U = {
 };
 const STG_CINE = { 1: "ps_first", 2: "ps_trust", 3: "ps_company" }; // 같은 단계의 레벨업 화보(milestones). 같은 달에 뜨면 해금 장면을 화보에 합친다(core.js mergeUnlock)
 const stgNow = (s) => { const C = s.petsit; return C.g?.staff || C.lv >= 4 ? 3 : C.lv >= 2 || Object.values(C.g || {}).some(Boolean) ? 2 : C.lv >= 1 ? 1 : 0; };
+// ── 12-17 꾸준형(대표 "쭉 비슷하게 벌거나"): 혼자 돌던 때 단가를 올리고(동네에 맡길 사람이 귀해 단골이 빨리 붙는다), 회사가 된 뒤 남는 몫을 낮춰 해마다 비슷하게 번다 ──
+//   k: 보드 단계(1 · 2 · 3)마다 단가 배율. 끄기: 봇 CURVE=0 · 주소 -curveoff. 손잡이 PSF=JSON
+export const PS_FLAT = { on: D.CURVE_ON, k: [2.0, 2.0, 0.95] }; /* 12-17 2회차 봇 120판(0.95): 45 · 87 · 118 · 307 · 330 · 300만, 파이어 37%. 80판 0.9 는 파이어 30% ·  2회차 봇 60판(한 번 드는 돈 뺀 한 달 남는 돈): 1년 차 45 · 2~3년 89 · 4~5년 111 · 6~10년 285 · 11~15년 301 · 16년~ 279만, 파이어 43%(0.92) · 끔 18 · 36 · 5 · 279 · 376 · 352, 37%. 회사 단계를 0.85 로 깎으면 파이어 18% */ if (typeof process !== "undefined" && process.env?.PSF) Object.assign(PS_FLAT, JSON.parse(process.env.PSF));
+export const psFlat = (g) => (PS_FLAT.on ? PS_FLAT.k[Math.max(1, Math.min(PS_FLAT.k.length, g || 1)) - 1] : 1);
 export function stageOf(s) {
   const C = s.petsit; if (!C) return 0; const g = stgNow(s); if (!D.PS_STAGE_ON) return g;
   if (!C.stg) C.stg = { sg: g, sn: g }; else if (g > C.stg.sg) C.stg.sg = g;
@@ -148,7 +152,7 @@ export default {
   key: "petsit", prefix: "ps_", hubName: "펫시팅",
   init: () => ({ v: 1, homes: [], seq: 0, inq: 0, promo: 0, rep: 0, edu: 0, rating: 4.6, reviews: 0, lv: 0, clash: 0, missed: 0, evT: -99, months: 0, cum: 0, hist: [], last: null,
     g: { cert: false, place: false, reg: false, ins: false, staff: false }, certN: 0, regT: null, ins: 0, staff: 0, care: 0, br: 0, mem: 0, mpromo: 0, proT: null, strike: 0 }),
-  money: { inc: ["펫시팅 수입"], exp: ["펫시팅 비용"] },
+  money: { inc: ["펫시팅 수입"], exp: ["펫시팅 비용", "펫시팅 센터 개업", "펫시팅 새 지점", "펫시팅 채용"] }, /* 12-17 한 번 드는 돈은 이름을 따로 적는다(장부에서 운영비와 섞이지 않게) */
   mg: { ps_visit: "sense" }, // 미니게임 petsit1 '명절 대작전'(mg2/petsit1.js): 점수가 방문의 boost(×0.7~1.5). 건너뛰기 결과는 감각 기준
   actions: {
     ps_meet: { n: "사전 만남", ap: 1, hp: 2, desc: "문의 온 집에 가서 출입·습관·병원·연락처를 확인해요. 건너뛰면 사고가 잦아요", stat: { sense: 0.3, talk: 0.2 } },
@@ -189,7 +193,7 @@ export default {
         return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? " · 출입·병원·연락처 확인" : " · 확인 없이 시작"}`], msg: h.pre ? "보호자가 있을 때 문을 직접 열어 봤다. 밥 양, 숨는 자리, 지정 병원을 받아 적었다." : "까톡으로 비밀번호만 받았다. 가 보면 알겠지." }; }
     if (id === "ps_visit") {
       const h = C.homes.find((x) => (arg ? x.id === arg : true) && x.done < x.wk); h.done++;
-      const rev = Math.round(B.wk * D.psK(C, stageOf(s)) * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
+      const rev = Math.round(B.wk * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) * P * (B.peak.includes(s.cal) ? 1.15 : 1)), cost = Math.round(rev * B.fee + B.travel * P); s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); C.mRev = (C.mRev || 0) + rev; C.mCost = (C.mCost || 0) + cost;
       h.trust = clamp(h.trust + B.trust.visit * boost, 0, 100); if (r.chance(Math.min(0.95, (0.35 + h.trust / 300) * boost))) C.reviews++; // 미니게임(명절 대작전) 점수 boost 가 신뢰·후기에 곱해진다
       return { lines: [`${h.n} 한 주 방문 완료`, `수입 +${won(rev - cost)}`, `신뢰 ${Math.round(h.trust)}`], msg: r.pick(["밥그릇을 씻고, 물을 갈고, 화장실을 치웠다. 본 것만 적어 보냈다.", "현관 앞에서 발소리를 죽였다. 문틈으로 먼저 안을 봤다.", "오늘은 먼저 다가와 다리에 머리를 비볐다. 보고서에 그대로 적었다."]) };
     }
@@ -201,15 +205,15 @@ export default {
       if (k === "cert") { C.certN++; if (C.certN < G.certN) { const c = Math.round(G.certCost * P / G.certN); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); return { lines: [`자격 공부 ${C.certN}/${G.certN}`], msg: (s.co?.quit || s.co?.fired) ? "매일 두 시간씩 강의를 들었다." : "퇴근하고 두 시간씩 강의를 들었다." }; }
         const ok = r.chance(clamp(0.5 + ((s.st.sense || 0) + C.edu * 3 - G.certDc) / 60, 0.2, 0.95)); if (!ok) { C.certN = G.certN - 2; return { lines: ["시험에 떨어졌어요", "두 번 더 공부해야 해요"], msg: "실기에서 발톱을 못 잘랐다. 다시 준비한다." }; }
         C.g.cert = true; log(s, "돌봄 자격을 땄다.", "work"); return { lines: ["관문 1/5 · 자격 통과"], msg: "합격 문자가 왔다. 프로필 맨 위에 올렸다." }; }
-      if (k === "place") { const { dep, fit } = placeCost(s), tot = dep + fit, lack = tot - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= tot; addMoney(s, "exp", "펫시팅 비용", tot); C.g.place = true; C.dep = dep; C.invest = tot; log(s, `돌봄 영업장을 구했다. ${won(tot)}`, "work"); return { lines: ["관문 2/5 · 영업장", `보증금 ${won(dep)} · 시설 ${won(fit)}`, `월세 ${won(Math.round(G.rent * P))}이 나가기 시작해요`], msg: psHelp(s, "ps_biz") ? `${jo(helpName("ps_biz", "고양이 카페 사장님"), "이", "가")} 같이 와서 봐 줬다. "CCTV, 이중문, 휴식실. 구청은 이 세 개부터 봐요." 시설비가 줄었다.` : "1층, 바닥 배수, 환기창 둘. 이중문·잠금장치, CCTV, 개별 휴식실. 시설 기준표를 들고 세 군데를 돌았다." }; }
+      if (k === "place") { const { dep, fit } = placeCost(s), tot = dep + fit, lack = tot - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= tot; addMoney(s, "exp", "펫시팅 센터 개업", tot); C.g.place = true; C.dep = dep; C.invest = tot; log(s, `돌봄 영업장을 구했다. ${won(tot)}`, "work"); return { lines: ["관문 2/5 · 영업장", `보증금 ${won(dep)} · 시설 ${won(fit)}`, `월세 ${won(Math.round(G.rent * P))}이 나가기 시작해요`], msg: psHelp(s, "ps_biz") ? `${jo(helpName("ps_biz", "고양이 카페 사장님"), "이", "가")} 같이 와서 봐 줬다. "CCTV, 이중문, 휴식실. 구청은 이 세 개부터 봐요." 시설비가 줄었다.` : "1층, 바닥 배수, 환기창 둘. 이중문·잠금장치, CCTV, 개별 휴식실. 시설 기준표를 들고 세 군데를 돌았다." }; }
       if (k === "reg") { const mo = regMonths(s); C.regT = s.t + mo; return { lines: ["동물위탁관리업 등록 신청을 넣었어요", `심사 ${mo}개월 · 그동안 월세만 나가요`], msg: mo < G.regMo ? "서류는 미리 한 번 봐 준 대로 갖췄다. 보완 요청 없이 접수됐다." : "서류 봉투가 두꺼웠다. 구청 창구에서 번호표를 뽑았다." }; }
       if (k === "ins") { const lv = arg === "full" ? 2 : arg === "basic" ? 1 : 2; C.ins = lv; C.g.ins = true; return { lines: ["관문 4/5 · 보험", `${lv === 2 ? "넓은 보장" : "기본 보장"} · 월 ${won(Math.round(G.ins[lv] * P))}`], msg: "약관에서 '보장하지 않는 손해'부터 읽었다." }; }
-      if (k === "staff") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); C.staff = 1; C.care = 1; C.g.staff = true; C.proT = s.t; C.lv = 4; log(s, "첫 직원을 뽑았다. 이제 돌봄 회사다.", "work"); return { lines: ["관문 5/5 · 첫 직원", "돌봄 회사가 됐어요", "유치원 회원 모집·시터 채용·사람 챙기기가 열려요"], msg: "면접에서 \"고양이가 안 나오면 어떻게 하실 거예요?\"라고 물었다. \"기다릴게요\"라고 답한 사람을 뽑았다." }; }
+      if (k === "staff") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 채용", c); C.staff = 1; C.care = 1; C.g.staff = true; C.proT = s.t; C.lv = 4; log(s, "첫 직원을 뽑았다. 이제 돌봄 회사다.", "work"); return { lines: ["관문 5/5 · 첫 직원", "돌봄 회사가 됐어요", "유치원 회원 모집·시터 채용·사람 챙기기가 열려요"], msg: "면접에서 \"고양이가 안 나오면 어떻게 하실 거예요?\"라고 물었다. \"기다릴게요\"라고 답한 사람을 뽑았다." }; }
     }
-    if (id === "ps_hire") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 비용", c); C.staff++; return { lines: [`직원 ${C.staff}/${staffCap(C)}명`, `월급 ${won(Math.round(B.pro.wage * P))} · 사람 챙기기 ${careNeed(C, s)}번 필요`], msg: "첫 주는 내가 같이 다녔다. 문 여는 법부터 가르쳤다." }; }
+    if (id === "ps_hire") { const c = Math.round(G.hireCost * P); s.cash -= c; addMoney(s, "exp", "펫시팅 채용", c); C.staff++; return { lines: [`직원 ${C.staff}/${staffCap(C)}명`, `월급 ${won(Math.round(B.pro.wage * P))} · 사람 챙기기 ${careNeed(C, s)}번 필요`], msg: "첫 주는 내가 같이 다녔다. 문 여는 법부터 가르쳤다." }; }
     if (id === "ps_care") { C.care++; return { lines: [`사람 챙기기 ${C.care}/${careNeed(C, s)}`], msg: r.pick(["한 명씩 불러 밥을 먹었다. 힘든 집이 어디인지 들었다.", "지난달 사고를 같이 되짚었다. 탓하는 자리가 아니라고 먼저 말했다.", "새 직원의 첫 방문을 뒤에서 지켜봤다."]) }; }
     if (id === "ps_mpromo") { C.mpromo += boost; return { lines: ["다음 달 유치원 회원 +"], msg: "산책길에 전단을 붙였다. 체험 하루를 무료로 걸었다." }; }
-    if (id === "ps_branch") { const need = Math.round(B.pro.branch[C.br + 1] * P), lack = need - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= need; addMoney(s, "exp", "펫시팅 비용", need); C.br++; C.invest = (C.invest || 0) + need; log(s, `돌봄 ${C.br + 1}호점을 냈다. ${won(need)}`, "work"); return { lines: [`${C.br + 1}호점`, `직원 ${staffCap(C)}명까지`], msg: "두 번째 문을 열었다. 이제 내가 없어도 도는 곳이 생겼다." }; }
+    if (id === "ps_branch") { const need = Math.round(B.pro.branch[C.br + 1] * P), lack = need - s.cash; if (lack > 0) { addLoan(s, "사업자대출", lack + 100, 0.048); s.cash += lack + 100; } s.cash -= need; addMoney(s, "exp", "펫시팅 새 지점", need); C.br++; C.invest = (C.invest || 0) + need; log(s, `돌봄 ${C.br + 1}호점을 냈다. ${won(need)}`, "work"); return { lines: [`${C.br + 1}호점`, `직원 ${staffCap(C)}명까지`], msg: "두 번째 문을 열었다. 이제 내가 없어도 도는 곳이 생겼다." }; }
     return { lines: [], msg: "" };
   },
   choose: {
@@ -271,7 +275,7 @@ export default {
       const join = (0.6 + C.mpromo * K.promo * (1 + (s.st.mkt || 0) / 200) + C.mem * K.wom * (C.rating - 3.6) * 1.2 + C.reviews / 60) * (1 + 0.15 * r.normal()), leave = C.mem * (0.03 + Math.max(0, 4.5 - C.rating) * 0.08 + (lack ? 0.03 : 0));
       C.mem = clamp(Math.round(C.mem + Math.max(0, join) - leave), 0, cap); C.mpromo = 0;
       const shut = C.closed === 2 ? 0.5 : C.closed === 1 ? 0.75 : 1; C.closed = 0;
-      const dayRev = Math.round(C.mem * K.dayFee * D.psK(C, stageOf(s)) * ((C.rvCut ?? -1) > s.t ? 1 - D.PS_REAL.rival.cut : 1) * P * shut), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) * season * shut), nightRev = Math.round(nights * K.night * P);
+      const dayRev = Math.round(C.mem * K.dayFee * D.psK(C, stageOf(s)) * psFlat(stageOf(s)) * ((C.rvCut ?? -1) > s.t ? 1 - D.PS_REAL.rival.cut : 1) * P * shut), nights = Math.round(Math.min(C.staff * K.nightPer, K.rooms * brN) * clamp(0.3 + C.reviews / 150 + (C.rating - 4.3) * 0.5, 0.15, 0.95) * season * shut), nightRev = Math.round(nights * K.night * P);
       const visRev = Math.round(C.staff * K.visitPer * B.wk / 5 * P * clamp(regulars(C) / 6 + 0.4, 0.4, 1.2)), wage = Math.round((C.staff * K.wage + K.over * Math.max(0, C.staff - 2) ** 2) * P), sup = Math.round((C.mem * K.supplies + nights * 0.5) * P);
       const rev = dayRev + nightRev + visRev, cost = wage + sup + Math.round(visRev * (1 - K.visitNet));
       s.cash += rev - cost; addMoney(s, "inc", "펫시팅 수입", rev); addMoney(s, "exp", "펫시팅 비용", cost); profit += rev - cost; C.reviews += Math.round(C.mem / 12 + nights / 60);

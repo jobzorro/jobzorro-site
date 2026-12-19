@@ -4,7 +4,7 @@
 //   mgPool(s, job, keys, arg)   → 지금 나올 수 있는 게임 목록(나오는 순서대로). keys = 그 투잡에 있는 게임 전부
 //   mgChoose(s, job, keys, plays, arg) → 다음에 나올 게임 하나: 목록에서 이번 인생에 가장 덜 한 것(s.mgC), 같으면 앞의 것
 //   mgCtx(s, job, arg)          → 게임 안 내용을 내 선택에 맞추는 값(예: 웹소설 장르). 게임은 opts.ctx 로 받는다
-import { AB_REGIONS, CONCEPTS, NICHES } from "./engine/defs.js";
+import { AB_REGIONS, CONCEPTS, NICHES, HOBBIES } from "./engine/defs.js";
 
 // 판이 바뀐 뒤 갈아탄 길(a·b). 안 갈아탔으면 null
 // (wave.js pathNow 와 같은 규칙. 컨설팅은 '면접 코칭 전문' = b 만 본다)
@@ -115,6 +115,7 @@ export function mgCtx(s, job) {
   try {
     if (job === "webnovel") { const g = WN_GENRE[s?.webnovel?.work?.g]; return g ? { genre: g } : {}; }
     if (job === "cs") { const { sides, all } = csSides(s); return { side: sides[0], all }; }
+    if (job === "pioneer") { const g = s?.pioneer?.groups?.[0]; return g?.hb ? { hb: g.old ? null : g.hb, old: g.old ? 1 : 0, hn: g.old ? HOBBIES[g.hb]?.n || "" : "", nm: g.nm || "", w: g.way?.w, m: g.way?.m } : {}; } // 12-18 취미 개척 미니게임: 모임 이름·취미·분위기
   } catch (e) {}
   return {};
 }

@@ -32,6 +32,7 @@ export const SWAP = { from: 54, to: 84, again: 24, ask: 2, stag: 0.3, grow: 0.1,
 //   기준: 끈 봇(2회차 300판, 갈아타기 없음)에서 투잡 시작 54~84달의 최근 12달 이익·그 전 12달·생활비 중앙값이 위 정체 판정에 걸리는 투잡.
 //   구매대행 a12 23만 · 생활비 179만(0.13, 판 중앙값이 정체인 판 100%) · 세차 −44만 · 180만(66%). 파티룸 187 · 206(0.91, 24%) · 펫시터 185 · 181(34%)은 걸리지 않아 남긴다
 export const SWAP_SKIP = new Set(["buying", "carwash", "pr"]) /* 12-16 저녁 대표 "파티룸은 빼자" */;
+if (D.PIONEER_ON && D.PN4_ON) SWAP_SKIP.add("pioneer"); // 12-18 취미 개척: 초반이 낮은 곡선(5년 무렵 부진이 정상)이고 10년 섞기 장면이 따로 있다
 // 12-16 갈아타며 넘겨받는 것(대표 "밸런스는 추천대로": 갈아탄 판이 함정이 되지 않게). 장사를 5년 해 본 사람은 두 번째 장사를 덜 새게 굴린다.
 //   pay · payTo: 정리금 = 접은 투잡을 한 달 수(payTo 달까지만 센다) × pay 만원 × 물가. 집기·비품을 처분하고 단골 명단·예약 채널을 넘긴 값(가게 양도금·보증금은 원래 엔진 함수가 따로 돌려준다)
 //   cut: 새 투잡의 부대비용을 이만큼 덜 뗀다(market.js sideCut 이 s.sj.swc[투잡].cut 을 뺀다. 넘치면 장부 '단골·입소문' 수입, 다른 감면과 합쳐 기본값 −0.6 바닥은 그대로). 따라온 단골 + 새는 돈을 아는 눈. 그 투잡을 하는 동안 내내
@@ -77,8 +78,9 @@ function cands(s, skip, max, minInt) {
   const sj = s.sj, memo = sj.memo || {};
   return Object.keys(D.SIDEJOBS).filter((k) => SJ.mainPlay(k) && !SJ.isActive(s, k) && k !== skip && (SJ.isFound(s, k) || (sj.int[k] || 0) >= minInt))
     .sort((a, b) => (SJ.isFound(s, b) ? 1 : 0) - (SJ.isFound(s, a) ? 1 : 0) || SJ.fit(s, b).v - SJ.fit(s, a).v || (sj.int[b] || 0) - (sj.int[a] || 0))
-    .slice(0, max).map((k) => ({ k, n: N(k), v: SJ.isFound(s, k) ? 100 : Math.round(sj.int[k] || 0), g: SJ.fit(s, k).g, m: (memo[k] || []).length }));
+    .slice(0, max).map((k) => candOf(s, k));
 }
+const candOf = (s, k) => ({ k, n: N(k), v: SJ.isFound(s, k) ? 100 : Math.round(s.sj.int[k] || 0), g: SJ.fit(s, k).g, m: ((s.sj.memo || {})[k] || []).length });
 const candLabel = (c, pre = "") => `${pre}${c.n} · 이해도 ${c.v}% · 궁합 ${c.g}${c.m ? ` · 메모 ${c.m}줄` : ""}`;
 
 // ───────── 새 도전(15년) ─────────
@@ -98,9 +100,13 @@ export function openScene(s) {
   return { kind: "event", tag: "새 도전", title: again ? "다시, 그 메모장" : "한 번 더, 크게", cine: "sj_open2", pace: "keep", text, onChoose: "sj_open2", sl: { k: "open" },
     choices: [{ t: "도전한다 · 새 투잡을 하나 더 꾸린다", eff: { mental: 3 }, text: "" }, { t: "지금은 지킨다", eff: {}, text: "가진 것을 더 단단히 다지기로 했다. 메모장은 서랍에 다시 넣었다." }] };
 }
-function pickScene(s) {
-  const L = cands(s, null, OPEN.max, 30); if (!L.length) return null;
+// 12-18 취미 개척 10년 섞기(sj.u2.pn): pre = 먼저 보여 줄 투잡 키(그 취미와 잘 맞는 것). 이해도가 모자라도 앞에 세운다(고르면 sj_pick2 가 발견 처리)
+function pickScene(s, pre) {
+  const pn = !!s.sj?.u2?.pn, P = (Array.isArray(pre) ? pre : []).filter((k, i, a) => a.indexOf(k) === i && SJ.mainPlay(k) && !SJ.isActive(s, k));
+  const L = [...P.map((k) => candOf(s, k)), ...cands(s, null, OPEN.max, 30).filter((c) => !P.includes(c.k))].slice(0, OPEN.max); if (!L.length) return null;
   const y = Math.max(1, Math.round(s.t / 12));
+  if (pn) return { kind: "event", tag: "섞기", title: "무엇을 섞을까", text: "작업실 화이트보드 한가운데에 내가 만든 취미를 크게 적었다. 그 옆에 메모장 속 이름들을 하나씩 붙여 본다. 선이 바로 이어지는 것부터.\n\n하나를 고르면 그 일의 고수를 바로 찾아간다. 그동안 쌓은 이름이면 소개 한 줄로 충분하다.",
+    onChoose: "sj_pick2", sl: { k: "pick", pn: 1, ks: L.map((c) => c.k) }, choices: [...L.map((c) => ({ t: candLabel(c), eff: {}, text: "" })), { t: "조금 더 생각한다", eff: {}, text: "" }] };
   return { kind: "event", tag: "새 도전", title: "무엇에 도전할까", text: `메모장에 적힌 이름들. 보고, 가 보고, 물어보며 모은 ${y}년 치 정보다. 이번엔 맨땅이 아니다.\n\n하나를 고르면 그 일의 고수를 바로 찾아간다. 그동안 쌓은 짬밥이면 소개 한 줄로 충분하다.`,
     onChoose: "sj_pick2", sl: { k: "pick", ks: L.map((c) => c.k) }, choices: [...L.map((c) => ({ t: candLabel(c), eff: {}, text: "" })), { t: "조금 더 생각한다", eff: {}, text: "" }] };
 }
@@ -176,12 +182,12 @@ export function month(s, r, notes, scenes) {
 
 // ───────── 선택(core.js SCENE_FN) ─────────
 export const SL_CHOOSE = {
-  sj_open2(s, r, i) {
-    const sj = s.sj; if (i !== 0) return ["지금 투잡에 집중"];
-    sj.u2 = { t: s.t }; sj.addT = s.t; // '투잡을 하나 더?' 장면은 이걸로 갈음
-    log(s, "15년을 지나 새 투잡에 도전하기로 했다.", "work");
-    s._sceneText = "메모장을 다시 폈다. 그동안 모아 둔 이름과 숫자들이 그대로 있었다.";
-    const sc = pickScene(s); if (sc) s.sceneQ.unshift(sc);
+  sj_open2(s, r, i, okv, sc0) {
+    const sj = s.sj, pn = !!(sc0?.sl?.pn || sj.u2?.pn); /* 12-18 취미 개척 10년 섞기: 장면 sl.pn(또는 미리 둔 u2.pn)이면 기록 글이 '섞기'로 */ if (i !== 0) return [pn ? "지금은 취미 하나에 집중" : "지금 투잡에 집중"];
+    sj.u2 = { t: s.t, ...(pn ? { pn: 1 } : {}) }; sj.addT = s.t; // '투잡을 하나 더?' 장면은 이걸로 갈음
+    log(s, pn ? "내가 만든 취미에 다른 일을 섞어 보기로 했다." : "15년을 지나 새 투잡에 도전하기로 했다.", "work");
+    s._sceneText = pn ? "화이트보드에 선을 하나 그었다. 취미에서 다른 일로." : "메모장을 다시 폈다. 그동안 모아 둔 이름과 숫자들이 그대로 있었다.";
+    const sc = pickScene(s, pn ? sc0?.sl?.pre : null); if (sc) s.sceneQ.unshift(sc);
     return [`투잡 칸 ${SJ.slots(s)}개`];
   },
   sj_pick2(s, r, i, okv, sc) {
@@ -211,6 +217,13 @@ export const SL_CHOOSE = {
   },
 };
 
+// 12-18 취미 개척 10년 섞기 훅(A 담당 엔진이 부른다). 잠금을 '섞기'로 풀고(sj.u2 = { t, pn: 1 }) 기록을 남긴 뒤 고르는 장면을 돌려준다(부른 쪽이 줄에 넣는다).
+//   pre = 먼저 보여 줄 투잡 키(그 취미와 잘 맞는 둘). 이미 풀린 판이면 기록 없이 고르는 장면만. 스위치가 꺼졌거나 잠금이 없는 판(SLOT15 끔·시험 판)이면 null
+export function openMix(s, pre) {
+  if (!(D.PIONEER_ON && D.PN4_ON) || !on(s)) return null; const sj = s.sj;
+  if (!sj.u2) { sj.u2 = { t: s.t, pn: 1 }; sj.addT = s.t; log(s, "내가 만든 취미에 다른 일을 섞어 보기로 했다.", "work"); }
+  return pickScene(s, pre);
+}
 // ───────── 봇(sim/balance_bot.mjs) ─────────
 // 새 도전: 늘 도전하고 첫 후보(이해도·궁합 높은 순). 갈아타기: 최근 12달 평균 이익이 생활비의 30% 밑(파이어 전망이 낮음)일 때만 첫 후보로 갈아탄다
 export function botPick(s, sc) {

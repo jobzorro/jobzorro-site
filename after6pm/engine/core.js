@@ -179,7 +179,7 @@ export function newGame(o) {
   // 11-24 사수: 판마다 이성 사수 한 명(남자 주인공 = 윤가람, 여자 주인공 = 곽지헌). only 칸이 주인공 성별과 다른 인물은 이번 판에 안 나온다
   s.flags.sasu = CHARS.find((c) => c.rank === "sasu" && c.only === s.me.gender)?.id || "c102"; s.flags.rel2 = 0; s.flags.sasuFirst = -1; // rel2: 친분 마크 규칙으로 시작한 판(옛 저장 채우기를 안 한다) · sasuFirst −1: 사수 첫 장면을 아직 안 봤다
   const inPlay = (c) => !!c && (!c.only || c.only === s.me.gender);
-  const pool = CHARS.filter((c) => !c.celeb && !c.mentor && !c.team && !c.saga && inPlay(c)).map((c) => c.id); /* 12-08 c.saga(중심 줄기 새 인물 c145~c149)는 줄기·라이벌로만 들어온다 */ /* 12-06 c.team(새 회사 사람 94명)은 이직·회사 밖 첫 만남으로만 들어온다 */ // 유명인(인별)은 인별에서 만난다
+  const pool = CHARS.filter((c) => !c.celeb && !c.mentor && !c.team && !c.saga && !c.pnx && inPlay(c)).map((c) => c.id); /* 12-17 c.pnx: 취미 개척 3묶음 라이벌·단골 얼굴(c163·c165·c166)은 모임으로만 들어온다 */ /* 12-08 c.saga(중심 줄기 새 인물 c145~c149)는 줄기·라이벌로만 들어온다 */ /* 12-06 c.team(새 회사 사람 94명)은 이직·회사 밖 첫 만남으로만 들어온다 */ // 유명인(인별)은 인별에서 만난다
   s.cast = r.shuffle(pool.filter((id) => !CHAR[id]?.co)).slice(0, Math.min(pool.length, Math.max(12, Math.round(pool.length * 0.7))));
   HL.castIn(s, inPlay); // 11-25 히로인·히어로 열 명은 매 판 꼭 나온다(무작위로 뽑힌 맨 뒤 사람과 자리를 바꾼다)
   for (const c of CHARS) if (c.arche && inPlay(c) && !s.cast.includes(c.id)) s.cast.push(c.id); // 12-02 원형 인물(arche: 윤세아·김윤후·태하진)도 매 판 꼭 나온다(난수를 더 쓰지 않는다)
@@ -520,7 +520,7 @@ export function applyEff(s, eff, who) {
 const sgn = (x) => (x > 0 ? "+" : "") + (Math.round(x * 10) / 10);
 export function eyeMult(s) { return D.COMPANY_TYPES[s.co.type].eye * mod(s, "eyeMult", 1) * (s.cs.nick === "real" ? 1.4 : 1) * (SYN.on(s, "real_face") ? 1.2 : 1); }
 // 11-27 가게를 열 때 들어간 돈과 넘길 때 돌려받은 돈을 그해 동안 따로 센다(연말 결산의 본잡 전환 신호가 '운영 이익만' 보고 성급하게 "나와라"를 외치지 않게)
-const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에어씨앤씨 오픈", "치킨 창업비", "무인카페 기계 교체", "무인카페 출입 인증기"]), CAP_IN = new Set(["지점 양도·보증금", "권리금 매각", "무인카페 양도", "보증금 회수", "치킨 양수도", "파티룸 엑시트"]); // 11-27 QA: 낼 때와 받을 때의 짝을 맞췄다(펫시팅도 같은 이름을 쓰지만 연말에 0 밑으로는 안 내려가 영향이 작다)
+const CAP_OUT = new Set(["파티룸 개업 투자", "무인카페 오픈", "에어씨앤씨 오픈", "치킨 창업비", "무인카페 기계 교체", "무인카페 출입 인증기"]), CAP_IN = new Set(["지점 양도·보증금", "권리금 매각", "에어씨앤씨 숙소 양도" /* 12-17 QA */, "무인카페 양도", "보증금 회수", "치킨 양수도", "파티룸 엑시트"]); // 11-27 QA: 낼 때와 받을 때의 짝을 맞췄다(펫시팅도 같은 이름을 쓰지만 연말에 0 밑으로는 안 내려가 영향이 작다)
 export function addMoney(s, side, k, v) { const m = s.month[side]; m[k] = (m[k] || 0) + v; if (side === "exp" && CAP_OUT.has(k)) s.capY = (s.capY || 0) + v; else if (side === "inc" && CAP_IN.has(k)) s.capY = (s.capY || 0) - v; }
 
 export const GAIN_MIN = { side: 0.1, etc: 0.3 }; if (typeof process !== "undefined" && process.env?.GFB) GAIN_MIN.side = +process.env.GFB; // 아무 역량도 안 오른 행동에 주는 최소 성장(투잡 행동은 작게: 밸런스)
@@ -684,7 +684,7 @@ const ACT_FN = {
   house_search(s, r) { return { scene: houseScene(s, r), lines: [] }; },
   work_hard(s, r) { const g = 9 * mod(s, "perfMult", 1); s.co.perf = clamp(s.co.perf + g, 0, 100); s.co.eye = clamp(s.co.eye - 3, 0, 100); if (r.chance(0.2)) return { lines: [`회사 성과 +${Math.round(g)}`, "회사 눈치 −3", stL(s, "lang", 0.8, "mail")], msg: "해외 법인 메일에 영어로 답장했다. 번역기는 반만 썼다." }; return { lines: [`회사 성과 +${Math.round(g)}`, "회사 눈치 −3"], msg: "보고서 한 장을 끝냈다. 팀장이 고개를 끄덕였다." }; },
   overtime(s) { const g = 20 * mod(s, "perfMult", 1); s.co.perf = clamp(s.co.perf + g, 0, 100); s.co.eye = clamp(s.co.eye - 6, 0, 100); s.co.boss = clamp(s.co.boss + bossUp(s, 4), 0, 100); return { lines: [`회사 성과 +${Math.round(g)}`, "회사 눈치 −6"], msg: "밤 10시의 사무실. 형광등 소리만 들린다." }; },
-  office_chat(s, r) { s.co.eye = clamp(s.co.eye - 2, 0, 100); const out = ["회사 눈치 −2"]; if (r.chance(0.3)) { const j = r.pick(["pr", "cs", "insta", "ucafe", "chicken", "airbnb", "tutoring", ...(D.BUYING_ON ? ["buying"] : []), ...(D.CARWASH_ON ? ["carwash"] : [])]); /* 12-13 구매대행·세차도 회사 잡담에 */ const l = SJ.addInt(s, j, r.int(8, 15)); if (l) { out.push(l); return { lines: out, msg: `"옆 팀 누구는 퇴근 후에 ${D.SIDEJOBS[j].n} 한대요. 월급보다 더 번다던데?"` }; } } return { lines: out, msg: r.pick(["\"그 팀 팀장 바뀐대요.\"", "\"요즘 다들 부업 하나씩 한다던데요?\"", "\"성과급 얘기 들었어요?\""]) }; },
+  office_chat(s, r) { s.co.eye = clamp(s.co.eye - 2, 0, 100); const out = ["회사 눈치 −2"]; if (r.chance(0.3)) { const j = r.pick(["pr", "cs", "insta", "ucafe", "chicken", "airbnb", "tutoring", ...(D.BUYING_ON ? ["buying"] : []), ...(D.CARWASH_ON ? ["carwash"] : []), ...(D.PIONEER_ON && D.PN4_ON ? ["pioneer"] : [])]); /* 12-13 구매대행·세차도 회사 잡담에 · 12-18 취미 개척(4묶음 스위치) */ const l = SJ.addInt(s, j, r.int(8, 15)); if (l) { out.push(l); return { lines: out, msg: j === "pioneer" ? "\"옆 팀 누구는 자기가 만든 취미로 주말에 클래스를 연대요. 처음엔 셋이었는데 지금은 대기 명단이 있다던데?\"" : `"옆 팀 누구는 퇴근 후에 ${D.SIDEJOBS[j].n} 한대요. 월급보다 더 번다던데?"` }; } } return { lines: out, msg: r.pick(["\"그 팀 팀장 바뀐대요.\"", "\"요즘 다들 부업 하나씩 한다던데요?\"", "\"성과급 얘기 들었어요?\""]) }; },
   co_lunch(s, r) {
     const luOk = (id) => (FIT.isCoWorker(id) ? CT.isNowMate(s, id) : (CHAR[id]?.hangouts || []).includes("officest")); // 12-13 옛 회사 사람과 구내식당에서 만나지 않게
     const cands = s.cast.filter((id) => !s.rel[id] && luOk(id) && FIT.canMeet(s, id) && !FIT.frozen(s, id) && !(CHAR[id].hire && !(s.co.hired || []).includes(id)));
@@ -1950,7 +1950,7 @@ export function endMonth(s) {
     const room = creditRoom(s);
     const need = -s.cash;
     if (room > 0) { const take = Math.min(room, need + 100); addLoan(s, "신용대출", take, 0.065); s.cash += take; notes.push(`잔고가 바닥나 신용대출 ${won(take)}`); }
-    if (s.cash < 0) { s.debtLate++; notes.push(`카드값 연체 ${s.debtLate}개월째`); if (s.debtLate >= 3) gameOver(s, "bankrupt"); } else s.debtLate = 0;
+    if (s.cash < 0) { s.debtLate++; notes.push(`카드값 연체 ${s.debtLate}개월째`); if (s.debtLate === 2 && D.TUT_ON && !s.over) scenes.push(tutW(story("카드값 연체 2개월째", "카드사 문자가 하루에 세 통씩 온다. 다음 달에도 못 막으면 개인회생이다. 지출을 줄이든, 적자 나는 투잡을 정리하든, 이번 달 안에 현금을 채워야 한다."), "카드값 연체 2개월째", "다음 달에도 밀리면 개인회생 · 이번 인생이 끝나요")); if (s.debtLate >= 3) gameOver(s, "bankrupt"); } else s.debtLate = 0;
   } else { s.debtLate = 0; const cl = s.loans.find((l) => l.n === "신용대출"); if (cl && s.cash > 2500) { const pay = Math.min(cl.amt, s.cash - 2000); cl.amt -= pay; s.cash -= pay; if (cl.amt <= 0) s.loans = s.loans.filter((l) => l !== cl); notes.push(`신용대출 ${won(pay)} 상환`); } }
   // 8) 기록
   let side = (M.inc["파티룸 매출"] || 0) - (M.exp["파티룸 비용"] || 0) + (M.inc["컨설팅"] || 0) + (M.inc["VOD·전자책"] || 0) + (M.inc["강의료"] || 0) + (M.inc["파티룸 강의료"] || 0) + (M.inc["인별 수익"] || 0) - (M.exp["컨설팅 광고·수수료"] || 0) - (M.exp["광고비"] || 0) - (M.exp["광고 대행 수수료"] || 0) + (M.inc["에어씨앤씨 매출"] || 0) - (M.exp["에어씨앤씨 비용"] || 0) + (M.inc["무인카페 매출"] || 0) - (M.exp["무인카페 비용"] || 0) + (M.inc["파티룸 창업 컨설팅"] || 0) + (M.inc["가맹비"] || 0) + (M.inc["가맹 로열티"] || 0) + (M.inc["AI 플랫폼 구독"] || 0) - (M.exp["플랫폼 서버·인건비"] || 0);
@@ -2000,6 +2000,8 @@ const FOLD_IRR = /접는다|접고|폐업|폐점|매각|양도|양수도|엑시�
 export const foldKey = (x) => (x && (x.kind === "event" || x.kind === "story") && x.tag ? x.tag + "|" + String(x.title || "").replace(/\d[\d,.]*/g, "#") : null);
 const txH = (t) => hashStr(String(t || "").replace(/[\d,.]+/g, "#").replace(/\s+/g, " "));
 const chH = (c) => hashStr(String(c?.t || "").replace(/[\d,.]+/g, "#").replace(/\s+/g, ""));
+// 12-17 튜토리얼 A(T2): 판이 끝나는 쪽으로 가는 다섯 신호는 WARNING 화면(건너뛰기 없이 한 번 눌러야 닫힘 · 한 줄 처리 안 됨). 끄기: 주소 -tutoff
+export const tutW = (sc, head, sub) => (D.TUT_ON && sc ? { ...sc, warn: { head, sub } } : sc);
 const foldBad = (x) => /* now(그달에 꼭 낼 장면)는 막지 않는다: 한 줄 처리도 그달에 한다 */ !!(x.who || x.warn || x.burn || x.unl || x.mergeCine || x.mentor || x.perk || x.coach || x.once === "big" || x.pace === "keep");
 // 12-06 QA: 글 속 돈은 "−N만"뿐 아니라 부호 없는 "(N만)"·"(1억 …)"도 읽는다(치킨 「튀김기가 멈췄다」 "(107만)"처럼 돈이 onChoose 에서 나가는 선택)
 function foldCost(c) { let v = Math.max(c.cost || 0, -(c.eff?.cash || 0)); const m = /(?:[−-]|\()\s*([\d.,]+)\s*(억|만)/.exec(c.t || ""); if (m) v = Math.max(v, parseFloat(m[1].replace(/,/g, "")) * (m[2] === "억" ? 10000 : 1)); return v; }
@@ -2196,7 +2198,7 @@ function companyMonth(s, r, notes, scenes) {
     // 나쁜 평가가 이어지면 개선 기간(PIP)
     const last2 = co.grades.slice(-2).join("");
     if (g === "D") co.warns++;
-    if (!co.pip && (last2 === "DD" || last2 === "DC" || last2 === "CD")) { co.pip = 3; scenes.push(story("성과 개선 프로그램", "팀장과 인사팀이 함께 들어왔다. \"3개월 동안 성과를 보여 주세요.\" 회사 성과 45를 넘기지 못하면 해고된다.")); }
+    if (!co.pip && (last2 === "DD" || last2 === "DC" || last2 === "CD")) { co.pip = 3; scenes.push(tutW(story("성과 개선 프로그램", "팀장과 인사팀이 함께 들어왔다. \"3개월 동안 성과를 보여 주세요.\" 회사 성과 45를 넘기지 못하면 해고된다."), "성과 개선 기간 시작", "3개월 안에 회사 성과 45를 못 넘기면 해고 · 회사 일부터 채워요")); }
   }
   // 회사 사건: 8개월에 한 번쯤
   // 새 사람이 왔다: 입사 전 신입·경력직·인턴이 5달에 한 번쯤
@@ -2242,8 +2244,8 @@ function companyMonth(s, r, notes, scenes) {
   const ex = s.co.eye;
   if (ex >= 50 && (s.pr.rooms.length || s.cs.open || (s.sj?.active || []).length) && r.chance( /* 11-23 결정: 하는 투잡이 하나라도 있으면 들킬 수 있다(전에는 파티룸·컨설팅만) */ (ex - 50) / 140 * D.COMPANY_TYPES[co.type].eye)) {
     co.warns++;
-    if (co.warns === 1) { co.eye = 25; scenes.push(caughtScene(s, r, 1) || story("겸업이 들켰다", "팀장이 조용히 불렀다. \"요즘 저녁에 뭐 하세요?\" 이번엔 경고로 끝났다.")); notes.push("겸업 경고 1회"); }
-    else if (co.warns === 2) { co.eye = 20; co.discipline = 6; scenes.push(caughtScene(s, r, 2) || story("겸업 징계", "인사위원회가 열렸다. 감봉 6개월. 동기들 눈빛이 달라졌다.")); notes.push("겸업 징계: 감봉 6개월"); }
+    if (co.warns === 1) { co.eye = 25; scenes.push(tutW(caughtScene(s, r, 1) || story("겸업이 들켰다", "팀장이 조용히 불렀다. \"요즘 저녁에 뭐 하세요?\" 이번엔 경고로 끝났다."), "겸업 경고 1번", co.warns >= 2 ? "한 번 더 들키면 해고" : "또 들키면 감봉 · 평가 D도 경고로 쳐요")); notes.push("겸업 경고 1회"); }
+    else if (co.warns === 2) { co.eye = 20; co.discipline = 6; scenes.push(tutW(caughtScene(s, r, 2) || story("겸업 징계", "인사위원회가 열렸다. 감봉 6개월. 동기들 눈빛이 달라졌다."), "겸업 징계 · 감봉", "한 번 더 들키면 해고 · 회사 눈치를 낮춰요")); notes.push("겸업 징계: 감봉 6개월"); }
     else { co.fired = true; scenes.push(caughtScene(s, r, 3) || story("겸업으로 해고", "출입증이 더는 찍히지 않는다. 오늘부로 투잡이 본업이 됐다. 원하든 원하지 않든.")); log(s, "겸업으로 해고됐다.", "work"); }
   }
   // 구조조정: 불황이면 더 잦다. 평가가 나쁘면 먼저 나간다
@@ -2497,7 +2499,7 @@ function bodyMonth(s, r, notes, scenes) {
   if (s.mental <= 5 && GC.burnGuard(s)) { s.mental = 35; scenes.push(story("번아웃을 막았다", "무너지기 직전, 카드 '마음의 방패'가 버텨 줬다. 오늘은 일찍 잔다.")); } // 성장 카드(v4.25)
   if (s.mental <= 5) {
     s.burnouts++; s.burnLeft = 2; s.mental = 45;
-    scenes.push(story(`번아웃 ${s.burnouts}회`, s.burnouts >= 3 ? "더는 일어날 수 없었다. 모든 걸 멈추기로 했다." : "알람이 울려도 몸이 움직이지 않는다. 두 달 동안 행동력이 반으로 준다."));
+    scenes.push(s.burnouts >= 3 ? story(`번아웃 ${s.burnouts}회`, "더는 일어날 수 없었다. 모든 걸 멈추기로 했다.") : tutW(story(`번아웃 ${s.burnouts}회`, "알람이 울려도 몸이 움직이지 않는다. 두 달 동안 행동력이 반으로 준다."), `번아웃 ${s.burnouts}번`, s.burnouts === 2 ? "한 번 더 오면 이번 인생은 끝나요 · 쉬기부터" : "세 번이면 끝 · 멘탈 30 밑이면 쉬어요"));
     if (s.burnouts >= 3) gameOver(s, "burnout");
   }
 }

@@ -52,6 +52,7 @@ export function settingsWin(ctx, slots) {
       ${row("📣", "업데이트 소식", `${esc(ctx.version || "")} · 바뀐 것 모아 보기`, pill("준비 중", "dim"), 'data-st="news"')}
       ${row("📘", "투잡 도감", "투잡을 한눈에 견주어 보기", pill("준비 중", "dim"), 'data-st="guide"')}
       ${row("🎬", "이야기 다시 보기", "시작 스토리 · 본가 이벤트 · 연금", chev, 'data-st="story"')}
+      ${ctx.guideAgain ? row("🧭", "안내 다시 보기", "화면 안내 · 살아남는 규칙", chev, 'data-st="guide2"') : ""}
       ${row("🐞", "오류 신고 모드", "켜면 화면 구석에 🐞 단추", tg(bugOn()), 'data-st="bug"')}
       ${row("✉️", "오류·건의 보내기", "내용을 적으면 버전·날짜와 함께 복사해 드려요", chev, 'data-st="report"')}
     </div>
@@ -95,6 +96,7 @@ export function settingsWin(ctx, slots) {
       if (k === "shop") return ctx.shop();
       if (k === "news") return toast([], `업데이트 소식 화면은 준비 중이에요 · 지금 ${ctx.version || ""}`);
       if (k === "guide") return toast([], "투잡 도감은 준비 중이에요");
+      if (k === "guide2" && ctx.guideAgain) return ctx.guideAgain(); // 12-17
       if (k === "story") {
         let M = null; try { M = await import("./story_ui.js"); } catch (err) { M = null; }
         if (!M || typeof M.storyReplayMenu !== "function") return toast([], "이야기 다시 보기는 준비 중이에요");

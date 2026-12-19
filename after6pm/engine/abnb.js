@@ -11,7 +11,7 @@ import * as SP from "./space.js"; // 11-25 지점 수 파손 배율·히든 길 
 import * as ABT from "./jobs/abnb_team.js"; // 12-12 같이 하는 사람들(AB_TEAM_ON)
 import { cutLess } from "./market.js"; // 12-16 순항·히든 길·연애가 덜어 주던 몫 → 단골로 채우는 박 수(함수 안에서만 쓴다)
 import { makeDay } from "./jobs/dayjob.js"; // 12-13 낮의 일(대표 "추천대로": 에어씨앤씨 먼저)
-import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
+import * as ABZ from "./jobs/abnb_biz.js"; /* 12-17 사업형: 낡음·손보기·바꾸기·넘기기(스위치 AB_BIZ_ON) */ import * as ABS from "./jobs/abnb_stage.js"; // 12-01 보드 단계화(스위치 AB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 // 11-21 밸런스: 공개 게임이라 미등록이 정답이 되면 안 된다. 합법이 기대값이 조금 더 낫게.
@@ -143,13 +143,14 @@ export function contract(s, id, reg) {
   const n = A.units.length + 1, R = D.AB_REGIONS[L.rk];
   const u = { ...L, id: "U" + (++A.seq), name: `${n}호 ${R.n}${R.n.includes(D.AB_TYPES[L.ty].n) ? "" : " " + D.AB_TYPES[L.ty].n}` /* 12-02 '제주 독채 독채'·'경주 한옥 한옥' 겹침 */, reg, adr: Math.round(R.adr * D.AB_TYPES[L.ty].adrF * houseF(L) * SYN.pi(s)), ...(D.AB_SEAS2_ON ? { piA: SYN.pi(s) } : {}), rating: 4.5, stays: 0, reviews: 0, unrep: 0, buzz: 0, months: 0, photo: 30 + s.st.sense / 3, ap: 0, last: null, hist: [], invested: total, banned: 0, t0: s.t, stV: 1, cum: 0, nightsT: 0 };
   if (reg === "legal" && L.owner === true && L.trap !== undefined) { u.regT = s.t + AB_ENTRY.regWait; u.trapSeen = !!L.doc; if (!L.trap) delete u.trap; } else delete u.trap; // 11-24 전입·등록에 한 달
+  const carryMsg = ABZ.onOpen(s, u); /* 12-17 넘긴 뒤 12달 안이면 호스트 후기 일부를 들고 간다 */
   A.units.push(u); A.listings = A.listings.filter((x) => x !== L);
   if (A.t0 == null) A.t0 = s.t;
   log(s, `${u.name} 오픈 (${reg === "legal" ? "합법 등록" : "미등록"}). ${won(total)}`, "work");
   if (u.regT != null) return { ok: true, msg: `${u.name} 계약. 주소를 옮기고 구청에 신고해요. 등록까지 한 달, 그동안은 월세만 나가요.`, unit: u };
-  return { ok: true, msg: `${u.name} 오픈! ${reg === "legal" ? (R.city ? "외국인 위주(내국인은 일부), 등록 숙소 노출 +8%" : "누구나 받아요, 등록 숙소 노출 +8%") : "누구나 받지만 노출이 줄고 단속 위험이 있어요"}`, unit: u };
+  return { ok: true, msg: `${u.name} 오픈! ${carryMsg ? carryMsg + ". " : ""}${reg === "legal" ? (R.city ? "외국인 위주(내국인은 일부), 등록 숙소 노출 +8%" : "누구나 받아요, 등록 숙소 노출 +8%") : "누구나 받지만 노출이 줄고 단속 위험이 있어요"}`, unit: u };
 }
-export function close(s, id) { const A = s.ab, u = A.units.find((x) => x.id === id); if (!u) return { ok: false }; if (u.trap && u.trapDone && u.regT != null) u.dep = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); /* 11-24 등록이 막힌 채 정리하면 계약을 깬 것과 같다 */ s.cash += u.dep; addMoney(s, "inc", "보증금 회수", u.dep); A.units = A.units.filter((x) => x !== u); log(s, `${u.name} 정리`, "work"); return { ok: true, msg: `${u.name} 정리, 보증금 ${won(u.dep)} 회수` }; }
+export function close(s, id, opt) { if (ABZ.on() && !opt?.noKey) { /* 12-17 QA: 단속 · 집주인 장면에서 닫을 때는 보증금만(noKey) */ const u0 = s.ab.units.find((x) => x.id === id); if (u0 && !(u0.trap && u0.trapDone && u0.regT != null)) return ABZ.sell(s, id); } /* 12-17 사업형: 정리 = 넘기기(보증금 + 권리금) */ const A = s.ab, u = A.units.find((x) => x.id === id); if (!u) return { ok: false }; if (u.trap && u.trapDone && u.regT != null) u.dep = Math.round(u.dep * (1 - AB_ENTRY.quitLoss)); /* 11-24 등록이 막힌 채 정리하면 계약을 깬 것과 같다 */ s.cash += u.dep; addMoney(s, "inc", "보증금 회수", u.dep); A.units = A.units.filter((x) => x !== u); log(s, `${u.name} 정리`, "work"); return { ok: true, msg: `${u.name} 정리, 보증금 ${won(u.dep)} 회수` }; }
 export function setAdr(s, id, v) { const u = s.ab.units.find((x) => x.id === id); if (u) { u.adr = clamp(Math.round(v), 3, D.AB_SEAS2_ON ? 150 : 80); if (D.AB_SEAS2_ON) u.piA = SYN.pi(s); } }
 
 export const needAp = (s, u) => { const A = s.ab, far = D.AB_REGIONS[u.rk].far * 0.5, m = A.clean || "self"; if (A.cohost) return 0.25; const tw = ABT.workF(s); if (m !== "self") return Math.max(0.5, Math.round((far + AB_F30.clean[m].ap) * tw * 2) / 2); return Math.max(0.5, Math.round(((u.last?.shortStays ?? u.last?.stays ?? 8) / 4 + far) * tw * 2) / 2); }; // v4.29 청소 방식
@@ -231,13 +232,14 @@ export function month(s, r, notes, scenes) {
       const sk = seasonKind(u.rk, s.cal), cap = capOf(u, sk), pf = Math.pow(ref / pEff, elOf(u.rk, s.cal)), qF = 0.8 + 0.2 * q, dom0 = domesticD / (s.era.winter ? 0.8 : 1), shock = (foreignD + domesticD) / (foreignD / intl + dom0), d0 = occ / (seas * pf * qF * shock);
       regN = D.AB_SEAS2.reg[sk] * regF(s, u) * Math.min(1, shock) * Math.min(1, pf); occ = clamp((cap * (1 - Math.exp(-D.AB_SEAS2.k * d0)) * Math.min(1.1, pf) * qF * shock + regN) * (1 + 0.06 * r.normal()), 0.03, 0.97);
     } else occ = clamp(occ * (1 + 0.08 * r.normal()), 0.03, 0.97);
+    occ = clamp(occ * ABZ.occF(s, u), 0.02, 0.97); /* 12-17 낡음·옆 숙소·손보기·바꾸기(스위치가 꺼져 있으면 ×1) */
     if (corp.includes(u)) occ = hOn ? Math.max(occ, AB_HID.occ) : occ * AB_HID.empty; // 11-25 히든 길: 출장자 장기 계약(가동률 고정) / 위기 달엔 한꺼번에 빔
     // v4.29 한 달 살기: 장기 비율 LR 만큼은 계절·외국인과 상관없이 꾸준히 차지만 1박 값이 싸다. 손님이 덜 바뀌니 청소·후기·민원도 적다
     const LR = u.longR || 0, 엘쥐 = AB_F30.long;
     const nS = Math.round(occ * 30 * (1 - LR)), nL = LR ? Math.round(30 * LR * (엘쥐.occ + uLong) * (0.85 + 0.15 * q) * (u.months === 0 ? 0.6 : 1)) : 0;
     const nights = nS + nL, shortStays = Math.round(nS / T.len), stays = Math.max(0, shortStays + (nL ? Math.max(1, Math.round(nL / 엘쥐.len)) : 0));
     shortSum += u.ty === "detached" ? shortStays * 0.4 : shortStays;
-    const gross = Math.round((nS * pEff + nL * pEff * 엘쥐.price) * (A.super ? 1.08 : 1) * dayX), RM = RVW.reviewMonth("ab", A, stays, gross, u), rev = gross - RM.disc;
+    const gross = Math.round((nS * pEff + nL * pEff * 엘쥐.price) * (A.super ? 1.08 : 1) * dayX * ABZ.revF(u) /* 12-17 낡은 숙소는 깎아 줘야 팔린다 */), RM = RVW.reviewMonth("ab", A, stays, gross, u), rev = gross - RM.disc;
     const winter = [12, 1, 2].includes(s.cal), summer = [7, 8].includes(s.cal);
     const util = Math.round((UK.base * T.rentF + (D.UTIL_K.season[s.cal] || 0) * 0.7 * T.rentF /* 11-25 여름·겨울 한철 냉난방 */ + nights * (UK.per + (winter ? UK.heat : summer ? UK.ac : 0))) * pi * (0.6 + 0.4 * sf)); // v4.28 숙박일만큼 전기·수도·난방
     const clean = (A.cohost ? 3.5 : AB_F30.clean[A.clean || "self"].per) * stays * pi * sf * ABT.cleanF(s) * cleanX, fee = rev * 0.035, cohost = A.cohost ? rev * 0.2 : 0;
@@ -245,11 +247,12 @@ export function month(s, r, notes, scenes) {
     const cost = costOther + util + Math.round(RM.pay);
     // 별점: 청결(관리)·응대(외국어)·사진 + v4.28 답글
     let target = 4.35 + q * 0.35 + (s.st.lang - 40) / 400 + (u.host === s.t ? 0.05 : 0) + mod(s, "abStar", 0) + (SYN.on(s, "travel_ab") ? 0.05 : 0) + dl * DF.DECO.abStar;
-    if ((u.unrep || 0) > RK.unrep.max) target -= RK.unrep.star; if (u.replyT === s.t) target += RK.reply.star + uRep;
+    target -= ABZ.starHit(u); /* 12-17 낡음 */ if ((u.unrep || 0) > RK.unrep.max) target -= RK.unrep.star; if (u.replyT === s.t) target += RK.reply.star + uRep;
     u.rating = clamp(u.rating + (target - u.rating) * 0.25 + 0.03 * r.normal(), 3.4, 4.99);
     u.stays += stays; u.months++; u.ap = 0; u.reviews += RM.add; u.unrep += RM.add; u.buzz = clamp(u.buzz * 0.9 + RM.photoBuzz * 0.3, 0, 100);
     u.last = { occ, nights, stays, rev, cost, util, pay: RM.pay, disc: RM.disc, newRev: RM.add, foreign: Math.round(foreignD / (foreignD + domesticD + 1e-9) * 100), q, longN: nL, shortStays, ...(regN ? { regN: Math.round(regN * 300 * (1 - LR)) / 10 } : {}) };
     u.hist.push(rev - cost); if (u.hist.length > 24) u.hist.shift();
+    ABZ.after(s, r, u, shortStays, nL ? Math.max(1, Math.round(nL / 엘쥐.len)) : 0, notes); /* 12-17 낡음이 쌓이고 옆 숙소가 생긴다 */
     u.cum += rev - cost; u.nightsT += nights; if (!u.bestM || rev > u.bestM.v) u.bestM = { t: s.t, v: rev }; if (!u.worstM || rev < u.worstM.v) u.worstM = { t: s.t, v: rev }; // 11-26 성적표 평생 기록
     s.cash += rev - cost; addMoney(s, "inc", "에어씨앤씨 매출", rev); addMoney(s, "exp", "에어씨앤씨 비용", costOther); addMoney(s, "exp", "전기·난방비", util); if (RM.pay) addMoney(s, "exp", "후기 페이백", Math.round(RM.pay)); total += rev - cost;
     // 사건
@@ -278,6 +281,7 @@ export function month(s, r, notes, scenes) {
   A.super = !!sup; A.superM = A.super ? (A.superM || 0) + 1 : 0; // 엔딩용: 슈퍼호스트 연속 달
   total += ABT.tick(s, r, notes, scenes, n0); // 12-12 같이 하는 사람들(밥값도 이번 달 이익에서 뺀다)
   DAYAB.month(s, r, notes, scenes); total += A._dayM || 0; A._dayM = 0; // 12-13 낮의 일(지난달 장면에서 받은 돈 + 이달 저절로 들어온 돈을 이익에 · QA: 앞에서 0으로 지우던 것 고침)
+  ABZ.month(s, r, notes, scenes, n0); /* 12-17 숙소 넘겨받고 싶다는 연락 */
   A.hist.push(Math.round(total)); if (A.hist.length > 24) A.hist.shift();
   ABS.tick(s, notes, scenes); // 12-01 단계 해금 장면(돈·확률은 안 건드린다)
   return total;
@@ -548,6 +552,7 @@ export const AB_CHOOSE = {
     const m = r.int(AB_ENTRY.waitMo[0], AB_ENTRY.waitMo[1]); u.regT = s.t + m; if (u.trap === "crowd") nbAdd(s, -10); return [`${m}개월쯤 걸려요`, "그동안 월세만 나가요", ...(u.trap === "crowd" ? ["이웃 인심 −10"] : [])];
   },
   ...F30_CHOOSE,
+  ab_bzoffer: (s, r, i, ok, sc) => ABZ.CHOOSE.ab_bzoffer(s, r, i, ok, sc), /* 12-17 숙소 넘겨받고 싶다는 연락(abnb_biz.js. 불러오는 순서에 상관없게 감싼다) */
   ab_tm(s, r, i, ok, sc) { return ABT.choose(s, r, i, ok, sc); }, // 12-12 같이 하는 사람들
   ab_rv(s, r, i, ok) { return RVW.reviewChoose(s, r, i, ok, s.ab.units); },
   ab_war(s, r, i) {
@@ -630,7 +635,7 @@ function abEvent(s, r, u, dmgOnly) {
   const e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
   return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c, now: true /* 12-02 미루지 않는다(미루면 같은 사건의 보이는 간격이 6달보다 짧아진다) */ }, e.t === "파티 금지 위반" ? "ab_party" : "");
 }
-export function value(s) { return s.ab.units.reduce((a, u) => a + u.dep, 0); }
+export function value(s) { if (ABZ.on()) return ABZ.value(s); /* 12-17 순자산에는 지금 넘기면 받는 돈(보증금 + 권리금) */ return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }
 export function todos(s) {
   const t = [], A = s.ab;

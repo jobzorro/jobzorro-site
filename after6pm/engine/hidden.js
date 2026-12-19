@@ -95,6 +95,18 @@ const HINT_OK = {
   chicken: (s) => (s.chicken?.stores || []).some((x) => (x.months || 0) >= 6),
   vibe: (s) => (s.vibe?.lv || 0) >= 2 && !(s.co?.quit || s.co?.fired), // 12-05 사내 벤처 분사: 회사를 다닐 때만 낌새가 온다
 };
+// 12-18 취미 개척 4묶음(스위치 PIONEER_ON · PN4_ON, 끄면 이 줄들이 없다): 내가 만든 취미의 협회를 세운다. 깊게 판 사람만(새로 만든 취미로 '1호 전문가'(12-19 4단계 → 5단계, 봇 29/30 열려서) · 가르친 수강생 2,000명 · 교재 출간 · 말빨 120).
+//   다니던 취미 길은 이미 협회가 있는 취미라 첫 조건이 0으로 남는다. 낌새는 구청 주무관 오세린(c166, 3묶음 단골 얼굴). 화보 hid_pioneer
+if (D.PIONEER_ON && D.PN4_ON) {
+  HID_REW.pioneer = { cut: 0.15, fix: 60, lump: 0 }; // 협회 자격 과정·강사 인증료(월 고정) + 재료·장소를 협회 이름으로 싸게
+  HID_RISK.pioneer = { p: 0.01, m: 4, cost: 0, t: "협회 안에서 '원조' 자리를 두고 편이 갈렸다. 자격 과정이 잠시 멈췄다" };
+  HID.pioneer = { n: "내 취미의 협회", c: [["새로 만든 취미로 1호 전문가", (s) => (s.pioneer?.groups?.[0]?.old ? 0 : s.pioneer?.g || 0), 5], ["가르친 수강생 2,000명", (s) => Math.floor(s.pioneer?.studs || 0), 2000], ["내 이름이 박힌 교재(책)", (s) => (s.pioneer?.bookOut ? 1 : 0), 1], ["말빨 120(창립총회 연설)", (s) => s.st.talk, 120, "talk"]],
+    hint: { who: "c166", title: "공인된 단체가 있어야 한대요", text: (n) => `${n}: "구청에서 이 취미를 평생학습 강좌로 올리고 싶대요. 근데 공인된 단체가 있어야 한대요. 협회 같은 거요. 그런 거 만들 사람은 한 명뿐이잖아요?"` },
+    open: "창립총회 날, 서른 명이 모였다. 정관 첫 줄에 내가 지은 취미 이름이 들어갔다. 초대 회장. 구청 평생학습 목록에 그 이름이 올라갔고, 자격 과정 문의가 협회 번호로 들어온다.", rew: "협회 자격 과정·강사 인증(월 고정 수입) · 재료·장소 비용 −15%(협회 이름으로 받는다)", risk: "협회 안에서 '원조' 자리를 두고 편이 갈리면 넉 달 동안 자격 과정이 멈춤" };
+  HINT_OK.pioneer = (s) => !s.pioneer?.groups?.[0]?.old && (s.pioneer?.g || 0) >= 3; // 강사가 된 뒤에만(수강생 0 에 "협회" 얘기가 나오지 않게)
+}
+// 그 투잡을 한 달 수(초반 고생 기록 rp.t0). 12-18 취미 개척은 초반 고생 기록이 없을 수 있어 모임을 시작한 달로 센다
+const sinceOf = (s, job) => { const p = s.sj?.rp?.[job]; if (p?.t0 !== undefined) return s.t - p.t0; const t = job === "pioneer" ? s.pioneer?.t0 ?? s.pioneer?.groups?.[0]?.t0 : null; return typeof t === "number" ? s.t - t : 0; };
 const hintOk = (s, job, f) => { try { return HINT_OK[job] ? !!HINT_OK[job](s, f) : true; } catch (e) { return true; } };
 function trendRoom(s, f) { return !!f.trend && (s.pr?.rooms || []).some((rm) => rm.concept === f.trend && rm.status !== "closed" && (rm.months || 0) >= 1); }
 
@@ -149,7 +161,7 @@ export function hiddenMonth(s, r, notes, scenes) {
       continue;
     }
     if (!on) continue;
-    const p = s.sj.rp?.[job], since = p?.t0 !== undefined ? s.t - p.t0 : 0;
+    const since = sinceOf(s, job);
     const rows = condRows(s, job), ready = rows.every((c) => c.ok);
     // 문 열림
     if (x.seen !== undefined && ready && (job !== "pr" || prArrive(s, f)) && (job !== "vibe" || !(s.co?.quit || s.co?.fired))) { /* 12-05 분사는 회사를 다닐 때만 열린다 */ openPath(s, r, job, scenes, notes); continue; }
@@ -199,7 +211,7 @@ function openPath(s, r, job, scenes, notes) {
   notes.push(`히든 길 개방! ${JN(job)} · ${d.n}`);
   const mid = MENTOR_OF[job], who = mid && s.rel[mid] && CHAR[mid] ? mid : d.hint.who && s.rel[d.hint.who] ? d.hint.who : null;
   scenes.push({ kind: "story", tag: "히든 길", once: "big", title: `히든 길 개방 · ${d.n}`, who, expr: "smile", cine: "hid_" + job, hid: job,
-    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n${CHAR[mid].name}: "문 열었네요. 이제 진짜 시작이에요."` : who ? `\n\n${CHAR[who].name}: "축하해요. 잘될 줄 알았어요."` : ""}` /* 12-13 그림 인물이 말없이 서 있지 않게 */, choices: [{ t: "계속", eff: {}, text: "" }] });
+    text: `${d.open}\n\n열린 것: ${d.rew}${d.risk ? `\n조심할 것: ${d.risk}` : ""}${lines.length ? `\n${lines.join(" · ")}` : ""}${who === mid && who ? `\n\n${CHAR[mid].name}: "${job === "pioneer" ? "문 열었네. 이제 진짜 시작이야." : "문 열었네요. 이제 진짜 시작이에요."}"` /* 12-18 취미 개척 스승 황보철은 반말 */ : who ? `\n\n${CHAR[who].name}: "축하해요. 잘될 줄 알았어요."` : ""}` /* 12-13 그림 인물이 말없이 서 있지 않게 */, choices: [{ t: "계속", eff: {}, text: "" }] });
 }
 
 // ───────── 선택 처리(core.js SCENE_FN) ─────────
@@ -224,7 +236,7 @@ export function hidDemo(s, job) { const x = J(s, job); if (x.seen === undefined)
 // 12-05 묶음 2 '있는 장치 달력'(yrcal.js): 그해 안에 못 본 낌새 하나 · 조건 하나 공개
 // hintCand: 지금 낌새 장면을 띄울 수 있는 투잡(하고 있다 · 못 봤다 · 시작 석 달 뒤 · 흘려듣고 쉬는 중이 아니다 · 낌새 조건 hintOk)
 export const hintCand = (s) => Object.keys(HID).filter((job) => { if (!SJ.isActive(s, job)) return false; const x = s.hid?.j?.[job] || {}; if (x.seen !== undefined || x.open !== undefined) return false;
-  const p = s.sj.rp?.[job], since = p?.t0 !== undefined ? s.t - p.t0 : 0; return since >= HID_P.after && s.t >= (x.hintNo ?? -1) && hintOk(s, job, J(s, job).f); });
+  const since = sinceOf(s, job); return since >= HID_P.after && s.t >= (x.hintNo ?? -1) && hintOk(s, job, J(s, job).f); });
 // 달력이 넣는 낌새 장면(원래 장면 그대로). 미뤄 두는 동안 같은 낌새가 매달 굴림에서 또 뜨지 않게 석 달 쉰다
 export function hintFor(s, job) { if (!HID[job]) return null; const x = J(s, job); x.hintNo = Math.max(x.hintNo ?? -1, s.t + 3); return hintScene(s, job, x.f); }
 // revCand: 낌새를 봤고 아직 '???' 가 남은 길 → 없으면 하고 있는 투잡의 못 본 길(공개하면 낌새도 같이 본다). { k, n: 길 이름, t: 이번에 보일 조건 글 }
