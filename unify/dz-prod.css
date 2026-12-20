@@ -191,3 +191,36 @@ html[data-dzp="company"] main.sp:has(> h1.lh) { max-width:1320px; margin-left:au
   html[data-dzp="home"] .hb-hero h1 { font-size:76.8px; }   /* 홈 제목도 다른 화면과 같은 65.3px (dz.js 85%) */
   html[data-dzp="salary"] h1 { position:relative; top:-1px; }   /* 1px 어긋남 */
 }
+
+/* ═══ 12-20 대표님: 회사 목록 합치기 — 이름 옆 '회사 판단'·'연봉' 표시, 거르기 단추 ═══ */
+.colist.dz-cm li { display:flex; align-items:center; gap:8px; min-height:48px; padding:6px 8px 6px 14px; border:1px solid var(--hairline, #e6e6e6); border-radius:12px; min-width:0; }
+.colist.dz-cm li:hover { border-color:var(--ink); }
+.colist.dz-cm li a.dz-cn { flex:1 1 auto; min-width:0; border:0; padding:0; min-height:36px; border-radius:0; }
+.colist.dz-cm .dz-cb { display:flex; gap:4px; flex:0 0 auto; }
+.colist.dz-cm .dz-cb a, .dz-cmleg i { display:inline-flex; align-items:center; justify-content:center; min-height:30px; padding:0 9px; border-radius:999px; font-size:12px; font-weight:800; font-style:normal; white-space:nowrap; text-decoration:none; border:1.5px solid var(--ink); letter-spacing:-.02em; }
+.colist.dz-cm .dz-cb a b { font-weight:700; margin-left:4px; }
+.colist.dz-cm .dz-cb a.j, .dz-cmleg i.j { background:var(--ink); color:var(--paper, #fff); }
+.colist.dz-cm .dz-cb a.s, .dz-cmleg i.s { background:#c6ff3d; color:#0b0b0b; border-color:#0b0b0b; }
+html[data-theme="dark"] .colist.dz-cm .dz-cb a.s, html[data-theme="dark"] .dz-cmleg i.s { border-color:#c6ff3d; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .colist.dz-cm .dz-cb a.s, html:not([data-theme="light"]) .dz-cmleg i.s { border-color:#c6ff3d; } }
+.colist.dz-cm .dz-cb a:hover { opacity:.85; }
+.dz-cmsum { margin:6px 0 10px; font-size:16px; line-height:1.55; color:var(--muted, #6b6b6b); }
+.dz-cmsum b { color:var(--ink); }
+.dz-cmleg { display:flex; flex-wrap:wrap; gap:8px 16px; margin:0 0 6px; font-size:14px; font-weight:700; align-items:center; }
+.dz-cmleg span { display:inline-flex; align-items:center; gap:5px; }
+.dz-cf { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+.dz-cf button { min-height:40px; padding:0 15px; border-radius:999px; border:1px solid var(--hairline-2, #d6d6d6); background:none; color:var(--ink); font:inherit; font-size:13.5px; font-weight:800; cursor:pointer; }
+.dz-cf button small { margin-left:5px; font-size:12px; font-weight:500; color:var(--muted, #6b6b6b); }
+.dz-cf button[aria-pressed="true"] { background:var(--ink); color:var(--paper, #fff); border-color:var(--ink); }
+.dz-cf button[aria-pressed="true"] small { color:inherit; opacity:.75; }
+.colist.dz-cm[data-f="j"] li[data-k="s"], .colist.dz-cm[data-f="s"] li[data-k="j"], .colist.dz-cm[data-f="b"] li:not([data-k="b"]) { display:none; }
+@media (max-width:640px) {
+  .dz-cmsum { font-size:13.5px; }
+  .dz-cmleg { font-size:12.5px; gap:6px 12px; }
+  .dz-cf { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+  .dz-cf::-webkit-scrollbar { display:none; }
+  .dz-cf button { flex:0 0 auto; }
+  .colist.dz-cm .dz-cb a b { display:none; }   /* 폰: 연봉 금액은 빼고 표시만 (이름이 잘리지 않게) */
+  .colist.dz-cm li { padding-left:12px; gap:6px; }
+  .colist.dz-cm .dz-cb a { padding:0 8px; }
+}

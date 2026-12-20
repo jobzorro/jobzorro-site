@@ -22,6 +22,7 @@ OPEN_DAY = datetime.date(2027, 1, 27)   # 투잡 연구소·커뮤니티 오픈 
 I = lambda p: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'
 ICON = {
     'home': '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    'salary': '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
     'company': '<path d="M4 21V5l8-2v18M12 9l8 2v10M2 21h20M7.5 8h1M7.5 12h1M7.5 16h1M15.5 14h1M15.5 18h1"/>',
     'twojob': '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l-2.5 2.5M9 2h6"/>',
     'jobs': '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6"/>',
@@ -30,7 +31,8 @@ ICON = {
 MENU = [('salary', '/salary/', '연봉 연구소', '연봉'), ('company', '/company/', '회사 판단 연구소', '회사'), ('twojob', '/twojob/', '투잡 연구소', '투잡'),
         ('jobs', '/jobs/', '직무 사전', '직무'), ('community', '/community/', '커뮤니티', '커뮤니티'), ('zorro', '/zorro/', '취업조로는?', '조로')]
 MENU_LAB = {k: lab for k, h, lab, sm in MENU}
-BOTTOM = [('home', '/', '홈'), ('company', '/company/', '회사'), ('twojob', '/twojob/', '투잡'), ('jobs', '/jobs/', '직무'), ('community', '/community/', '커뮤니티')]
+# 12-20 대표님: 폰 아래 탭에서 홈을 빼고 연봉을 넣는다 (홈은 위 '조로의 JOB연구소' 로고를 누르면 간다)
+BOTTOM = [('salary', '/salary/', '연봉'), ('company', '/company/', '회사'), ('twojob', '/twojob/', '투잡'), ('jobs', '/jobs/', '직무'), ('community', '/community/', '커뮤니티')]
 ON = [('/salary', 'salary'), ('/play', 'salary'), ('/company', 'company'), ('/twojob', 'twojob'), ('/jobs', 'jobs'),
       ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'),
       ('/interview', 'jobs'), ('/fit', 'jobs'), ('/compare', 'jobs'), ('/industry', 'jobs')]
@@ -170,6 +172,8 @@ def transform(html, path, warn=None):
     html = re.sub(r'alt="(?:취업이직연구소|조로의 JOB연구소)" width="\d+"', 'alt="조로의 JOB연구소" width="599"', html)   # 빌드가 붙인 로고 이름·폭이 무엇이든 새 로고 폭으로
     html = re.sub(r'(<img class="ld"[^>]*aria-hidden="true") width="\d+"', r'\1 width="599"', html)
     html = html.replace('취업조로와&nbsp;함께하기', '취업조로는?').replace('>취업조로와 함께하기<', '>취업조로는?<')
+    if path == '/salary/':   # 12-20 대표님: 회사 목록은 회사 판단+연봉을 합친 한 목록으로
+        html = html.replace('<a class="lstlk" href="list/">', '<a class="lstlk" href="/company/list/">', 1)
     if on == 'home':
         for pat, rep in HOME_SWAP:
             html, n = pat.subn(rep, html, count=1)
@@ -303,6 +307,112 @@ def new_page(out_dir, kind, base_url):
     (d / 'index.html').write_text(page, encoding='utf-8')
 
 
+# ── 12-20 대표님: 회사 목록 = 회사 판단 연구소 + 연봉 연구소 회사를 합쳐서, 이름마다 어느 연구소에 있는지 표시 ─────────
+#   짝: 회사 판단 회사 쪽(company/c/<주소>/)의 '직급별 연봉' 링크 = company-check 가 맞춘 연봉 연구소 짝 (이름이 비슷하다고 새로 붙이지 않는다)
+#   연봉에만 있는 회사: 연봉 회사 목록(salary/list/abc-*/)에 있고 짝이 없는 곳 → 가나다별 쪽에 넣는다 (업종별은 회사 판단 업종 기준)
+_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'
+_CHO_FOLD = {'ㄲ': 'ㄱ', 'ㄸ': 'ㄷ', 'ㅃ': 'ㅂ', 'ㅆ': 'ㅅ', 'ㅉ': 'ㅈ'}
+ABC_KEYS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ', 'A-Z', '0-9']
+_CORP = re.compile(r'[（(]\s*[주유]\s*[）)]|㈜|주식회사|유한책임회사|유한회사|[（(]\s*유한\s*[）)]')
+
+
+def _plain(n):
+    return re.sub(r'\s+', ' ', _CORP.sub(' ', n)).strip() or n
+
+
+def _abc(n):
+    ch = n.strip()[:1]
+    k = ord(ch) - 0xAC00 if ch else -1
+    if 0 <= k < 11172:
+        c = _CHO[k // 588]
+        return _CHO_FOLD.get(c, c)
+    return 'A-Z' if ch.isascii() and ch.isalpha() else '0-9'
+
+
+def merge_colist(out_dir):
+    import html as H, urllib.parse
+    L, SL, C = out_dir / 'company' / 'list', out_dir / 'salary' / 'list', out_dir / 'company' / 'c'
+    if not ((L / 'index.html').exists() and SL.exists() and C.exists()):
+        return {}
+    if 'dz-cmsum' in (L / 'index.html').read_text(encoding='utf-8'):
+        return {}
+    q, uq, e = urllib.parse.quote, urllib.parse.unquote, (lambda x: H.escape(x, quote=True))
+    pair = {}
+    for d in C.iterdir():
+        try:
+            m = re.search(r'salary/co/([^/"]+)/">직급별 연봉', (d / 'index.html').read_text(encoding='utf-8'))
+        except OSError:
+            continue
+        if m:
+            pair[d.name] = uq(m.group(1))
+    sal = {}
+    for f in SL.glob('abc-*/index.html'):
+        for m in re.finditer(r'<li><a href="\.\./\.\./co/([^/"]+)/"><i></i><span>([^<]+)<small>[^<]*</small></span><em>([^<]*)</em>', f.read_text(encoding='utf-8')):
+            sal[uq(m.group(1))] = (H.unescape(m.group(2)).strip(), m.group(3))
+    paired = set(pair.values())
+    ROW = re.compile(r'<li><a href="\.\./\.\./c/([^/"]+)/"><span>([^<]+)</span>(?:<b[^>]*>[^<]*</b>)?</a></li>')
+
+    def row(cs, name, ss):
+        """cs = 회사 판단 주소 꼬리 · ss = 연봉 주소 꼬리 (없으면 None)"""
+        k = 'b' if cs and ss else ('j' if cs else 's')
+        first = '../../c/%s/' % q(cs) if cs else '../../../salary/co/%s/' % q(ss)
+        bj = '<a class="j" href="../../c/%s/">회사 판단</a>' % q(cs) if cs else ''
+        avg = (sal.get(ss) or ('', ''))[1] if ss else ''
+        bs = ('<a class="s" href="../../../salary/co/%s/">연봉%s</a>' % (q(ss), ' <b>' + e(avg) + '</b>' if avg else '')) if ss else ''
+        return '<li class="dz-co" data-k="%s"><a class="dz-cn" href="%s"><span>%s</span></a><span class="dz-cb">%s%s</span></li>' % (k, first, name, bj, bs)
+
+    def conv(m):
+        return row(uq(m.group(1)), m.group(2), pair.get(uq(m.group(1))))
+
+    so = {}
+    for s_, (nm, avg) in sal.items():
+        if s_ not in paired:
+            so.setdefault(_abc(_plain(nm)), []).append((_plain(nm), s_))
+    cnt = {}
+    nj = ns_ = nb = 0
+    for d in L.iterdir():
+        f = d / 'index.html'
+        if not d.is_dir() or not f.exists():
+            continue
+        h = f.read_text(encoding='utf-8')
+        if d.name in ABC_KEYS:
+            js = [(H.unescape(n), uq(c)) for c, n in re.findall(r'<li><a href="\.\./\.\./c/([^/"]+)/"><span>([^<]+)</span>', h)]
+            items = [(n, row(c, e(n), pair.get(c))) for n, c in js] + [(n, row(None, e(n), s_)) for n, s_ in so.get(d.name, [])]
+            items.sort(key=lambda x: x[0].upper())
+            ul = '<ul class="colist dz-cm" id="dzCm">' + ''.join(r for _, r in items) + '</ul>'
+            nB = sum(1 for _, c in js if c in pair); nJ = len(js); nS = len(so.get(d.name, [])) + nB
+            cnt[d.name] = len(items)
+            nj += nJ; ns_ += nS; nb += nB
+            filt = ('<div class="dz-cf" role="group" aria-label="목록 거르기"><button type="button" data-f="all" aria-pressed="true">전체 <small>%s</small></button>'
+                    '<button type="button" data-f="j" aria-pressed="false">회사 판단 <small>%s</small></button>'
+                    '<button type="button" data-f="s" aria-pressed="false">연봉 <small>%s</small></button>'
+                    '<button type="button" data-f="b" aria-pressed="false">둘 다 <small>%s</small></button></div>') % (format(len(items), ','), format(nJ, ','), format(nS, ','), format(nB, ','))
+            h = re.sub(r'<ul class="colist">.*?</ul>', lambda m: filt + ul, h, count=1, flags=re.S)
+            h = re.sub(r'(<h1 class="lh">[^<]*?)[0-9,]+곳', lambda m: m.group(1) + format(len(items), ',') + '곳', h, count=1)
+            h = re.sub(r'(<title>[^<]*?)[0-9,]+곳 · Zorro 판정', lambda m: m.group(1) + format(len(items), ',') + '곳 · 회사 판단·연봉', h, count=1)
+        else:
+            h = ROW.sub(conv, h).replace('<ul class="colist">', '<ul class="colist dz-cm">')
+        f.write_text(h, encoding='utf-8')
+    # 가나다 알약 숫자를 합친 수로 (모음 쪽·각 쪽 모두)
+    def fix_pills(h, up):
+        for k, n in cnt.items():
+            h = re.sub(r'(<a href="%s%s/"[^>]*>%s <small>)[0-9,]+' % (re.escape(up), re.escape(q(k)), re.escape(k)), lambda m: m.group(1) + format(n, ','), h)
+        return h
+    for k in cnt:
+        f = L / k / 'index.html'
+        f.write_text(fix_pills(f.read_text(encoding='utf-8'), '../'), encoding='utf-8')
+    f = L / 'index.html'
+    h = fix_pills(f.read_text(encoding='utf-8'), '')
+    h = re.sub(r'(<title>회사 목록 — 업종별·가나다별 )[0-9,]+곳', lambda m: m.group(1) + format(sum(cnt.values()), ',') + '곳', h, count=1)
+    tot = sum(cnt.values())
+    summ = ('<p class="dz-cmsum">회사 판단 연구소와 연봉 연구소 회사를 <b>한 목록</b>에 모았어요. 이름 옆 표시로 <b>어느 연구소에 있는지</b> 보세요.</p>'
+            '<div class="dz-cmleg"><span><i class="j">회사 판단</i> %s곳</span><span><i class="s">연봉</i> %s곳</span><span><i class="j">회사 판단</i><i class="s">연봉</i> 둘 다 %s곳</span><span>합쳐서 <b>%s곳</b></span></div>') % (
+        format(nj, ','), format(ns_, ','), format(nb, ','), format(tot, ','))
+    h = h.replace('<section class="lsec" id="ind">', summ + '<section class="lsec" id="ind">', 1)
+    h = h.replace('<h2>업종별</h2>', '<h2>업종별 <small>회사 판단 연구소 업종 기준 · 연봉에만 있는 회사는 가나다별에서</small></h2>', 1)
+    f.write_text(h, encoding='utf-8')
+    return {'judge': nj, 'salary': ns_, 'both': nb, 'total': tot}
+
 def apply(out_dir: Path, base_url: str) -> dict:
     out_dir = Path(out_dir)
     dst = out_dir / 'assets' / 'dz'
@@ -314,6 +424,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
             _V[f.relative_to(dst).as_posix()] = hashlib.md5(f.read_bytes()).hexdigest()[:8]
     for kind in ('twojob', 'community'):
         new_page(out_dir, kind, base_url)
+    cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
     warn, n = [], 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)
@@ -329,4 +440,4 @@ def apply(out_dir: Path, base_url: str) -> dict:
         h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html') else None)
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1
-    return {'pages': n, 'warn': warn}
+    return {'pages': n, 'warn': warn, 'colist': cm}

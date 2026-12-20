@@ -287,3 +287,15 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPo
     });
   });
 })();
+// 12-20 대표님: 합친 회사 목록 거르기 (전체 · 회사 판단 · 연봉 · 둘 다)
+(function () {
+  var ul = document.getElementById('dzCm'); if (!ul) return;
+  var bs = [].slice.call(document.querySelectorAll('.dz-cf button'));
+  bs.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-f');
+      if (f === 'all') ul.removeAttribute('data-f'); else ul.setAttribute('data-f', f);
+      bs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+})();
