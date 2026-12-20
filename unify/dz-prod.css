@@ -109,3 +109,6 @@ html[data-theme="dark"] .dz-soon-big .s { color:#fff !important; }
 #dzToast { white-space:pre-line; text-align:center; max-width:min(92vw, 440px); width:max-content; border-radius:16px !important; line-height:1.5; }
 html[data-theme="dark"] #dzToast { background:#fff; color:#0b0b0b; }
 @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) #dzToast { background:#fff; color:#0b0b0b; } }
+
+/* 12-20 대표님: 홈 검색창 아래 흐르는 검은 띠(hb-ticker) 없앰 (웹·앱) */
+.hb-ticker { display:none !important; }
