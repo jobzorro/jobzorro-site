@@ -110,8 +110,9 @@ html[data-theme="dark"] .dz-soon-big .s { color:#fff !important; }
 html[data-theme="dark"] #dzToast { background:#fff; color:#0b0b0b; }
 @media (prefers-color-scheme: dark) { html:not([data-theme="light"]) #dzToast { background:#fff; color:#0b0b0b; } }
 
-/* 12-20 대표님: 홈 검색창 아래 흐르는 검은 띠(hb-ticker) 없앰 (웹·앱) */
-.hb-ticker { display:none !important; }
+/* 12-20 대표님: 홈 위 간격·검은 띠를 다른 화면과 똑같이 (하위 탭 줄이 없는 만큼 위를 띄우고, 띠는 검색 바로 아래 같은 간격) */
+html[data-dzp="home"] main { padding-top:29px; }
+@media (max-width:640px) { html[data-dzp="home"] main { padding-top:45px; } }
 
 /* 12-20 대표님: 투잡 하위 탭 안내를 누른 탭 바로 아래 큰 카드로 (웹은 더 크게) */
 #dzPop { position:fixed; z-index:120; width:min(440px, calc(100vw - 24px)); padding:22px 24px 20px; border:2px solid #0b0b0b; border-radius:18px; background:#fff; color:#0b0b0b;
@@ -152,3 +153,5 @@ html[data-theme="dark"] #dzPop .dz-pop-d { color:#cfcfcf; } html[data-theme="dar
   header.zn .dz-dr a[aria-current] { box-shadow:inset 4px 0 0 #c6ff3d; }
   header.zn .dz-dr em { font-style:normal; padding:0 6px; border-radius:99px; background:#c6ff3d; color:#0b0b0b; font-size:12px; font-weight:900; }
 }
+html[data-dzp="home"] .hb-ticker { margin-top:-11px !important; border-bottom:1px solid var(--line, #e9e9e9); }
+@media (max-width:640px) { html[data-dzp="home"] .hb-ticker { margin-top:3px !important; } }
