@@ -147,6 +147,16 @@ def footer_fix(html):
     return html
 
 
+def add_shell(html):
+    """메뉴 없는 쪽(회사 목록)에 회사 상세와 같은 머리·아래 탭 틀을 붙인다. 안쪽은 transform 이 채움"""
+    shell = ('<header class="zn"><div class="zn-in"><a class="zn-logo" href="/" aria-label="취업이직연구소 첫 화면">'
+             '<img class="ll" src="assets/lab_logo.0.png" alt="취업이직연구소" width="502" height="96">'
+             '<img class="ld" src="assets/lab_logo_white.0.png" alt="" aria-hidden="true" width="502" height="96"></a>'
+             '<nav class="zn-tabs" aria-label="사이트 탭"></nav></div></header><nav class="zb" aria-label="사이트 탭"></nav>')
+    html = html.replace('<body>', '<body>\n' + shell, 1)
+    return re.sub(r'(<link rel="stylesheet" href="(?:\.\./)+c/static\.css[^"]*">)', r'\1\n<link rel="stylesheet" href="/company/c/site.css">', html, count=1)
+
+
 def transform(html, path, warn=None):
     """시안 serve.py 의 transform 과 같은 순서 (운영용: 막기·빼기 없음)"""
     if re.search(r'<html[^>]*\sdata-dzp=', html[:3000]):
@@ -305,6 +315,8 @@ def apply(out_dir: Path, base_url: str) -> dict:
         if rel.parts[0] in ('admin', 'after6pm') or rel.as_posix() in ('offline.html',):
             continue
         h = f.read_text(encoding='utf-8')
+        if rel.parts[:2] == ('company', 'list') and '<nav class="zn-tabs"' not in h and '<body>' in h:
+            h = add_shell(h)   # 12-20 대표님: 회사 목록도 위·아래 탭 (원래 메뉴 없는 쪽이라 틀부터 붙임)
         if '<nav class="zn-tabs"' not in h:
             continue
         r = rel.as_posix()

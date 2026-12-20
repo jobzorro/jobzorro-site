@@ -8,7 +8,7 @@
 .dz-soon-eb i { width:9px; height:9px; border-radius:50%; background:#c6ff3d; box-shadow:0 0 0 3px rgba(198,255,61,.35); animation:dzSoonP 1.6s ease-in-out infinite; }
 @keyframes dzSoonP { 50% { box-shadow:0 0 0 7px rgba(198,255,61,0); } }
 .dz-soon-big { margin:0; font-family:var(--display); font-weight:900; font-size:clamp(44px, 9vw, 120px); line-height:.92; letter-spacing:-.035em; text-transform:uppercase; }
-.dz-soon-big .o { color:transparent; -webkit-text-stroke:2px var(--ink); }
+.dz-soon-big .o { color:var(--paper, #fff); -webkit-text-stroke:2px var(--ink); }   /* 12-20: 속 색을 카드 바탕색으로 → 폰 강제 다크(삼성 인터넷·카톡 등)에서도 글자가 밝게 남음 */
 .dz-soon-big .s { color:var(--ink); }
 .dz-soon-k { margin:20px 0 8px; font-size:clamp(20px, 2.4vw, 28px); font-weight:900; letter-spacing:-.03em; }
 .dz-soon-k .mk { background:linear-gradient(transparent 60%, var(--mark) 60%); padding:0 2px; }
