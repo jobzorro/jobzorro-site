@@ -224,3 +224,11 @@ html[data-theme="dark"] .colist.dz-cm .dz-cb a.s, html[data-theme="dark"] .dz-cm
   .colist.dz-cm li { padding-left:12px; gap:6px; }
   .colist.dz-cm .dz-cb a { padding:0 8px; }
 }
+/* 12-20 2차: 회사 목록 쪽 번호 · 그 밖의 업종 줄의 업종 이름 */
+.dz-pg { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 14px; }
+.dz-pg a { display:inline-flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; padding:0 10px; border:1px solid var(--hairline-2, #d6d6d6); border-radius:999px; font-size:13.5px; font-weight:800; text-decoration:none; color:var(--ink); }
+.dz-pg a[aria-current="page"] { background:var(--ink); color:var(--paper, #fff); border-color:var(--ink); }
+#dzCm + .dz-pg { margin-top:18px; }
+.colist.dz-cm a.dz-cn { flex-direction:column; align-items:flex-start; justify-content:center; gap:0; }
+.colist.dz-cm a.dz-cn span { max-width:100%; }
+.colist.dz-cm a.dz-cn small { font-size:12px; font-weight:500; color:var(--muted, #6b6b6b); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
