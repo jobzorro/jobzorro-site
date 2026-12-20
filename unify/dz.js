@@ -227,12 +227,37 @@ function dzPost(path, body) {
     }
   }
 })();
-// 투잡기본기·유형별 투잡 (투잡 연구소 오픈 전): 안내만
+// 투잡 하위 탭(유형별 투잡·투잡기본기·After6PM): 누른 탭 바로 아래에 큰 안내 카드 (12-20 대표님: 밑에 뜨면 안 보임)
+var DZ_POP = {
+  '#dz-soon': ['유형별 투잡', '7가지 유형에서 내게 맞는 투잡을 골라 보는 곳이에요.', '1월 27일 투잡 연구소 오픈과 함께 열려요.'],
+  '#dz-lecture': ['투잡기본기', '투잡을 시작하기 전에 꼭 알아야 할 기본기를 익히는 곳이에요.', '1월 27일 투잡 연구소 오픈과 함께 열려요.'],
+  '#dz-a6': ['After6PM 게임하기', '낮에는 회사원, 퇴근 후엔 사장님! 파티룸·컨설팅·타로·웹소설 등 10개의 투잡을 직접 플레이해 볼 수 있는 게임이에요.', '1월 27일 플레이스토어·앱스토어에서 내려받을 수 있어요.']
+};
+function dzPopClose() { var p = document.getElementById('dzPop'); if (p) { p.className = ''; clearTimeout(p._h); } }
+function dzPop(a, key) {
+  var d = DZ_POP[key]; if (!d) return;
+  var p = document.getElementById('dzPop');
+  if (!p) {
+    p = document.createElement('div'); p.id = 'dzPop'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-live', 'polite'); document.body.appendChild(p);
+    p.addEventListener('click', function (e) { if (e.target.closest('.dz-pop-x')) dzPopClose(); });
+  }
+  p.innerHTML = '<i class="dz-pop-arrow" aria-hidden="true"></i><button type="button" class="dz-pop-x" aria-label="닫기">×</button>'
+    + '<p class="dz-pop-eb">COMING SOON</p><p class="dz-pop-t">' + d[0] + '</p><p class="dz-pop-d">' + d[1] + '</p><p class="dz-pop-w">' + d[2] + '</p>';
+  p.className = 'show';
+  var r = a.getBoundingClientRect(), W = document.documentElement.clientWidth, pw = p.offsetWidth;
+  var left = Math.min(Math.max(12, r.left + r.width / 2 - pw / 2), W - pw - 12);
+  p.style.top = Math.round(r.bottom + 10) + 'px'; p.style.left = Math.round(left) + 'px';
+  p.querySelector('.dz-pop-arrow').style.left = Math.round(Math.min(Math.max(18, r.left + r.width / 2 - left), pw - 18)) + 'px';
+  clearTimeout(p._h); p._h = setTimeout(dzPopClose, 8000);
+}
 document.addEventListener('click', function (e) {
-  var a = e.target.closest && e.target.closest('a[href="#dz-lecture"], a[href="#dz-soon"], a[href="#dz-a6"]'); if (!a) return;
-  e.preventDefault(); if (a.getAttribute('href') === '#dz-a6') { dzToast('After6PM 게임하기 · COMING SOON\n낮에는 회사원, 퇴근 후엔 사장님! 파티룸·컨설팅·타로·웹소설 등 10개의 투잡을 직접 플레이해 볼 수 있는 게임이에요.\n1월 27일 플레이스토어·앱스토어에서 내려받을 수 있어요.', 6000); return; }   // 12-20: After6PM 은 QA 중 → 간단히
-  dzToast(a.getAttribute('href') === '#dz-lecture' ? '투잡기본기는 1월 27일 투잡 연구소 오픈과 함께 열려요.' : '유형별 투잡은 1월 27일 투잡 연구소 오픈과 함께 열려요.');
+  var a = e.target.closest && e.target.closest('a[href="#dz-lecture"], a[href="#dz-soon"], a[href="#dz-a6"]');
+  if (!a) { if (!(e.target.closest && e.target.closest('#dzPop'))) dzPopClose(); return; }
+  e.preventDefault(); e.stopPropagation(); dzPop(a, a.getAttribute('href'));
 });
+window.addEventListener('scroll', dzPopClose, { passive: true });
+window.addEventListener('resize', dzPopClose);
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPopClose(); });
 // '곧 만나요' 화면: D-day(하루마다 줄어듦) · 오픈 알림 받기(이메일만)
 (function () {
   var box = document.getElementById('dzDday');

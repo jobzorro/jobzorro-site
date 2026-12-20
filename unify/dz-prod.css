@@ -112,3 +112,27 @@ html[data-theme="dark"] #dzToast { background:#fff; color:#0b0b0b; }
 
 /* 12-20 대표님: 홈 검색창 아래 흐르는 검은 띠(hb-ticker) 없앰 (웹·앱) */
 .hb-ticker { display:none !important; }
+
+/* 12-20 대표님: 투잡 하위 탭 안내를 누른 탭 바로 아래 큰 카드로 (웹은 더 크게) */
+#dzPop { position:fixed; z-index:120; width:min(440px, calc(100vw - 24px)); padding:22px 24px 20px; border:2px solid #0b0b0b; border-radius:18px; background:#fff; color:#0b0b0b;
+  box-shadow:6px 6px 0 #c6ff3d, 0 18px 40px rgba(0,0,0,.18); opacity:0; visibility:hidden; transform:translateY(-6px); transition:opacity .18s, transform .18s, visibility .18s; }
+#dzPop.show { opacity:1; visibility:visible; transform:none; }
+#dzPop .dz-pop-arrow { position:absolute; top:-9px; width:16px; height:16px; margin-left:-8px; background:inherit; border-left:2px solid #0b0b0b; border-top:2px solid #0b0b0b; transform:rotate(45deg); }
+#dzPop .dz-pop-x { position:absolute; top:8px; right:8px; width:40px; height:40px; border:0; background:none; font-size:24px; line-height:1; cursor:pointer; color:inherit; }
+#dzPop p { margin:0; }
+#dzPop .dz-pop-eb { display:inline-block; padding:3px 10px; border-radius:99px; background:#0b0b0b; color:#c6ff3d; font-size:12px; font-weight:900; letter-spacing:.08em; }
+#dzPop .dz-pop-t { margin-top:10px; font-size:24px; font-weight:900; letter-spacing:-.02em; }
+#dzPop .dz-pop-d { margin-top:8px; font-size:16px; line-height:1.6; color:#333; }
+#dzPop .dz-pop-w { margin-top:12px; padding-top:12px; border-top:1px solid #e5e5e5; font-size:15px; font-weight:800; }
+@media (max-width:640px) {
+  #dzPop { padding:18px 18px 16px; border-radius:16px; box-shadow:4px 4px 0 #c6ff3d, 0 14px 30px rgba(0,0,0,.18); }
+  #dzPop .dz-pop-t { font-size:20px; }
+  #dzPop .dz-pop-d { font-size:14.5px; }
+  #dzPop .dz-pop-w { font-size:14px; }
+}
+html[data-theme="dark"] #dzPop { background:#161616; color:#f3f3f3; border-color:#f3f3f3; }
+html[data-theme="dark"] #dzPop .dz-pop-d { color:#cfcfcf; } html[data-theme="dark"] #dzPop .dz-pop-w { border-top-color:#333; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) #dzPop { background:#161616; color:#f3f3f3; border-color:#f3f3f3; }
+  html:not([data-theme="light"]) #dzPop .dz-pop-d { color:#cfcfcf; } html:not([data-theme="light"]) #dzPop .dz-pop-w { border-top-color:#333; }
+}
