@@ -32,7 +32,9 @@ function dzPost(path, body) {
 (function () {
   var b = document.querySelector('.dz-mb'), d = document.getElementById('dzDr');
   if (!b || !d) return;
-  b.addEventListener('click', function () { var o = d.hidden; d.hidden = !o; b.setAttribute('aria-expanded', String(o)); });
+  b.addEventListener('click', function () { var o = d.hidden; d.hidden = !o; b.setAttribute('aria-expanded', String(o));
+    var g = document.getElementById('dzGear'); if (o && g && g.getAttribute('aria-expanded') === 'true') g.click(); });   // ☰ 열면 ⚙ 칸은 닫기
+  var g0 = document.getElementById('dzGear'); if (g0) g0.addEventListener('click', function () { if (!d.hidden) { d.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('click', function (e) { if (!d.hidden && !e.target.closest('.dz-mb, #dzDr')) { d.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d.hidden) { d.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
 })();
