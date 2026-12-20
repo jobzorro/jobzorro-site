@@ -39,7 +39,7 @@ export function board(ctx) {
 }
 // 챌린지(11-26) 플랫폼 칸: 지금 대세 · 내가 있는 곳 · 협찬 단가 · 버티는 중이면 노출과 [갈아타기] · '진짜 사람' 신뢰도. 3년 차 예고부터 보인다
 function chInfo() {
-  const i = I(), s = S(), P = i.pf, C = INS.IG_CH; if (!i.cc || !P || (s.t < C.mv.warnT && !P.era)) return null;
+  const i = I(), s = S(), P = i.pf, C = INS.IG_CH; if (!i.cc || !P || (P.v2 ? !(P.warn || P.era) : (s.t < C.mv.warnT && !P.era))) return null;
   return { P, C, hold: INS.holding(s), cut: Math.round((1 - INS.pfReach(s)) * 100), keep: Math.round(INS.moveKeep(s) * 100), pay: Math.round(INS.payPct(s) * INS.pfPay(s)), on: INS.realOn(s), real: Math.round(i.real), era: INS.platOf(P.era).n, at: INS.platOf(P.at).n, hm: INS.holdM(s) };
 }
 const REAL_HOW = "오르는 것: 얼굴 공개·브이로그로 올리기, 현장 촬영, 팬 모임, 핫플·화보·콜라보 촬영, 팬 DM에 길게 답하기. 그런 것 없이 올리기만 한 달은 −1.5, 안 올린 달은 −3.";
@@ -62,7 +62,7 @@ function chFeed() {
     ${c.on ? `<div class="igmeter" style="margin:6px 0 0"><div class="row"><span>'진짜 사람' 신뢰도 <b>${c.real}</b></span><span>${s.t >= c.C.ai.t0 ? "높을수록 단가가 덜 깎여요" : "사람이 직접 하는 계정이라는 믿음"}</span></div><div class="igmb"><i style="width:${c.real}%"></i></div></div>
     <details style="margin-top:4px"><summary style="font-size:12px;color:#8e8e8e;cursor:pointer">무엇으로 오르나 ▾</summary><div class="igsub" style="margin:4px 0 0">${realHow()}</div></details>` : ""}
     <div class="igacts" style="padding:0;margin-top:6px">${c.hold ? `<button class="igbtn pri" data-igmove>갈아타기</button>` : ""}${c.on && !INS.rpgOn(s) ? `<button class="igbtn" data-igfield ${whyS ? `data-why="${esc(whyS)}"` : ""}>현장 촬영 ⚡1</button>` : ""}</div></div>
-    ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}${INS.pfLine(c.P.era) ? `<div style="font-weight:500;margin-top:2px">${esc(INS.pfLine(c.P.era).trim())}</div>` : ""}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow().min}%)</span></button></div>` : ""}`;
+    ${sheet === "move" && c.hold ? `<div class="igsheet"><div class="igsh">대세로 갈아탈까요? → ${esc(c.era)}${INS.pfLine(c.P.era) ? `<div style="font-weight:500;margin-top:2px">${esc(INS.pfLine(c.P.era).trim())}</div>` : ""}</div><button data-igmovego><b>갈아탄다</b><span>팔로워 ${I().f.toLocaleString()} → 약 ${Math.round(I().f * c.keep / 100).toLocaleString()}(${c.keep}%) · 석 달은 올리기 ⚡+${c.C.mv.newAp} · 되돌릴 수 없어요</span></button><button data-igmove><b>조금 더 버틴다</b><span>지금 노출 −${c.cut}%(해마다 ${Math.round(c.C.mv.decayY * 100)}%씩) · 1년 늦을 때마다 따라오는 비율 −${INS.mvShow().late}%p(최저 ${INS.mvShow(S()).min}%)</span></button></div>` : ""}`;
 }
 function D_LV(ctx, f) { const L = ctx.D.INSTA_LV; let k = 0; L.forEach((x, j) => { if (f >= x.f) k = j; }); return /계정$/.test(L[k].n) ? L[k].n : L[k].n + " 계정"; } // 12-05 "새 계정 계정"
 
