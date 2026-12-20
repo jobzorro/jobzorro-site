@@ -104,6 +104,8 @@ def tabs(on):
         dr.append('<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if k == on else '', lab))
         if k == 'salary':
             dr.append('<a class="sub" href="/play/">└ 연봉 놀이터</a>')
+        if k == 'jobs':
+            dr.append('<a class="sub" href="/interview/">└ 면접 질문</a>')   # 12-20 대표님: 전체 메뉴에서 면접 질문 따로
         if k == 'community':
             dr.append('<a class="sub" href="/news/">└ 취업뉴스</a>')
     btn = ('<button type="button" class="dz-mb" aria-expanded="false" aria-controls="dzDr" aria-label="전체 메뉴">'
