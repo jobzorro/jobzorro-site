@@ -9,7 +9,9 @@
 //   club  취미 모임 큰 모임(jobs/club_mg_ui.js 가 clubKey 로 고른다. 효과는 club.js mgEffect 그대로)
 // 횟수: pool 은 큰 일 두 판 안. ev·club 은 횟수 밖이되 한 달 한 판, 큰 일과 합쳐 한 해 CAP.year 판까지(큰 일이 있는 투잡을 하면 두 판은 큰 일 몫으로 남긴다).
 // 보상: 돈을 바로 주지 않는다. 대성공이면 다음 달 '선택지 한 장'(card: 얻는 것과 드는 것이 같이 있다), 아쉬움이면 '되묻는 장면 하나'(ask), 건너뛰면 아무 일도 없다.
-// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달 } (t_oldsave STRIP)
+// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달, last{키: 지난번 직접 한 점수 0~1} } (t_oldsave STRIP · last 는 12-20)
+// 12-20 되풀이 손질(스위치 D.MG_REPEAT_ON): 두 번째부터 화면이 안내 창을 건너뛴다(web/mg_phase.js). 세 번째부터 사건 장면에 '지난번처럼 한다'가 붙는다(deco · repIdx: 게임 없이 지난 점수 × REP.k).
+//   다섯 번째 · 열 번째 판부터 게임에 판 수 opts.ctx.n 이 넘어가 고수 판이 된다(mg2/deal1 · carwash2 · webnovel4). 새로 reg 한 게임에도 deco · repIdx 는 저절로 걸린다(사건 장면 · 판정 자리 둘 다).
 //       s._mgp(화면 → 엔진 점수) · s._mgpE(그달 사건 대기) · s._mgpA(판정 자리 결과)는 잠깐 쓰고 지운다.
 import * as D from "./defs.js";
 // 이 파일은 defs.js 말고는 아무것도 불러오지 않는다(투잡 엔진 파일 어디서든, 어떤 순서로 읽혀도 안 꼬이게). 엔진 함수는 core.js 가 use() 로 넘겨준다.
@@ -19,6 +21,8 @@ const won = (v) => X.won(v), jo = (...a) => X.jo(...a), log = (...a) => X.log(..
 
 export const ON = !!D.MG_PHASE_ON;
 export const CAP = { year: 4, keep: 2 }; // 한 해 네 판 · 그중 두 판은 큰 일 몫
+export const REP_ON = ON && !!D.MG_REPEAT_ON;
+export const REP = { from: 3, k: 0.9, pro: [5, 10] }; // 12-20 '지난번처럼 한다'가 붙는 판(세 번째부터) · 지난 점수에 곱하는 값 · 고수 판이 되는 판 수(게임 파일이 opts.ctx.n 으로 읽는다)
 export const TIER = { great: 0.85, good: 0.6, fail: 0.35 }; // mg.js gradeOf 와 같은 기준(대성공 · 성공 · 그 아래 보통 · 아쉬움)
 const BOT = typeof process !== "undefined" && process.env ? process.env.MGPBOT || "" : ""; // 봇 세 갈래: great(모두 대성공) · fail(모두 실패) · 그 밖(모두 건너뜀)
 export const botMode = () => BOT;
@@ -48,6 +52,7 @@ export const tierOf = (x) => (x >= TIER.great ? "great" : x >= TIER.good ? "good
 //   said(s, d, tier)      ev: 사건 장면의 결과 글
 //   card(s, d) · ask(s, d)  대성공 뒤 선택지 한 장 · 아쉬움 뒤 되묻는 장면 { title, text, who, bg, choices: [{ t, text, eff, run(s, d) → 줄 }] }
 //   news                  처음 끝낸 뒤 소식 한 줄
+//   scene 의 skip         ev: 첫 선택지를 골랐다가 게임을 건너뛰었을 때의 결과 글(없으면 '직접 해 보려다 그만두었다.' + noText). 12-20
 export const PHASE = {};
 export function reg(key, def) { PHASE[key] = { key, ...def }; return PHASE[key]; }
 export const isPhase = (key) => !!PHASE[key];
@@ -89,11 +94,12 @@ export function event(s, key, d, once) {
 function evScene(s, key, d) {
   const def = PHASE[key], X = def.scene(s, d), job = d.job || def.job;
   return { kind: "event", tag: jobN(job), title: X.title, text: X.text, onChoose: "sj_mgp", mgp: { k: key, d }, best: [], bg: X.bg, who: X.who, _sj: job, stem: "sj",
-    choices: [{ t: X.yes, eff: {}, text: X.noText || "" }, { t: X.no, eff: {}, text: X.noText || "" }] };
+    choices: [{ t: X.yes, eff: {}, text: X.skip || `직접 해 보려다 그만두었다. ${X.noText || ""}`.trim() /* 12-20 QA: 건너뛰면 두 번째 선택지 글이 나오던 것 */ }, { t: X.no, eff: {}, text: X.noText || "" }] };
 }
 // 이 장면의 이 선택지에 게임이 붙나(화면 · 엔진 공용). 붙으면 { key, def, d, job }
 export function hookOf(s, sc, i, loose) {
   if (!ON || !s || !sc) return null;
+  if (sc.choices?.[i]?.mgRep != null) return null; /* 12-20 '지난번처럼 한다'는 게임을 띄우지 않는다(core.js choose 가 repIdx 로 원래 선택지로 바꾼다) */
   if (sc.onChoose === "sj_mgp") { const def = PHASE[sc.mgp?.k]; return def && i === 0 && (loose || capOk(s)) ? { key: def.key, def, d: sc.mgp.d || {}, job: sc.mgp.d?.job || def.job } : null; }
   for (const def of Object.values(PHASE)) if (def.hook) { let d = null; try { d = def.hook(s, sc, i); } catch (e) { d = null; } if (d) return loose || capOk(s) ? { key: def.key, def, d, job: d.job || def.job } : null; }
   return null;
@@ -104,9 +110,10 @@ export function played(s, key, d, score, grade, o = {}) {
   const M = st(s), job = d?.job || def.job, x = clamp(+score, 0, 1), tier = tierOf(x), lines = [], first = !M.seen[key];
   grade = grade || gradeOf(x);
   M.seen[key] = (M.seen[key] || 0) + 1;
+  if (!o.rep) M.last = { ...(M.last || {}), [key]: +x.toFixed(3) }; /* 12-20 '지난번처럼 한다'는 직접 한 판의 점수만 기억한다(되풀이로 점수가 줄줄이 깎이지 않게) */
   if (def.kind === "ev") { // 횟수 밖의 판: 그해 판 수와 그달 표시(같은 달에 다른 미니게임이 또 뜨지 않게, ui.js mgDue)
     if (M.y !== s.year) { M.y = s.year; M.n = 0; } M.n++; s.mgT = { ...(s.mgT || {}), [job]: s.t };
-    lines.push(`${nameOf(s, key, d) || "미니게임"} ${grade}`);
+    lines.push(`${nameOf(s, key, d) || "미니게임"} ${grade}${o.rep ? " · 지난번처럼" : ""}`);
     try { if (x >= TIER.good) lines.push(...mgTrust(s, job)); lines.push(...mgStat(s, job, grade)); } catch (e) { console.warn("[미니게임 페이즈]", e); }
     if (!o.noFx) { try { const fn = tier === "great" ? def.great : tier === "good" ? def.good : tier === "mid" ? def.mid : def.fail; if (fn) fn(s, d, lines); } catch (e) { console.warn("[미니게임 페이즈]", key, e); } }
   }
@@ -119,7 +126,7 @@ export function played(s, key, d, score, grade, o = {}) {
 export function okv(s, sc, i, v) {
   if (!ON || !s || !sc || sc.onChoose === "sj_mgp") return v;
   const P = s._mgp; let h = null;
-  if (P) { h = hookOf(s, sc, i, true); if (!h || h.key !== P.k) { return v; } s._mgpA = { key: h.key, d: h.d, score: +P.score, grade: P.grade }; delete s._mgp; return +P.score >= TIER.good; }
+  if (P) { h = hookOf(s, sc, i, true); if (!h || h.key !== P.k) { return v; } s._mgpA = { key: h.key, d: h.d, score: +P.score, grade: P.grade, rep: P.rep }; delete s._mgp; return +P.score >= TIER.good; }
   if (BOT_SC[BOT] != null) { h = hookOf(s, sc, i); if (h) { s._mgpA = { key: h.key, d: h.d, score: BOT_SC[BOT] }; return BOT === "great"; } }
   return v;
 }
@@ -127,7 +134,7 @@ export function label(s, v) { const n = s?._mgpL; if (!n) return ""; delete s._m
 export function after(s, sc, i, v, lines) { // core.js choose: 장면 처리가 끝난 뒤
   if (s) delete s._mgpL;
   const A = s?._mgpA; if (!A) return; delete s._mgpA; if (A.grade !== undefined && sc?.choices?.[i]?.check) s._mgpL = nameOf(s, A.key, A.d) || "미니게임"; /* 사람이 한 판만(봇은 grade 가 없다) */
-  try { lines.push(...played(s, A.key, A.d, A.score, A.grade, { noFx: true })); } catch (e) { console.warn("[미니게임 페이즈]", e); }
+  try { lines.push(...played(s, A.key, A.d, A.score, A.grade, { noFx: true, rep: A.rep })); } catch (e) { console.warn("[미니게임 페이즈]", e); }
 }
 // 사건 장면 고르기(SCENE_FN.sj_mgp)
 export function choose(s, r, i, v, sc) {
@@ -136,10 +143,40 @@ export function choose(s, r, i, v, sc) {
   const x = P ? +P.score : BOT_SC[BOT] != null && capOk(s) ? BOT_SC[BOT] : null; // 점수가 없으면(건너뛰기 · 두 번째 선택지 · 봇 기본) 보통 결과 = 아무 일도 없다
   if (i !== 0 && P == null) return [];
   if (x == null || !Number.isFinite(x)) return [];
-  const lines = played(s, key, d, x, P?.grade);
-  try { const t = def.said?.(s, d, tierOf(x)); if (t) s._sceneText = t; } catch (e) {}
+  const lines = played(s, key, d, x, P?.grade, { rep: P?.rep });
+  let t = ""; try { t = def.said?.(s, d, tierOf(x)) || ""; } catch (e) {}
+  s._sceneText = t || "직접 나서서 끝까지 해냈다."; /* 12-20 결과 글이 없는 게임이면 건너뛰기 글이 나오지 않게 */
   return lines;
 }
+// ───────── 12-20 되풀이 손질 ─────────
+export const playN = (s, key) => (s?.mgp?.seen?.[key] || 0) + 1; // 이번이 몇 번째 판인가(화면이 opts.ctx.n 으로 넘긴다)
+// 지난번처럼 한다: 직접 한 점수가 있고 세 번째 판부터. 돌려주는 값: 이번에 칠 점수(없으면 null)
+export function repOf(s, key) {
+  if (!REP_ON || BOT || !s?.mgp) return null; /* 봇은 늘 지금 갈래(첫 선택지 · 건너뜀)대로 */
+  const x = +s.mgp.last?.[key]; if (!Number.isFinite(x) || playN(s, key) < REP.from) return null;
+  return clamp(Math.round(x * REP.k * 100) / 100, 0, 1);
+}
+// core.js openScene: 게임이 붙는 선택지가 있고 지난 점수가 있으면 '지난번처럼 한다'를 맨 뒤에 하나 더한다(사건 장면 · 판정 자리 둘 다)
+export function deco(s, sc) {
+  if (!REP_ON || !s || !sc?.choices?.length || sc.choices.some((c) => c?.mgRep != null)) return sc;
+  for (let i = 0; i < sc.choices.length; i++) {
+    let h = null; try { h = hookOf(s, sc, i); } catch (e) { h = null; } if (!h) continue;
+    const x = repOf(s, h.key); if (x == null) return sc;
+    const c0 = sc.choices[i], c = { t: `지난번처럼 한다 (${Math.round(x * 100)}점 · ${gradeOf(x)})`, eff: {}, text: "", mgRep: i };
+    if (c0.cost != null) c.cost = c0.cost; if (c0.lock) c.lock = c0.lock;
+    return { ...sc, choices: [...sc.choices, c] };
+  }
+  return sc;
+}
+// core.js choose: '지난번처럼 한다'를 골랐으면 게임 점수 자리에 지난 점수 × REP.k 를 넣고 원래 선택지 번호를 돌려준다(그 뒤는 직접 한 판과 같은 길)
+export function repIdx(s, sc, i) {
+  const c = sc?.choices?.[i]; if (c?.mgRep == null) return i;
+  const j = c.mgRep; let h = null; try { h = hookOf(s, sc, j, true); } catch (e) { h = null; }
+  const x = h ? repOf(s, h.key) : null;
+  if (x != null) s._mgp = { k: h.key, score: x, grade: gradeOf(x), rep: 1 }; else delete s._mgp;
+  return Number.isInteger(j) && sc.choices[j] ? j : i;
+}
+
 // 선택지 한 장 · 되묻는 장면(SCENE_FN.sj_mgpc)
 function cardScene(s, x) {
   const def = PHASE[x.k], job = x.d?.job || def.job, X = (x.tp === "card" ? def.card : def.ask)(s, x.d || {}); if (!X) return null;

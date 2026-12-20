@@ -110,6 +110,13 @@ function sitPick(s, key, bl, pk, j) { // j: 직무(사정에 j 가 적혀 있으
 }
 const sitOf = (m) => (TX().sit || [])[m.si] || null;
 
+// 12-20 3회차 특전 '지난 장부': 판 끝에 다음 인생으로 넘길 멘티(붙은 사람 · 후기 · 소개 많은 순, 많아야 5명). 찾아오는 쪽은 cs.js ledBack
+export function ledRec(s) {
+  if (!ready() || !s?.cs?.mt) return null; const out = [], seen = new Set();
+  const L = all(s).filter((m) => m.r === 1 && m.n && !m.lt).sort((a, b) => (b.rv !== undefined ? 1 : 0) - (a.rv !== undefined ? 1 : 0) || (b.refN || 0) - (a.refN || 0) || (b.t || 0) - (a.t || 0));
+  for (const m of L) { if (seen.has(m.n)) continue; seen.add(m.n); out.push({ n: m.n, g: m.g, f: m.f, w: whereOf(m, true) }); if (out.length >= 5) break; }
+  return out.length ? out : null;
+}
 // ───────── 장부에 올리기 ─────────
 // 문의가 온 순간(문의함 카드에 이름 · 사정이 보여야 한다): 사례 c 에 이름 · 사정 번호를 붙인다
 export function inq(s, c, old) {

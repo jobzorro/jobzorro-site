@@ -12,7 +12,9 @@ import { MN2, ACTIONS2, CHOOSE2 } from "./pioneer2_ev.js";
 import * as P3 from "./pioneer3.js"; // 12-17 3묶음: 관심 인물 · 첫 세 명 · 나만의 기술(스위치 PN3_ON, 쓸 때만 꺼낸다)
 import * as EV3 from "./pioneer3_ev.js";
 import * as P4 from "./pioneer4.js"; // 12-18 4묶음: 시너지 · 특전·숨은 특성 · 엔딩 · 운영진 칸 · 10년 섞기(스위치 PN4_ON, 쓸 때만 꺼낸다)
-import * as X4 from "./pioneer4_ev.js"; // 4묶음 자료(화보·엔딩·특전·시너지·섞기 표). 맨 위에서 읽어도 되는 자료만
+import * as X4 from "./pioneer4_ev.js";
+import * as MGP from "../mg_phase.js"; // 12-20 미니게임 페이즈(사건 '원조 규칙서'. 등록은 파일 맨 아래, 부르는 곳은 등급이 오른 달 · 모임이 커진 달)
+import { hashStr } from "../rng.js"; // 12-20 '원조 규칙서'가 뜨는 달을 정할 때(난수 차례를 안 바꾼다) // 4묶음 자료(화보·엔딩·특전·시너지·섞기 표). 맨 위에서 읽어도 되는 자료만
 export const { BR, UP_COST, TREE, OLD_TREE, OPS, WHO } = EVD;
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -204,6 +206,7 @@ export function stageTick(s, notes, scenes) {
   while ((T.stg.sn || 0) < g) { const n = (T.stg.sn = (T.stg.sn || 0) + 1), U = STG_U[n]; if (!U) continue;
     T.stg.nw = { ...(T.stg.nw || {}), ...Object.fromEntries(U.L.map((x) => [x[2], 1])) };
     notes.push(`취미 개척 ${n}단계 「${GR[n]}」: ${U.L.map((x) => x[0]).join(" · ")}`); log(s, `「${grp(s).nm}」 ${GR[n]}가 됐다.`, "work");
+    if (n >= 3) mg3(s, n); /* 12-20 미니게임 페이즈: 강사부터 등급이 오른 달에 규칙서 */
     const title = `${n}단계 · ${GR[n]} 해금`, L = U.L.map((x) => [x[0], x[1]]);
     if (scenes) pushUnl(scenes, { kind: "story", tag: "해금", title, text: U.t(s) + "\n\n" + L.map((x) => `🔓 ${x[0]}: ${x[1]}`).join("\n"), bg: "studio", once: "big", unl: { title, L }, mergeCine: STG_CINE[n], choices: [{ t: "확인", eff: {}, text: "" }] }); }
 }
@@ -371,6 +374,7 @@ export default {
     if (D.PN4_ON) P4.month(s, r, notes, scenes); /* 12-18 4묶음: 섞기 보탬 · 10년 섞기 장면 · 엔딩 기록 */
     if (D.PN3_ON) P3.month(s, r, notes, scenes); /* 12-17 3묶음: 관심 인물 · 첫 세 명 · 나만의 기술 */ /* 12-17 2묶음: 유행 · 따라 하는 사람 · 유명인 · 운영진 · 두 번째 모임 */
     stageTick(s, notes, scenes);
+    if ((T.g || 0) >= 3 && g.fans >= PN_MG3.fans && s.t - (+s.mgp?.once?.pioneer3 || -99) >= PN_MG3.gap && u01(`${s.seed}:${s.ng?.n || 1}:pn3:${s.t}`) < PN_MG3.p) mg3(s, 0); /* 12-20 모임이 커진 달(해시) */
     const profit = Math.round((T.mo.inc - T.mo.exp) * 10) / 10; T.cum += profit; T.months++;
     T.last = { fans: g.fans, inN: stay, outN: out, meets: T.meetM, rev: Math.round(T.mo.inc), cost: Math.round(T.mo.exp), profit: Math.round(profit), Q: Math.floor(T.Q), wsQ: Math.floor(T.wsQ) };
     if (T.meetM < B.meets && T.months >= 2) notes.push(`취미 개척: 이번 달 모임을 ${B.meets - T.meetM}번 못 열었어요. ${g._vc ? `부모임장이 ${g._vc}번 대신 열었어요.` : "사람이 흩어져요."}`); delete g._vc; /* 2묶음: 부모임장이 대신 연 횟수 */
@@ -422,3 +426,35 @@ export function demo(s, G, unlock, hk) {
   T.g = G; T.stg = { sg: unlock ? G - 1 : G, sn: unlock ? G - 1 : G };
   if (!unlock) return null; T.stg.sg = G; const sc = []; stageTick(s, [], sc); return sc[0] || null;
 }
+
+// ───────── 12-20 미니게임 페이즈 '원조 규칙서'(mg2/pioneer3.js · 재미 재검토 5번 ②) ─────────
+// 뜨는 때: 3단계(강사)부터 등급이 오른 달 + 3단계 뒤 모이는 사람 PN_MG3.fans 명 이상인 달에 PN_MG3.p 확률(해시, 지난 판에서 PN_MG3.gap 달 뒤부터). 한 해 판 수 한도는 mg_phase.js 가 본다.
+// 대성공: 모이는 사람 +PN_MG3.fans2 · 이름값 +(사건이 주는 pn_fans · pn_fame 폭 안) · 다음 달 선택지 한 장. 성공: 모이는 사람 +1. 그 밖은 지금 그대로. 아쉬움이면 되묻는 장면.
+export const PN_MG3 = { p: 0.05, gap: 30, fans: 20, fans2: 2, fame: 2 }; /* 12-20 봇 40판: 18달이면 판당 8번이라 30달 */
+const u01 = (str) => { let h = hashStr(str); h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+const fmL = (x) => (Math.round(x * 10) / 10 >= 0.1 ? `이름값 +${Math.round(x * 10) / 10}` : "이름값이 조금 올랐어요");
+function mg3(s, n) {
+  const T = s.pioneer, g = grp(s); if (!T || !g?.made) return;
+  const who = (T.mem || []).filter((m) => m && m.nm && !m.gone).slice(-6).map((m) => m.nm);
+  MGP.event(s, "pioneer3", { job: "pioneer", g: n, hob: g.old ? "" : g.hb || "", nm: g.nm || "", who }, s.t);
+}
+MGP.reg("pioneer3", {
+  job: "pioneer", kind: "ev", stat: "talk", tag: "규칙서", name: () => "원조 규칙서",
+  head: (s, d) => (d.g ? `${GR[d.g] || "다음 등급"}가 된 달, 규칙서를 만든다` : "모임이 커져 규칙서를 다시 쓴다"),
+  sub: (s, d) => `「${d.nm || "내 모임"}」 회원들이 넣고 싶은 규칙을 한 장씩 들고 왔다.`,
+  gain: "재미·안심·새 얼굴을 다 맞추면 사람이 붙어요. 못 맞춰도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ hob: d.hob || "", nm: d.nm || "", who: d.who || [] }),
+  scene: (s, d) => ({ title: d.g ? "첫 공식 규칙서" : "규칙서를 다시 쓰는 날", bg: "studio",
+    text: d.g ? `「${d.nm || "내 모임"}」 하면 내 이름이 나온다. 따라 하는 모임도 하나둘 생긴다. 원조라면 규칙서가 있어야 한다는 말이 나왔다. 회원들이 넣고 싶은 규칙을 한 장씩 써 왔다.` : `「${d.nm || "내 모임"}」 회원이 늘었다. 처음 정한 규칙이 안 맞는다는 말이 나온다. 회원들이 새 규칙을 한 장씩 써 왔다.`,
+    yes: "한 장씩 읽고 넣을지 정한다", no: "다 넣어 둔다", noText: "받은 규칙을 다 붙였다. 벽이 종이로 빽빽해졌다. 다들 한 번씩 읽고 지나갔다." }),
+  great(s, d, L) { const T = s.pioneer, g = grp(s); if (!T || !g?.made) return; g.fans += PN_MG3.fans2; L.push(`모이는 사람 +${PN_MG3.fans2}`, fmL(addFame(s, PN_MG3.fame))); },
+  good(s, d, L) { const g = grp(s); if (!g?.made) return; g.fans += 1; L.push("모이는 사람 +1"); },
+  said: (s, d, t) => ({ great: "재미도, 안심도, 처음 온 사람 자리도 딱 맞는 규칙서가 됐다. 벽에 붙이자 다들 사진을 찍어 갔다.", good: "거의 맞는 규칙서가 됐다. 한 줄은 다음 달에 다시 보기로 했다.", mid: "규칙서는 붙였다. 몇 줄은 벌써 안 지켜진다.", fail: "규칙이 한쪽으로 쏠렸다. 회원 몇이 고개를 갸웃했다." })[t] || "",
+  card: (s, d) => ({ title: "\"그 규칙서, 빌려 가도 돼요?\"", bg: "studio", text: `다른 동네에서 ${hobOf(grp(s))?.n || "같은 취미"} 모임을 차린 사람이 연락해 왔다. "「${d.nm || "그 모임"}」 규칙서 그대로 쓰고 싶어요. 출처는 꼭 적을게요."`,
+    choices: [{ t: "규칙서를 공개하고 출처를 적게 한다 (다음 달 행동력 −1)", eff: { ap: -1 }, text: "규칙서 맨 아래에 '원조 「" + (d.nm || "내 모임") + "」' 한 줄을 적어 공개했다.", run: (s2) => { const g = grp(s2); if (!g?.made) return []; return [fmL(addFame(s2, PN_MG3.fame))]; } },
+      { t: "우리 모임 안에서만 쓴다", eff: {}, text: "고맙다고만 답했다. 규칙서는 우리 벽에만 붙어 있다." }] }),
+  ask: (s, d) => ({ title: "규칙이 안 맞는다는 회원", bg: "studio", text: "단톡방에 긴 글이 올라왔다. \"새 규칙 때문에 오기가 좀 어려워졌어요. 저만 그런가요?\" 답이 아직 없다.",
+    choices: [{ t: "따로 만나 이야기를 듣는다 (멘탈 −1)", eff: { mental: -1 }, text: "커피 한 잔을 사고 한 시간을 들었다. 규칙 한 줄을 고치기로 했다." }, { t: "다음 모임에서 같이 정하자고 답한다", eff: {}, text: "\"다음 모임 때 다 같이 정해요.\" 좋아요가 몇 개 붙었다." }] }),
+  news: "모임 규칙서를 처음으로 회원들과 같이 만들었다.",
+  demo: (s) => { const g = grp(s); return { job: "pioneer", g: 3, hob: g && !g.old ? g.hb || "" : "", nm: g?.nm || "퇴근길 놀이터 퍼즐", who: (s.pioneer?.mem || []).slice(-6).map((m) => m.nm).filter(Boolean) }; },
+});

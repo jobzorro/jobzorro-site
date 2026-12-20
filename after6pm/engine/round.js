@@ -7,6 +7,7 @@
 // - 예전 저장(s.ob 없음, 3월 시작): 11-26 규칙 그대로 만 5년(32세) 결산, 순자산 금액 등급(grades).
 // - 더 예전 구조(11-23): 1회차 27~34세 '맛보기' 7년에 강제 결산. 이제 쓰지 않는다.
 import * as GTB from "./grade_table.js";
+import * as D from "./defs.js"; // 12-20 3·4회차 특전 스위치(R34_ON)·특전 카드 값. defs.js 는 아무것도 불러오지 않는다
 export const RD = {
   start: 27, r1End: 30, r1End5: 32, end: 50,
   grades: [["S", 25000], ["A", 19000], ["B", 12000]], // 예전 저장(5년 결산) 전용: 5년 시점 순자산(만원) 이상. 아니면 C
@@ -36,3 +37,28 @@ export function rewardOf(grade) { const g = grade === "C" || !RD.reward[grade] ?
 export const reqCut = (s) => (isR3(s) ? RD.r3.reqCut : 0);
 export const preMore = (s) => (isR3(s) ? RD.r3.preMore : 0);
 export const slotMore = (s) => (isR3(s) ? RD.r3.slot : 0);
+// 12-20 3·4회차 특전 보강(대표 "가, 나, 다, 라 다해줘"). 스위치 D.R34_ON(기본 켬. 끄기: 봇 R34=0 · 주소 -r34off). 손잡이 시험: 봇 RD34='{"own":0.12}'
+// 가. 지난 장부(3회차~): 같은 투잡을 다시 고르면 지난 인생의 제자·멘티·단골 가운데 몇 명이 첫해에 찾아온다(engine/r34.js)
+// 나. 직접 뛴 돈 인정 +(4회차~): 파이어 목표를 깎을 때 직접 뛴 돈을 쳐 주는 몫 INV2.fire.own 0.08 → own
+// 다. 투자 일기(3회차~): 지난 인생에서 본 투자 사건이면 장면 아래에 그때 고른 것과 결과 한 줄(engine/r34.js)
+// 라. 검소한 습관(4회차~): 생활비 × frugal. '종잣돈' 특전(생활비 −7%)과 겹치면 둘을 합쳐 frugalCap 까지만
+export const isR4 = (s) => roundOf(s) >= 4;
+RD.r34 = { own: 0.11, frugal: 0.95, frugalCap: 0.9, back: { min: 3, max: 5, win: 12, late: 6, trust: 60, trial: 0.3 } };
+if (typeof process !== "undefined" && process.env?.RD34) { const P = JSON.parse(process.env.RD34); for (const k of Object.keys(P)) { if (P[k] && typeof P[k] === "object") Object.assign(RD.r34[k], P[k]); else RD.r34[k] = P[k]; } }
+export const r34On = () => !!D.R34_ON;
+export const backOn = (s) => r34On() && isR3(s); // 가
+export const diaryOn = (s) => r34On() && isR3(s); // 다
+export const ownOf = (s, base) => (r34On() && isR4(s) ? Math.max(base, RD.r34.own) : base); // 나
+export function thriftOf(s) { // 라: 생활비 배율(1 = 그대로)
+  if (!r34On() || !isR4(s)) return 1;
+  const seed = (s?.me?.perks || []).includes("p_seed") ? D.CARD("p_seed")?.m?.livingMult ?? 0.93 : 1;
+  return Math.max(RD.r34.frugal, RD.r34.frugalCap / seed);
+}
+// 화면 글: 이번 회차에 따라오는 것(그 회차에 닿은 뒤에만 보여 준다)
+export function perkList(n) {
+  const L = [];
+  if (n >= 3) L.push(["안 가 본 길", `판 변화에서 지난 인생에 안 가 본 길은 조건이 ${RD.r3.reqCut} 낮다`], ["업계 소식", `판 변화 소식이 ${RD.r3.preMore}달 먼저 들린다`], ["지난 판 인연", "지난 인생에서 가까웠던 사람 한 명과 아는 사이로 시작한다"]);
+  if (n >= 3 && D.R34_ON) L.push(["지난 장부", "같은 투잡을 다시 고르면 지난 인생의 제자·멘티·단골이 첫해에 찾아온다"], ["투자 일기", "지난 인생에서 본 투자 사건이면 그때 고른 것과 결과가 한 줄 남아 있다"]);
+  if (n >= 4 && D.R34_ON) L.push(["직접 뛴 돈 인정", "투잡으로 직접 번 돈이 파이어 목표를 조금 더 깎는다"], ["검소한 습관", `생활비 −${Math.round((1 - RD.r34.frugal) * 100)}% ('종잣돈'과 겹치면 합쳐서 −${Math.round((1 - RD.r34.frugalCap) * 100)}%까지)`]);
+  return L;
+}

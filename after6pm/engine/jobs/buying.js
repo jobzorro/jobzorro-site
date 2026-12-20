@@ -12,6 +12,7 @@ import * as SJ from "../sj.js";
 import * as DAY from "./buying_day.js"; // 12-12 낮의 일: 회사를 다니면 놓치고 본업이면 쉬운 일
 import { noteOwn } from "../sidecost.js"; // 12-16 저녁: 판매비용 항목을 영수증에 풀어 보이기
 import * as BZ from "./buying_biz.js"; /* 12-17 사업형: 운영 이익 배율 · 가게 낡음 · 손보기 · 바꾸기 · 넘기기(스위치 BY_BIZ_ON, 꺼지면 배율 1) */
+import * as MGP from "../mg_phase.js"; // 12-20 미니게임 페이즈(사건 '언제 결제해요?'. 등록은 파일 맨 아래, 부르는 곳은 달 마감 사건 앞)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -655,6 +656,8 @@ export default {
       it.mg = Math.max(it.mg, 1); it.comp = Math.min(it.comp, 0.3); it.ret = Math.min(it.ret, 0.05); it.cert = 0; it.life = Math.max(it.life, 30); delete it.see; it.from = "c136"; if (BY_REC.on) { it.t0 = s.t; it.rc = { n: 0, p: 0, r: 0 }; } B.items.push(it); B.spec[it.cat] = B.spec[it.cat] || 0; B.gift = s.t + 1; freshNow(s);
       const nm = CHAR.c136?.name || "선배"; notes.push(`구매대행: ${nm} 선배가 단골 아이템 하나를 넘겨줬어요. ${it.cat} · ${it.n}. "제 단골이 찾던 물건인데 저는 문구만 해서요. 숫자는 다 적어 놨어요."`); log(s, `선배가 넘겨준 아이템: ${it.n}`, "work"); }
     DAY.month(s, r, notes, scenes, () => goodCand(s, r)); // 12-12 낮의 일(수입은 B.mRev 로 더해 이번 달 이익에 잡힌다)
+    { const j = B.fx - (B.fx0 || B.fx), st = B.mode >= 4 && B.proT === s.t ? 4 : B.mode >= 3 && B.m3T === s.t ? 3 : 0; /* 12-20 미니게임 페이즈: 환율이 크게 뛴 달(지난 판에서 BY_MG3.gap 달 뒤부터) · 직접 매입형 · 수입 유통사가 된 달 */
+      if (st || (B.mode >= 2 && j >= BY_MG3.jump && s.t - (+s.mgp?.once?.buying3 || -99) >= BY_MG3.gap)) MGP.event(s, "buying3", { job: "buying", st, fx: B.fx, fx0: B.fx0 || B.fx, up: Math.round(Math.max(0, j) * 1000) / 10, items: B.items.slice(0, 4).map((x) => x.n) }, s.t); }
     // 8) 사건
     if (s.t - B.evT >= A.ev.gap && r.chance(A.ev.p) && !scenes.some((x) => x.kind === "event")) { const sc = ev(s, r); if (sc) { B.evT = s.t; scenes.push(sc); } }
     // 9) 정산
@@ -715,3 +718,29 @@ export default {
     { trait: "romantic", t: "후기만 보고 물건에 반한다: 구매대행 반품 +10%", m: { byRet: 1.1 } },
   ],
 };
+
+// ───────── 12-20 미니게임 페이즈 '언제 결제해요?'(mg2/buying3.js · 재미 재검토 5번 ②) ─────────
+// 뜨는 때: 주문 대행형부터 환율이 한 달 새 BY_MG3.jump 이상 뛴 달(지난 판에서 BY_MG3.gap 달 뒤부터) + 직접 매입형 · 수입 유통사가 된 달. 한 해 판 수 한도는 mg_phase.js 가 본다. 난수를 쓰지 않는다.
+// 대성공: 환율이 뛴 달이면 다음 달 환율에서 오른 몫의 BY_MG3.cut 만큼을 덜어 낸다(환율 위아래 끝 BY_BAL.fx 안). 단계가 오른 달이면 별점 +BY_MG3.star. 그 밖은 지금 그대로.
+export const BY_MG3 = { jump: 0.045, gap: 36, cut: 0.4, star: 0.02 }; /* 12-20 봇: 3.5%·15달 → 판당 14번, 4.5%·24달 → 8.8번이라 36달 · 대성공 파이어 +10%p 라 덜어 내는 몫 0.5 → 0.4 */
+const BY_MG3_ST = { 3: ["첫 재고 결제 주간", "창고에 들일 첫 물량 결제 네 건이 이번 주에 몰렸다. 환율은 날마다 흔들린다. 결제 버튼을 누르는 날이 곧 원가다."], 4: ["첫 공급 물량 결제 주간", "브랜드 본사에 보낼 첫 공급 물량 결제 네 건이 이번 주에 몰렸다. 액수가 크다. 하루 차이가 몇십만 원이다."] };
+MGP.reg("buying3", {
+  job: "buying", kind: "ev", stat: "num", tag: "환율", name: () => "언제 결제해요?",
+  head: (s, d) => (d.st ? BY_MG3_ST[d.st][0] : "환율이 한 달 새 크게 뛰었다"),
+  sub: (s, d) => (d.st ? "결제 네 건, 마감은 화·수·목·금이다." : `지난달보다 ${d.up || 3.5}% 올랐다. 이번 주 해외 매입 결제 네 건이 남았다.`),
+  gain: "싸게 결제하면 오른 환율 부담을 덜어요. 못 해도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ fx: d.fx || 1, up: d.st ? 2.5 : d.up || 3.5, items: d.items || [] }),
+  scene: (s, d) => ({ title: d.st ? BY_MG3_ST[d.st][0] : "환율이 뛰었다", bg: "dealing",
+    text: d.st ? BY_MG3_ST[d.st][1] : `아침 뉴스 첫 줄이 환율이다. 한 달 새 ${d.up || 3.5}% 올랐다. 이번 주 안에 치러야 할 해외 매입 결제가 네 건 남았다. 오늘 다 치를 수도, 내려오길 기다릴 수도 있다.`,
+    yes: "뉴스와 그래프를 보며 날을 고른다", no: "오늘 한꺼번에 결제한다", noText: "네 건을 한꺼번에 결제했다. 오른 만큼 원가가 올랐다." }),
+  great(s, d, L) { const B = s.buying; if (!B) return;
+    if (!d.st && d.fx > d.fx0 && (Math.abs(B.fx - d.fx) < 1e-9 || Math.abs((B.fx0 || 0) - d.fx) < 1e-9)) { B.fx = clamp(Math.round((B.fx - (d.fx - d.fx0) * BY_MG3.cut) * 10000) / 10000, BY_BAL.fx.lo, BY_BAL.fx.hi); L.push(`오른 환율 부담을 ${Math.round(BY_MG3.cut * 100)}% 덜었어요(이번 달 환율)`); } /* 장면은 달 마감 뒤(다음 달 환율이 이미 정해진 뒤)에 선다: 그 달 환율에서 오른 몫의 절반을 뺀다 */
+    else if (d.st) { star(B, BY_MG3.star); L.push(`구매대행 별점 +${BY_MG3.star.toFixed(2)}`); } },
+  said: (s, d, t) => ({ great: "'내릴 듯'인 날 오후까지 기다렸다가 결제했다. 뛴 환율이 내려온 자리에서 네 건을 다 치렀다.", good: "대부분 내려온 날에 치렀다. 한 건은 조금 일찍 눌렀다.", mid: "절반쯤은 비싼 날에 눌렀다. 주 평균쯤에 치렀다.", fail: "기다리다 마감에 몰렸다. 급행 수수료까지 붙었다." })[t] || "",
+  card: (s) => { const c = Math.max(5, Math.round(10 * (SYN.pi(s) || 1) / 5) * 5); return { title: "거래 은행 담당자의 전화", bg: "dealing", text: "결제 날짜를 고르는 걸 지켜본 거래 은행 담당자가 전화했다. \"외화 결제가 잦으시네요. 다음 달에 환율 설명회가 있는데 오실래요? 자리값만 내시면 돼요.\"",
+    choices: [{ t: `설명회에 간다 (−${won(c)} · 다음 달 행동력 −1)`, eff: { cash: -c, cashAs: "구매대행 비용", ap: -1, stat: { num: 0.6, lang: 0.3 } }, text: "두 시간 동안 그래프를 봤다. 결제 날짜를 정하는 기준이 하나 생겼다." }, { t: "지금 하던 대로 한다", eff: {}, text: "고맙다고 하고 전화를 끊었다." }] }; },
+  ask: () => ({ title: "\"값 오르는 거예요?\"", bg: "online", text: "단골 손님 메시지다. \"환율 올랐다던데, 다음 주문부터 값 오르나요?\"",
+    choices: [{ t: "사정을 적은 공지를 올린다 (멘탈 −1)", eff: { mental: -1 }, text: "\"이번 달은 그대로 받고, 다음 달에 다시 알려 드릴게요.\" 공지에 좋아요가 몇 개 붙었다." }, { t: "이번엔 그대로 받는다고만 답한다", eff: {}, text: "짧게 답했다. 손님은 알겠다고 했다." }] }),
+  news: "해외 매입 결제 날짜를 처음으로 환율을 보며 골랐다.",
+  demo: (s) => { const B = s.buying; return { job: "buying", st: 0, fx: B?.fx || 1.04, fx0: B?.fx0 || 1, up: 4, items: (B?.items || []).slice(0, 4).map((x) => x.n) }; },
+});

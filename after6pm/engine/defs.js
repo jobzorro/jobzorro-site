@@ -142,6 +142,17 @@ export const REGIONS = [
   { id: "parents", n: "본가", desc: "부모님 댁. 갈 때마다 반찬이 늘어난다", spots: [
     { id: "parents", n: "본가", loc: "parents", acts: ["visit_parents"] },
   ] },
+  // 12-20 대표 "새로운 동네가 늘어나게 해줘": 시기마다 새 동네 하나(openT = 열리는 달 s.t). 시기 스위치 ERA_ON 을 끄면 안 열린다. 열리는 달 장면은 engine/regnew.js, 지도 아래 작은 그림은 ui.js subMaps
+  { id: "river", n: "강변 공원", openT: 72, sub: 1, desc: "러닝 코스와 잔디, 주말의 야외 무대. 주말이 넓어지는 곳", unlock: (s) => ERA_ON && (s.t ?? 0) >= 72, spots: [
+    { id: "runway", n: "러닝 코스", loc: "park", acts: ["park_run"] },
+    { id: "lawn", n: "피크닉 잔디", loc: "park", acts: ["picnic"] },
+    { id: "stage", n: "야외 무대", loc: "park", acts: ["flea_walk"] },
+  ] },
+  { id: "medi", n: "병원·학원가", openT: 156, sub: 1, desc: "종합병원과 돌봄 상담실, 밤늦게까지 불 켜진 학원 거리", unlock: (s) => ERA_ON && (s.t ?? 0) >= 156, spots: [
+    { id: "hosp", n: "종합병원", loc: "hospital", acts: ["checkup"] },
+    { id: "care", n: "돌봄 상담실", loc: "hospital", acts: ["care_talk"] },
+    { id: "acad", n: "학원 거리", loc: "academy", acts: ["acad_visit"] },
+  ] },
 ];
 export const SPOTS = Object.fromEntries(REGIONS.flatMap((r) => r.spots.map((sp) => [sp.id, { ...sp, region: r.id }])));
 
@@ -173,6 +184,13 @@ export const ACTIONS = {
   kids_play: { n: "아이와 키즈카페", track: "사람", ap: 1, hp: 6, mental: 2, cash: -3, stat: { sense: 0.5, body: -0.2 }, desc: "아이 행복 +(두 살부터 열 살까지)", need: (s) => (s.fam.kids || []).some((k) => { const a = (s.t - k.born) / 12; return a >= 1.5 && a < 11; }) },
   house_tour: { n: "아파트 구경", track: "사람", ap: 1, hp: 3, stat: { talk: 0.4, num: 0.3 }, desc: "내 집 마련 정보" },
   house_search: { n: "내 집 알아보기", track: "사람", ap: 1, hp: 3, stat: { num: 0.4, sense: 0.3 }, desc: "전세·매매 매물을 본다" },
+  // 12-20 새 동네(강변 공원 · 병원·학원가)의 장소 행동(need = 그 동네가 열린 뒤, REGIONS 의 unlock 과 같은 식). 크기는 운동·쉬기·트렌드 구경·부모님 뵙기·키즈카페와 같은 급
+  park_run: { n: "강변 달리기", track: "능력치", ap: 1, hp: 4, mental: 4, stat: { charm: 0.15 }, desc: "체력이 오르고 멘탈도 맑아진다", need: (s) => ERA_ON && (s.t ?? 0) >= 72 },
+  picnic: { n: "잔디에서 쉬기", track: "사람", ap: 1, hp: -6, mental: 5, cash: -2, desc: "스태미너 회복. 가족이 있으면 같이 간다", need: (s) => ERA_ON && (s.t ?? 0) >= 72 },
+  flea_walk: { n: "플리마켓 구경", track: "능력치", ap: 1, hp: 3, mental: 2, stat: { mkt: 0.8, talk: 0.4 }, desc: "주말 장터에서 팔리는 것을 본다", need: (s) => ERA_ON && (s.t ?? 0) >= 72 },
+  checkup: { n: "건강검진 받기", track: "능력치", ap: 1, hp: -4, mental: 1, cash: -10, stat: { body: 0.3 }, desc: "몸 상태를 점검한다. 스태미너 조금 회복", need: (s) => ERA_ON && (s.t ?? 0) >= 156 },
+  care_talk: { n: "부모님 돌봄 상담", sn: "돌봄 상담", track: "사람", ap: 1, hp: 2, mental: 1, cash: -3, stat: { talk: 0.4 }, desc: "부모님 건강이 오른다", need: (s) => ERA_ON && (s.t ?? 0) >= 156 && s.flags?.parentGone == null },
+  acad_visit: { n: "학원 상담 다녀오기", sn: "학원 상담", track: "사람", ap: 1, hp: 3, mental: -1, cash: -3, stat: { num: 0.3, talk: 0.3 }, desc: "아이 행복 +(일곱 살부터)", need: (s) => ERA_ON && (s.t ?? 0) >= 156 && (s.fam.kids || []).some((k) => (s.t - k.born) / 12 >= 7) },
   // 회사
   work_hard: { n: "성과 내기", track: "일", ap: 1, hp: 5, mental: -2, stat: { write: 0.4, num: 0.4, career: 0.5 }, desc: "회사 성과 +, 눈치 −" },
   overtime: { n: "자진 야근", sn: "야근", track: "일", ap: 2, hp: 10, mental: -4, stat: { write: 0.5, num: 0.5, career: 0.8, body: -0.3 }, desc: "성과 ++, 승진 심사에 유리" },
@@ -733,7 +751,13 @@ export const TUT_ON = _sw("TUT", "tut");
 export const KIDCUT_ON = _sw("KIDCUT", "kidcut"); /* 12-19 결혼 파이어율 안 1(대표 "안 1로 가자. 35억까지 최대 내려가게"): 결혼한 동안 아이가 한 살 먹을 때마다 결혼 목표 −5,000만, 모두 5억까지(40억 → 35억, 하드 모드는 같은 비율). 끄기: 봇 KIDCUT=0 · 주소 -kidcutoff */
 export const KID_CUT = { yr: 5000, cap: 50000 }; /* 만원. 아이 한 살마다 · 모두 합쳐 */
 export const RESP_AP_ON = _sw("RESP", "resp"); /* 12-19 대표 "결혼은 행동력 +3, 아이가 생기면 행동력 +1 더해주자, 생길 때마다 하나씩, 책임감 컨셉": 배우자 손은 아이가 있어도 +3(동업형 +4) 그대로 · 아이 한 명마다 책임감 +1(상한 없음). 끄기: 봇 RESP=0 · 주소 -respoff */
+export const ERA_ON = _sw("ERA", "era"); /* 12-20 대표 "7년 이후 기존 느낌표가 전부 사라지고 새로운 느낌표": 지도 느낌표를 시기별로 나눈다(초반 = era 없는 옛 장면 · 중반 = data/era 의 era "mid" · 후반 = era "late"). 시기 장면은 느낌표로만 뜬다. 기본 켬. 끄기: 봇 ERA=0 · 주소 -eraoff */
+// 12-20 시기 손잡이(s.t 기준). mid·late = 그 시기가 시작하는 달(0~71 = 1~6년 차 초반, 72~155 = 7~13년 차 중반, 156~ = 14년 차~ 후반) · rest = 시기 장면을 본 뒤 쉬는 달(옛 장면은 장소 36 · 회사 24) · max = 시기 장면을 한 판에 볼 수 있는 횟수(옛 장면 DAN_MAX 2. 12-20 봇 16갈래: 진짜 자료 중반 157개·후반 83개로 2번·쉬는 16·24달이면 중반 10년 차·후반 15년 차부터 바닥나 중반 4번·12달, 후반 8번·6달로. 후반은 once 장면이 47개라 19년 차부터는 손잡이로 못 받친다. 장면이 늘면 낮춘다) · lateN = 후반 달초 느낌표 0개·1개·2개·3개 확률(12-20 대표 "14년차도 약간 늘려주라": 2~3개)(회식·2차·기다리는 사람은 따로) · lateCo = 후반 느낌표 하나가 회사 칸일 확률(회사에 다닐 때)
+export const ERA = { mid: 72, late: 156, rest: { mid: 12, late: 6 }, max: { mid: 4, late: 8 }, lateN: [0, 0, 0.5, 0.5], lateCo: 0.4, newT: 12, newW: 0.33 }; // newT·newW = 새 동네(REGIONS 의 openT)가 열린 뒤 newT 달 동안 회사 밖 느낌표 하나가 그 동네에서 뜰 확률
+export const eraOf = (s) => (!ERA_ON ? "early" : (s?.t ?? 0) < ERA.mid ? "early" : s.t < ERA.late ? "mid" : "late");
+export const eraFit = (s, x) => { const e = eraOf(s); return e === "early" ? !x?.era : x?.era === e; }; // 그달 느낌표 후보가 될 수 있는 장면인가(끄면 시기 장면은 아예 없는 것처럼)
 export const MG_PHASE_ON = _sw("MGP", "mgp"); /* 12-19 미니게임 페이즈(대표 "다 추천대로 가자"): 단계·사건에 맞춰 나오는 새 미니게임 · 사건에 붙는 판(횟수 밖, 한 달 한 판 · 한 해 네 판) · 처음 해 보는 일 꼬리표 · 대성공이면 다음 달 선택지 한 장 · 아쉬움이면 되묻는 장면(engine/mg_phase.js · 화면 mg_phase.js). 기본 켬. 끄기: 봇 MGP=0 · 주소 -mgpoff */
+export const MG_REPEAT_ON = MG_PHASE_ON && _sw("MGREP", "mgrep"); /* 12-20 같은 사건 미니게임 되풀이 손질(재미 재검토 TOP 5의 1번): 두 번째부터 안내 창 없이 바로 게임(규칙은 접어 둠) · 세 번째부터 '지난번처럼 한다'(지난 점수의 90%) · 다섯·열 번째 판은 고수 판(engine/mg_phase.js · 화면 mg_phase.js · mg2/deal1·carwash2·webnovel4). 기본 켬. 끄기: 봇 MGREP=0 · 주소 -mgrepoff */
 export const CS_MENTEE_ON = _sw("CSMT", "csmt"); /* 12-19 컨설팅 멘티 장부(engine/cs_mentee.js): 문의함 · 소개 · 재방문 · 멘티 목록과 케어 · 후기 · 채널 화면. 기본 켬. 끄기: 봇 CSMT=0 · 주소 -csmtoff */
 export const BABY_LEAVE_ON = _sw("BLV", "blv"); // 12-19 임신 화보 3단계 · 여자 주인공 본인 육아휴직(engine/leave.js: 대기업·금융·중견 12달 · 공기업 18달 · 스타트업 6달) · 아내 직장 갈래별 휴직 기간. 기본 켬. 끄기: 봇 BLV=0 · 주소 -blvoff
 export const PIONEER_ON = typeof process !== "undefined" && process.env?.PIONEER ? process.env.PIONEER !== "0" : _sw("PIONEER", "pioneer"); /* 12-19 4묶음 끝: 기본 켬. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */ /* 12-17 새 투잡 '취미 개척'(engine/jobs/pioneer.js, 1묶음 작업본). 끄면 투잡 목록에 없고 지금 게임과 같다. 끄기: 봇 PIONEER=0 · 주소 -pioneeroff */
@@ -1367,9 +1391,11 @@ export const INV2 = {
   // keep: 투잡마다 직접 뛴 돈을 쳐 주는 배수(없으면 1). 많이 버는 투잡이라고 목표가 더 내려가지 않게, 봇 80판에서 갈래별 파이어율이 12-19 전과 비슷하도록 잡은 밸런스 표다. 투잡 수입을 고치면 같이 본다
   fire: { cut: 0.4, lo: 1, hi: 2.5, own: 0.08, keep: { tutoring: 0.7, insta: 0.6, pioneer: 0.65, tarot: 0.5, chicken: 0.8, airbnb: 0.9, vibe: 1.35, buying: 0.6, webnovel: 1.5, carwash: 0.8, petsit: 0.7 } },
   win: 6, // 맡겨 둔 수입을 재는 창(달). 파티룸 대행 수입도 이 창으로 잰다(전에는 3달이라 성수기에만 문턱을 넘었다)
-  evK: 0.5, // 투자 사건에 거는 돈(판돈·배당·사건 대출) 전체 배율
+  evK: 0.75, // 투자 사건에 거는 돈(판돈·배당·사건 대출) 전체 배율. 12-20 대표 "사건으로는 수익 아주 약간 상회해도 괜찮아, 지금의 1.5배정도로" → 0.5 에서 0.75(벌고 잃는 돈 1.5배)
   guide: 2, net: 0.1, // net: 새는 몫을 뺀 '손에 남는' 가운데 값(%, 봇 16갈래 3,200판 가운데 +0.1%). guide: 시장이 오르는 폭(mu × 12). 아래는 안내 글 "길게 보면 해마다 평균 n%쯤"(봇 3,000판 가운데 값에 맞춘다)
 };
+export const TAXPRO_ON = _sw("TAXPRO", "taxpro"); // 12-20 투잡 상식 · 세무사·노무사(engine/taxpro.js · 글 taxpro_data.js): 누진 실효세율 · 신고 달 수수료 · 법인 · 숨긴 세금 장부와 세무조사 · 겸직 신고 · 4대보험. 기본 켬. 끄기: 봇 TAXPRO=0 · 주소 -taxprooff
+export const R34_ON = _sw("R34", "r34"); // 12-20 3·4회차 특전 보강(지난 장부 · 직접 뛴 돈 인정 + · 투자 일기 · 검소한 습관). 기본 켬. 끄기: 봇 R34=0 · 주소 -r34off. 값은 round.js RD.r34
 if (typeof process !== "undefined" && process.env?.INV2P) { const P = JSON.parse(process.env.INV2P); for (const k of Object.keys(P)) { if (P[k] && typeof P[k] === "object" && !Array.isArray(P[k])) Object.assign(INV2[k], P[k]); else INV2[k] = P[k]; } } // 봇 시험용
 // 투자 사건 덧씌우기(INV2_ON 일 때만). [사건 id][선택지 번호] = { 바뀌는 칸…, ctx: [{ when(x), why, 바뀌는 칸… }] }
 // x(core.js invSit) = { ph: "n" 보통 | "b" 하락장 | "r" 회복장, phM: 그 국면 몇 달째, cashM: 현금이 생활비 몇 달 치, hold: 계좌에 손 안 댄 달, rate: 금리 인상기, cold: 경기 한파·침체, warm: 경기 회복 }
@@ -1410,6 +1436,29 @@ export const INV2_EV = {
   futures: { 2: { t: "계좌 8%를 100배로", stake: { inv: 0.08 } } },
   kimchi: { 2: { stake: { inv: 0.2 } } }, cointax: { 2: { stake: { inv: 0.15 } } }, p2e: { 2: { stake: { inv: 0.07 } } },
 };
+// 12-20 제안형 투자 사건 15개는 계좌 대신 '모은 돈(현금 + 계좌)'으로 뜬다(전에는 계좌를 비우면 현금으로 뜨는 몇 가지만 되풀이됐다). 기본 켬. 끄기: 봇 INVSAV=0 · 주소 -invsavoff
+// m: 모은 돈 문턱(전의 계좌 문턱과 같은 값) · c: 그 밖의 조건 · t: 계좌가 m 보다 적을 때 계좌 비율로 거는 선택지의 글({r} = 비율). 그때는 모은 돈 × 비율을 현금에서 걸고 결과도 현금으로 받는다(core.js invCh)
+export const INV_SAV_ON = _sw("INVSAV", "invsav");
+export const savOf = (s) => Math.max(0, s.cash || 0) + Math.max(0, s.invest || 0);
+const _inCo = (s) => !(s.co.quit || s.co.fired);
+export const INV_SAV = {
+  coin: { m: 1000, t: { 1: "모은 돈 {r}만큼만 현금으로 넣어 본다", 2: "모은 돈 {r}만큼 현금으로 옮긴다" } },
+  theme: { m: 1000, t: { 1: "모은 돈 {r}만큼만 현금으로 따라 산다", 2: "모은 돈 {r}만큼 현금으로 몰아넣는다" } },
+  lever: { m: 2000, c: _inCo },
+  gap: { m: 5000, c: (s) => s.house.type !== "own", t: { 1: "강의만 듣고 현금으로 소액 경매에 도전한다", 2: "모은 돈 {r}만큼 현금으로 갭투자" } },
+  elsfund: { m: 2000, t: { 1: "모은 돈 {r}만큼만 현금으로 가입한다", 2: "모은 돈 {r}만큼 현금으로 넣는다" } },
+  nightus: { m: 1000, t: { 1: "일어나서 차트 보다 현금으로 조금 산다", 2: "급락이다, 모은 돈 {r}만큼 현금으로 산다" } },
+  pump: { m: 1000, t: { 1: "따라가진 않고 그 종목만 현금으로 슬쩍 산다", 2: "시키는 대로 현금으로 큰돈 넣는다" } },
+  bigcoin: { m: 1000, t: { 0: "모은 돈 {r}만큼만 현금으로 넣고 잊는다", 1: "모은 돈 {r}만큼 현금으로 산다", 2: "모은 돈 {r}만큼 현금으로 몰빵한다" } },
+  dogcoin: { m: 1000, t: { 2: "모은 돈 {r}만큼 현금으로 태운다" } },
+  futures: { m: 1000, t: { 2: "모은 돈 {r}만큼 현금으로 100배" } },
+  parentcoin: { m: 500, c: (s) => (s.fam?.parents || 0) > 0 && s.flags?.parentGone == null },
+  reading: { m: 1000, t: { 2: "회비 내고 모은 돈 {r}만큼 현금으로 맡긴다" } },
+  friend: { m: 2000, t: { 2: "이번이 기회다, 현금으로 크게 건다" } },
+  airdrop: { m: 500, t: { 2: "현금을 채운 메인 지갑을 연결한다" } },
+  p2e: { m: 500, t: { 2: "현금으로 캐릭터 열 마리를 사 길드를 꾸린다" } },
+};
+if (INV_SAV_ON) for (const e of INV_EV) { const q = INV_SAV[e.id]; if (q) e.need = (s) => savOf(s) >= q.m && (!q.c || q.c(s)); }
 
 // ───────── 에어씨앤씨 ─────────
 // city: 서울(합법 등록=외국인관광 도시민박업, 외국인만), 지방은 농어촌민박으로 누구나. far: 집에서 거리(관리 행동력)

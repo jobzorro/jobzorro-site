@@ -26,6 +26,7 @@ import { ART } from "./gen/art.js";
 import { BODY, BG } from "./gen/body.js";
 import { IC_IMG } from "./gen/ic.js"; // 홈 화면 그림 아이콘(11-24, art/tools/make_icons.py)
 import * as CGX from "./gen/cg.js"; // 12-11 CG_G(그림 주인공 성별)
+import * as TXU from "./taxpro_ui.js"; // 12-20 투잡 상식 노트 · 세무사·노무사 화보 꼬리표
 const { CG, CG_NOPPL } = CGX;
 // 12-11 대표 "남자 주인공 버전도": 내 주인공 성별과 다른 주인공이 그려진 그림은 뺀다(맞는 그림이 하나도 없으면 전부)
 function cgFor(files, g) { const G = CGX.CG_G || {}, me = g || S?.me?.gender || "F", L = []; for (const f of files || []) { const id = String(f).replace(/\.webp$/, ""), x = G[id]; if (!x || x === me) { L.push(f); continue; } const m = id.match(/^(.*)_(\d+)$/), a = m && `${m[1]}_${me === "M" ? "m" : "f"}_${m[2]}`; if (a && G[a] === me) L.push(`${a}.webp`); /* 12-11 장면이 고른 그림(cineF)도 반대 성별판으로 */ } const U = [...new Set(L)]; return U.length ? U : files || []; }
@@ -80,7 +81,7 @@ import * as SP from "./space_ui.js"; // 파티룸·에어 가격표·후기·명
 import * as ABZU from "./jobs/abnb_biz_ui.js"; /* 12-17 에어씨앤씨 사업형 숙소 카드(스위치 AB_BIZ_ON) */ import * as ABSU from "./jobs/abnb_stage_ui.js"; // 12-01 에어씨앤씨 보드 단계화(스위치 AB_STAGE_ON)
 import * as UCSU from "./jobs/ucafe_stage_ui.js"; // 12-16 무인카페 보드 단계화(스위치 UC_STAGE_ON) · 값 민감도 줄
 import * as BZ2U from "./jobs/biz2_ui.js"; // 12-17 사업형 공통 카드(파티룸·무인카페·치킨, 스위치 BIZ2_ON)
-import * as UCSH from "./jobs/ucafe_shelf_ui.js"; // 12-16 무인카페 진열 · 점검 갈래 · 대행 부탁 · 동네 지도(스위치 UC_SHELF_ON)
+import * as UCSH from "./jobs/ucafe_shelf_ui.js"; import * as R34 from "./engine/r34.js"; /* 12-20 3·4회차 특전: 지난 장부 · 투자 일기(판 끝 기록) */ // 12-16 무인카페 진열 · 점검 갈래 · 대행 부탁 · 동네 지도(스위치 UC_SHELF_ON)
 const spc = () => ({ S, E, esc, won, meter, actRow, fold: (...a) => fold(...a) }); // v4.28
 const D = E.D;
 // 새 투잡 화면 플러그인(jobs/<key>_ui.js). 엔진 플러그인이 등록된 것만 쓴다. 채우기는 아래 regUiPlugins()
@@ -143,7 +144,7 @@ const P = {
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/><circle cx="12" cy="12" r="6.5"/>',
 };
 const ic = (k, c = "currentColor") => `<svg viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${P[k] || P.spark}</svg>`;
-const ACT_IC = { fp_act: "spark", ls_skill: "heart", sj_visit: "pin", rest: "bed", study_home: "book", study: "book", course: "book", workout: "gym", pt: "gym", run_crew: "run", beauty: "spark", family_time: "heart", kids_play: "heart", visit_parents: "home", drink: "glass", drink_fancy: "glass", exhibit: "spark", trend_walk: "search", book_club: "book", dating_app: "heart", network_lunch: "users", cowork: "brief", cafe_work: "brief", univ_walk: "search", house_tour: "bld", house_search: "bld", work_hard: "brief", overtime: "brief", office_chat: "msg", company_dinner: "glass", pr_search: "search", pr_visit: "search", pr_landlord: "msg", pr_appcheck: "search", pr_setup: "wrench", pr_manage: "door", pr_promo: "cam", cs_friend: "pen", cs_work: "pen", cs_blog: "pen", cs_insta: "cam", cs_youtube: "video", cs_kakao: "msg", cs_kmong: "coin", cs_soomgo: "coin", cs_flyer: "mega", cs_seminar: "mega", cs_lecture: "mega", cs_template: "pen", cs_group: "users", cs_c2up: "msg", cs_vod: "video", rejob: "brief", sj_youtube: "video", sj_report: "book", sj_seminar: "mega", sj_interview: "msg", hb_go: "music", co_lunch: "users", co_project: "chart", co_resume: "pen", pr_meetup: "users", pr_course: "book", pr_teach: "mega", pr_club: "glass", pr_review: "cam", in_post: "cam", in_reel: "video", in_engage: "msg", in_deal: "coin", in_gong: "coin", grad_apply: "book", grad_class: "book", pr_decor: "spark", cs_focus: "pen", ab_search: "search", ab_clean: "bed", ab_photo: "cam", ab_host: "msg", ab_cohost: "users", uc_search: "search", uc_check: "wrench", uc_promo: "mega", uc_agent: "users", bg_prcon: "chart", bg_brand: "bld", bg_vip: "coin", bg_ai: "wrench", tr_book: "book", tr_peer: "users", tr_draw: "pen" /* 12-15 타로 주제 RPG(켤 때만 있는 행동) */ };
+const ACT_IC = { fp_act: "spark", ls_skill: "heart", sj_visit: "pin", rest: "bed", study_home: "book", study: "book", course: "book", workout: "gym", pt: "gym", run_crew: "run", beauty: "spark", family_time: "heart", kids_play: "heart", visit_parents: "home", drink: "glass", drink_fancy: "glass", exhibit: "spark", trend_walk: "search", book_club: "book", dating_app: "heart", network_lunch: "users", cowork: "brief", cafe_work: "brief", univ_walk: "search", house_tour: "bld", house_search: "bld", work_hard: "brief", overtime: "brief", office_chat: "msg", company_dinner: "glass", pr_search: "search", pr_visit: "search", pr_landlord: "msg", pr_appcheck: "search", pr_setup: "wrench", pr_manage: "door", pr_promo: "cam", cs_friend: "pen", cs_work: "pen", cs_blog: "pen", cs_insta: "cam", cs_youtube: "video", cs_kakao: "msg", cs_kmong: "coin", cs_soomgo: "coin", cs_flyer: "mega", cs_seminar: "mega", cs_lecture: "mega", cs_template: "pen", cs_group: "users", cs_c2up: "msg", cs_vod: "video", rejob: "brief", sj_youtube: "video", sj_report: "book", sj_seminar: "mega", sj_interview: "msg", hb_go: "music", co_lunch: "users", co_project: "chart", co_resume: "pen", pr_meetup: "users", pr_course: "book", pr_teach: "mega", pr_club: "glass", pr_review: "cam", in_post: "cam", in_reel: "video", in_engage: "msg", in_deal: "coin", in_gong: "coin", grad_apply: "book", grad_class: "book", pr_decor: "spark", cs_focus: "pen", ab_search: "search", ab_clean: "bed", ab_photo: "cam", ab_host: "msg", ab_cohost: "users", uc_search: "search", uc_check: "wrench", uc_promo: "mega", uc_agent: "users", bg_prcon: "chart", bg_brand: "bld", bg_vip: "coin", bg_ai: "wrench", tr_book: "book", tr_peer: "users", tr_draw: "pen" /* 12-15 타로 주제 RPG(켤 때만 있는 행동) */, park_run: "run", picnic: "bed", flea_walk: "search", checkup: "heart", care_talk: "home", acad_visit: "book" /* 12-20 새 동네 */ };
 
 // ───────── 초상 ─────────
 const icB = (k) => (IC_IMG.has(k) ? `<img class="a6ic" src="img/ic/${k}.webp" alt="" draggable="false">` : ic(k)); // 큰 자리(홈 바로 하기·내 장소·아래 메뉴)는 그림 아이콘, 그림이 없는 키와 작은 자리는 선 아이콘
@@ -248,7 +249,7 @@ const pixFace = (id, expr) => () => { try { return portraitDataURL(lookOf(id), g
 const pixMe = (expr) => () => { try { return portraitDataURL(S.me.look, S.me.gender, expr, 5); } catch (e) { return ""; } };
 function bodySrc(id, expr, mode) { return id === "me" ? bodyOr(agedKey(meAv(), meAge()), expr, mode, pixMe(expr)) : bodyOr(agedKey(id, chAge(id)), expr, mode, pixFace(id, expr)); } // 12-15 나이 단계 그림
 // 장소 배경: 장소(spot) → 배경 그림
-const SPOT_BG = { app: "online", chat: "online", market: "online", univ: "gate" };
+const SPOT_BG = { app: "online", chat: "online", market: "online", univ: "gate", runway: "riverside", lawn: "riverside", stage: "riverside", hosp: "hospital", care: "hospital", acad: "studyst" }; // 12-20 새 동네 칸은 있는 배경 그림을 쓴다
 const PAGE_BG = { pr: "partyroom", cs: "consult", airbnb: "airbnb", ucafe: "ucafe", co: "desk", insta: "home", grad: "library", family: "apt", hobby: "cafe" };
 function bgUrl(k) { return k && BG.has(k) ? `img/bg/${k}.webp` : ""; }
 const CO_IDS = new Set(D.CO_SPOT_IDS || []), coBg = (k) => (k && !BG.has(k) && CO_IDS.has(k) ? "desk" : k); // 11-25 회사 종류별 장소: 배경 그림(img/bg/<장소 id>.webp)이 아직 없으면 내 자리 그림으로 대신한다
@@ -942,7 +943,7 @@ function osFit() {
     { const ph = st.querySelector(".os-sjph"); if (ph && ph.children.length > 1) { const lv = st.querySelector(".lovers"), lim = (lv && lv.children.length ? lv.offsetTop : h - 30) - ph.offsetTop - 2; for (const m of ["", "sm", "xs"]) { ph.className = "os-sjph col " + m; if (ph.offsetHeight <= lim) break; } } } // 12-12 대표 "투잡 두개있으면 얼굴 가리는거는 옆으로 내려줘": 둘 이상이면 얼굴 오른쪽 옆에 세로로 쌓고, 연인 얼굴·뉴스 띠까지 남은 높이에 맞춰 카드를 줄인다
     const hb = st.querySelector(".os-hexbig"); if (hb) hb.style.top = Math.round(Math.max(cb + 6, Math.min((h - 184) / 2, h - 34 - 184))) + "px";
     osPan(st, h, need() <= vh + 1); return; } /* 12-04 QA: 최소 높이에 걸려 넘치면 사진 끌기는 끄고 페이지 스크롤에 맡긴다 */
-  if (ui.page === "map") { const v = $app.querySelector("[data-osmapv]"), m = v?.querySelector(".a6mp.os-map"); if (!v || !m) return; v.style.height = ""; const h0 = m.offsetHeight; if (!h0) return; const bx = $app.querySelector(".os-bangs"), ex = bx ? bx.offsetHeight + 8 : 0; /* 펼친 느낌표 목록은 빼고 잰다(그 아래는 스크롤) */ const H = Math.round(Math.max(Math.min(h0, 280), Math.min(h0, h0 + vh - need() + ex))); v.style.height = H + "px"; mapPan(v, m, h0, H); } /* 12-04 대표 결정 "꽉 채우고 끌어 보기" */
+  if (ui.page === "map") { const v = $app.querySelector("[data-osmapv]"), m = v?.querySelector(".a6mp.os-map"); if (!v || !m) return; v.style.height = ""; const h0 = m.offsetHeight; if (!h0) return; const bx = $app.querySelector(".os-bangs"), sx = $app.querySelector("[data-tjrsubs]"), ex = (bx ? bx.offsetHeight + 8 : 0) + (sx ? sx.offsetHeight + 8 : 0); /* 12-20 지도 아래 새 동네 그림도 빼고 잰다(지도가 줄지 않게, 그 아래는 스크롤) */ /* 펼친 느낌표 목록은 빼고 잰다(그 아래는 스크롤) */ const H = Math.round(Math.max(Math.min(h0, 280), Math.min(h0, h0 + vh - need() + ex))); v.style.height = H + "px"; mapPan(v, m, h0, H); } /* 12-04 대표 결정 "꽉 채우고 끌어 보기" */
 }
 addEventListener("resize", () => { clearTimeout(osFit.tm); osFit.tm = setTimeout(osFit, 120); });
 // 12-04 홈 사진 끌어 보기(대표 "손 가서 하면 하게, 자동은 필요 없음"): 처음엔 얼굴이 날짜 줄 아래에 오는 자리. 손으로 끌면(7px 넘게) 그 자리로 옮기고, 떼도 그 자리에 머문다.
@@ -1065,10 +1066,10 @@ function defaultArg(id) {
 }
 
 // 지도
-const REGION_BG0 = { town: "img/bg_home.webp", company: "img/bg_office.webp", univ: "img/keyvisual.webp", hot: "img/bg_insta.webp", officest: "img/bg_office.webp", club: "img/keyvisual.webp", online: "img/bg_insta.webp", newtown: "img/bg_home.webp", parents: "img/bg_home.webp" };
-const REGION_NEW = { town: "cafe", company: "desk", univ: "gate", hot: "popup", officest: "alley", club: "pub", online: "online", newtown: "apt", parents: "parents" };
+const REGION_BG0 = { town: "img/bg_home.webp", company: "img/bg_office.webp", univ: "img/keyvisual.webp", hot: "img/bg_insta.webp", officest: "img/bg_office.webp", club: "img/keyvisual.webp", online: "img/bg_insta.webp", newtown: "img/bg_home.webp", parents: "img/bg_home.webp", river: "img/map/river.webp", medi: "img/map/medi.webp" };
+const REGION_NEW = { town: "cafe", company: "desk", univ: "gate", hot: "popup", officest: "alley", club: "pub", online: "online", newtown: "apt", parents: "parents", river: "lawn", medi: "hosp" };
 const REGION_BG = new Proxy(REGION_BG0, { get: (o, k) => bgUrl(REGION_NEW[k]) || o[k] });
-const REGION_TINT = { town: "#3b2a5a", company: "#22324f", univ: "#4a2b3e", hot: "#5a2a4a", officest: "#24304a", club: "#21413a", online: "#2c2a55", newtown: "#3a3a2a", parents: "#463225" };
+const REGION_TINT = { town: "#3b2a5a", company: "#22324f", univ: "#4a2b3e", hot: "#5a2a4a", officest: "#24304a", club: "#21413a", online: "#2c2a55", newtown: "#3a3a2a", parents: "#463225", river: "#24433f", medi: "#2c3550" };
 function regionPeople(rg) { return rg.spots.flatMap((sp) => S.spot[sp.id] || []); }
 // ── 도시 맵(11-24): 계절 그림 위에 장소 핀·얼굴·느낌표. 느낌표는 달마다 8~10개, 하나에 행동력 1이라 다 할 수는 없다
 const mapSeason = () => (S.cal === 12 ? "xmas" : S.cal <= 2 ? "winter" : S.cal <= 5 ? "spring" : S.cal <= 8 ? "summer" : "fall");
@@ -1125,10 +1126,13 @@ function cityMap() {
   const sub2 = [coOut ? "" : E.partyOn(S) || S.co.party?.t === S.t ? `${esc(E.jo(S.co.party.title, "이", "가"))} 있는 달` : need ? `이번 달 회사 일 ${doneN}/${need}` : "이번 달 회사 일 없음", sjTxt ? `투잡 ${esc(sjTxt)}` : unlocked("sj") ? "투잡 탐색 중" : ""].filter(Boolean).join(" · ");
   const sum = `<div class="a6mp-sum os-msum"><div><b>${coLine}</b><span>${sub2}</span></div><em>느낌표 ${all}</em></div>`;
   const lk2 = (S.bangs || []).some((b) => b.after === "party") && !S.co.party?.done;
+  // 12-20 새 동네(강변 공원 · 병원·학원가): 계절 그림은 그대로 두고, 열린 동네만 지도 아래 작은 그림(계절 없음) 위에 칸 핀. 핀 자리는 map_data.js subs
+  const subs = D.REGIONS.filter((rg) => rg.sub && MAPD.subs?.[rg.id] && rg.unlock && rg.unlock(S)).map((rg) => { const M = MAPD.subs[rg.id], n = bangsAt((q) => q.rg === rg.id).length;
+    return `<div class="tjr-sub"><div class="tjr-sub-h"><b>${esc(rg.n)}</b><span>${esc(rg.desc)}</span>${n ? `<em>느낌표 ${n}</em>` : ""}</div><div class="a6mp tjr-sub-m" style="aspect-ratio:${M.w}/${M.h};background-image:url(${M.file})">${rg.spots.map((sp) => pin(M.pins[sp.id], sp.n, `data-region="${rg.id}" data-spot="${sp.id}"`, [sp.id], bangsAt((q, b) => b.sp === sp.id))).join("")}</div></div>`; }).join("");
   const askL = E.regAvail(S); // 12-06 단골 부탁(지도에서만 · 느낌표 수에는 안 셈). 느낌표가 없는 달(9년 차 뒤 빈 지도)에는 펼치지 않아도 보인다
   return `${sum}<div class="os-mapv" data-osmapv><div class="a6mp os-map" style="aspect-ratio:${MAPD.w || 2}/${MAPD.h || 3};background-image:url(${file})">${ptyXY ? `<i class="a6mp-glow" style="left:${ptyXY[0]}%;top:${ptyXY[1]}%"></i>` : ""}${pins}</div>${onl}<div class="a6mp-top"><span><b>서울</b> ${S.year}년 ${S.cal}월 · ${E.ageNow(S)}세 · ${coOut ? "회사 밖" : `${Math.floor(S.co.years)}년 차`} · ${{ spring: "봄", summer: "여름", fall: "가을", winter: "겨울", xmas: "12월" }[mapSeason()]}</span></div><i class="os-mv-up" aria-hidden="true">▲</i><i class="os-mv-dn" aria-hidden="true">▼</i></div>
     <div class="a6mp-bar os-mbar"><span class="os-mb-t"><b class="gold">느낌표 ${all}</b>${askL.length ? ` · <b class="a6reg-n">단골 부탁 ${askL.length}</b>` : ""} · ${lk2 ? "회식 가면 +1" : `${Math.min(all, can)}곳쯤 갈 수 있어요`}</span>${off ? `<span class="os-mb-off"><span class="os-mb-lab">지도 밖</span>${off}</span>` : ""}${all ? `<button class="btn sm" data-osbangs>${ui.osBangs ? "접기 ▴" : "모두 보기 ▾"}</button>` : ""}${BMX.bmOn() ? `<button class="btn sm" data-bmap>행동력 채우기</button>` : ""}<button class="os-mhelp" data-osmhelp aria-label="지도 도움말">${ic("info")}</button></div>
-    ${(ui.osBangs && all) || (!all && askL.length) ? `<div class="os-bangs">${bangCards(bangsAt(() => true))}${askCards(askL)}</div>` : ""}`; // 12-04 '이번 달 느낌표 모두 보기' 줄 → 아래 줄의 '모두 보기' 단추(누르면 지도 아래에 펼침)
+    ${(ui.osBangs && all) || (!all && askL.length) ? `<div class="os-bangs">${bangCards(bangsAt(() => true))}${askCards(askL)}</div>` : ""}${subs ? `<div class="tjr-subs" data-tjrsubs>${subs}</div>` : ""}`; // 12-04 '이번 달 느낌표 모두 보기' 줄 → 아래 줄의 '모두 보기' 단추(누르면 지도 아래에 펼침)
 }
 function pgMap() {
   if (ui.region === "party") return pgParty(); // 11-25 회사 앞 · 회식(회식이 뜬 달에만)
@@ -1237,7 +1241,7 @@ function placeChips(rgId, spId) {
   const town = D.REGIONS.find((r) => r.id === "town"), L = [];
   for (const sp of town.spots.filter((x) => OBU.pinOk(S, x.loc))) L.push(chip(rgId === "town" && spId === sp.id, `data-region="town" data-spot="${sp.id}"`, sp.n, bangsAt((q, b) => b.sp === sp.id).length, (S.spot[sp.id] || []).length));
   if (!coOut) L.push(chip(false, `data-go="co"`, "회사", bangsAt((q, b) => q.rg === "company" && !b.party).length, 0));
-  for (const rid of ["officest", "univ", "hot", "newtown", "parents", "online"]) { const rg = D.REGIONS.find((r) => r.id === rid); if (!rg || !OBU.pinOk(S, rid === "hot" ? "hotplace" : rid) || (rg.unlock && !rg.unlock(S))) continue; L.push(chip(rgId === rid, `data-region="${rid}"`, rg.n, bangsAt((q) => q.rg === rid).length, rg.spots.some((x) => (S.spot[x.id] || []).length))); }
+  for (const rid of ["officest", "univ", "hot", "newtown", "river", "medi", "parents", "online"]) { const rg = D.REGIONS.find((r) => r.id === rid); if (!rg || !OBU.pinOk(S, rid === "hot" ? "hotplace" : rid) || (rg.unlock && !rg.unlock(S))) continue; L.push(chip(rgId === rid, `data-region="${rid}"`, rg.n, bangsAt((q) => q.rg === rid).length, rg.spots.some((x) => (S.spot[x.id] || []).length))); }
   if (S.hb?.joined?.length || unlocked("hobby")) L.push(chip(false, `data-go="hobby"`, "취미 모임", 0, 0));
   return `<div class="tjx-plc hscroll">${L.join("")}</div>`;
 }
@@ -1824,6 +1828,7 @@ function meMoney() {
     <div class="tiny muted" style="margin-top:4px">${D.INV2_ON ? `시장은 길게 보면 해마다 ${D.INV2.guide}%쯤, 새는 몫을 빼면 보통 ${D.INV2.net}%쯤.${S.invest > 0 ? ` 투자 버릇: ${(() => { const h = E.invHabitOf(S); return h <= 0.85 ? "차분한 편" : h < 1.1 ? "보통" : "자주 사고파는 편"; })()} · 잦은 매매로 새는 돈 연 ${E.invLeak(S)}%p.` : ""}` : "월 평균 +0.55%, 흔들림 큼."}${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div>
     <button class="btn" style="width:100%;margin-top:8px" data-money>가계부 · 내 돈 상황 자세히</button></div>
   <div class="card"><h3>파이어 조건</h3><div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. ${D.INV2_ON ? `투잡이 생활비를 덮어 주는 만큼 목표가 내려가요(가장 많이 ${Math.round(D.INV2.fire.cut * 100)}%). 매니저·대행처럼 맡겨 둔 수입은 생활비를 넘는 몫부터 치고, 생활비의 ${D.INV2.fire.hi}배면 가장 많이 내려가요. 직접 뛰어 번 돈은 손을 떼면 줄어드니 두 해 연속으로 남긴 만큼의 일부만 쳐요. 모두 가계부에 실제로 남은 돈으로 재요.` : "매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요."}</div></div>
+  ${TXU.noteCard(S, esc, won) /* 12-20 투잡 상식 노트(받은 카드만) */}
   <div class="card"><h3>삶 <small>${esc(D.HOUSING[S.house.type]?.n || "")}${S.house.value ? " · " + won(S.house.value) : ""}</small></h3>
     <div class="acts" style="padding:0">${actRow("house_search")}</div></div>`; // 12-14 부모님 뵙기는 홈 '인맥 활동' 묶음으로
 }
@@ -1967,7 +1972,7 @@ const HELP_DESC = { pr_clean: "파티룸 청소·관리(청소비 −30%, 관리
 const CINE_BG = { lover: "rooftop", propose: "rooftop", wedding: "wedding", baby: "apt", breakup: "street", promo: "desk", fired: "desk", quit: "desk", burnout: "home", pr_open: "partyroom", pr_multi: "partyroom", cs_first: "consult", cs_pen: "consult", cs_name: "consult", ab_first: "airbnb", ab_super: "airbnb", ab_team: "airbnb", ab_teamday: "airbnb", ab_end_team: "airbnb", uc_open: "ucafe", uc_multi: "ucafe", in_10k: "home", in_deal: "home", house: "apt", seed: "home", fire: "rooftop", grad: "library", parents_bye: "parents" };
 Object.assign(CINE_BG, { full_pr: "partyroom", full_cs: "consult", full_airbnb: "airbnb", full_ucafe: "ucafe", full_insta: "home" });
 const CINE_TAG = { full_pr: "본잡 전환", full_cs: "본잡 전환", full_airbnb: "본잡 전환", full_ucafe: "본잡 전환", full_insta: "본잡 전환", lover: "연애", propose: "연애", wedding: "결혼", baby: "가족", breakup: "연애", parents_bye: "가족", promo: "회사", fired: "회사", quit: "회사", burnout: "나", pr_open: "파티룸", pr_multi: "파티룸", cs_first: "컨설팅", cs_pen: "컨설팅", cs_name: "컨설팅", ab_first: "숙소", ab_super: "숙소", ab_team: "숙소", ab_teamday: "숙소", ab_end_team: "숙소", uc_open: "무인카페", uc_multi: "무인카페", in_10k: "인별그램", in_deal: "인별그램", house: "인생", seed: "인생", fire: "인생", grad: "인생", arc3: "인연", ...RIVAL_CINE_TAG };
-Object.assign(CINE_BG, IGA.CINE_BG); Object.assign(CINE_TAG, IGA.CINE_TAG); Object.assign(CINE_BG, HU.CINE_BG, H2U.CINE_BG); Object.assign(CINE_TAG, HU.CINE_TAG, H2U.CINE_TAG); // 인별 화보(핫플·콜라보·시대의 컨셉·브랜드)
+Object.assign(CINE_BG, IGA.CINE_BG); Object.assign(CINE_TAG, IGA.CINE_TAG); Object.assign(CINE_TAG, TXU.CINE_TAG); /* 12-20 세무·노무 화보 */ Object.assign(CINE_BG, HU.CINE_BG, H2U.CINE_BG); Object.assign(CINE_TAG, HU.CINE_TAG, H2U.CINE_TAG); // 인별 화보(핫플·콜라보·시대의 컨셉·브랜드)
 const COUPLE = new Set(["lover", "propose", "wedding", "baby"]);
 function cineKey(sc) { return sc.cine || (sc.kind === "wedding" ? "propose" : sc.kind === "arc" && sc.stage === 3 ? "arc3" : D.TITLE_CINE[sc.title]) || null; }
 function cineHtml(p) {
@@ -2575,6 +2580,7 @@ function bind() {
   q("[data-sjcell]", (el) => sjWin(el.dataset.sjcell)); // 12-04 한 화면 2차: 투잡 칸 → 그 투잡 창
   q("[data-osinfo]", (el) => { ui.osInfo = ui.osInfo === el.dataset.osinfo ? null : el.dataset.osinfo; render(); }); // 12-04 사람들·투잡 설명 ⓘ
   q("[data-metab]", (el) => { ui.meTab = el.dataset.metab; render(); window.scrollTo(0, 0); }); // 12-04 나·돈 안쪽 탭
+  q("[data-txshare]", () => { const v = TXU.cycleShare(S); if (v != null) { save(); render(); toast([], `생활비로 꺼내는 몫 ${Math.round(v * 100)}%`); } }); // 12-20 법인 계좌에서 꺼내는 몫
   q("[data-sjf]", (el) => { ui.sjf = el.dataset.sjf; render(); });
   q("[data-hbjoin]", (el) => { const r = SJ.hbJoin(S, el.dataset.hbjoin); toast([], r.msg); save(); render(); });
   q("[data-hbleave]", (el) => { const r = SJ.hbLeave(S, el.dataset.hbleave); toast([], r.msg); save(); render(); });
@@ -2840,6 +2846,7 @@ function renderGift() {
     <div class="card" style="text-align:center"><div class="tiny muted">남은 기억 포인트</div><div class="gold" style="font-size:26px;font-weight:900">${left} / ${pts}</div>${BMX.bmOn() ? `<button class="btn sm" style="margin-top:6px" data-bmpts>기억 포인트 +${BMX.BM.slots.giftSlot.pts} · ${esc(BMX.label("giftSlot"))}</button>` : ""}</div>
     ${GIFTS.map(row).join("")}
     <div class="card gift ${hardOk ? "" : "lock"}"><div class="row"><div class="grow"><b>어려움 모드</b> <span class="tag red">3회차부터</span><div class="small muted">연말 평가가 더 짜고 파이어 목표가 25% 높아요. 대신 끝날 때 기억 포인트가 2배예요.</div></div><button class="btn sm ${w.hard ? "gold" : ""}" data-ghard ${hardOk ? "" : "disabled"}>${w.hard ? "켜짐" : "꺼짐"}</button></div></div>
+    ${n >= 3 ? `<div class="card gift"><div class="grow"><b>이번 회차에 따라오는 것</b> <span class="tag gold">${n}회차</span><div class="small muted" style="line-height:1.7">${RD.perkList(n).map(([a, b]) => `<b>${esc(a)}</b> · ${esc(b)}`).join("<br>")}</div></div></div>` : ""}
     ${undGiftCard(w, m, n)}
     ${ngCollection(m)}`;
 }
@@ -2856,7 +2863,7 @@ function ngGiftsToStart(w) {
   const fr = [...(g.friend || [])]; if (n0 >= 3 && !fr.length && (M0.pastFriends || []).length) fr.push(M0.pastFriends[0]); // 3회차 특전: 지난 판 인연 한 명
   if (r5?.memP && !fr.includes(r5.memP)) fr.push(r5.memP); // 갈림길 기억: 사람 한 명
   const kn = [...(g.know || [])]; if (r5?.memJ && !kn.includes(r5.memJ)) kn.push(r5.memJ); // 갈림길 기억: 투잡의 감
-  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, psSp: M0.psSp || null /* 12-19 펫시팅 종 노트 */, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
+  return { stat3: r5?.reward === "stat" ? { keys: r5.statKeys || [], v: pk.stat3 } : null, trait: r5?.reward === "trait" ? r5.trait : null, r5: r5 ? { text: r5Text(r5) } : null, n: n0, hard: !!w.hard, cash: (g.cash || 0) * 300 + (rw.cash || 0), statUp: (g.stat || 0) * 3 + (rw.statUp || 0), know: kn, friends: fr, past: (meta().hidPast || []).slice(-2), hl: E.HL.ngIn(M0), wvGone: M0.wvGone || [], csPt: M0.csPt || null, led: M0.led || null, invDy: M0.invDy || null /* 12-20 3회차 특전 지난 장부 · 투자 일기 */, psSp: M0.psSp || null /* 12-19 펫시팅 종 노트 */, igCb: M0.igCb || null /* 12-15 인별 조합 도감 */, wnCb: M0.wnCb || null /* 12-16 웹소설 조합 도감 */, vbCb: M0.vbCb || null /* 12-15 바이브 조합 도감 */, trCb: M0.trCb || null /* 12-15 타로 조합 도감 */, und: (() => { const o = undPicked(w, M0, n0); return o ? { [o.k]: o.v } : {}; })(), gifts: Object.keys(g).filter((k) => (Array.isArray(g[k]) ? g[k].length : g[k])) };
 }
 function ngGiftsToStart_old(w) {
   const g = w.gifts || {};
@@ -3024,6 +3031,7 @@ function showIntro() {
     ${E.startMono(S.ng?.n || 1) ? `<p class="muted" style="font-style:italic">${esc(E.startMono(S.ng.n))}</p>` : ""}<p><b class="gold">행동력</b> 한 달에 할 수 있는 일의 횟수예요. 행동을 고를 때마다 줄어요.</p>
     <p><b>다음 달</b> 행동력을 다 쓰면 맨 아래 <b>다음 달</b>을 눌러요. 월급이 들어오고 한 달이 지나가요.</p>
     <p><b class="gold">목표</b> ${r1 ? (S.ob ? `${ea}세 3년 결산에서 역량·자산·인연을 1회차 플레이어 안의 순위로 매겨 등급을 받아요. 그때 50세까지 이어 갈지, 보상을 받고 다시 시작할지 골라요.` : `${ea}세 결산에서 순자산 ${RD.RD.grades.map(([g, v]) => `${v / 10000}억 ${g}`).join(" · ")}. 그때 50세까지 이어 갈지, 특전을 받고 다시 시작할지 골라요.`) : `${ea}세까지 순자산 ${E.fireTargets(S).single / 10000}억(결혼하면 ${E.fireTargets(S).married / 10000}억).`} 파산하거나 번아웃이 세 번 오면 끝나요.</p>${S.ob ? `<p><b class="gold">투잡</b> 이해도 100%인 투잡을 8개월 차부터 시작해요.</p>` : ""}
+    ${(S.ng?.n || 1) >= 3 ? `<p><b class="gold">이번 생에 따라온 것</b> ${RD.perkList(S.ng.n).map((x) => esc(x[0])).join(" · ")}</p>` : ""}
     <p class="tiny muted" style="margin-top:10px">지도·회사·투잡 이야기는 그 화면에 처음 들어갈 때 한 줄씩 알려 드려요.</p></div>
     <button class="btn gold" style="width:100%;margin-top:12px;padding:12px" data-close>시작하기</button>`, (el) => el.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => { closeWin(); if ((S.ng?.n === 2 || S.ng?.r5) && !S.unlockSeen) { S.unlockSeen = 1; save(); return FK.unlock(fkCtx(), { btn: "시작한다", line: `${S.ng.n}회차는 처음부터 전부 열려 있습니다.${S.ng.r5?.text ? `<br>들고 온 것: <b style="color:#f6cf6b">${S.ng.r5.text}</b>` : ""}`, done: sasuFirstGo }); } sasuFirstGo(); }), false, true);
 }
@@ -3152,6 +3160,7 @@ function renderEnding() {
     { const cb = TRE.cbEndRec(S, m.trCb); if (cb) m.trCb = cb; } // 12-15 타로 주제 RPG 묶음 3: 조합 도감은 meta.trCb 에 모아 다음 판 s.ng.trCb 로(끈 판이면 그대로)
     { const cb = VBE.cbEndRec(S, m.vbCb); if (cb) m.vbCb = cb; } // 12-15 바이브 분야 RPG 묶음 4: 조합 도감은 meta.vbCb 에 모아 다음 판 s.ng.vbCb 로(끈 판이면 그대로) // 12-15 인별 분야 RPG 묶음 4: 조합 도감(명조합 찾은 것)은 회차 공용 기록 meta.igCb 에 모아 다음 판 s.ng.igCb 로(끈 판이면 그대로)
     { const P = REG.get("petsit"), sp = P?.spEndRec ? P.spEndRec(S) : null; if (sp) m.psSp = sp; } /* 12-19 펫시팅 종 노트: 다음 회차에 절반(끈 판 · 펫시팅을 안 한 판이면 그대로) */
+    try { const L = R34.ledEnd(S, m.led); if (L) m.led = L; const dy = R34.diaryEnd(S, m.invDy); if (dy) m.invDy = dy; } catch (e) { console.warn(e); } /* 12-20 다음 회차 특전 재료: 제자·멘티·단골 몇 명 · 본 투자 사건 */
     if (CS.ptEndRec) { const pt = CS.ptEndRec(S); if (pt) m.csPt = pt; } // 이번 판에 컨설팅을 안 했으면 지난 기록을 그대로 둔다 // 12-10 컨설팅 고객 유형 노트: 다음 회차에 절반
     if (UND.jobs().length) m.und = UND.endRec(S); // 11-28 업의 이해도: 다음 회차에 투잡 하나를 골라 가져간다
     UNDU.bestUpdate(m, S); // 11-28 투잡별 최고 이해도(이 기기 기록, 스위치 UND_ON)
@@ -3352,6 +3361,7 @@ function autoTest(n) {
   { const ig = h.match(/igtab_([a-z]+)/); if (ig) setTimeout(() => { S.ap = Math.max(S.ap, 6); if (ig[1] === "inboxplay" || ig[1] === "inboxdone") INS.testInbox(S, E.R(S)); if (h.includes("igdm")) { S.ins.dm = []; for (const k of ["celeb", "fan", "scam", "deal"]) INS.testDm(S, E.R(S), k); } if (h.includes("igedit")) { IGA.openInsta(igctx(), "feed"); document.querySelector("[data-igedit]")?.click(); return; } IGA.openInsta(igctx(), ig[1] === "inboxdone" ? "inboxplay" : ig[1]); if (ig[1] === "inboxdone") { document.querySelectorAll("[data-igpick]").forEach((b, i) => { if (i % 3 === 0) b.click(); }); document.querySelector("[data-igdone]")?.click(); } }, 500); } // 인별 앱 화면 보기(#auto6-ins-igtab_feed|inbox|inboxplay|inboxdone|dm|ins|deal, -igdm, -igedit)
   { const ig = h.match(/ig_post((?:_[a-z]+)*)/); if (ig) { SJ.found(S, "insta"); if (!SJ.isActive(S, "insta")) { if (S.sj.active.length >= SJ.slots(S)) S.sj.active.pop(); SJ.start(S, "insta"); } const w = ig[1].split("_").filter(Boolean), md = w.find((x) => ["feed", "res", "old", "lv", "reel", "me"].includes(x)), ws = w.filter((x) => x !== md); setTimeout(() => IGA.postDemo(igctx(), ws[0], ws[1], md), 500); } } // 12-09 인별 게시물 시험(#auto18-ig_post · _<주제>_<톤> · _feed|_res|_old|_lv)
   HU.demo({ S, E, showScene, render, save }, h); // 스승·선배·히든 길 시험(#auto6-mstest-cs-run 등)
+  TXU.demo({ S, getS: () => S, E, showScene, render, go, ui, closeWin }, h); // 12-20 세무사·노무사 시험(#auto90-txdemo_b · -txdemo_corp · -txdemo_note …)
   { const m = h.match(/-sl15(open|swap|pick)/); if (m) { const sc = E.SL.demo(S, m[1]); if (sc) { E.openScene(S, sc); render(); showScene(); } } } // 12-15 투잡 칸 새 도전·갈아타기 시험(#auto18-sl15open · -sl15pick · -sl15swap)
   H2U.demo({ S, E, showScene, render, save, go }, h); // 다른 방식 히든 길 시험(#auto6-h2test-fail-run · -h2line-era · -h2hint-hide)
   if (h.includes("lvtest")) { S.ng = { ...(S.ng || {}), n: 2 }; const tp = (h.match(/lvtest-([a-z]+)/) || [])[1] || "shy", id = S.cast.find((x) => E.CHAR[x] && E.isRomanceable(S, E.CHAR[x]) && !E.CHAR[x].rank && E.confessType(E.CHAR[x]) === tp); if (id) { const x = E.ensureRel(S, id); x.aff = 95; x.stage = 2; S.st.charm = 190; S.ap = 9; const r = E.personAct(S, id, "confess"); if (r.scene) showScene(); } } /* 고백 과정 시험(#auto18-lvtest-shy|late|tease|yes) */

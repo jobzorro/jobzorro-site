@@ -3,6 +3,9 @@
 // 경쟁 두 곳의 지난번 값과 버릇으로 이번 값을 어림해, 대당 단가를 막대(− ＋ 100원씩)로 정하고 '써 내기'.
 // 값을 보는 곳은 가장 싼 곳보다 낮아야 하고, 값을 덜 보는 곳은 강점이 다 맞으면 400원까지 높아도 된다. 너무 낮으면 남는 게 없다.
 // opts.ctx: { cars: 달마다 대수, corp: 발주처 이름, see: "p" | "s" | "t" (시험용. 발주처가 보는 것을 정한다) }  없으면 지어낸 기본값
+// opts.ctx.n = 이번이 몇 번째 판(12-20 고수 판)
+//   다섯 번째 판부터: [대사] 쪽지가 돌려 말한다(NOTES2: 무엇을 보는지 낱말로 안 나온다) · [패] 안 맞는 패 한 장이 '그럴듯한 패'(LIKE: 좋아 보이지만 이 발주처가 안 보는 것) · [규칙] 딱 좋은 값 폭 400 → 300원
+//   열 번째 판부터: 위에 더해 [대사] 옆 부서 쪽지가 한 장 더 붙는다(결재는 담당자 쪽지대로) · [패] 안 맞는 두 장이 다 그럴듯한 패 · [규칙] 시간 40 → 32초
 // 자동 조작 window.__mgdbg.carwash2: "good"(석 장 + 딱 좋은 값) · "bad"(엉뚱한 패 + 높은 값) · "half"(두 장 + 좋은 값) · "low"(석 장 + 헐값)
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, timer, SFX, tone, vib, rint, pick, shuffle, clamp, RM } from "../mg.js";
@@ -13,6 +16,15 @@ const NOTES = {
   t: ["영업 차량이라 아침 여덟 시면 다 나가요. 그 전에 끝나 있어야 해요.", "지난 업체는 \"내일 갈게요\"를 세 번 했어요. 달력대로만 와 주면 돼요.", "월요일 아침마다 본사 손님이 와요. 전날 밤에 빠진 차가 있으면 안 돼요.", "차가 나가는 날이 정해져 있어요. 하루 밀리면 배차표를 다시 짜야 해요."],
 };
 const SEE = { p: "값을 봐요", s: "사고 없는 곳을 봐요", t: "약속한 날을 지키는 곳을 봐요" };
+// 12-20 고수 판: 돌려 말하는 쪽지 · 그럴듯하지만 이 발주처가 안 보는 패 · 옆 부서 쪽지(다른 것을 말한다)
+const NOTES2 = {
+  p: ["결재판에 올라가는 건 표 맨 아래 한 칸이에요.", "팀장님이 올해는 '작년보다'라는 말만 하세요.", "견적서가 두꺼우면 오히려 안 읽혀요. 한 장이면 돼요.", "다른 데도 다 하는 일이잖아요. 차이는 결국 하나죠."],
+  s: ["지난번 업체 때 보험사랑 통화만 일주일 했어요.", "반납 검수 날마다 제가 불려 가요.", "임원 차는 손대기 전에 사진부터 찍어 달래요.", "작년 사고 보고서가 아직도 제 서랍에 있어요."],
+  t: ["저희 차는 아침 일곱 시 반에 시동이 걸려요.", "전 업체는 연락 없이 빠진 날이 있었어요.", "배차표를 짜는 게 제 일이에요. 빈칸이 생기면 안 돼요.", "본사 손님 오는 날은 전날 밤에 다 끝나 있어야 해요."],
+};
+const LIKE = { p: ["왁스 세 겹 고급 코팅", "실내 향균 풀 패키지", "전담 직원 두 명 배치"], s: ["10분 만에 끝내는 빠른 손", "한 번에 스무 대 몰아 닦기", "가장 싼 약품으로 맞춘 견적"], t: ["세차 뒤 무료 방향제", "값은 협의 가능", "새로 산 고압 세척기"] };
+const SIDE = { p: "옆 부서 쪽지: \"차가 반짝여야 손님이 좋아해요.\"", s: "옆 부서 쪽지: \"아침마다 차가 제때 있어야 해요.\"", t: "옆 부서 쪽지: \"올해 예산이 빠듯하대요.\"" };
+const PRO = { at: [5, 10], sweet: 300, sec2: 32 };
 const CARDS = {
   p: ["대수 늘수록 깎는 단가표", "추가 요금 없는 견적서", "1년 단가 동결 약속", "약품 대량 구매 영수증", "두 대째부터 할인표"],
   s: ["무사고 3년 기록", "영업배상 보험 증서", "작업 전후 사진 보고", "흠집 없는 극세사 공정", "직원 안전 교육 수료증"],
@@ -34,12 +46,12 @@ const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 // 판정: type 발주처가 보는 것, cnt 통한 강점 수, bid 내 값, L 가장 싼 경쟁 값, C 내 원가
 // 뽑히려면 bid ≤ L + 여유. 뽑혔을 때 값 자리 pv 는 '받을 수 있던 가장 높은 값'에서 400원 안이면 1, 그 아래는 남는 돈 비율의 제곱
 // 등급: 석 장 + 딱 좋은 값 = 대성공 · 두 장 + 좋은 값 = 성공 · 석 장인데 값이 어긋남(밀림 · 헐값) = 보통 · 강점이 덜 맞고 값도 어긋나면 아쉬움
-function judge(type, cnt, bid, L, C) {
+function judge(type, cnt, bid, L, C, sweet = SWEET) {
   const allow = ALLOW[type === "p" ? "p" : "q"][cnt], d = bid - L, win = d <= allow, cv = CV[cnt], best = L + allow, under = best - bid, margin = bid - C;
   let pv = 0, score;
   if (!win) score = 0.05 + 0.33 * cv + (d - allow <= 200 ? 0.05 : 0);
   else if (margin <= 0) score = 0.1 + 0.2 * cv;
-  else { pv = under <= SWEET ? 1 : Math.pow(Math.max(0, Math.min(1, margin / Math.max(STEP, best - SWEET - C))), 2); score = 0.1 + 0.28 * cv + pv * (0.3 + 0.32 * cv); }
+  else { pv = under <= sweet ? 1 : Math.pow(Math.max(0, Math.min(1, margin / Math.max(STEP, best - sweet - C))), 2); score = 0.1 + 0.28 * cv + pv * (0.3 + 0.32 * cv); }
   return { allow, d, win, cv, best, under, margin, pv, score: Math.max(0, Math.min(1, score)) };
 }
 
@@ -115,6 +127,7 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.carwash2;
     const X = (opts && opts.ctx) || {};
+    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0, sweet = pro ? PRO.sweet : SWEET; /* 12-20 고수 판 */
     const cars = Number.isFinite(+X.cars) && +X.cars > 0 ? Math.round(+X.cars) : pick([120, 160, 200]);
     const corp = (typeof X.corp === "string" && X.corp.trim()) || pick(CORPS);
     const type = NOTES[X.see] ? X.see : pick(["p", "s", "t"]), other = ["p", "s", "t"].filter((k) => k !== type);
@@ -124,11 +137,12 @@ export const GAME = {
     const rv = shuffle([mk(L, true, names[0]), mk(L + 300 + STEP * rint(13), false, names[1])]);
     const lowR = rv.find((r) => r.low), MIN = C - 400, MAX = Math.max(...rv.map((r) => Math.max(r.now, r.last))) + 500;
     // 패: 맞는 3장 + 안 맞는 2장(다른 것을 보는 곳에 맞는 패 · 상관없는 패)
-    const zs = shuffle(CARDS.z), wrong = shuffle([pick(CARDS[other[0]]), pick(CARDS[other[1]]), zs[0], zs[1]]).slice(0, 2);
+    const zs = shuffle(CARDS.z), lk = shuffle(LIKE[type]), wrong0 = shuffle([pick(CARDS[other[0]]), pick(CARDS[other[1]]), zs[0], zs[1]]).slice(0, 2);
+    const wrong = pro >= 2 ? lk.slice(0, 2) : pro ? [lk[0], wrong0[0]] : wrong0;
     const cards = shuffle([...shuffle(CARDS[type]).slice(0, 3).map((t) => ({ t, g: 1 })), ...wrong.map((t) => ({ t, g: 0 }))]);
-    const sec = 40 * (1 + (ez - 1) * 0.5), cn = esc(corp), title = corp.length <= 7 ? `${cn} · 달 ${cars}대` : `달 ${cars}대 재입찰`;
+    const sec = (pro >= 2 ? PRO.sec2 : 40) * (1 + (ez - 1) * 0.5), cn = esc(corp), title = (corp.length <= 7 ? `${cn} · 달 ${cars}대` : `달 ${cars}대 재입찰`) + (pro ? " · 고수 판" : "");
     const F = frame(host, "carwash2", title, "", "", `<button class="mg-btn gold" data-go disabled>써 내기</button>`);
-    F.stage.insertAdjacentHTML("beforeend", `<div class="a6cb"><div class="a6cb-note"><small>${cn} 담당자의 쪽지</small><p>"${pick(NOTES[type])}"</p></div>
+    F.stage.insertAdjacentHTML("beforeend", `<div class="a6cb"><div class="a6cb-note"><small>${cn} 담당자의 쪽지</small><p>"${pick(pro ? NOTES2[type] : NOTES[type])}"</p>${pro >= 2 ? `<p style="margin-top:3px;font-size:11.5px;opacity:.75">${esc(SIDE[type])}</p>` : ""}</div>
       <div class="a6cb-rv">${rv.map((r, k) => `<div style="animation-delay:${0.15 + k * 0.12}s"><b>${r.n}</b><span>지난번 ${won(r.last)}</span><p>${r.t}</p></div>`).join("")}</div>
       <div class="a6cb-lb">내 강점 · <b>석 장</b>을 골라요</div>
       <div class="a6cb-cd">${cards.map((c, k) => `<button data-k="${k}" style="animation-delay:${0.4 + k * 0.07}s" disabled>${c.t}</button>`).join("")}</div>
@@ -154,7 +168,7 @@ export const GAME = {
       if (phase !== "play") return; phase = "lock"; lock(true);
       if (tm) tm.stop();
       if (!host.isConnected) return; /* 그만하기로 창이 닫힌 뒤 */
-      const sel = picked(), isG = (b) => !!cards[+b.dataset.k].g, cnt = sel.filter(isG).length, bid = +sl.value, J = judge(type, cnt, bid, L, C);
+      const sel = picked(), isG = (b) => !!cards[+b.dataset.k].g, cnt = sel.filter(isG).length, bid = +sl.value, J = judge(type, cnt, bid, L, C, sweet);
       btns.forEach((b) => { if (b.classList.contains("on")) b.classList.add(isG(b) ? "ok" : "ng"); else if (isG(b)) b.classList.add("ms"); });
       const lose = !J.win, red = J.win && J.margin <= 0, thin = J.win && !red && J.pv < 0.8;
       const sayT = red ? "이 값이면 저희야 좋죠. 그런데 괜찮으시겠어요?" : lose ? (cnt === 3 ? "서류는 마음에 드는데, 값 차이가 커요." : type === "p" ? "더 낮게 쓴 곳이 있어요." : "값도 높고, 저희가 찾던 얘기가 아니에요.")
@@ -179,12 +193,13 @@ export const GAME = {
       const missT = btns.filter((b) => !b.classList.contains("on") && isG(b)).map((b) => `<em>${b.textContent}</em>`).join(" · "), badT = sel.filter((b) => !isG(b)).map((b) => `<s>${b.textContent}</s>`).join(" · ");
       const exPrice = lose ? `<div>가장 싼 곳은 <em>${won(L)}</em>${lowR ? ` (${lowR.n})` : ""}<small>${type === "p" ? "값을 보는 곳이라 그보다 낮게 써야 했어요" : cnt === 3 ? "강점이 다 통해도 400원까지만 높게 봐 줘요" : "강점이 덜 통해서 값으로 밀렸어요"}</small></div>`
         : red ? `<div>내 원가는 ${won(C)}<small>남는 돈이 있어야 계약을 이어 가요</small></div>`
-        : J.under > SWEET ? `<div>${won(J.under)} 더 받을 수 있었어요<small>가장 싼 곳은 ${won(L)}. 달마다 ${man(J.under * cars)}을 덜 남겼어요</small></div>` : "";
+        : J.under > sweet ? `<div>${won(J.under)} 더 받을 수 있었어요<small>가장 싼 곳은 ${won(L)}. 달마다 ${man(J.under * cars)}을 덜 남겼어요</small></div>` : "";
       const exCard = cnt < 3 ? `<div>${badT}${badT && missT ? " → " : ""}${missT}<small>이 발주처는 ${SEE[type]}</small></div>` : "";
       setTimeout(() => { over = true; if (!host.isConnected) return; finish(J.score, line, exCard + exPrice, [["강점 맞춤", cnt / 3], ["값 자리", J.win ? J.pv : 0]]); }, 550 + 3 * 550 + 250 + 1900);
     };
     go.onclick = () => submit(false);
     show();
+    if (pro) later(() => F.msg(pro >= 2 ? "고수 판 · 쪽지가 두 장이에요. 결재는 담당자예요" : "고수 판 · 쪽지를 잘 읽어요. 그럴듯한 패가 섞였어요"), 200);
     later(() => {
       phase = "play"; lock(false); tm = timer(sec, F.bar, () => submit(true)); SFX.whoosh();
       if (auto) {

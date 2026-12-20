@@ -9,6 +9,11 @@ export const MAP = {
   // 자리: 대기업 = 가운데 타워, 금융권 = 다리 옆 고층, 중견 = 타워 왼쪽 사옥, 공기업 = 아래쪽 주택가, 스타트업 = 성숲길 끝. 오른쪽 가운데(신도시~대학가 사이)는 핀이 겹쳐서 비워 둔다
   coPins: { big: [44, 20], fin: [57, 16], mid: [29, 24], public: [44, 84], startup: [60, 49] },
   partySpots: { big: [35, 31], fin: [67, 28], mid: [31, 35], public: [46, 96], startup: [62, 61] },
+  // 12-20 새 동네(강변 공원 · 병원·학원가): 지도 아래 작은 그림 한 장(계절 없음, 피그마 그림 도구로 그림. 원본 art/raw/map/<id>.png). 핀은 큰 지도와 같은 꼴(아래 끝이 이 점, 왼쪽 위 기준 %)
+  subs: {
+    river: { file: "img/map/river.webp", w: 1536, h: 1024, pins: { runway: [17, 74], lawn: [47, 62], stage: [82, 46] } },
+    medi: { file: "img/map/medi.webp", w: 1536, h: 1024, pins: { hosp: [21, 56], care: [53, 52], acad: [85, 60] } },
+  },
   myShop: [30, 58], // 퇴사·해고 뒤 '내 가게·작업실' 핀(하는 투잡이 있을 때)
   office: { big: "img/map/office_big.webp", fin: "img/map/office_fin.webp", mid: "img/map/office_mid.webp", startup: "img/map/office_startup.webp", public: "img/map/office_public.webp" },
 };

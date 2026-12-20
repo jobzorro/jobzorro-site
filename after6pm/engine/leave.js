@@ -80,9 +80,37 @@ export function month(s, notes, scenes) {
   if (s.cal === 12) { co.lvY = s.year; notes.push("휴직 중이라 올해 연말 평가는 없다"); } // lvY: 연말 결산 화면의 평가 줄(yearend.js)
   if (s.t + 1 >= L.to) back(s, notes, scenes);
 }
+// 12-20 대표 지시 "휴직 들어갈 때, 좋다 육아와 투잡에 집중해야겠다! 라고 말하는 이벤트": 휴직 첫날 아침 장면(core.js monthStart 가 부른다. 난수 안 씀)
+//   여자 주인공 = 휴직 첫 달(co.leave.from) 머리에 한 번(co.leave.hi 로 표시) · 남자 주인공 = 육아휴직을 쓰기로 고른 다음 달 머리에 한 번(flags.parental_leave: '육아휴직 고민' 1년 · '육아휴직은 누가?' 내가 쓴다).
+//   몇 번째 휴직인지(여자 = 마친 휴직 lvN + 1 · 남자 = 이 장면을 본 적이 있나 seen.lv_hi)로 글이 조금 다르다. 고르는 것: 아이(가족 +5 · 멘탈 +2) · 투잡(다음 달 행동력 +1 · 스태미너 −2). 휴직 규칙은 그대로
+const HI_TX = {
+  F: [
+    (m) => `알람이 울리지 않는 아침이다. 출입증은 서랍 속에 있다. 메신저도 조용하다. 옆에서 아기가 작게 뒤척인다. 앞으로 ${m}, 회사 일은 쉰다.`,
+    (m) => `두 번째 휴직의 첫 아침. 이번엔 하루가 어떻게 흘러갈지 안다. 젖병 소독기 버튼은 손이 먼저 찾는다. 큰아이가 동생 이불을 덮어 주겠다며 낑낑댄다. 앞으로 ${m}.`,
+    (m) => `또 휴직 첫날이다. 현관의 작은 신발이 또 늘었다. 아침은 전쟁인데, 이제 전쟁에도 순서가 있다. 등원, 밥, 수유. 앞으로 ${m}.`,
+  ],
+  M: [
+    () => `휴직 첫날 아침. 셔츠 대신 수유 쿠션을 들었다. 회사 메신저 알림은 꺼 두었다. 아기가 내 손가락을 꽉 쥔다. 생각보다 힘이 세다.`,
+    () => `두 번째 휴직의 첫 아침. 기저귀 가방 싸는 데 이제 3분이면 된다. 지난번엔 30분이 걸렸다. 유모차 바퀴 소리만 들어도 어디가 덜컹거리는지 안다.`,
+  ],
+};
+export function hello(s, push = true) { /* push false = 시험 주소용(줄에 넣지 않고 돌려만 준다) */
+  if (!D.BABY_LEAVE_ON || !s || s.over || s.ended) return null;
+  const L = box(s), sjOn = (s.sj?.active || []).length > 0; let g = null, n = 0, m = 0;
+  if (L && s.t === L.from && !L.hi) { L.hi = 1; g = "F"; n = s.co.lvN || 0; m = L.to - L.from; m = m === 3 ? "석 달" : `${m}달`; }
+  else if (!L && s.me?.gender !== "F" && working(s) && s.flags?.parental_leave === s.t - 1 && s.seen?.lv_hi !== s.t) { g = "M"; n = s.seen?.lv_hi != null ? 1 : 0; }
+  if (!g) return null;
+  const T = HI_TX[g], body = T[Math.min(n, T.length - 1)](m);
+  const sc = { kind: "event", tag: "가족", id: "lv_hi", title: "휴직 첫날 아침", pace: "keep", text: `${body}\n\n창문을 열고 숨을 크게 들이마셨다. "좋다! 육아와 투잡에 집중해야겠다!"\n\n그래도 이번 휴직, 마음을 먼저 둘 곳은?`,
+    choices: [{ t: "아이 곁에 마음을 둔다", eff: { family: 5, mental: 2 }, text: (s.fam?.kids?.length || 0) >= 2 ? "투잡 알림은 꺼 두었다. 큰아이와 작은아이 사이에 누워 낮잠을 같이 잤다. 셋 다 코를 골았다." : "투잡 알림은 꺼 두었다. 아기 낮잠 시간에 같이 잤다. 둘 다 코를 골았다." },
+      { t: sjOn ? "낮잠 시간은 투잡에 쓴다" : "낮잠 시간에 투잡을 알아본다", eff: { ap: 1, hp: -2 }, text: sjOn ? "아기가 잠든 40분. 노트북을 무릎에 올렸다. 키보드 소리를 죽이느라 손끝에 힘이 들어갔다." : "아기가 잠든 40분. 휴대폰으로 투잡 후기를 읽었다. 저장한 글이 열두 개가 됐다." }] };
+  s.seen = s.seen || {}; s.seen.lv_hi = s.t;
+  if (push) (s.sceneQ = Array.isArray(s.sceneQ) ? s.sceneQ : []).push(sc);
+  return sc;
+}
 // 시험용(kids.js demo → #auto18-wed-kid_leave · kid_back): 지금 바로 휴직을 시작한다 / 복직 장면을 만든다
 export function demo(s, kind) {
   if (!working(s)) return null;
   if (kind === "back") { s.co.leave = { from: s.t - monthsFor(s) + 1, to: s.t + 1, k: s.co.type, cid: cidOf(s) }; const sc = [], nt = []; month(s, nt, sc); return sc[0] || null; }
-  const ln = onBirth(s); if (s.co.leave) { s.co.leave.from = s.t; s.co.leave.to = s.t + monthsFor(s); } return ln ? { kind: "story", tag: "회사", title: "휴직", text: ln, choices: [{ t: "계속", eff: {}, text: "" }] } : null;
+  const ln = onBirth(s); if (s.co.leave) { s.co.leave.from = s.t; s.co.leave.to = s.t + monthsFor(s); } const hi = hello(s, false); /* 12-20 휴직 첫날 아침도 이어서 */ return ln ? [{ kind: "story", tag: "회사", title: "휴직", text: ln, choices: [{ t: "계속", eff: {}, text: "" }] }, hi].filter(Boolean) : null;
 }
