@@ -1,0 +1,261 @@
+/* 조로의 JOB연구소 통합 화면 (2026-12-20 반영, 시안 twojob-lab-draft/live-a/draft.js 를 실제 사이트용으로 옮김).
+   시안과 다른 점: 서비스워커를 지우지 않는다 · 가짜 로그인 없음(로그인은 1월 27일 오픈 때) · '(시안)' 안내 없음 ·
+   질문&제보는 회사 판단 연구소 정정 요청 서버(/fix)로 받는다 · 오픈 알림은 이메일만 받는다(/notify). */
+var DZ_API = 'https://company-api.jobzorro.workers.dev';
+function dzToast(msg, ms) {
+  var t = document.getElementById('dzToast');
+  if (!t) { t = document.createElement('div'); t.id = 'dzToast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+  t.textContent = msg; t.className = 'show'; clearTimeout(t._h); t._h = setTimeout(function () { t.className = ''; }, ms || 2400);
+}
+function dzPost(path, body) {
+  return fetch(DZ_API + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j._ok = r.ok; return j; }); })
+    .catch(function () { return { _ok: false }; });
+}
+// 맨 위 큰 제목(h1)을 85%로 (시안과 같음)
+(function () {
+  var RATIO = 0.85;
+  var h = document.querySelector('main h1, .v2-hero h1, header.hero h1, .hb-hero h1, h1');
+  if (!h) return;
+  function apply() {
+    h.style.fontSize = '';
+    var px = parseFloat(getComputedStyle(h).fontSize);
+    if (px) h.style.fontSize = (px * RATIO).toFixed(1) + 'px';
+    window.dispatchEvent(new Event('resize'));
+  }
+  var busy = false;
+  apply();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(apply);
+  window.addEventListener('resize', function () { if (busy) return; busy = true; requestAnimationFrame(function () { busy = false; h.style.fontSize = ''; var px = parseFloat(getComputedStyle(h).fontSize); if (px) h.style.fontSize = (px * RATIO).toFixed(1) + 'px'; }); });
+})();
+// 폰 전체 메뉴 열고 닫기
+(function () {
+  var b = document.querySelector('.dz-mb'), d = document.getElementById('dzDr');
+  if (!b || !d) return;
+  b.addEventListener('click', function () { var o = d.hidden; d.hidden = !o; b.setAttribute('aria-expanded', String(o)); });
+  document.addEventListener('click', function (e) { if (!d.hidden && !e.target.closest('.dz-mb, #dzDr')) { d.hidden = true; b.setAttribute('aria-expanded', 'false'); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d.hidden) { d.hidden = true; b.setAttribute('aria-expanded', 'false'); b.focus(); } });
+})();
+// ⚙ 설정: 화면 색 + 로그인 안내 (로그인은 커뮤니티 오픈 때). 하위 탭 줄 고정
+(function () {
+  var gear = document.getElementById('dzGear'), set = document.getElementById('dzSet');
+  if (!gear || !set) return;
+  var TK = 'cb-theme';
+  function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
+  function draw() {
+    var t = theme();
+    set.innerHTML = '<section><h4>내 아이디</h4><div class="dz-acc"><span class="av off">?</span><span><b>로그인은 1월 27일에 열려요</b><small>투잡 연구소·커뮤니티 오픈과 함께 아이디 로그인이 생겨요</small></span></div></section>' +
+      '<section><h4>화면</h4><div class="dz-seg" role="group" aria-label="화면 색">' +
+      [['auto', '자동'], ['light', '흰 화면'], ['dark', '어두운 화면']].map(function (x) { return '<button type="button" data-theme-set="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></section>';
+  }
+  function open(o) { set.hidden = !o; gear.setAttribute('aria-expanded', String(o)); }
+  gear.addEventListener('click', function () { open(set.hidden); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-theme-set]');
+    if (t && set.contains(t)) {
+      var v = t.getAttribute('data-theme-set');
+      if (v === 'auto') { document.documentElement.removeAttribute('data-theme'); try { localStorage.removeItem(TK); } catch (x) {} }
+      else { document.documentElement.setAttribute('data-theme', v); try { localStorage.setItem(TK, v); } catch (x) {} }
+      draw(); setTimeout(sticky, 50); return;
+    }
+    if (!set.hidden && !e.target.closest('#dzSet, #dzGear')) open(false);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !set.hidden) { open(false); gear.focus(); } });
+  draw();
+  function sticky() {
+    var h = document.querySelector('header.zn'), r = document.documentElement;
+    if (h) r.style.setProperty('--dz-hh', h.offsetHeight + 'px');
+    var bg = h ? getComputedStyle(h).backgroundColor : '';
+    if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = getComputedStyle(document.body).backgroundColor;
+    r.style.setProperty('--dz-bg', bg);
+    var sub = document.querySelector('.dz-sub'), sh = sub ? sub.offsetHeight : 0, hh = h ? h.offsetHeight : 0;
+    if (!sh) return;
+    document.querySelectorAll('body *').forEach(function (el) {
+      if (el === h || el === sub || (h && h.contains(el)) || el.closest('.dz-top, .dz-sub, nav.zb, dialog')) return;
+      var c = getComputedStyle(el); if (c.position !== 'sticky') return;
+      var base = el.dataset.dzTop != null ? +el.dataset.dzTop : parseFloat(c.top);
+      if (isNaN(base) || base > hh + 12) return;
+      el.dataset.dzTop = base; el.style.top = (base + sh) + 'px';
+    });
+  }
+  sticky();
+  window.addEventListener('resize', sticky);
+  if (window.matchMedia) { var mq = matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', function () { setTimeout(sticky, 50); }); }
+})();
+// 꼬리말: 사업자 정보 접기 · 질문&제보 창 / 폰 커뮤니티 제목 위치
+(function () {
+  var phone = window.matchMedia && window.matchMedia('(max-width:640px)');
+  var bb = document.querySelector('footer.zf .dz-biz-btn'), box = document.getElementById('dzBiz');
+  if (bb && box) bb.addEventListener('click', function () { box.hidden = !box.hidden; bb.setAttribute('aria-expanded', String(!box.hidden)); bb.classList.toggle('open', !box.hidden); });
+  // 질문&제보: 어느 문제든 (회사 판단 연구소 정정 요청과 같은 서버·같은 관리 화면으로 들어간다)
+  var KINDS = ['회사 정보', '연봉 정보', '직무 사전', '취업뉴스', '투잡·커뮤니티', '사이트 오류', '제안·질문', '기타'];
+  function qna() {
+    var d = document.getElementById('dzQna');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dzQna'; d.className = 'dz-qd'; d.setAttribute('aria-labelledby', 'dzQnaH');
+      d.innerHTML = '<form method="dialog" class="dz-qf" novalidate>' +
+        '<div class="dz-qh"><h3 id="dzQnaH">질문 &amp; 제보</h3><button type="button" class="dz-qx" aria-label="닫기">×</button></div>' +
+        '<p class="dz-qp">틀린 정보, 화면 오류, 궁금한 점, 제안까지 <b>무엇이든</b> 보내 주세요. 확인한 뒤 고치거나 답해 드려요.</p>' +
+        '<label class="dz-ql">분류<select id="dzQk">' + KINDS.map(function (k) { return '<option>' + k + '</option>'; }).join('') + '</select></label>' +
+        '<label class="dz-ql">내용<textarea id="dzQm" maxlength="900" rows="5" placeholder="어떤 화면에서 무엇이 문제인지, 또는 궁금한 점을 적어 주세요 (5자 이상)"></textarea></label>' +
+        '<label class="dz-ql">답변 받을 이메일 <small>(선택)</small><input id="dzQc" type="email" maxlength="100" placeholder="답이 필요하면 적어 주세요" autocomplete="email"></label>' +
+        '<p class="dz-qs">이메일은 답변에만 쓰고 접수 후 1년이 지나면 자동으로 지워요. <a href="/privacy/">개인정보처리방침</a></p>' +
+        '<p class="dz-qe" id="dzQe" role="alert" hidden></p>' +
+        '<div class="dz-qb"><button type="submit" class="dz-qgo">보내기</button></div></form>';
+      document.body.appendChild(d);
+      d.querySelector('.dz-qx').addEventListener('click', function () { d.close(); });
+      d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+      var f = d.querySelector('form'), er = d.querySelector('#dzQe'), go = d.querySelector('.dz-qgo');
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var k = d.querySelector('#dzQk').value, m = d.querySelector('#dzQm').value.trim(), c = d.querySelector('#dzQc').value.trim();
+        function bad(t) { er.textContent = t; er.hidden = false; }
+        if (m.length < 5) return bad('내용을 5자 이상 적어 주세요.');
+        if (c && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) return bad('이메일 주소를 다시 확인해 주세요. (안 적어도 돼요)');
+        er.hidden = true; go.disabled = true; go.textContent = '보내는 중…';
+        dzPost('/fix', { n: '질문&제보 · ' + k, msg: '[' + decodeURIComponent(location.pathname) + '] ' + m, contact: c }).then(function (r) {
+          go.disabled = false; go.textContent = '보내기';
+          if (r && r.ok) { f.innerHTML = '<div class="dz-qh"><h3>잘 받았어요</h3><button type="button" class="dz-qx" aria-label="닫기">×</button></div><p class="dz-qp">확인한 뒤 고치거나 답해 드릴게요. 고맙습니다!</p>'; f.querySelector('.dz-qx').addEventListener('click', function () { d.close(); }); }
+          else bad((r && r.error) || '보내지 못했어요. 잠시 후 다시 보내 주세요.');
+        });
+      });
+    }
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    setTimeout(function () { var t = d.querySelector('#dzQm'); if (t) t.focus(); }, 30);
+  }
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.dz-qna'); if (!a) return; e.preventDefault(); qna(); });
+  if (/[#&]qna\b/.test(location.hash)) setTimeout(qna, 300);
+  function hero() {
+    var h = document.querySelector('.dz-hero'), cm = document.querySelector('.sb-cm');
+    if (!h || !cm) return;
+    if (phone && phone.matches) { if (h.nextElementSibling !== cm) cm.parentNode.insertBefore(h, cm); }
+    else if (h.parentNode === cm.parentNode) { var c = document.querySelector('.sb-cm-c'); if (c) c.insertBefore(h, c.firstChild); }
+  }
+  hero(); setTimeout(hero, 300);
+  if (phone && phone.addEventListener) phone.addEventListener('change', hero);
+})();
+// 폰용 짧은 설명(두 줄) · 숫자 칸 한글 이름 · 회사 판단 '많이 본 회사' 화살표
+(function () {
+  var pk = document.documentElement.getAttribute('data-dzp') || '';
+  function txt(id, d) { var e = document.getElementById(id); return (e && e.textContent.trim()) || d; }
+  var SHORT = {
+    salary: ['header.hero p.lead', function () { return '국민연금과 공시로 <b>회사 평균연봉</b>을 잡고, 사원부터 부장까지 <b>직급별 연봉</b>을 추정합니다. <b>실제 연봉 제보</b>를 토대로 검증합니다.'; }],
+    play: ['header.hero p.lead', function (el) { return el.innerHTML.trim(); }],
+    company: ['section.hero p.lead', function () { return '<b>평점·연봉·5년 재무</b>를 한 화면에 모았어요. <b>S부터 F까지 7단계</b>로 판정하고, 마지막 정리는 <b>Zorro</b>가 해드립니다.'; }],
+    twojob: ['p.lede', function () { return '투잡에 대한 정보를 <b>충분히 찾고 도전</b>하셔야 합니다. <b>유형, 시간, 수익</b> 등 다양한 방법으로 내게 맞는 <b>최적의 투잡</b>을 찾아봅시다.'; }],
+    jobs: ['p.lede', function () { return '현직자 인터뷰·자료 <b>' + txt('ledeSources', '1,049') + '건</b>으로 <b>하는 일·연봉·현실</b>까지 한 장에 정리했습니다.'; }],
+    zorro: ['p.lede', function () { return '<b>13년의 현업</b>, 그리고 <b>16년의 컨설팅 경력</b>을 통해 합격의 길로 이끕니다. 스펙과 상황을 감안하여 최고의 성과를 만드는 <b>개인 맞춤식 컨설팅</b>입니다.'; }]
+  };
+  function shortLead() {
+    var s = SHORT[pk]; if (!s) return;
+    var el = document.querySelector(s[0]); if (!el) return;
+    var p = el.nextElementSibling && el.nextElementSibling.classList.contains('dz-short') ? el.nextElementSibling : null;
+    if (!p) { p = document.createElement('p'); p.className = 'dz-short'; el.parentNode.insertBefore(p, el.nextSibling); el.classList.add('dz-has-short'); }
+    p.innerHTML = s[1](el);
+  }
+  // 두 줄 넘으면 글자를 조금씩 줄인다 (최소 10.5px)
+  function fit2() {
+    var p = document.querySelector('.dz-short'); if (!p || !p.offsetParent) return;
+    var lh = 1.55, fs = 13.5; p.style.fontSize = '';
+    while (fs > 10.5 && p.getBoundingClientRect().height > fs * lh * 2 + 2) { fs -= 0.5; p.style.fontSize = fs + 'px'; }
+  }
+  shortLead(); fit2(); setTimeout(function () { shortLead(); fit2(); }, 1200);
+  window.addEventListener('resize', fit2);
+  var KO = { Jobs: ['직무', '개'], Groups: ['직군', '개'], Sources: ['현직자 자료', ''], Updated: ['업데이트', ''] };
+  document.querySelectorAll('dl.v2-stats > div').forEach(function (d) {
+    var dt = d.querySelector('dt'), dd = d.querySelector('dd'); if (!dt) return;
+    var k = KO[dt.textContent.trim()]; if (!k) return;
+    dt.textContent = k[0]; if (k[1] && dd && !/[가-힣]$/.test(dd.textContent.trim())) dd.setAttribute('data-u', k[1]);
+  });
+  var picks = document.getElementById('picks');
+  if (pk === 'company' && picks && !picks.parentNode.classList.contains('dz-pk')) {
+    var w = document.createElement('div'); w.className = 'dz-pk'; picks.parentNode.insertBefore(w, picks); w.appendChild(picks);
+    var pv = document.createElement('button'), nx = document.createElement('button');
+    pv.type = nx.type = 'button'; pv.className = 'dz-pk-prev'; nx.className = 'dz-pk-next'; pv.textContent = '‹'; nx.textContent = '›';
+    pv.setAttribute('aria-label', '많이 본 회사 앞으로'); nx.setAttribute('aria-label', '많이 본 회사 더 보기');
+    w.appendChild(pv); w.appendChild(nx);
+    var arr = function () { var m = picks.scrollWidth - picks.clientWidth; pv.hidden = picks.scrollLeft < 4; nx.hidden = m < 4 || picks.scrollLeft > m - 4; };
+    nx.addEventListener('click', function () { picks.scrollBy({ left: picks.clientWidth * 0.7 }); });
+    pv.addEventListener('click', function () { picks.scrollBy({ left: -picks.clientWidth * 0.7 }); });
+    picks.addEventListener('scroll', arr, { passive: true }); window.addEventListener('resize', arr); arr(); setTimeout(arr, 800);
+  }
+})();
+// 연봉 연구소: 위 하위 탭으로 화면 안 탭(연봉 추정·실수령액·내 위치)을 바꾼다
+(function () {
+  if (document.documentElement.getAttribute('data-dzp') !== 'salary' || !/^\/salary\/?$/.test(location.pathname)) return;
+  var links = [].slice.call(document.querySelectorAll('.dz-sub a')).filter(function (a) { return /^\/salary\/(\?tab=\w+)?$/.test(a.getAttribute('href')); });
+  function go(t, push) {
+    var b = document.getElementById('tab-' + t); if (!b) return;
+    if (b.getAttribute('aria-selected') !== 'true') b.click();
+    links.forEach(function (a) { var m = /tab=(\w+)/.exec(a.getAttribute('href')); var on = (m ? m[1] : 'co') === t; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    if (push) history.replaceState(null, '', '/salary/' + (t === 'co' ? '' : '?tab=' + t) + location.hash);
+  }
+  links.forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); var m = /tab=(\w+)/.exec(a.getAttribute('href')); go(m ? m[1] : 'co', true); window.scrollTo({ top: 0, behavior: 'smooth' }); }); });
+  var m0 = /[?&]tab=(co|net|pos)\b/.exec(location.search);
+  function init() { go(m0 ? m0[1] : 'co', false); }
+  if (document.readyState === 'complete') init(); else window.addEventListener('load', init);
+  setTimeout(init, 600);
+})();
+// 옆으로 넘기는 줄 ‹ › · 폰에서 숫자 칸을 설명 바로 아래로
+(function () {
+  var pk = document.documentElement.getAttribute('data-dzp') || '';
+  var phone = window.matchMedia('(max-width:640px)');
+  function arrows(wrap, sc) {
+    if (!wrap || !sc || wrap.querySelector(':scope > .dz-an')) return;
+    wrap.classList.add('dz-arw');
+    var pv = document.createElement('button'), nx = document.createElement('button');
+    pv.type = nx.type = 'button'; pv.className = 'dz-ap'; nx.className = 'dz-an'; pv.textContent = '‹'; nx.textContent = '›';
+    pv.setAttribute('aria-label', '앞으로'); nx.setAttribute('aria-label', '더 보기');
+    wrap.appendChild(pv); wrap.appendChild(nx);
+    function upd() { var m = sc.scrollWidth - sc.clientWidth; pv.hidden = sc.scrollLeft < 4; nx.hidden = m < 4 || sc.scrollLeft > m - 4; }
+    nx.addEventListener('click', function () { sc.scrollBy({ left: sc.clientWidth * 0.7 }); });
+    pv.addEventListener('click', function () { sc.scrollBy({ left: -sc.clientWidth * 0.7 }); });
+    sc.addEventListener('scroll', upd, { passive: true }); window.addEventListener('resize', upd); upd(); setTimeout(upd, 600);
+  }
+  window.dzArrows = arrows;
+  if (['company', 'twojob', 'salary', 'jobs', 'zorro'].indexOf(pk) >= 0) {
+    var dl = document.querySelector({ company: 'section.hero dl.stats', salary: 'header.hero dl.stats', twojob: 'dl.v2-stats', jobs: 'dl.v2-stats', zorro: 'dl.z-stats' }[pk]);
+    if (dl) {
+      var home = dl.parentNode, after = dl.nextSibling;
+      var place = function () {
+        var sh = document.querySelector('.dz-short');
+        if (phone.matches && sh) { if (sh.nextElementSibling !== dl) sh.parentNode.insertBefore(dl, sh.nextSibling); }
+        else if (dl.parentNode !== home) home.insertBefore(dl, after && after.parentNode === home ? after : null);
+      };
+      place(); setTimeout(place, 1300);
+      if (phone.addEventListener) phone.addEventListener('change', place);
+    }
+  }
+})();
+// 투잡기본기·유형별 투잡 (투잡 연구소 오픈 전): 안내만
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href="#dz-lecture"], a[href="#dz-soon"]'); if (!a) return;
+  e.preventDefault(); dzToast(a.getAttribute('href') === '#dz-lecture' ? '투잡기본기는 1월 27일 투잡 연구소 오픈과 함께 열려요.' : '유형별 투잡은 1월 27일 투잡 연구소 오픈과 함께 열려요.');
+});
+// '곧 만나요' 화면: D-day(하루마다 줄어듦) · 오픈 알림 받기(이메일만)
+(function () {
+  var box = document.getElementById('dzDday');
+  if (box) {
+    var dd = function () { var t = new Date(); t.setHours(0, 0, 0, 0); var d = Math.round((new Date(2027, 0, 27) - t) / 864e5);
+      box.textContent = d > 0 ? 'D-' + d : (d === 0 ? 'D-DAY' : 'OPEN'); var n = new Date(t); n.setDate(n.getDate() + 1); setTimeout(dd, n - new Date() + 1000); };
+    dd();
+  }
+  var q = document.getElementById('tjSoonQ');
+  if (q) q.addEventListener('submit', function (e) { e.preventDefault(); dzToast('투잡 찾기는 1월 27일 오픈과 함께 열려요.'); });
+  var f = document.getElementById('dzNotify');
+  if (!f) return;
+  var er = f.querySelector('.dz-nf-e'), go = f.querySelector('button');
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var em = f.querySelector('input[type=email]').value.trim(), ok = f.querySelector('input[type=checkbox]').checked;
+    function bad(t) { er.textContent = t; er.hidden = false; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return bad('이메일 주소를 다시 확인해 주세요.');
+    if (!ok) return bad('이메일 수집에 동의해 주셔야 알림을 보낼 수 있어요.');
+    er.hidden = true; go.disabled = true; go.textContent = '신청하는 중…';
+    dzPost('/notify', { email: em, k: f.getAttribute('data-k') }).then(function (r) {
+      go.disabled = false; go.textContent = '오픈 알림 받기';
+      if (r && r.ok) { f.innerHTML = '<p class="dz-nf-ok"><b>신청했어요!</b> 1월 27일 오픈하면 <b>' + em.replace(/[<>&"]/g, '') + '</b>로 알려 드릴게요.</p>'; }
+      else bad((r && r.error) || '신청하지 못했어요. 잠시 후 다시 해 주세요.');
+    });
+  });
+})();

@@ -1,0 +1,54 @@
+/* 12-20 F-2 '곧 만나요' 따로 보기 (/soon/twojob/, /soon/community/) — 지금 시안과 별도. 우리 사이트 모양: 검은 테두리 + 형광 그림자 + 큰 영문 */
+.dz-soon { max-width:1320px; margin:0 auto; padding:34px 20px 8px; box-sizing:border-box; font-family:var(--font); color:var(--ink); }
+.dz-soon-card { position:relative; border:2px solid var(--ink); border-radius:24px; background:var(--paper); box-shadow:8px 8px 0 #c6ff3d;
+  padding:clamp(26px, 4vw, 52px) clamp(22px, 4vw, 56px); overflow:hidden; }
+.dz-soon-card::after { content:""; position:absolute; right:-70px; top:-70px; width:220px; height:220px; border-radius:50%;
+  background:radial-gradient(circle, rgba(198,255,61,.55), rgba(198,255,61,0) 70%); pointer-events:none; }
+.dz-soon-eb { display:inline-flex; align-items:center; gap:8px; margin:0 0 14px; font-size:13px; font-weight:800; letter-spacing:.02em; color:var(--ink-soft, var(--ink)); }
+.dz-soon-eb i { width:9px; height:9px; border-radius:50%; background:#c6ff3d; box-shadow:0 0 0 3px rgba(198,255,61,.35); animation:dzSoonP 1.6s ease-in-out infinite; }
+@keyframes dzSoonP { 50% { box-shadow:0 0 0 7px rgba(198,255,61,0); } }
+.dz-soon-big { margin:0; font-family:var(--display); font-weight:900; font-size:clamp(44px, 9vw, 120px); line-height:.92; letter-spacing:-.035em; text-transform:uppercase; }
+.dz-soon-big .o { color:transparent; -webkit-text-stroke:2px var(--ink); }
+.dz-soon-big .s { color:var(--ink); }
+.dz-soon-k { margin:20px 0 8px; font-size:clamp(20px, 2.4vw, 28px); font-weight:900; letter-spacing:-.03em; }
+.dz-soon-k .mk { background:linear-gradient(transparent 60%, var(--mark) 60%); padding:0 2px; }
+.dz-soon-d { margin:0; max-width:60ch; font-size:14.5px; line-height:1.7; color:var(--muted); }
+.dz-soon-row { display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:stretch; margin-top:26px; }
+.dz-soon-dday { display:flex; flex-direction:column; justify-content:center; min-width:150px; padding:16px 20px; border-radius:16px; background:#0b0b0b; color:#f3f3f3; border:1px solid var(--hairline); }
+.dz-soon-dday b { font-family:var(--display); font-size:44px; font-weight:900; line-height:1; letter-spacing:-.03em; color:#c6ff3d; }
+.dz-soon-dday span { margin-top:6px; font-size:12.5px; font-weight:700; opacity:.8; }
+.dz-soon-list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; }
+.dz-soon-list li { display:flex; gap:12px; align-items:flex-start; padding:14px 16px; border:1px solid var(--hairline); border-radius:14px; background:var(--ground); }
+.dz-soon-list li > b { font-family:var(--display); font-size:13px; font-weight:900; padding:3px 7px; border-radius:7px; background:#c6ff3d; color:#0b0b0b; }
+.dz-soon-list strong { display:block; font-size:14.5px; font-weight:800; letter-spacing:-.02em; }
+.dz-soon-list small { display:block; margin-top:3px; font-size:12.5px; line-height:1.5; color:var(--muted); }
+.dz-soon-cta { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; margin-top:26px; }
+.dz-soon-btn { min-height:46px; padding:0 22px; border:0; border-radius:999px; background:var(--ink); color:var(--paper); font:inherit; font-size:14.5px; font-weight:800; cursor:pointer; }
+.dz-soon-btn:hover { background:#c6ff3d; color:#0b0b0b; }
+.dz-soon-ln { display:inline-flex; align-items:center; min-height:44px; font-size:14px; font-weight:700; color:var(--ink); text-decoration:underline; text-underline-offset:4px; }
+
+/* 커뮤니티: 머리(퇴근 후가 달라지는 / 직장인들의 고민 상담소.)만 남기고 아래는 숨김 */
+html[data-soon] .dz-tb .sb-cm-l, html[data-soon] .dz-tb .sb-cm-r, html[data-soon] .dz-tb .sb-fab,
+html[data-soon] .dz-tb .sb-cm-c > :not(.dz-hero) { display:none !important; }
+html[data-soon] .dz-tb .sb-cm { display:block !important; }
+html[data-soon] .dz-tb .dz-hero { border-bottom:0 !important; }
+
+@media (max-width:640px) {
+  .dz-soon { padding:22px 16px 4px; }
+  .dz-soon-card { border-radius:20px; box-shadow:5px 5px 0 #c6ff3d; padding:24px 20px 22px; }
+  .dz-soon-big { font-size:clamp(46px, 15.5vw, 64px); }
+  .dz-soon-big .o { -webkit-text-stroke:1.5px var(--ink); }
+  .dz-soon-k { margin-top:16px; font-size:21px; }
+  .dz-soon-d { font-size:13.5px; }
+  .dz-soon-row { grid-template-columns:1fr; gap:12px; margin-top:20px; }
+  .dz-soon-dday { flex-direction:row; align-items:baseline; gap:10px; min-width:0; padding:14px 18px; }
+  .dz-soon-dday b { font-size:34px; }
+  .dz-soon-dday span { margin-top:0; }
+  .dz-soon-list { grid-template-columns:1fr; gap:8px; }
+  .dz-soon-list li { padding:12px 14px; }
+  .dz-soon-cta { margin-top:20px; }
+  .dz-soon-btn { width:100%; }
+}
+/* 폰에서는 머리가 칸 밖으로 나와 있어 빈 칸만 남는다 → 빈 칸을 숨기고 아래 여백도 줄임 */
+html[data-soon] .dz-tb .sb-cm:not(:has(.dz-hero)) { display:none !important; }
+html[data-soon] main.dz-tb { padding-bottom:0 !important; }

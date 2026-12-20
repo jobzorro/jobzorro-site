@@ -1,0 +1,91 @@
+/* 조로의 JOB연구소 실제 반영분 (2026-12-20): 시안 뒤에 생긴 요청 + 실제 사이트에만 있는 창 */
+
+/* 제목 아래 회색 설명: 중요한 부분은 굵게 (웹·앱) */
+.dz-short b, header.hero p.lead b, section.hero p.lead b, p.lede b, .hero-sub b { font-weight:700; color:var(--ink, inherit); }
+
+/* 취업뉴스 설명 글자색을 다른 화면처럼 회색으로 (웹 #3a3a3a · 폰 #666 · 어두운 화면은 다른 화면과 같은 값) */
+html[data-dzp="news"] .hero-sub { color:#3a3a3a; }
+html[data-dzp="news"] .hero-sub b { color:#0b0b0b; }
+html[data-theme="dark"][data-dzp="news"] .hero-sub { color:#cfcfcf; }
+html[data-theme="dark"][data-dzp="news"] .hero-sub b { color:#f3f3f3; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"])[data-dzp="news"] .hero-sub { color:#cfcfcf; }
+  html:not([data-theme="light"])[data-dzp="news"] .hero-sub b { color:#f3f3f3; }
+}
+@media (max-width:640px) {
+  html[data-dzp="news"] .hero-sub { color:#666; }
+  html[data-theme="dark"][data-dzp="news"] .hero-sub { color:#8f8f8f; }
+}
+@media (max-width:640px) and (prefers-color-scheme: dark) {
+  html:not([data-theme="light"])[data-dzp="news"] .hero-sub { color:#8f8f8f; }
+}
+
+/* 취업조로는? 설명은 웹에서 두 줄 */
+@media (min-width:641px) {
+  html[data-dzp="zorro"] .z-hero .lede { max-width:none; font-size:15.5px; }
+}
+
+/* 질문&제보 창 */
+.dz-qd { width:min(480px, calc(100vw - 24px)); max-height:calc(100vh - 40px); padding:0; border:2px solid #0b0b0b; border-radius:20px; background:#fff; color:#0b0b0b;
+  box-shadow:6px 6px 0 #c6ff3d; font-family:inherit; }
+.dz-qd::backdrop { background:rgba(0,0,0,.45); }
+.dz-qf { display:flex; flex-direction:column; gap:12px; margin:0; padding:20px 22px 22px; }
+.dz-qh { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.dz-qh h3 { margin:0; font-size:20px; font-weight:900; letter-spacing:-.03em; }
+.dz-qx { width:40px; height:40px; border:0; border-radius:12px; background:none; color:inherit; font-size:26px; line-height:1; cursor:pointer; }
+.dz-qx:hover { background:rgba(0,0,0,.06); }
+.dz-qp { margin:0; font-size:14px; line-height:1.6; color:#3a3a3a; }
+.dz-qp b { color:#0b0b0b; }
+.dz-ql { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:700; }
+.dz-ql small { font-weight:500; color:#777; }
+.dz-ql select, .dz-ql textarea, .dz-ql input { width:100%; box-sizing:border-box; min-height:44px; padding:10px 12px; border:1px solid #cfcfcf; border-radius:12px;
+  background:#fff; color:#0b0b0b; font:inherit; font-size:15px; font-weight:500; }
+.dz-ql textarea { resize:vertical; min-height:110px; line-height:1.55; }
+.dz-ql select:focus, .dz-ql textarea:focus, .dz-ql input:focus { outline:2px solid #0b0b0b; outline-offset:1px; }
+.dz-qs { margin:0; font-size:12px; line-height:1.5; color:#777; }
+.dz-qs a { color:inherit; text-decoration:underline; }
+.dz-qe { margin:0; font-size:13px; font-weight:700; color:#c0262d; }
+.dz-qb { display:flex; justify-content:flex-end; }
+.dz-qgo { min-height:46px; padding:0 24px; border:0; border-radius:999px; background:#0b0b0b; color:#fff; font:inherit; font-size:15px; font-weight:800; cursor:pointer; }
+.dz-qgo:hover { background:#c6ff3d; color:#0b0b0b; }
+.dz-qgo:disabled { opacity:.6; cursor:wait; }
+html[data-theme="dark"] .dz-qd { background:#161616; color:#f3f3f3; border-color:#f3f3f3; }
+html[data-theme="dark"] .dz-qp { color:#cfcfcf; } html[data-theme="dark"] .dz-qp b { color:#f3f3f3; }
+html[data-theme="dark"] .dz-ql select, html[data-theme="dark"] .dz-ql textarea, html[data-theme="dark"] .dz-ql input { background:#0b0b0b; color:#f3f3f3; border-color:#3a3a3a; }
+html[data-theme="dark"] .dz-qx:hover { background:rgba(255,255,255,.08); }
+html[data-theme="dark"] .dz-qgo { background:#f3f3f3; color:#0b0b0b; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .dz-qd { background:#161616; color:#f3f3f3; border-color:#f3f3f3; }
+  html:not([data-theme="light"]) .dz-qp { color:#cfcfcf; } html:not([data-theme="light"]) .dz-qp b { color:#f3f3f3; }
+  html:not([data-theme="light"]) .dz-ql select, html:not([data-theme="light"]) .dz-ql textarea, html:not([data-theme="light"]) .dz-ql input { background:#0b0b0b; color:#f3f3f3; border-color:#3a3a3a; }
+  html:not([data-theme="light"]) .dz-qx:hover { background:rgba(255,255,255,.08); }
+  html:not([data-theme="light"]) .dz-qgo { background:#f3f3f3; color:#0b0b0b; }
+}
+
+/* 오픈 알림 받기 (이메일만) */
+.dz-nf { display:flex; flex-direction:column; gap:8px; width:100%; max-width:560px; }
+.dz-nf-row { display:flex; gap:8px; }
+.dz-nf-row input { flex:1; min-width:0; min-height:46px; padding:0 16px; border:2px solid var(--ink, #0b0b0b); border-radius:999px; background:var(--paper, #fff);
+  color:var(--ink, #0b0b0b); font:inherit; font-size:15px; }
+.dz-nf-row input:focus { outline:3px solid #c6ff3d; outline-offset:1px; }
+.dz-nf-agree { display:flex; align-items:flex-start; gap:8px; font-size:12.5px; line-height:1.5; color:var(--muted, #666); cursor:pointer; }
+.dz-nf-agree input { width:18px; height:18px; margin:1px 0 0; flex:none; accent-color:#0b0b0b; }
+.dz-nf-agree a { color:inherit; text-decoration:underline; }
+.dz-nf-e { margin:0; font-size:13px; font-weight:700; color:#c0262d; }
+.dz-nf-ok { margin:0; padding:12px 16px; border-radius:14px; background:#c6ff3d; color:#0b0b0b; font-size:14.5px; line-height:1.55; }
+.dz-soon-cta { flex-direction:column; align-items:flex-start; }
+@media (max-width:640px) {
+  .dz-nf-row { flex-direction:column; }
+  .dz-nf-row .dz-soon-btn { width:100%; }
+}
+
+/* 폰 꼬리말 링크 4개가 좁은 폰(360px)에서도 한 줄에 다 보이게 */
+@media (max-width:640px) {
+  footer.zf .dz-flinks { justify-content:space-between; gap:0 6px !important; }
+  footer.zf .dz-flinks > a, footer.zf .dz-biz-btn { font-size:12px !important; letter-spacing:-.02em; }
+}
+html[data-theme="dark"] .dz-nf-agree input { accent-color:#c6ff3d; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) .dz-nf-agree input { accent-color:#c6ff3d; } }
+
+/* 직무 비교 연봉 막대 줄: 폰에서 숫자 칸(110px 고정)이 4px 넘쳐 화면이 옆으로 밀리던 것 (원래 사이트에도 있던 문제, 12-20 QA) */
+@media (max-width:640px) { .brow { grid-template-columns:auto minmax(0,1fr) !important; gap:6px !important; } .brow .bar { display:none !important; } }

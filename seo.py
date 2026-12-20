@@ -22,7 +22,8 @@ VERIFY = {}   # build.py 가 site.json 의 verification 값을 넣는다 (google
 LOGO_SQ = "assets/app/icon-512.png"   # 구조화 데이터용 정사각 로고 (2026-11-11: 전엔 1200×630 공유 그림을 로고로 넣었다)
 JOB_DATES = {}   # 직무 id → 처음 올린 날. build.py 가 data/job_dates.json 으로 채운다 (없는 직무는 자료 기준일)
 CO_LINKS = {}    # 직무 id → [{"n": 회사 이름, "u": 연봉 페이지 주소(salary/co/…/), "a": 평균 연봉 글자}]. build.py 가 job_links.json 으로 채운다 (없으면 빈 채로)
-SITE_NAME = "취업이직연구소"   # 2026-11-11 사이트 대표 이름 (검색 결과·공유 미리보기·앱 이름·상단 로고). 만든 사람은 취업조로
+SITE_NAME = "조로의 JOB연구소"   # 2026-12-20 사이트 대표 이름 통일: 취업이직연구소 → 조로의 JOB연구소 (검색 결과·공유 미리보기·앱 이름·상단 로고). 만든 사람은 취업조로
+OLD_SITE_NAME = "취업이직연구소"   # 2026-11-11 ~ 12-20 에 쓰던 이름. 검색이 같은 곳으로 묶도록 구조화 데이터 alternateName · llms.txt 에만 남긴다
 TAGLINE = "감 말고 제대로 된 정보와 자료로"   # 한 줄 소개 (첫 화면·공유 그림·검색 설명 공용)
 JOBS_HOME = "jobs/"   # 직무 사전 첫 화면 주소 (2026-11-11: "/" 는 연구소 입구가 되고 직무 사전은 /jobs/ 로 옮김)
 HAS_LIST = {"salary": False, "company": False}   # 회사 목록 쪽(/salary/list/, /company/list/)이 있으면 build.py 가 True 로
@@ -129,7 +130,7 @@ def person_ld(base: str) -> dict:
 def website_ld(base: str) -> dict:
     return {
         "@context": "https://schema.org", "@type": "WebSite",
-        "@id": abs_url(base, "#website"), "name": SITE_NAME, "alternateName": ["취업조로", "취업조로 취업이직연구소"], "url": base, "inLanguage": "ko",
+        "@id": abs_url(base, "#website"), "name": SITE_NAME, "alternateName": ["취업조로", "취업조로의 JOB연구소", OLD_SITE_NAME, "취업조로 " + OLD_SITE_NAME], "url": base, "inLanguage": "ko",
         "description": TAGLINE,
         "publisher": {"@id": abs_url(base, "#org")},
         "potentialAction": {"@type": "SearchAction", "target": {"@type": "EntryPoint", "urlTemplate": abs_url(base, JOBS_HOME + "?q={search_term_string}")}, "query-input": "required name=search_term_string"},
@@ -582,7 +583,7 @@ def _art(im, d, kind, ACC, INK):
         f_n = _font("GmarketSansBold.otf", 112); f_l = _font("GmarketSansMedium.otf", 30)
         d.text((x0 + 10, y0 + 40), "함께한 합격자", font=f_l, fill=(160, 160, 160))
         d.text((x0 + 4, y0 + 90), "1,100+", font=f_n, fill=ACC)
-        d.text((x0 + 10, y0 + 250), "컨설팅 15년 차", font=f_l, fill=PAPER)
+        d.text((x0 + 10, y0 + 250), "컨설팅 16년 차", font=f_l, fill=PAPER)
         d.rectangle([x0 + 10, y0 + 300, x0 + 90, y0 + 306], fill=ACC)
     elif kind == "play":      # 어디가 더 많이 줄까?: 회사 카드 두 장 VS + 오늘의 도전 순위
         f_t = _font("GmarketSansMedium.otf", 22); f_q = _font("GmarketSansBold.otf", 72); f_v = _font("GmarketSansBold.otf", 30)
@@ -825,9 +826,9 @@ def write_sitemap(out_dir: Path, base: str, entries) -> list:
 
 
 def write_robots(out_dir: Path, base: str) -> None:
-    bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "anthropic-ai", "PerplexityBot", "Google-Extended", "Googlebot", "Bingbot", "Yeti", "Daum", "NaverBot"]
+    bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "Claude-SearchBot", "anthropic-ai", "PerplexityBot", "Google-Extended", "Googlebot", "Bingbot", "Yeti", "Daum", "NaverBot"]
     # 2026-11-03: 봇 이름을 따로 적은 묶음은 '*' 묶음 규칙을 읽지 않으므로 묶음마다 /admin/ 막기를 같이 적는다
-    txt = "# 취업이직연구소 (취업조로) — 검색엔진과 AI 검색(생성형 엔진) 모두 허용\nUser-agent: *\nAllow: /\nDisallow: /admin/\n\n" + "".join(f"User-agent: {b}\nAllow: /\nDisallow: /admin/\n\n" for b in bots)
+    txt = "# " + SITE_NAME + " (취업조로) — 검색엔진과 AI 검색(생성형 엔진) 모두 허용\nUser-agent: *\nAllow: /\nDisallow: /admin/\n\n" + "".join(f"User-agent: {b}\nAllow: /\nDisallow: /admin/\n\n" for b in bots)
     txt += f"Sitemap: {abs_url(base, 'sitemap.xml')}\n"
     (out_dir / "robots.txt").write_text(txt, encoding="utf-8")
 
@@ -837,15 +838,15 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
     gname = {g["id"]: g["name"] for g in groups}
     n_pub = sum((j.get("sources") or {}).get("public", 0) for j in jobs)
     lines = [
-        "# 취업이직연구소 (취업조로 · jobzorro)",
+        "# " + SITE_NAME + " (취업조로 · jobzorro)",
         "",
-        "> " + TAGLINE + ". 취업이직연구소는 취업·이직 컨설턴트 취업조로(조현빈, 커리어프로젝트 주식회사 대표, 컨설팅 15년 차, 합격자 1,100명 이상)가 현직자 직무 인터뷰 " + f"{n_docs:,}건과 공개 현직자 자료 {n_pub:,}건을" + " 바탕으로 만든 한국 취업·이직 자료 사이트(직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스). "
+        "> " + TAGLINE + ". " + SITE_NAME + "(옛 이름 " + OLD_SITE_NAME + ")는 취업·이직 컨설턴트 취업조로(조현빈, 커리어프로젝트 주식회사 대표, 컨설팅 16년 차, 합격자 1,100명 이상)가 현직자 직무 인터뷰 " + f"{n_docs:,}건과 공개 현직자 자료 {n_pub:,}건을" + " 바탕으로 만든 한국 취업·이직 자료 사이트(직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스). "
         "직무마다 하는 일·하루 일과·필요 역량·들어가는 길(전공/비전공/경력 전환)·커리어 패스·연봉대(추정)·옮겨갈 수 있는 직무·면접 질문·현직자의 말·AI 영향을 다룬다. 직무 설명에서 인터뷰한 개인은 특정하지 않는다. 회사 판단 연구소·연봉 연구소는 공개 자료(국민연금 가입 통계·DART 공시·평점)로 회사별 판정과 직급 연봉 추정을 보여 준다.",
         "",
         f"최종 수정: {stamp or updated} (직무 자료 기준일 {updated}). 언어: 한국어. 연봉은 만원 단위 세전 기본급 추정치.",
         "",
         "## 주요 페이지",
-        f"- [취업이직연구소 첫 화면]({abs_url(base, '')}): 직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스로 가는 입구",
+        f"- [{SITE_NAME} 첫 화면]({abs_url(base, '')}): 직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스로 가는 입구",
         f"- [직무 사전]({abs_url(base, JOBS_HOME)}): 직군·트랙별로 직무를 고르고 상세를 본다",
         f"- [취업뉴스 · 커리어브리핑]({abs_url(base, 'news/')}): 매일 아침 고용·채용·이직·기업 뉴스를 선별하고 취업조로 관점의 한마디를 붙인다",
         f"- [취업조로와 함께하기]({abs_url(base, 'zorro/')}): 컨설턴트 소개, 상황별(신입·중고신입·경력이직·선퇴사자) 상담 안내",

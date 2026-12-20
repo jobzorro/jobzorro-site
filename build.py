@@ -20,6 +20,7 @@ import base64
 import datetime
 import hashlib
 import pwa
+import unify
 import seo
 import html as _html
 import json
@@ -1403,7 +1404,7 @@ def build(out_dir: Path, with_news: bool) -> None:
         _short = lambda n: (f"{n / 10000:.1f}만" if n >= 10000 else f"{n:,}")
         seo.HUB_ART = [("회사 판단", _short(hub["company"]) if hub["company"] else "S~F", "곳" if hub["company"] else "판정"), ("연봉", _short(hub["salary"]) if hub["salary"] else "직급별", "곳" if hub["salary"] else ""),
                        ("직무", str(_n_jobs), "개"), ("취업뉴스", "매일", "")]
-        seo.og_image(share / "og.png", "제대로 된\n정보와 자료로", "직무 사전 · 연봉 연구소 · 회사 판단 연구소\n취업뉴스 · 연봉 놀이터", "", "감 말고", art="hub", foot="취업조로가 만든 취업이직연구소")
+        seo.og_image(share / "og.png", "제대로 된\n정보와 자료로", "직무 사전 · 연봉 연구소 · 회사 판단 연구소\n취업뉴스 · 연봉 놀이터", "", "감 말고", art="hub", foot="취업조로가 만든 " + SITE_NAME)
         seo.og_image(share / "og-jobs.png", "그 직무의 진짜 모습", f"현직자 인터뷰·자료 {_n_ev:,}건으로 정리한 직무 {_n_jobs}개 · 하는 일 · 연봉 · 들어가는 길", "직무 사전", "채용공고엔 안 나오는")
         # 2026-10-27 사용자: 카톡 미리보기를 섹션마다 다른 그림·이야기로 (오른쪽 그림 art)
         n_sal = _salary_count()
@@ -1507,7 +1508,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     z = (BASE / "template_zorro.html").read_text(encoding="utf-8")
     z = z.replace("/*__TICKER__*/", ticker_spans(TICK["zorro"]))
     z = z.replace("/*__SEO__*/", seo.seo_head(base_url, "취업조로와 함께하기 — 신입·중고신입·경력이직·선퇴사자 취업 컨설팅" + TITLE_TAIL,
-        "누가 봐도 뽑고 싶은 인재의 비밀, 취업조로. 컨설팅 15년 차·합격자 1,100명 이상. 신입·중고신입·경력 이직·선퇴사자 맞춤 컨설팅과 무료 상담 신청 방법.",
+        "누가 봐도 뽑고 싶은 인재의 비밀, 취업조로. 컨설팅 16년 차·합격자 1,100명 이상. 신입·중고신입·경력 이직·선퇴사자 맞춤 컨설팅과 무료 상담 신청 방법.",
         "zorro/", og_zorro, [seo.person_ld(base_url), seo.org_ld(base_url, COMPANY), seo.breadcrumb_ld(base_url, [(SITE_NAME, ""), ("취업조로와 함께하기", "zorro/")])]))
     avatar = ASSETS / "profile.jpg"
     if not avatar.exists() and (ASSETS / "profile_web.jpg").exists():
@@ -2018,6 +2019,8 @@ def build(out_dir: Path, with_news: bool) -> None:
         (out_dir / name).unlink(missing_ok=True)
     audit_links(data, BASE / "assets" / "share")
     fin = finish_pages(out_dir, base_url)   # 2026-11-17: 아래 7가지를 쪽마다 한 번 읽고 한 번 쓰기로 (전엔 1.27만 쪽을 7번 훑어 2시간 넘게 걸림)
+    uni = unify.apply(out_dir, base_url)   # 2026-12-20 대표 '지금 시안대로 홈페이지 전부 바꿔줘': 조로의 JOB연구소 통합 화면 (unify.py · unify/)
+    print(f"통합 화면(조로의 JOB연구소): {uni['pages']}개 페이지" + (" · 경고: " + " / ".join(uni['warn']) if uni['warn'] else ""))
     print(f"인앱 브라우저 → 기본 브라우저 전환: {fin['inapp']}개 페이지")
     print(f"다크모드 지원 표시(color-scheme): {fin['color']}개 페이지")
     print(f"윈도우 PC 만 웹 글꼴(wf 표시): {fin['wf']}개 페이지")
@@ -2032,7 +2035,7 @@ def build(out_dir: Path, with_news: bool) -> None:
 # 2026-11-11 이름 통일: 연봉 연구소·회사 판단 묶음이 만든 쪽(회사별 6천여 + 3만 9천여 쪽)은 원본을 건드리지 않고, 복사한 뒤 이름표만 바꾼다.
 #   · 제목 꼬리표 '| 취업조로' · '| 회사 판단 연구소' → '| 취업이직연구소' (title · og:title · twitter:title · 구조화 데이터의 name). 앞부분(회사 이름·연봉·판정)은 그대로
 #   · og:site_name '취업조로' → '취업이직연구소', 구조화 데이터의 WebSite 이름도 같이
-_TAIL_RE = re.compile(r"(\s\|\s)(?:취업조로|회사 판단 연구소)(?=</title>|\"(?:>|\s*/>|,|\}))")
+_TAIL_RE = re.compile(r"(\s\|\s)(?:취업조로|회사 판단 연구소|취업이직연구소)(?=</title>|\"(?:>|\s*/>|,|\}))")
 
 
 def rebrand(h: str) -> str:
@@ -2042,6 +2045,7 @@ def rebrand(h: str) -> str:
     head = h[:i]
     head = _TAIL_RE.sub(lambda m: m.group(1) + SITE_NAME, head)
     head = head.replace('<meta property="og:site_name" content="취업조로">', f'<meta property="og:site_name" content="{SITE_NAME}">')
+    head = head.replace(f'<meta property="og:site_name" content="{seo.OLD_SITE_NAME}">', f'<meta property="og:site_name" content="{SITE_NAME}">')   # 2026-12-20 회사 판단 묶음이 옛 이름으로 만든 쪽
     head = head.replace('"@type": "WebSite", "name": "취업조로"', f'"@type": "WebSite", "name": "{SITE_NAME}", "alternateName": "취업조로"')
     return head + h[i:]
 
