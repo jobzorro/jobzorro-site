@@ -281,6 +281,11 @@ def new_page(out_dir, kind, base_url):
     head = re.sub(r'(<meta (?:property|name)="(?:og|twitter):description" content=")[^"]*', lambda m: m.group(1) + desc, head)
     head = re.sub(r'(<link rel="canonical" href=")[^"]*', lambda m: m.group(1) + url, head, count=1)
     head = re.sub(r'(<meta property="og:url" content=")[^"]*', lambda m: m.group(1) + url, head, count=1)
+    og = Path(__file__).parent / 'assets' / 'share' / ('og-%s.png' % kind)   # 12-20 대표님: 카톡 공유 사진도 투잡·커뮤니티 전용
+    if og.exists():
+        og_rel = 'assets/og-%s.%s.png' % (kind, hashlib.md5(og.read_bytes()).hexdigest()[:8])
+        (out_dir / 'assets').mkdir(exist_ok=True); shutil.copy(og, out_dir / og_rel)
+        head = re.sub(r'(<meta (?:property|name)="(?:og|twitter):image" content=")[^"]*', lambda m: m.group(1) + base_url.rstrip('/') + '/' + og_rel, head)
     head = re.sub(r'<meta name="robots"[^>]*>', '', head)
     head = head.replace('</head>', '<meta name="robots" content="noindex">\n<link rel="stylesheet" href="%s">\n<link rel="stylesheet" href="%s">\n</head>' % (asset(kind + '.css'), asset('soon.css')), 1)
     head = re.sub(r'<html\b', '<html data-soon="1"', head, count=1)

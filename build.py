@@ -1403,16 +1403,19 @@ def build(out_dir: Path, with_news: bool) -> None:
     if seo.fonts_available():
         _short = lambda n: (f"{n / 10000:.1f}만" if n >= 10000 else f"{n:,}")
         seo.HUB_ART = [("회사 판단", _short(hub["company"]) if hub["company"] else "S~F", "곳" if hub["company"] else "판정"), ("연봉", _short(hub["salary"]) if hub["salary"] else "직급별", "곳" if hub["salary"] else ""),
-                       ("직무", str(_n_jobs), "개"), ("취업뉴스", "매일", "")]
-        seo.og_image(share / "og.png", "제대로 된\n정보와 자료로", "직무 사전 · 연봉 연구소 · 회사 판단 연구소\n취업뉴스 · 연봉 놀이터", "", "감 말고", art="hub", foot="취업조로가 만든 " + SITE_NAME)
+                       ("직무", str(_n_jobs), "개"), ("투잡", "150", "개")]   # 12-20 대표님: 통합 메뉴에 맞춰 넷째 칸 취업뉴스 → 투잡
+        seo.og_image(share / "og.png", "제대로 된\n정보와 자료로", "연봉 연구소 · 회사 판단 연구소 · 투잡 연구소\n직무 사전 · 커뮤니티 · 취업뉴스", "", "감 말고", art="hub", foot="취업조로가 만든 " + SITE_NAME)
         seo.og_image(share / "og-jobs.png", "그 직무의 진짜 모습", f"현직자 인터뷰·자료 {_n_ev:,}건으로 정리한 직무 {_n_jobs}개 · 하는 일 · 연봉 · 들어가는 길", "직무 사전", "채용공고엔 안 나오는")
         # 2026-10-27 사용자: 카톡 미리보기를 섹션마다 다른 그림·이야기로 (오른쪽 그림 art)
         n_sal = _salary_count()
         seo.og_image(share / "og-news.png", "오늘의\n취업뉴스", "채용·이직·기업·고용 뉴스를 매일 아침 고르고\nZorro의 한마디를 붙입니다", "취업뉴스", "매일 아침 고른", art="news")
-        seo.og_image(share / "og-zorro.png", "취업조로와\n함께하기", "신입·중고신입·경력이직·선퇴사자\n1:1 맞춤 컨설팅 · 무료 상담", "취업조로와 함께하기", "뽑고 싶은 인재의 비밀", art="zorro")
+        seo.og_image(share / "og-zorro.png", "취업조로는?", "13년 현업 · 16년 컨설팅 · 합격자 1,100명+\n신입·중고신입·경력이직 1:1 맞춤 컨설팅", "취업조로는?", "합격의 길로 이끕니다", art="zorro")
         seo.og_image(share / "og-salary.png", "내 연차면\n얼마 받을까", f"회사 {n_sal} 곳의 사원~부장 추정 연봉\n업계 순위 · 연봉 계산기", "연봉 연구소", "그 회사,", art="salary")
         seo.og_image(share / "og-company.png", "이직할까 말까\n내 상황으로", "연차·연봉을 넣으면 평점·연봉·재무를 보고\n갈지 말지 Zorro가 정해 드려요", "회사 판단 연구소", "합격한 그 회사, 나라면?", art="company")
-        seo.og_image(share / "og-play.png", "오늘의 도전\n연봉 놀이터", "연봉 줄서기 · 스무고개 퀴즈 · 연봉 스나이퍼\n매일 순위와 명예의 전당", "연봉 놀이터", "회사 연봉으로 하는 게임", art="play")
+        seo.og_image(share / "og-play.png", "오늘의 도전\n연봉 놀이터", "연봉 줄서기 · 스무고개 퀴즈 · 연봉 스나이퍼\n매일 순위와 명예의 전당", "연봉 연구소 · 연봉 놀이터", "답답할 땐 게임으로 기분풀자", art="play")
+        # 12-20 대표님: 투잡 연구소·커뮤니티 전용 공유 그림 (unify.py 가 곧 만나요 쪽에 붙인다)
+        seo.og_image(share / "og-twojob.png", "두 번째\n월급 찾기", "투잡 150개를 수익·시간·난이도로 비교\n2027년 1월 27일 오픈", "투잡 연구소", "퇴근 후 6시,", art="twojob")
+        seo.og_image(share / "og-community.png", "직장인들의\n고민 상담소", "취업·이직·투잡 고민을 묻고 답하는 곳\n2027년 1월 27일 오픈", "커뮤니티", "퇴근 후가 달라지는", art="community")
         # 2026-10-28 사용자: 비교·진단·면접·개인정보도 전용 그림 (전엔 직무사전 기본 그림 공유)
         seo.og_image(share / "og-compare.png", "두 직무를\n나란히 비교", "연봉대·필요 역량·들어가는 길·커리어 패스를\n한 화면에서", "직무 사전 · 직무 비교", "고민되는 두 직무,", art="compare")
         seo.og_image(share / "og-fit.png", "1분 직무 진단", f"학력·전공·성향으로 직무 {len(data['jobs'])}개 중\n지금 갈 수 있는 직무 3개", "직무 사전 · 직무 진단", "내 전공으로 갈 수 있는", art="fit")

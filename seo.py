@@ -445,12 +445,15 @@ JOB_PAGE_CSS = """
 FONT_DIRS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "Windows" / "Fonts", Path("C:/Windows/Fonts"), ASSETS / "fonts"]   # assets/fonts: 로고 글자용 Black Han Sans (OFL, 저장소에 둠)
 
 
+FONT_FALLBACK = {"GmarketSansBold.otf": "SCDream6.otf", "GmarketSansMedium.otf": "SCDream5.otf", "GmarketSansLight.otf": "SCDream3.otf"}   # 12-20: 새 PC 에 G마켓 산스가 없어 에스코어 드림으로 대신 (G마켓 산스를 깔면 그쪽을 먼저 씀)
+
+
 def _font(name: str, size: int):
     from PIL import ImageFont
-    for d in FONT_DIRS:
-        p = d / name
-        if p.exists():
-            return ImageFont.truetype(str(p), size)
+    for n in (name, FONT_FALLBACK.get(name)):
+        for d in FONT_DIRS:
+            if n and (d / n).exists():
+                return ImageFont.truetype(str(d / n), size)
     return None
 
 
@@ -478,7 +481,7 @@ def _wrap(d, text, font, maxw, n=2):
     return lines
 
 
-HUB_ART = [("회사 판단", "3.9만", "곳"), ("연봉", "5.2만", "곳"), ("직무", "133", "개"), ("취업뉴스", "매일", "")]   # 입구 공유 그림의 네 칸 (build.py 가 지금 숫자로 바꾼다)
+HUB_ART = [("회사 판단", "3.9만", "곳"), ("연봉", "5.2만", "곳"), ("직무", "136", "개"), ("투잡", "150", "개")]   # 입구 공유 그림의 네 칸 (build.py 가 지금 숫자로 바꾼다)
 
 
 def brand_mark(h: int, fg=(255, 255, 255), ring=None, text: str = "", white_badge: bool = False):
@@ -546,6 +549,27 @@ def _art(im, d, kind, ACC, INK):
             d.text((tx + 22, ty + 22), lb, font=f_l, fill=INK if on else (170, 170, 170))
             d.text((tx + 20, ty + 76), num, font=f_n, fill=INK if on else PAPER)
             d.text((tx + 24 + d.textlength(num, font=f_n), ty + 98), unit, font=f_l, fill=INK if on else (170, 170, 170))
+    elif kind == "twojob":    # 12-20 투잡 연구소 곧 만나요: COMING(속 빈 글자) SOON + 오픈 날짜
+        cx0, cy0, cx1, cy1 = x0 + 10, y0 + 30, x1, y1 - 20
+        d.rounded_rectangle([cx0 + 12, cy0 + 12, cx1 + 12, cy1 + 12], radius=26, fill=ACC)
+        d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=26, fill=(20, 20, 20), outline=PAPER, width=3)
+        f_c = _font("GmarketSansBold.otf", 74)
+        d.text((cx0 + 34, cy0 + 40), "COMING", font=f_c, fill=(20, 20, 20), stroke_width=3, stroke_fill=PAPER)
+        d.text((cx0 + 34, cy0 + 122), "SOON", font=f_c, fill=PAPER)
+        f_p = _font("GmarketSansBold.otf", 26); pill = "2027.01.27 OPEN"
+        pw = d.textlength(pill, font=f_p)
+        d.rounded_rectangle([cx0 + 34, cy1 - 78, cx0 + 34 + pw + 40, cy1 - 32], radius=23, fill=ACC)
+        d.text((cx0 + 54, cy1 - 68), pill, font=f_p, fill=INK)
+    elif kind == "community":  # 12-20 커뮤니티: 말풍선 셋 (묻고 답하기)
+        f_b = _font("GmarketSansBold.otf", 30)
+        bubbles = [((x0 + 20, y0 + 20, x0 + 330, y0 + 120), "이직 언제 하죠?", (38, 38, 38), PAPER, "l"),
+                   ((x0 + 90, y0 + 150, x1 - 10, y0 + 250), "환승이 정답!", ACC, INK, "r"),
+                   ((x0 + 20, y0 + 280, x0 + 350, y0 + 380), "투잡 뭐부터?", (38, 38, 38), PAPER, "l")]
+        for (bx0, by0, bx1, by1), t, fill, fg, side in bubbles:
+            d.rounded_rectangle([bx0, by0, bx1, by1], radius=30, fill=fill)
+            tx = bx0 + 40 if side == "l" else bx1 - 40
+            d.polygon([(tx, by1 - 2), (tx + (24 if side == "l" else -24), by1 - 2), (tx + (4 if side == "l" else -4), by1 + 26)], fill=fill)
+            d.text(((bx0 + bx1) / 2 - d.textlength(t, font=f_b) / 2, (by0 + by1) / 2 - 18), t, font=f_b, fill=fg)
     elif kind == "salary":    # 직급별 연봉 막대: 사원 → 부장, 마지막만 형광
         labels, hs = ["사원", "대리", "과장", "차장", "부장"], [0.34, 0.5, 0.66, 0.82, 1.0]
         bw, gap, base = 58, 22, y1 - 34
