@@ -1757,3 +1757,11 @@ button.a6k-fc:active .a6k-av{transform:scale(.96)}
 .tjx-rules{background:rgba(6,8,20,.72)}.tjx-rules-box{left:50%!important;top:50%!important;transform:translate(-50%,-50%);width:min(340px,calc(100vw - 24px))}.tjx-rules-box ul{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:8px}.tjx-rules-box li{background:rgba(255,90,78,.1);border:1px solid rgba(255,90,78,.35);border-radius:10px;padding:8px 10px}.tjx-rules-box li b{display:block;font-size:15px}.tjx-rules-box li span{font-size:12.5px;opacity:.85}.tjx-rules-box p{font-size:12.5px;opacity:.85;margin:6px 0 10px}
 /* 12-17 장소 화면 위 '다른 곳' 줄 · 사람 창 '가기' */
 .tjx-plc{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin-bottom:4px;scrollbar-width:none}.tjx-plc::-webkit-scrollbar{display:none}.tjx-plc button{flex:none;position:relative;display:inline-flex;align-items:center;gap:4px;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.tjx-plc button.on{background:#f5c04e;color:#2a1a00;border-color:#f5c04e;font-weight:700}.tjx-plc b{color:#ff8a5c;font-size:12px}.tjx-plc button.on b{color:#a3300f}.tjx-plc i{width:6px;height:6px;border-radius:50%;background:#7fd1ff;display:block}.tjx-cwgo{margin:4px 0 6px}
+/* 12-20 새 동네(강변 공원 · 병원·학원가): 지도 아래 작은 그림(계절 없음) 위에 칸 핀. 핀 꼴은 큰 지도(.a6mp-pin) 그대로. 접두사 tjr- */
+.tjr-subs{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.tjr-sub{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.tjr-sub-h{display:flex;align-items:baseline;gap:8px;padding:7px 12px}
+.tjr-sub-h b{flex:none;font-size:14px}
+.tjr-sub-h span{flex:1;min-width:0;color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tjr-sub-h em{flex:none;font-style:normal;border:1px solid #7a2b3c;background:#3a1420;color:#ffc9d6;border-radius:99px;padding:2px 9px;font-weight:700;font-size:11.5px}
+.tjr-sub .a6mp.tjr-sub-m{border-radius:0;max-height:none}

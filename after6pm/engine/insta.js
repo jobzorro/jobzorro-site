@@ -621,7 +621,7 @@ export function act(s, r, id, arg, boost = 1) {
     // 일관성: 감각은 '컨셉대로'의 완성도에만
     const c0 = I.cons;
     if (kind === "on") I.cons = clamp(I.cons + (2.5 + (s.st.sense || 0) / 40) * (1 - I.cons / 130), 0, 100);
-    else if (kind === "drift") { I.cons = clamp(I.cons - 4 + (pc?.two ? IPL.K.two : 0), 0, 100); s.mental = clamp(s.mental + 1, 0, 100); } // 12-19 형식·성격이 둘 다 다른 글은 일관성이 더 빠진다
+    else if (kind === "drift") { I.cons = clamp(I.cons + (pc ? IPL.K.drift : -4) + (pc?.two ? IPL.K.two : 0), 0, 100); s.mental = clamp(s.mental + 1, 0, 100); } // 12-19 형식·성격이 둘 다 다른 글은 일관성이 더 빠진다
     else { I.cons = clamp(I.cons - 12, 0, 100); s.mental = clamp(s.mental + 3, 0, 100); }
     if (IG_RPG_ON && I.rpg && kind === "on") I.cons = clamp(I.cons + RPG.IG_G.cons * RPG.lowLv(I.rpg, I.cc.topic) + tx(s, "cons"), 0, 100); /* 12-15 묶음 5: 톤 고정·룸인 액자 */ // 12-14 묶음 2: 분야 Lv1~3 컨셉대로 글의 일관성 +0.1/단계(12-16 밸런스: 예전 +0.3)
     if (id === "in_reel" && I.cc.fmt !== "reels") I.cons = clamp(I.cons - 2, 0, 100);

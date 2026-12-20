@@ -3,6 +3,9 @@
 // 문단은 다섯 개(여섯 장 중 한 장은 안 쓴다). 문단마다 제한 시간. 맞으면 독자 댓글 "N화의 그 장면이 여기서!", 틀리면 "설정 붕괴 아닌가요?".
 // '노트 다시 보기'는 한 판에 한 번(1.5초 다시 보임, 그동안 문단 시간은 멈춘다, 점수 −0.05).
 // opts.ctx: { g: 웹소설 엔진 장르 키(hyun·rofan·murim·fan·regress … 없으면 아무 벌), title: 작품 제목(없으면 벌마다 지어 둔 제목) }
+// opts.ctx.n = 이번이 몇 번째 판(12-20 고수 판). 카드 뒷면 번호는 자리 번호다(자리가 바뀌면 번호도 그 자리 것으로 바뀐다)
+//   다섯 번째 판부터: [대사] 여는 댓글이 고수 판 말로 · [패] 안 쓰는 한 장이 쓰는 카드와 무늬가 같은 '닮은 떡밥' · [규칙] 뒤집은 뒤 두 장이 자리를 바꾼다(보이게 움직인다)
+//   열 번째 판부터: 위에 더해 [규칙] 자리 바꿈이 두 번 · 보는 시간 5 → 4초 · 문단 시간 6.5 → 5.5초 · [대사] 여는 댓글이 한 번 더 바뀐다
 // 시험 자동 조작 window.__mgdbg.webnovel4: "good" 다 맞힘 · "bad" 다 틀림 · "half" 번갈아 · "peek" 노트 한 번 보고 다 맞힘 · "idle" 안 누름(시간 초과)
 // mg.js 와 서로 불러 쓰므로, 맨 위에서는 불러온 것을 바로 쓰지 않는다(함수 안에서만).
 import { frame, SFX, tone, vib, pick, shuffle, clamp, RM } from "../mg.js";
@@ -82,6 +85,15 @@ const C_NG = ["설정 붕괴 아닌가요?", "어… 이게 왜 여기서 나와
 const C_NO = ["여기 빈칸 아닌가요?", "문장이 중간에 끊겼어요 작가님", "뭔가 빠진 것 같은데… 오타죠?"];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const N = 5, SHOW = 5, LIM = 6.5, PEEK = 1500, PEEK_COST = 0.05;
+const PRO = { at: [5, 10], show2: 4, lim2: 5.5, swap: [1, 2] }; // 12-20 고수 판
+const C_PRO = [["작가님 이번엔 떡밥이 닮은 게 있던데요?", "카드 자리 바뀌는 거 저만 봤나요", "정주행 세 번째인데 이번 화는 진짜 긴장돼요"], ["이 작가님 떡밥은 두 번 꼬아요. 집중!", "완결 화는 원래 자리부터 헷갈리게 하죠", "1화부터 메모하면서 읽었어요. 덤벼요"]];
+// 닮은 떡밥: 같은 무늬, 다른 이름(떡밥 이름 → 닮은 이름. 없으면 이름 앞에 '가짜')
+const TWIN = { "낡은 열쇠": "녹슨 열쇠고리", "스승의 반쪽 편지": "빈 편지 봉투", "이름 없는 무덤": "새로 판 무덤", "왼손의 흉터": "오른손의 굳은살", "말하는 까마귀": "떨어진 깃털", "멈춘 나침반": "새 나침반", "붉은 달의 예언": "흰 달의 노래", "금 간 반지": "새로 산 반지",
+  "옛날 폴더폰": "새 폴더폰", "구겨진 복권": "찢어진 영수증", "부장의 사원증": "신입 사원증", "거꾸로 도는 시계": "멈춘 손목시계", "창가의 화분": "말라 버린 화분", "빨간 주식 수첩": "파란 가계부", "13층 비상구": "12층 비상구", "식은 믹스커피": "식은 아메리카노",
+  "시들지 않는 장미": "시든 장미", "계약서 뒷장": "계약서 앞장", "금 간 손거울": "새 손거울", "한 짝뿐인 장갑": "새 장갑 한 켤레", "독이 든 찻잔": "빈 찻잔", "은빛 고양이": "검은 고양이", "어머니의 단검": "아버지의 단검", "끊긴 자장가": "새 자장가",
+  "찢어진 비급": "새로 쓴 비급", "사부의 술병": "빈 술병", "녹슨 철검": "새로 벼린 철검", "대숲의 발자국": "대숲의 바람 소리", "반쪽 옥패": "깨진 옥패", "점소이의 눈빛": "주인의 눈빛", "검은 피": "붉은 피", "울리지 않는 종": "깨진 종",
+  "빌려준 우산": "잃어버린 우산", "영화표 두 장": "버스표 두 장", "지워진 사진": "새로 찍은 사진", "한쪽 이어폰": "새 이어폰", "뜨다 만 목도리": "새로 산 목도리", "옥상의 방울토마토": "마트 방울토마토", "냉장고의 쪽지": "책상의 쪽지", "현관 비밀번호": "바뀐 비밀번호",
+  "멈춘 벽시계": "새 벽시계", "단추 하나": "떨어진 실밥", "3초짜리 부재중": "스팸 문자", "잠기지 않은 뒷문": "잠긴 현관문", "짖지 않은 개": "짖는 개", "편의점 영수증": "카드 명세서", "기울어진 액자": "새 액자", "왼쪽 신발": "오른쪽 신발" };
 
 const CSS = `
 .a6wn4{position:absolute;inset:0;display:flex;flex-direction:column;gap:7px;padding:8px;background:radial-gradient(ellipse at 50% 0%,#2c2a3e,#12141f 70%);overflow:auto}
@@ -136,11 +148,13 @@ export const GAME = {
   run(host, ez, finish, skill, opts) {
     const dbg = typeof window !== "undefined" && window.__mgdbg ? window.__mgdbg : null, auto = dbg && dbg.webnovel4;
     const X = (opts && opts.ctx) || {}, set = SETS[GMAP[X.g]] || SETS[pick(Object.keys(SETS))];
-    const ezf = 1 + ((+ez || 1) - 1) * 0.5, lim = LIM * ezf, title = X.title ? String(X.title) : pick(set.tt);
+    const pn = Number.isFinite(+X.n) ? +X.n : 1, pro = pn >= PRO.at[1] ? 2 : pn >= PRO.at[0] ? 1 : 0; /* 12-20 고수 판 */
+    const ezf = 1 + ((+ez || 1) - 1) * 0.5, lim = (pro >= 2 ? PRO.lim2 : LIM) * ezf, title = X.title ? String(X.title) : pick(set.tt);
     const eps = shuffle(EPS).slice(0, 6);
     const cards = shuffle(set.it).slice(0, 6).map(([e, t, ps], i) => ({ i, e, t, p: pick(ps), ep: eps[i] }));
     const qs = shuffle(cards).slice(0, N);
-    const F = frame(host, "webnovel4", "작가님 떡밥이요", "", "", `<button class="mg-btn a6wn4-pk" data-peek disabled>📓 노트 다시 보기 <small>(한 번)</small></button>`);
+    if (pro) { const un = cards.find((c) => !qs.includes(c)), tw = pick(qs); if (un && tw) { un.e = tw.e; un.t = TWIN[tw.t] || `가짜 ${tw.t}`; } } /* 안 쓰는 한 장 = 닮은 떡밥 */
+    const F = frame(host, "webnovel4", pro ? "작가님 떡밥이요 · 고수 판" : "작가님 떡밥이요", "", "", `<button class="mg-btn a6wn4-pk" data-peek disabled>📓 노트 다시 보기 <small>(한 번)</small></button>`);
     F.stage.insertAdjacentHTML("beforeend", `<div class="a6wn4"><div class="a6wn4-ms"><div class="a6wn4-hd"><b>『${esc(title)}』</b><span>완결 원고</span></div><div class="a6wn4-pg"><p class="tip">앞에 뿌려 둔 떡밥 여섯 장이에요.<br>뭐가 몇 번 자리인지 외워요.</p></div></div>
       <div class="a6wn4-cm"><i>💬</i><div><small></small><b></b></div></div>
       <div class="a6wn4-cd">${cards.map((c) => `<button class="up" data-i="${c.i}" aria-label="${c.i + 1}번 카드"><span class="f"><small>${c.ep}화</small><em>${c.i + 1}</em><i>${c.e}</i><b>${c.t}</b></span><span class="k"><b>${c.i + 1}</b></span></button>`).join("")}</div></div>`);
@@ -167,8 +181,22 @@ export const GAME = {
       cm.className = "a6wn4-cm " + cls; void cm.offsetWidth; cm.classList.add("pop");
     };
     const score = () => { F.sc.textContent = `${hits}/${N}`; };
+    // 12-20 고수 판: 뒤집은 뒤 두 장이 자리를 바꾼다. 자리 번호는 자리에 붙어 있다(옮겨 간 카드는 새 자리 번호를 단다)
+    const grid = IN.querySelector(".a6wn4-cd"), posOf = (b) => [...grid.children].indexOf(b);
+    const relabel = () => { [...grid.children].forEach((b, k) => { b.querySelector(".k b").textContent = k + 1; b.querySelector(".f em").textContent = k + 1; b.setAttribute("aria-label", `${k + 1}번 카드`); }); };
+    const swap = (left, then) => {
+      if (left <= 0) return then();
+      const [a, b] = shuffle(btns).slice(0, 2); a.style.outline = b.style.outline = "3px solid #f5c04e"; SFX.tok(); vib(8);
+      later(() => {
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), tmp = document.createElement("i");
+        grid.insertBefore(tmp, a); grid.insertBefore(a, b); grid.insertBefore(b, tmp); tmp.remove(); relabel();
+        if (!RM()) for (const [el, r0] of [[a, ra], [b, rb]]) { const r1 = el.getBoundingClientRect(); el.animate([{ transform: `translate(${r0.left - r1.left}px,${r0.top - r1.top}px)` }, { transform: "none" }], { duration: 520, easing: "ease-in-out" }); }
+        SFX.sweep(); later(() => { a.style.outline = b.style.outline = ""; swap(left - 1, then); }, 700);
+      }, 650);
+    };
     const hide = () => {
       btns.forEach((b) => face(b, false)); SFX.sweep(); F.bar.style.transform = "scaleX(1)";
+      if (pro) { pg.innerHTML = `<p class="tip">${PRO.swap[pro - 1] > 1 ? "카드가 두 번 자리를 바꿔요." : "카드 두 장이 자리를 바꿔요."}<br>잘 보세요.</p>`; return later(() => swap(PRO.swap[pro - 1], () => later(next, 350)), 600); }
       later(next, 550);
     };
     const next = () => {
@@ -190,7 +218,7 @@ export const GAME = {
       const left = T.left(); T.stop();
       const q = qs[qi], c = cards[+b.dataset.i], good = c === q;
       bl.textContent = c.t; bl.classList.add(good ? "ok" : "ng");
-      res.push({ ok: good, t: q.t, n: q.i + 1 });
+      res.push({ ok: good, t: q.t, n: posOf(btns[q.i]) + 1 });
       if (good) { hits++; spdSum += clamp(left / lim, 0, 1); b.disabled = true; b.classList.add("ok"); face(b, true); F.hit(b, 1, "#5fe0a0"); say(C_OK, "ok", q.ep); }
       else { b.classList.add("ng"); face(b, true); F.miss(b); say(C_NG, "ng", q.ep); later(() => { b.classList.remove("ng"); face(b, false); }, 850); }
       score(); later(next, 1050);
@@ -198,7 +226,7 @@ export const GAME = {
     const timeUp = () => {
       if (phase === "peek") return later(timeUp, 200);
       if (phase !== "play") return; phase = "lock"; pk.disabled = true;
-      const q = qs[qi]; bl.textContent = "?"; bl.classList.add("ng"); res.push({ ok: false, t: q.t, n: q.i + 1 });
+      const q = qs[qi]; bl.textContent = "?"; bl.classList.add("ng"); res.push({ ok: false, t: q.t, n: posOf(btns[q.i]) + 1 });
       F.miss(bl); say(C_NO, "ng", q.ep); later(next, 1050);
     };
     const peek = () => {
@@ -221,7 +249,7 @@ export const GAME = {
       if (all) { SFX.end(); if (!RM()) F.burst(pg, "#ffd166", 14); } else if (!hits) { tone(180, 0.25, "sawtooth", 0.1, -60); }
       setTimeout(() => { over = true; if (!host.isConnected) return; finish(sc, line, extra, [["떡밥 회수", hits / N], ["빠르기", spd], ["노트 없이", peeked ? 0.4 : 1]]); }, 900);
     };
-    score(); cmN.textContent = pick(NICK_A) + pick(NICK_B); cmT.textContent = pick(C_OPEN);
-    later(() => { SFX.whoosh(); T = clock(SHOW * ezf, hide, false); }, 400);
+    score(); cmN.textContent = pick(NICK_A) + pick(NICK_B); cmT.textContent = pick(pro ? C_PRO[pro - 1] : C_OPEN);
+    later(() => { SFX.whoosh(); T = clock((pro >= 2 ? PRO.show2 : SHOW) * ezf, hide, false); }, 400);
   },
 };

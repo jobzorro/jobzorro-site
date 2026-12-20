@@ -5,11 +5,11 @@
 // - 이 투잡만의 규칙: 방문은 약속이다. 회사 야근과 부딪치고, 대신 보낼 수 없다. 사전 만남을 건너뛰면 사고가 잦다.
 // 돈 단위 만원. 규약: engine/jobs/README.md. 숫자는 PS_BAL 한곳에(봇 시험: 환경변수 PSB).
 import * as D from "../defs.js";
-import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk } from "../core.js";
+import { addMoney, log, won, gainStat, creditRoom, addLoan, CHAR, jo, helperPower, mod, ensureRel, pushUnl, clientOk, txPick, txOk } from "../core.js"; /* txPick · txOk: 12-20 되풀이 글 돌리기 */
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js";
 import * as SPX from "./petsit_species.js"; /* 12-19 종 일곱 갈래 · 돌봄 노트 · 문의 카드 · 직원에게 맡김(스위치 PS_SPECIES_ON. 꺼져 있으면 SPX.ON 이 false 라 아래 갈래가 하나도 안 돈다) */
-import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
+import { RD } from "../round.js"; /* 12-20 3회차 특전 값(RD.r34) */ import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const PS_BAL = {
@@ -99,10 +99,38 @@ function ev(s, r, home) {
         { t: "산책 시간을 늘려 낮 소리를 줄인다", eff: { hp: -4 }, text: "직원들이 하루 두 번 더 나간다. 소리는 줄었고 일은 늘었다." },
         { t: "기준 안이라고 버틴다", eff: { mental: -3 }, text: "구청에서 사람이 나왔다. 이번에는 넘어갔다. 다음에는 모르겠다." }] },
   ];
-  const e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
-  if (e.id === "late") C.lateT = s.t;
+  let e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
+  if (e.id === "late") { C.lateT = s.t; e = lateDress(s, e, hn); } // 12-20 야근 글 여러 벌(직급·회사·나이별, 바로 전 벌은 건너뛴다). 선택지 차례·효과(ps_ev late)는 그대로
   s._psEv = { id: e.id, h: home?.id };
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
+}
+
+// 12-20 재미 재검토 2번: '오늘 야근이다'가 판당 18.8번 같은 글로 나왔다 → 직급·회사 종류·나이에 맞는 글 여러 벌. 고르는 법은 core.js txPick(판 씨앗 해시, 바로 전 벌 건너뜀, 저장 s.txv.psLate).
+//   선택지 차례는 셋 다 같은 뜻: 0 사정을 말하고 제시간에 간다(회사 눈치 +8) · 1 일을 끝내고 늦게 간다(스태미너 −6) · 2 다른 사람을 보낸다(단골을 잃을 수 있다)
+export const LATE_V = [
+  { id: "jr1", rk: [0, 1], t: "막내는 남는 자리", x: (hn) => `6시 반에 ${hn} 방문이 있다. 6시 5분, 선배가 모니터 너머로 말한다. "이거 내일 아침 회의 자료야. 막내가 좀 정리해 줘."`,
+    c: [["\"오늘 선약이 있어서요\" 하고 나간다", "자료는 새벽에 집에서 마저 했다. 선배는 아침에 아무 말도 안 했다. 그게 더 무서웠다."], ["자료를 끝내고 밤 11시에 간다", "밥그릇 앞에서 기다리던 눈이 원망스러웠다. 방문 기록에 도착 시간을 그대로 적었다."], ["친구에게 대신 가 달라고 한다", "친구가 보낸 사진에 낯선 운동화가 찍혀 있었다. 보호자가 물었다. \"오늘은 다른 분이 오셨어요?\""]] },
+  { id: "jr2", rk: [0, 1], t: "\"30분이면 돼\"", x: (hn) => `6시 40분에 ${hn} 방문이 있다. 6시 정각, 옆자리 선배가 의자를 끌고 온다. "미안한데 이 엑셀 한 번만 봐 줄래? 30분이면 돼." 30분이었던 적은 없다.`,
+    c: [["\"내일 아침에 제일 먼저 볼게요\" 하고 나간다", "선배는 웃으며 괜찮다고 했다. 다음 날 그 엑셀은 다른 사람 이름으로 올라가 있었다."], ["다 봐 주고 밤 11시에 간다", "30분은 세 시간이 됐다. 문을 열자 고양이가 현관에 앉아 있었다. 기다린 얼굴이었다."], ["친구에게 대신 가 달라고 한다", "친구는 비밀번호를 두 번 틀렸다. 문 앞 카메라 알림이 보호자 휴대폰으로 갔다."]] },
+  { id: "mid1", rk: [2, 3], t: "팀원 보고서가 터졌다", x: (hn) => `7시에 ${hn} 방문이 있다. 6시 10분, 팀원이 사색이 돼서 온다. "내일 보고 숫자가 다 틀렸어요." 같이 봐 줄 사람은 나뿐이다.`,
+    c: [["고칠 곳만 짚어 주고 7시에 나간다", "팀원은 새벽에 고친 파일을 보냈다. 다음 날 옆 팀에서 들렸다. \"그 팀 선배는 칼퇴하더라.\""], ["같이 고치고 밤 11시에 간다", "숫자는 맞췄다. 방문은 네 시간 늦었다. 보고서에 도착 시간을 그대로 적었다."], ["친구에게 대신 가 달라고 한다", "친구가 문 앞에서 찍은 사진을 보호자가 알아봤다. \"이분은 누구세요?\""]] },
+  { id: "sr1", rk: [4, 6], t: "보고 전날 저녁", x: (hn) => `7시에 ${hn} 방문이 있다. 6시, 비서실에서 전화가 왔다. "내일 보고 자료, 오늘 저녁에 한 번 같이 보시죠." 내 자리에서 빠질 수 있는 저녁이 아니다.`,
+    c: [["다른 날로 미뤄 달라고 한다", "\"급한 집안일이 있어서요.\" 거짓말은 아니다. 다음 날 비서실 목소리가 반 톤 낮았다."], ["자료를 보고 밤 11시에 간다", "회의실 불을 끄고 나온 게 10시 반. 엘리베이터 안에서 사료 봉지 무게를 계산했다."], ["친구에게 대신 가 달라고 한다", "친구가 사진을 잘못 보냈다. 보호자 휴대폰에 낯선 사람의 셀카가 떴다."]] },
+  { id: "a40", rk: [1, 3], age: [40, 99], t: "어린 팀장의 '잠깐 회의'", x: (hn) => `7시에 ${hn} 방문이 있다. 5시 50분, 나보다 열 살 어린 팀장이 "잠깐 회의 좀 하시죠" 한다. 화이트보드에 '오늘 안에'라고 적혀 있다.`,
+    c: [["\"저는 7시에 일어나야 해요\" 하고 미리 말한다", "팀장은 \"아, 네\" 하고 회의를 40분 만에 끝냈다. 다음 주 업무 분장표에서 내 칸이 조금 줄었다."], ["회의를 끝내고 밤 11시에 간다", "회의는 두 시간 반. 결론은 '내일 다시'. 밤길에 무릎이 시큰거렸다."], ["친구에게 대신 가 달라고 한다", "친구가 사료를 두 배로 부었다. 보호자가 체중계 사진을 보내왔다. \"오늘 누가 오셨어요?\""]] },
+  { id: "fin", co: ["fin"], t: "월말 마감, 3만 2천 원", x: (hn) => `7시에 ${hn} 방문이 있다. 월말 마감인데 숫자 한 줄이 안 맞는다. 맞을 때까지 아무도 못 일어난다. 6시 반, 차이는 아직 3만 2천 원.`,
+    c: [["\"제 몫은 다 봤습니다\" 하고 나간다", "차이는 밤 9시에 다른 사람이 찾았다. 다음 날 팀장이 그 사람에게만 커피를 샀다."], ["끝까지 찾고 밤 11시에 간다", "3만 2천 원은 수수료 한 줄이었다. 방문은 네 시간 늦었다. 사과 문자를 길게 썼다."], ["친구에게 대신 가 달라고 한다", "친구가 문을 열자 강아지가 짖었다. 옆집에서 보호자에게 바로 전화가 갔다."]] },
+  { id: "pub", co: ["public"], t: "공문 한 장", x: (hn) => `7시에 ${hn} 방문이 있다. 5시 40분, 감사 자료 제출이 내일 아침으로 당겨졌다는 공문이 내려왔다. 과 전체가 남는다.`,
+    c: [["양해를 구하고 7시에 나간다", "과장은 \"다녀와요\" 했다. 그 말이 다음 날 회의에서 한 번 더 나왔다. \"어제 먼저 간 사람도 있고.\""], ["자료를 내고 밤 11시에 간다", "제출 버튼은 10시 40분에 눌렀다. 밥그릇은 비어 있었다. 기록장에 시간을 그대로 적었다."], ["친구에게 대신 가 달라고 한다", "친구가 엘리베이터에서 보호자의 이웃과 마주쳤다. 소문은 보호자보다 빨랐다."]] },
+  { id: "st", co: ["startup"], t: "배포 날", x: (hn) => `7시에 ${hn} 방문이 있다. 6시 반, 사내 메신저에 대표가 쓴다. "오늘 배포 같이 지켜봐요. 다들 남는 거죠?" 엄지 이모지가 열두 개 달렸다.`,
+    c: [["\"전 7시에 빠질게요\" 하고 나간다", "배포는 9시에 터졌다. 다음 날 회고 문서에 '그때 누가 있었으면'이라는 줄이 있었다."], ["배포를 보고 밤 11시에 간다", "배포는 10시 반에 끝났다. 고양이는 화장실 앞에서 나를 노려봤다."], ["친구에게 대신 가 달라고 한다", "친구가 보낸 영상에 내 목소리가 아닌 목소리가 \"나비야\" 하고 있었다. 보호자가 그걸 봤다."]] },
+  { id: "big", co: ["big", "mid"], t: "본부장 보고가 당겨졌다", x: (hn) => `7시에 ${hn} 방문이 있다. 6시, 본부장 보고가 내일 아침 8시로 당겨졌다. 자료는 아직 반쯤이다. 팀장이 말없이 야식 메뉴판을 돌린다.`,
+    c: [["내 몫을 넘기고 7시에 나간다", "남은 사람들 사이에서 야식이 하나 줄었다. 다음 날 아침, 내 몫 슬라이드에 누가 빨간 펜을 댔다."], ["보고를 끝내고 밤 11시에 간다", "야식은 식었고 방문은 늦었다. 보호자에게 늦은 이유를 한 줄로 적어 보냈다."], ["친구에게 대신 가 달라고 한다", "친구가 문 앞에서 찍은 사진을 보호자가 알아봤다. \"이분은 누구세요?\""]] },
+];
+export function lateDress(s, e, hn) {
+  const L = [{ id: "0" }, ...LATE_V.filter((v) => txOk(s, v))], v = txPick(s, "psLate", L);
+  if (!v || v.id === "0") return e;
+  return { ...e, t: v.t, x: v.x(hn), c: e.c.map((c, i) => ({ ...c, t: v.c[i]?.[0] ?? c.t, text: v.c[i]?.[1] ?? c.text })) };
 }
 
 // ───────── 12-01 보드 단계화(PS_STAGE_ON, 대표 "오케이") ─────────
@@ -150,8 +178,24 @@ export function stageTest(s, g, unlock) { // 시험 화면용: 그 단계까지 
   if (!unlock) return null; C.stg.sg = g; const sc = []; stageTick(s, [], sc); return sc[0] || null;
 }
 
+// ───────── 12-20 3회차 특전 '지난 장부'(engine/r34.js 가 부른다. 스위치 D.R34_ON) ─────────
+// ledRec: 판 끝에 다음 인생으로 넘길 단골(신뢰 40 넘은 집, 신뢰 높은 순 · 많아야 5집 · 인물 집은 빼고). ledBack: 그 집이 첫해에 먼저 연락해 온다(사전 만남을 마친 채 · 신뢰 RD.r34.back.trust)
+export function ledRec(s) {
+  const C = s?.petsit; if (!C?.homes?.length) return null;
+  const L = C.homes.filter((h) => h.trust >= 40 && !h.who && h.n).sort((a, b) => b.trust - a.trust).slice(0, 5).map((h) => ({ n: h.n, ...(h.sp ? { sp: h.sp } : {}), ...(h.an ? { an: h.an } : {}), ...(h.pet ? { pet: h.pet } : {}), y: Math.max(0, Math.floor((s.t - (h.since ?? s.t)) / 12)) }));
+  return L.length ? L : null;
+}
+export const ledReady = (s) => !!s?.petsit && Array.isArray(s.petsit.homes) && s.petsit.homes.length < homeCap(s);
+export function ledBack(s, p) {
+  const C = s.petsit; if (!ledReady(s) || !p?.n) return null; if (C.homes.some((h) => h.n === p.n)) return "";
+  const h = { id: "H" + (++C.seq), n: p.n, trust: RD.r34.back.trust + mod(s, "psTrust", 0), pre: true, since: s.t, wk: 0, done: 0, rb: 1 };
+  if (SPX.ON) { const k = p.sp && SPX.SPECIES[p.sp] ? p.sp : SPX.spOfName(p.n); h.sp = k; if (p.an) h.an = p.an; if (p.pet) h.pet = p.pet; h.ck = (SPX.SPECIES[k].q || []).map((_, i) => i).slice(0, 3); SPX.noteOf(s, k, true); }
+  C.homes.push(h);
+  return `펫시팅: ${p.n}. 지난 인생${p.y >= 1 ? `에서 ${p.y}년을 맡은` : "의"} 단골 집에서 먼저 연락이 왔다. 현관 비밀번호도, 숨는 자리도 이미 안다`;
+}
+
 export default {
-  key: "petsit", prefix: "ps_", hubName: "펫시팅",
+  key: "petsit", prefix: "ps_", hubName: "펫시팅", ledRec, ledBack, /* 12-20 3회차 특전 지난 장부 */
   init: () => ({ v: 1, homes: [], seq: 0, inq: 0, promo: 0, rep: 0, edu: 0, rating: 4.6, reviews: 0, lv: 0, clash: 0, missed: 0, evT: -99, months: 0, cum: 0, hist: [], last: null,
     g: { cert: false, place: false, reg: false, ins: false, staff: false }, certN: 0, regT: null, ins: 0, staff: 0, care: 0, br: 0, mem: 0, mpromo: 0, proT: null, strike: 0 }),
   money: { inc: ["펫시팅 수입"], exp: ["펫시팅 비용", "펫시팅 센터 개업", "펫시팅 새 지점", "펫시팅 채용"] }, /* 12-17 한 번 드는 돈은 이름을 따로 적는다(장부에서 운영비와 섞이지 않게) */
@@ -195,7 +239,7 @@ export default {
   },
   act(s, r, id, arg, boost = 1) {
     const C = s.petsit, B = PS_BAL, P = pi(s), G = B.gate;
-    if (id === "ps_meet" || id === "ps_accept") { const A = SPX.ON ? SPX.parseArg(s, arg) : null; if (!A?.card?.ref) C.inq = Math.max(0, C.inq - 1); const h = newHome(s, r, id === "ps_meet", A?.card, A?.qs);
+    if (id === "ps_meet" || id === "ps_accept") { const A = SPX.ON ? SPX.parseArg(s, arg) : null; if (!A?.card?.ref) C.inq = Math.max(0, C.inq - 1); const h = newHome(s, r, id === "ps_meet", A?.card, A?.qs); if (MGPm && SPX.ON && id === "ps_meet" && !SPX.isBase(h) && C.sp?.[h.sp]?.cr === h.id) MGPm.event(s, "petsit3", { job: "petsit", h: h.id, sp: h.sp, an: h.an || "", pet: h.pet || "" }); /* 12-20 처음 보는 종의 첫 집 사전 만남 → 미니게임 petsit3 */
       if (!C.c128 && CHAR.c128 && clientOk(s, "c128", { board: "petsit" }) && C.homes.length <= 3 && (!SPX.ON || h.sp === "cat") && r.chance(0.5)) { // 라윤서(c128, customer.board petsit): 첫 단골 가구 중 하나로 들어온다 · 12-06 연인·배우자·전 연인이면 손님 가구로 안 온다
         const known = !!s.rel?.c128; C.c128 = s.t + 1; h.n = "국제선 승무원 집 · 고양이 '대리' 한 마리"; h.who = "c128"; if (SPX.ON) h.sp = "cat"; if (!s.cast.includes("c128")) s.cast.push("c128"); ensureRel(s, "c128");
         return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}`, known ? `${CHAR.c128.name}네 고양이를 맡게 됐어요` : `${CHAR.c128.name}${jo(CHAR.c128.name, "과", "와").slice(CHAR.c128.name.length)} 알게 됐어요`], msg: `${CHAR.c128.name}: "한 달에 열흘은 하늘에 있어요. 비행기 문 닫히기 전에 사진 한 장만요. 그거 보고 이륙해요."` }; } if (SPX.ON && !SPX.isBase(h)) { const S = SPX.SPECIES[h.sp], q = h.ck.map((i) => S.q[i]), g = SPX.stage(s, h.sp); return { lines: [`새 가구: ${h.n}`, `신뢰 ${h.trust}${h.pre ? ` · 확인: ${q.join(" · ")}` : " · 확인 없이 시작"}`, ...(g < 1 ? [`${S.n} 노트: ${SPX.SP_STG[0]}`] : [])], msg: !h.pre ? SPX.SP_TXT.accept : h.ck.length >= 3 ? SPX.SP_TXT.meetAll(q.join(", ")) : SPX.SP_TXT.meetNew(q.join(jo(q[0], "과", "와").slice(q[0].length) + " ")) }; }
@@ -405,4 +449,33 @@ const MG2 = {
         { t: "문자로 사과한다 (멘탈 −1)", eff: { mental: -1 }, text: "\"죄송합니다. 동선을 다시 짜겠습니다.\" 답장은 오지 않았다." }] }; },
   news: "직원들의 하루 동선을 처음으로 짜서 내보냈다.",
 };
-export const mgReady = import("../mg_phase.js").then((M) => { M.reg("petsit2", MG2); return true; }).catch(() => false); /* 시험에서는 await PS.mgReady 뒤에 본다 */
+// ── 12-20 미니게임 '낯가림 통역사'(petsit3, 재미 재검토 5번 ②): 처음 보는 종의 첫 집을 사전 만남으로 받은 달 끝에 사건 장면이 선다. 종 장치(PS_SPECIES_ON)가 켜져 있을 때만 ──
+// 대성공 · 성공 → 사전 만남에서 못 물어본 것까지 확인한 것으로(그 종이 손에 익으면 원래 셋 다 묻는다. 그 범위 안). 대성공은 그 종 노트 +PS_MG3.pt 도.
+// 대성공 → 다음 달 '같은 종 키우는 이웃 소개'(문의 +1, 행동력 1) · 아쉬움 → '그날 밤 내내 숨어 있었어요' 문자(작은 값만). 보통 · 건너뛰기는 지금 그대로. 저장 항목은 따로 없다.
+export const PS_MG3 = { pt: 3, trust: 2 };
+let MGPm = null;
+const mg3H = (s, d) => s.petsit?.homes?.find((x) => x.id === d?.h) || null;
+const mg3All = (s, d, L) => { const h = mg3H(s, d), S = SPX.SPECIES[d?.sp]; if (!h || !S || (h.ck || []).length >= 3) return; h.ck = [0, 1, 2]; L.push(`확인: ${S.q.join(" · ")}`); };
+const MG3 = {
+  job: "petsit", kind: "ev", stat: "sense", tag: "처음 보는 종", name: () => "낯가림 통역사",
+  when: () => SPX.ON,
+  head: (s, d) => `처음 보는 ${d.an || "동물"}, 첫 만남`,
+  sub: (s, d) => `보호자가 있을 때 '${d.pet || "아이"}'에게 먼저 인사해 보기로 했다.`,
+  gain: "몸짓을 잘 읽으면 미처 못 물어본 것까지 알게 돼요. 못 해도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ sp: d.sp || "", an: d.an || "", pet: d.pet || "" }),
+  scene: (s, d) => { const h = mg3H(s, d), an = d.an || SPX.SPECIES[d.sp]?.n || "동물", pet = d.pet || "아이";
+    return { title: `처음 보는 아이, '${pet}'`, bg: "home", text: `${h ? h.n.split(" · ")[0] + " " : ""}사전 만남 날. ${an} '${pet}'${jo(pet, "이", "가").slice(pet.length)} 구석에서 이쪽을 본다. 보호자가 말했다. "처음 보는 사람한테는 낯을 좀 가려요."`,
+      yes: "몸짓을 보며 천천히 다가가 본다", no: "보호자 말만 받아 적는다", noText: "물어볼 것만 받아 적었다. 인사는 첫 방문 때 하기로 했다." }; },
+  great(s, d, L) { mg3All(s, d, L); if (SPX.SPECIES[d?.sp]) { L.push(`${SPX.SPECIES[d.sp].n} 노트 +${PS_MG3.pt}`); SPX.addPt(s, d.sp, PS_MG3.pt, L); } },
+  good: (s, d, L) => mg3All(s, d, L),
+  said: (s, d, t) => ({ great: `${jo(d.pet || "아이", "이", "가")} 손 냄새를 맡고 코를 댔다. 보호자가 웃었다. "얘가 처음 보는 사람한테 이러는 거 처음이에요." 못 물어본 것까지 다 들었다.`, good: "몇 번 머뭇거렸지만 손 가까이까지 갔다. 보호자가 이것저것 더 알려 줬다.", mid: "반쯤 다가갔다가 멈췄다. 인사는 첫 방문 때 마저 하기로 했다.", fail: "괜히 다가갔다가 숨어 버렸다. 보호자가 \"원래 그래요\"라며 웃어 넘겼다." }[t] || ""),
+  card: (s, d) => ({ title: "보호자가 먼저 꺼낸 말", bg: "home", text: `${jo(d.pet || "아이", "이", "가")} 처음 본 사람에게 다가간 걸 보고 보호자가 말했다. "같은 ${d.an || "동물"} 키우는 이웃이 시터를 못 구해서요. 소개해 드려도 될까요?"`,
+    choices: [{ t: "소개를 받는다 (펫시팅 문의 +1 · 다음 달 행동력 −1)", eff: { ap: -1 }, text: "이웃의 연락처를 받아 적었다.", run: (s2) => { const C = s2.petsit; if (!C) return []; C.inq = (C.inq || 0) + 1; return ["펫시팅 문의 +1"]; } },
+      { t: "지금 맡은 집으로 충분하다", eff: {}, text: "\"자리가 나면 연락드릴게요.\" 보호자가 고개를 끄덕였다." }] }),
+  ask: (s, d) => ({ title: "\"그날 밤 내내 숨어 있었어요\"", bg: "home", text: `보호자에게서 문자가 왔다. "${jo(d.pet || "아이", "이", "가")} 그날 밤 내내 숨어 있었어요. 다음 방문 때 괜찮을까요?"`,
+    choices: [{ t: "몸짓 메모를 정리해 보낸다 (멘탈 −1)", eff: { mental: -1 }, text: "본 몸짓과 다음엔 어떻게 할지를 세 줄로 적어 보냈다. \"꼼꼼하시네요\"가 돌아왔다.", run: (s2) => { const h = mg3H(s2, d); if (!h) return []; h.trust = clamp(h.trust + PS_MG3.trust, 0, 100); return [`그 집 신뢰 +${PS_MG3.trust}`]; } },
+      { t: "다음 방문 때 천천히 하겠다고 한다", eff: {}, text: "\"첫 방문은 멀리서 밥만 주고 올게요.\" 짧게 답했다." }] }),
+  news: "처음 보는 종과 처음으로 몸짓으로 인사했다.",
+  demo: (s) => { const h = s.petsit?.homes?.find((x) => SPX.ON && !SPX.isBase(x)); return h ? { job: "petsit", h: h.id, sp: h.sp, an: h.an || "", pet: h.pet || "" } : { job: "petsit", sp: "small", an: "토끼", pet: "보리" }; },
+};
+export const mgReady = import("../mg_phase.js").then((M) => { MGPm = M; M.reg("petsit2", MG2); M.reg("petsit3", MG3); return true; }).catch(() => false); /* 시험에서는 await PS.mgReady 뒤에 본다 */

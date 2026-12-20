@@ -477,6 +477,15 @@ function addClient(s, r, src) {
   if (MT.ON && !who) MT.deskTag(s, cs.queue[cs.queue.length - 1]); // 12-19 멘티 장부: 손님 이름(판 씨앗 굴림이라 난수 흐름은 그대로)
   cs.newThisMonth++;
 }
+// 12-20 3회차 특전 '지난 장부'(engine/r34.js 가 부른다): 지난 인생에 붙여 보낸 멘티가 첫해에 첨삭 손님으로 찾아온다. 이름은 그대로(장부에도 같은 이름으로 남는다), 값·상품은 보통 손님과 같다
+export const ledReady = (s) => !!s?.cs?.open && (s.cs.niches || []).length > 0;
+export function ledBack(s, p) {
+  const cs = s.cs; if (!ledReady(s) || !p?.n) return null; const r = R(s);
+  const f = p.f === "move" || p.f === "total" ? "career" : p.f, niche = cs.niches.includes(f) ? f : cs.niches[0], prod = prodPick(s, r, niche);
+  cs.queue.push({ id: ++cs.seq, prod, niche, left: D.CS_PRODUCTS[prod].unit, units: D.CS_PRODUCTS[prod].unit, price: priceOf(s, prod, niche), wait: 0, who: null, src: "문의", kmong: false, nf: formNew(s, r, niche) ? 1 : 0, ...(MT.ON ? { nm: p.n, ng: p.g } : {}) });
+  const q = cs.queue[cs.queue.length - 1]; if (rpgLive(s)) rpgTagLight(s, q); if (D.CSDESK_ON) dkVia(s, r, q, "문의"); cs.newThisMonth = (cs.newThisMonth || 0) + 1;
+  return `취업컨설팅: ${p.n} 님의 문의가 들어왔다. 지난 인생에서 ${p.w || "원하던 곳"}에 붙여 보낸 사람이다. 이번 생에선 처음 보는 얼굴인데, 자소서 첫 줄이 그때와 똑같다`;
+}
 function passProb(s, prod) {
   const st = s.st[D.NICHES[s.cs.niche].stat];
   let p = 0.27 + (s.cs.focus > 0 ? 0.05 * s.cs.focus : 0) + (st - 50) / 180 + (s.st.career - 40) / 300 + clamp(((s.st.lang || 0) - 50) / 1000, 0, 0.04) + helperPower(s, "cs_hr") * 0.08 + mod(s, "passBonus", 0) + s.cs.template * 0.015 + (prod === "pkg" ? 0.15 : 0);
@@ -1149,7 +1158,7 @@ export function c2Rate(s, f, tier, o = {}) {
 // 12-19 멘티 장부 고리: 장부(cs_mentee.js)가 자리 · 결과 달을 물을 때 쓰는 손잡이, 문의함에서 받기 · 보내기
 const mtH = (s) => ({ free: (tier) => c2Free(s, tier), sell: (f, tier) => c2Sell(s, f, tier), dueT: (c) => c2DueT(s, { int: (a) => a }, c.f, c.co, c.tier), gap: (c) => (c.f === "public" || c.tier === "mini" ? 0 : c2Gap(c.co, c.job, c.spec)), ptStage: (pk) => ptStage(s, pk), take: (c) => c2Accept(s, c.id).ok });
 export const mtHandle = mtH;
-function c2Take(s, c) { const cs = s.cs, c2 = c2of(s), fee = c.fee; c2.cases.push(c); s.cash += fee; addMoney(s, "inc", "컨설팅", fee); cs.monthRev += fee; cs.clients++; c2.st.n++; c2.st.rev += fee; if (MT.ON) MT.onCase(s, c); }
+function c2Take(s, c) { const cs = s.cs, c2 = c2of(s), fee = c.fee; c2.cases.push(c); s.cash += fee; addMoney(s, "inc", "컨설팅", fee); cs.monthRev += fee; cs.clients++; c2.st.n++; c2.st.rev += fee; if (MT.ON) MT.onCase(s, c); if (c.f === "move" || c.bl?.some((b) => b.k === "quitfirst")) mgEv8(s, c); /* 12-20 이직 멘티 · '퇴사부터 하려는' 멘티가 들어온 달 → 미니게임 cs8 */ }
 export function c2Accept(s, id) {
   const c2 = c2of(s), c = (c2.inbox || []).find((x) => x.id === +id); if (!c) return { ok: false, msg: "" };
   if (!c2Sell(s, c.f, c.tier)) return { ok: false, msg: "지금은 그 상품을 팔지 않아요" };
@@ -2190,4 +2199,30 @@ const MG_CS = {
     news: "후배가 단 첨삭 코멘트를 처음으로 검수했다." },
 };
 // mg_phase.js 를 맨 위에서 불러오면 읽는 순서가 꼬인다(화상과외 · 펫시팅과 같은 까닭) → 다 읽힌 뒤에 불러와 넣는다. 시험에서는 await CS.mgReady 뒤에 본다
-export const mgReady = import("./mg_phase.js").then((M) => { for (const [k, v] of Object.entries(MG_CS)) M.reg(k, v); return true; }).catch(() => false);
+// ── 12-20 cs8 환승 이직술(재미 재검토 5번 ②): 이직 상담 멘티나 '퇴사부터 하려 함'이 걸린 멘티(중고신입 · 이직)를 받은 달 끝에 사건 장면이 선다(한 해 한 번까지). 멘티 장부 스위치(CS_MENTEE_ON)가 켜져 있을 때만 ──
+// 대성공 · 성공 → 그 멘티의 설득이 조금 쉬워진다(c.pb + CS8_MG.great · good. 다시 온 멘티가 "이번엔 내 말 듣는 거다?" 때 받는 값과 같은 꼴). 보통 · 아쉬움 · 건너뛰기는 지금 그대로. 저장 항목은 따로 없다.
+export const CS8_MG = { great: 0.1, good: 0.05 };
+let MGPm = null;
+function mgEv8(s, c) { if (!MGPm || !MT.ON || !D.CS2_ON) return; const P = C2D.PEOPLE[c.pk], role = `${(P?.n || "").replace(/\s*이직$/, "")} ${C2D.JOBS[c.job]?.n || ""}`.trim(); MGPm.event(s, "cs8", { job: "cs", cid: c.id, n: c.nm || "", role }, s.year); }
+const mg8Case = (s, d) => { const c2 = s.cs?.c2; return c2 ? [...(c2.cases || []), ...(c2.inbox || [])].find((x) => x.id === d?.cid) || null : null; };
+const mg8Pb = (s, d, v, L) => { const c = mg8Case(s, d); if (!c || !v) return; c.pb = (c.pb || 0) + v; L.push(`${c.nm || d.n || "멘티"}: 설득이 조금 쉬워요`); };
+MG_CS.cs8 = { job: "cs", kind: "ev", stat: "career", tag: "이직 고민", name: () => "환승 이직술",
+  head: (s, d) => `${d.n || "멘티"}의 이직 고민`, sub: (s, d) => `${d.role ? d.role + " · " : ""}언제 지원하고, 언제 사표를 낼지 같이 정해야 한다.`,
+  gain: "타이밍을 잘 잡아 주면 이 멘티의 설득이 조금 쉬워져요. 못 잡아도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ n: d.n || "", role: d.role || "" }),
+  scene: (s, d) => { const n = d.n || "멘티"; return { title: `${n}의 이직 고민`, bg: "consult",
+    text: `이직 상담을 맡은 ${jo(n, "이", "가")} 묻는다. "언제 지원하고, 언제 사표를 내야 할까요? 솔직히 내일이라도 그만두고 싶어요." 메모장에는 성과급 나오는 달과 마감 달이 적혀 있다.`,
+    yes: "멘티의 달력을 펴고 같이 따져 본다", no: "원칙만 짧게 알려 준다", noText: "\"환승 이직이에요. 붙고 나서 내세요.\" 한 줄 답장을 보냈다." }; },
+  great: (s, d, L) => mg8Pb(s, d, CS8_MG.great, L), good: (s, d, L) => mg8Pb(s, d, CS8_MG.good, L),
+  said: (s, d, t) => ({ great: "공고 많은 달에 지원하고, 처우가 정해진 뒤 성과급까지 받고 사표를 내는 달력이 나왔다. 멘티가 달력을 사진으로 찍어 갔다.", good: "지원할 달은 정했다. 사표 낼 달은 처우를 보고 다시 정하기로 했다.", mid: "달력은 같이 봤는데 날짜가 자꾸 어긋났다. 원칙만 다시 적어 줬다.", fail: "달력이 엉켰다. 멘티는 \"일단 그만두고 생각할래요\"라며 전화를 끊었다." }[t] || ""),
+  card(s, d) { const n = d.n || "멘티";
+    return { title: "\"이 달력, 동기들한테도요\"", bg: "consult", text: `${n}의 메시지가 왔다. "달력에 지원 달이랑 사표 달을 적어 두니 마음이 놓여요. 회사 동기 단톡방에도 이 표 올려도 될까요?"`,
+      choices: [{ t: "빈 달력 표를 만들어 준다 (다음 달 행동력 −1)", eff: { ap: -1, stat: { career: 0.4, write: 0.3 } }, text: "공고 시즌 · 성과급 · 처우 칸을 넣은 빈 달력을 보냈다. 단톡방에 올라갔다고 한다.", run: (s2) => mgRev(s2, 0.5) },
+        { t: "지금은 상담에 집중하자고 한다", eff: {}, text: "\"합격하고 나서 올려요.\" 답장에 웃는 얼굴이 왔다." }] }; },
+  ask(s, d) { const n = d.n || "멘티";
+    return { title: "\"그냥 이번 달에 낼래요\"", bg: "consult", text: `${n}의 메시지다. "저 그냥 이번 달에 사표 내면 안 될까요? 너무 지쳐서요. 쉬면서 준비할게요."`,
+      choices: [{ t: "퇴근 후 통화로 붙잡는다 (스태미너 −3)", eff: { hp: -3, stat: { talk: 0.3 } }, text: "한 시간 통화했다. '합격, 처우, 그다음 사표.' 세 줄을 메모장에 적게 했다." },
+        { t: "본인 뜻에 맡긴다 (멘탈 −1)", eff: { mental: -1 }, text: "\"공백이 길어지면 꼭 연락 주세요.\" 답장은 오지 않았다." }] }; },
+  news: "이직 멘티와 처음으로 지원 달과 사표 달을 같이 정했다.",
+  demo: (s) => { const c = (s.cs?.c2?.cases || []).find((x) => x.f === "move"); return c ? { job: "cs", cid: c.id, n: c.nm || "멘티", role: "" } : { job: "cs", n: "민재", role: "5년 차 마케팅" }; } };
+export const mgReady = import("./mg_phase.js").then((M) => { MGPm = M; for (const [k, v] of Object.entries(MG_CS)) M.reg(k, v); return true; }).catch(() => false);

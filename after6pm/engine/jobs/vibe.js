@@ -17,6 +17,7 @@ const agentRate = (s) => 0.3 - tx(s, "agentCut"); // 하청 몫(반복 수입·�
 const tx = (s, k) => { const T = VR.VB_RPG_ON ? s.vibe?.rpg?.tr : null; return T ? TR.fx(VT.VB_TREE, T, k) : 0; };
 const redoTr = (s) => 1 + tx(s, "redo"); // 재작업 확률 배율(납품 판정과 화면 위험 표시가 같이 쓴다)
 const trN = (s, k) => { const T = VR.VB_RPG_ON ? s.vibe?.rpg?.tr : null; if (T) T[k] = (T[k] || 0) + 1; }; // 칭호용 세기(범위 밖 추가 견적 sc · 재심사 출시 rs · 서버 증설 sv · 역주행 rv)
+import * as MGP from "../mg_phase.js"; // 12-20 미니게임 페이즈(사건 '이게 급해요?'. 등록은 파일 맨 아래, 부르는 곳은 달 마감 단계 오르기)
 import * as UND from "../und.js"; // 11-28 업의 이해도 효과(함수 안에서만 쓴다. und.js 도 이 파일의 DOMS 를 읽으므로 맨 위에서 값을 꺼내 쓰지 않는다. 스위치 UND_ON 이 꺼져 있으면 늘 0 · false)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -1384,7 +1385,8 @@ export default {
     if (up) {
       V.lv++; if (V.lv === 4 && !V.niche) V.niche = bc[0];
       notes.push(`바이브코딩 Lv${V.lv} ${LV[V.lv].n}! 풀린 것: ${LV[V.lv].unlock}`); log(s, `바이브코딩 Lv${V.lv} ${LV[V.lv].n}`, "work");
-    }
+      if (V.lv >= 3) MGP.event(s, "vibe5", { job: "vibe", up: V.lv, ind: V.niche || bc[0] || "", n: V.rets.length }, s.t); /* 12-20 미니게임 페이즈: 유지보수 고객이 생긴 뒤 단계가 오른 달 */
+    } else if (V.lv >= 3 && s.t >= VB_MG5.t0 && V.rets.length >= VB_MG5.rets && s.t - (+s.mgp?.once?.vibe5 || -99) >= VB_MG5.gap && u01(`${vbKey(s)}:mg5:${s.t}`) < VB_MG5.p) MGP.event(s, "vibe5", { job: "vibe", up: 0, ind: V.niche || bc[0] || "", n: V.rets.length }, s.t); /* 12-20 요청이 몰린 달(해시라 난수 차례를 안 바꾼다 · 지난 판에서 VB_MG5.gap 달 뒤부터) */
     if (VR.VB_RPG_ON && V.rpg) for (const t of V.rets) notes.push(...gxpAdd(s, VR.tagOf(t.nm).split(".")[0], VR.VB_RPG.xp.ret).map((x) => `바이브코딩 ${x}`)); // 12-15 분야 RPG: 유지보수 계약 달마다
     VBS.tick(s, scenes); // 11-30 단계 해금 장면(스위치가 꺼져 있으면 바로 돌아간다)
     // 9) 장면
@@ -1587,3 +1589,27 @@ export default {
   ],
   spots: { cowork: ["vb_build"], market: ["vb_sell"] },
 };
+
+// ───────── 12-20 미니게임 페이즈 '이게 급해요?'(mg2/vibe5.js · 재미 재검토 5번 ②) ─────────
+// 뜨는 때: 3단계(리테이너 보유자)부터 단계가 오른 달 + VB_MG5.t0 달(7년 차)부터 유지보수 계약 VB_MG5.rets 건 이상인 달에 VB_MG5.p 확률(해시, 지난 판에서 VB_MG5.gap 달 뒤부터). 한 해 판 수 한도는 mg_phase.js 가 본다.
+// 대성공: 개발 평판 +VB_MG5.rep(사건 '보안 구멍'·'API 정책 변경'이 움직이는 폭 안) · 다음 달 선택지 한 장. 그 밖은 지금 그대로. 아쉬움이면 되묻는 장면.
+export const VB_MG5 = { p: 0.05, gap: 24, rets: 2, rep: 2, t0: 72 }; /* 12-20 봇 40판: 판당 7.4번 · 1~6년에 몰려서 해시는 7년 차부터 · 24달 간격 */
+MGP.reg("vibe5", {
+  job: "vibe", kind: "ev", stat: "sense", tag: "급한 요청", name: () => "이게 급해요?",
+  head: (s, d) => (d.up ? "고객이 늘자 메시지가 한꺼번에 왔다" : "퇴근길 메시지함에 열두 통이 쌓였다"),
+  sub: (s, d) => `유지보수 고객 ${d.n || 2}곳. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
+  gain: "급한 일을 잘 골라내면 평판이 조금 올라요. 못 골라도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ ind: d.ind || "", n: d.n || 2 }),
+  scene: (s, d) => ({ title: d.up ? "메시지함이 터졌다" : "퇴근길 메시지 열두 통", bg: "online",
+    text: `${d.up ? `${LV[d.up]?.n || "다음 단계"}가 되고 나니 맡은 가게가 ${d.n || 2}곳이다.` : `유지보수를 맡은 가게가 ${d.n || 2}곳이다.`} 퇴근길에 메시지함을 열었다. 열두 통. 느낌표가 많은 것도, 'ㅎㅎ'로 끝나는 것도 있다. 오늘 밤 고칠 수 있는 건 다섯 개뿐이다.`,
+    yes: "하나씩 읽고 오늘 밤 일을 고른다", no: "온 순서대로 고친다", noText: "위에서부터 차례로 열었다. 새벽 한 시에 끝났다. 급한 건 맨 아래 있었다." }),
+  great(s, d, L) { const V = s.vibe; if (!V) return; V.rep = clamp(V.rep + VB_MG5.rep, 0, 100); L.push(`개발 평판 +${VB_MG5.rep}`); },
+  said: (s, d, t) => ({ great: "결제가 막힌 집, 남의 이름이 보이던 집부터 고쳤다. 버튼 색은 목요일로 미뤘다. 새벽 전에 잤다.", good: "급한 건 거의 다 잡았다. 한 통은 아침에 봤다.", mid: "절반쯤 맞게 골랐다. 버튼 색을 고치는 사이 주문 알림 하나를 늦게 봤다.", fail: "느낌표 많은 것부터 고쳤다. 진짜 급한 건 아침에야 봤다." })[t] || "",
+  card: () => ({ title: "\"이렇게 정리해 주시니 편하네요\"", bg: "online", text: "급한 것부터 고쳐 준 가게 사장님이 메시지를 보냈다. \"다른 사장님들한테도 이 방식 알려 주세요. 뭘 언제 고쳐 주는지 표로 있으면 좋겠어요.\"",
+    choices: [{ t: "급한 일 기준표를 만들어 돌린다 (다음 달 행동력 −1)", eff: { ap: -1, stat: { write: 0.5, sense: 0.3 } }, text: "'오늘 밤 · 이번 주 · 추가 견적' 세 줄짜리 표를 만들어 고객 모두에게 보냈다.", run: (s2) => { const V = s2.vibe; if (!V) return []; V.rep = clamp(V.rep + 1, 0, 100); return ["개발 평판 +1"]; } },
+      { t: "지금처럼 그때그때 본다", eff: {}, text: "고맙다고만 답했다. 표는 마음속에 있다." }] }),
+  ask: () => ({ title: "\"어제 그거, 아직이에요?\"", bg: "online", text: "아침 일곱 시, 사장님 메시지다. \"어제 말씀드린 결제 화면이요. 오늘 아침에도 손님 두 분이 그냥 가셨어요.\"",
+    choices: [{ t: "출근 전에 바로 고친다 (스태미너 −3)", eff: { hp: -3 }, text: "식은 커피를 들고 노트북을 열었다. 여덟 시 전에 고쳤다." }, { t: "사과하고 점심에 고친다고 답한다 (멘탈 −1)", eff: { mental: -1 }, text: "\"점심에 꼭 볼게요.\" 보내고 나서 오전 내내 마음이 쓰였다." }] }),
+  news: "유지보수 메시지를 처음으로 급한 순서대로 나눠 고쳤다.",
+  demo: (s) => ({ job: "vibe", up: 3, ind: s.vibe?.niche || "", n: Math.max(2, s.vibe?.rets?.length || 0) }),
+});

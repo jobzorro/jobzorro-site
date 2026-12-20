@@ -8,7 +8,7 @@ import { addMoney, log, won, gainStat, mod, salary, pushUnl, jo, R } from "../co
 import * as SYN from "../syn.js";
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as UND from "../und.js"; // 11-28 공통 등급 사다리(함수 안에서만 쓴다)
-import * as TD from "./tutoring_data.js"; // 11-27 수업안 자료(스위치 TU2_ON 이 켜졌을 때만 쓴다)
+import { RD } from "../round.js"; /* 12-20 3회차 특전 값(RD.r34) */ import * as TD from "./tutoring_data.js"; // 11-27 수업안 자료(스위치 TU2_ON 이 켜졌을 때만 쓴다)
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const K = "tutoring";
@@ -158,7 +158,7 @@ export function trialP(s, L) {
   if (T.lic === 1) p += TU_F30.lic.trust; // f30 교습자 신고증: 학부모 신뢰
   if (TU2 && T.lv >= B2.from && L.g !== "성인") p += B2.noteTrial * Math.min(1, studNotes(s) / 8); // 11-27 수업 노트가 쌓이면 시범수업에서 할 말이 생긴다
   p += mod(s, "tuTrust", 0); // 회사형 인간(defs 성향 카드 tuTrust): 학부모 신뢰 +5%p
-  if (L.mood === "까다로움") p -= 0.1;
+  if (L.mood === "까다로움") p -= 0.1; if (L.rb) p += RD.r34.back.trial; /* 12-20 3회차 특전: 지난 인생의 제자는 시범수업이 수월하다 */
   if (L.g !== "성인") p *= fitMul(s, TU_CH.trial); // 11-26 평가 개편: 수업이 새 평가에 안 맞으면 전환이 준다
   if (TU2) { const cv = convF(xNow(s)); return clamp(p * cv, 0.15 * Math.min(1, cv), 0.92); } // 11-27 내 수업료가 받을 만한 값보다 비싸면 전환이 준다
   return clamp(p, 0.15, 0.92);
@@ -1047,15 +1047,15 @@ function promoScene(s) {
   const st = T.studs.filter((x) => !x.grp && x.nm && ["초6", "중3"].includes(x.g) && (x.months || 0) >= BK.promoM).sort((a, b) => b.months - a.months)[0]; if (!st) return null;
   const hi = st.g === "중3", sch = hi ? "고등학교" : "중학교", g1 = hi ? "고1" : "중1", m = st.months, y = Math.floor(m / 12), dur = y >= 1 ? `${y}년${m % 12 >= 6 ? " 반" : ""}` : `${m}달`, nm = st.nm;
   s._tuPm = { id: st.id, hi: hi ? 1 : 0 }; T.seen.bkpm = (T.seen.bkpm || 0) + 1;
-  return { kind: "event", tag: "화상과외", title: `${sch}에 올라가는 ${nm}`, onChoose: "tu_promo",
+  return { kind: "event", tag: "화상과외", title: `${sch}에 올라가는 ${nm}`, onChoose: "tu_promo", pm: { id: st.id, hi: hi ? 1 : 0 }, /* 12-20 미니게임 tutoring5 가 읽는다 */
     text: `2월 마지막 주, ${nm} 어머니에게서 전화가 왔다. "선생님, ${sch} 가면 다들 큰 학원으로 옮긴다던데요. ${jo(nm, "은", "는")} ${jo(dur, "을", "를")} 선생님하고만 했잖아요. 이제 바꿔 줘야 하나 싶어서요." 화면 구석에서 ${jo(nm, "이", "가")} 듣고 있다.`,
     choices: [{ t: `${g1} 첫 학기 수업안을 새로 짜서 보여 준다 (다음 달 행동력 −1)`, eff: {}, text: "한 장짜리 계획표를 보냈다. 30분 뒤 답장이 왔다. \"1학기까지는 그대로 갈게요.\"" },
       { t: "수업료를 한 해 동안 올리지 않겠다고 한다", eff: {}, text: "\"그럼 한 해만 더 볼게요.\" 값은 묶였고 저녁 8시 타임은 지켰다." },
       { t: "학원 상담에 같이 가 준다 (학생이 떠남 · 소개 문의 +1)", eff: {}, text: `상담실에서 ${dur} 치 노트를 원장에게 넘겼다. 나오는 길에 어머니가 말했다. "동생은 선생님께 맡길게요."` }] };
 }
-function promoChoose(s, i) {
+function promoChoose(s, i, sc) {
   const T = T_(s), o = s._tuPm; s._tuPm = null; const st = T.studs.find((x) => x.id === o?.id); if (!st) return [];
-  if (i === 0) { s.apNext = (s.apNext || 0) - 1; return [`${st.nm}: 그대로 다닌다`, "다음 달 행동력 −1"]; }
+  if (i === 0) { s.apNext = (s.apNext || 0) - 1; const L = [`${st.nm}: 그대로 다닌다`, "다음 달 행동력 −1"]; promoMg(s, sc, st, L); return L; }
   if (i === 1) { st.fzF = st.fee ?? feeOf(s, st); st.fz = s.t + BK.frz; return [`${st.nm}: 그대로 다닌다`, `수업료를 ${BK.frz}달 동안 월 ${won(st.fzF)}에 묶음`]; }
   const nm = st.nm; lose(s, st, null, null, o.hi ? "promoH" : "promoM"); newLeadDet(s, "ref"); return [`${nm}: 학원으로 옮김 · 장부에 한 줄`, "소개 문의 +1"];
 }
@@ -1080,9 +1080,24 @@ function demoBook(s) {
   B.n = Math.max(B.n, 2); const st = T.studs.find((x) => !x.grp); if (st && !st.dj) { st.months = Math.max(st.months, 38); st.dj = 1; B.n++; }
 }
 
+// ───────── 12-20 3회차 특전 '지난 장부'(engine/r34.js 가 부른다. 스위치 D.R34_ON · 제자 장부 BOOK 이 켜져 있을 때만) ─────────
+// ledRec: 판 끝에 다음 인생으로 넘길 제자(장부 줄 + 지금 다니는 학생, 제자 먼저 · 오래 다닌 순, 많아야 5명). ledBack: 그 사람이 첫해에 문의로 찾아온다(맨 앞 줄 · 시범수업 전환 +RD.r34.back.trial)
+export function ledRec(s) {
+  const T = s?.[K]; if (!BOOK || !T) return null; const B = bkOf(T);
+  const L = [...B.L, ...T.studs.filter((x) => !x.grp && x.nm).map((x) => ({ nm: x.nm, g0: x.g0 || x.g, subj: x.subj, m: x.months || 0, dj: x.dj ? 1 : 0 }))].filter((x) => x.nm && (x.m || 0) >= 3);
+  const out = [], seen = new Set(); for (const x of L.sort((a, b) => (b.dj || 0) - (a.dj || 0) || (b.m || 0) - (a.m || 0))) { if (seen.has(x.nm)) continue; seen.add(x.nm); out.push({ nm: x.nm, g: x.g0 || x.g || "중2", subj: x.subj || "수학", m: x.m || 0, ...(x.dj ? { dj: 1 } : {}) }); if (out.length >= 5) break; }
+  return out.length ? out : null;
+}
+export const ledReady = (s) => BOOK && !!s?.[K] && Array.isArray(s[K].leads);
+export function ledBack(s, p) {
+  const T = T_(s); if (!ledReady(s) || !p?.nm) return null;
+  const g = GRADES.includes(p.g) || p.g === "성인" || p.g === "재수생" ? p.g : "중2", L = { id: "L" + (++T.seq), t: s.t, g, subj: p.subj || "수학", reg: ["gg", "city", "seoul"][T.seq % 3], wk: 1, how: "ref", mood: "느긋", rb: 1 };
+  nameLead(s, L); L.nm = p.nm; T.leads.unshift(L); if (T.leads.length > 5) T.leads.pop();
+  return `화상과외: 낯익은 이름이 문의에 떴다. ${p.nm}(${L.g} ${L.subj}). 지난 인생에서 ${durTxt(p.m || 0)} 가르친 아이다. 이번에도 어머니가 먼저 연락해 왔다`;
+}
 // ───────── 엔진 ─────────
 export default {
-  key: K, prefix: "tu_", hubName: "화상과외",
+  key: K, prefix: "tu_", hubName: "화상과외", ledRec, ledBack, /* 12-20 3회차 특전 지난 장부 */
   init: (s) => ({ ...(D.TU_STAGE_ON ? { sg: { sn: 1, nw: {}, op: {} } } : {}), v: 1, lv: 1, lvT: 0, studs: [], leads: [], seq: 0, open: 4, ap: 0, mgb: 1, prof: 20, conv: 0, stars: 4.3, reviews: 0, wins: 0, trials: 0, lost: 0, ups: 0, refN: 0,
     msgs: 0, prep: 0, cut: 0.2, expo: 1, buzz: 0, ad: false, agent: false, ai: false, autoRep: false, series: false, mid: false, adult: false, exam: false, wait: false, feeUp: false,
     rec: 0, mats: 0, matT: [], gtot: 0, bst: null, grads: [], ipUp: -1, ipDown: -1, lic: 0, licT: -99, classes: 0, rep: 0, repT: -99, taxed: 0, yr: 0, hist: [], last: null, seen: {}, evT: -99, mon: 0, streak: 0, low: 0, everMax: 0, far: 0, gm: [], started: false, rest: 0,
@@ -1410,7 +1425,7 @@ export default {
       if (i === 0 && ok) { st.par = clamp(st.par + 20, 0, 100); return ["학생 유지", "학부모 만족 +20"]; }
       lose(s, st, null, null, "drop"); return [`${studNm(st)} 그만둠`];
     },
-    tu_promo(s, r, i) { return promoChoose(s, i); }, /* 12-19 진급 면담 */
+    tu_promo(s, r, i, v, sc) { return promoChoose(s, i, sc); }, /* 12-19 진급 면담 · 12-20 첫 선택지에 미니게임 tutoring5 */
   },
   migrate(s, T) { if (!T.v) T.v = 1; if (!Array.isArray(T.grads)) T.grads = []; for (const k of ["gm", "matT", "hist", "studs", "leads"]) if (!Array.isArray(T[k])) T[k] = []; if (!T.seen) T.seen = {};
     if (T.fit == null) T.fit = 100; if (T.evN == null) T.evN = 0; if (T.evNext === undefined) T.evNext = null; if (T.evPrep == null) T.evPrep = 0; if (T.evWarn == null) T.evWarn = false;
@@ -1564,4 +1579,37 @@ const MG4 = {
         { t: "알겠다고 한다", eff: {}, text: "\"네, 시험 잘 보라고 전해 주세요.\" 시간표의 빈칸은 그대로 남았다.", run: (s2) => bump(s2, -4) }] }; },
   news: "시험 전 보강 시간표를 처음으로 직접 짰다.",
 };
-export const mgReady = import("../mg_phase.js").then((M) => { M.reg("tutoring4", MG4); return true; }).catch(() => false); /* 시험에서는 await TU.mgReady 뒤에 본다 */
+// ───────── 12-20 미니게임 '쌤 그대로 갈게요'(web/mg2/tutoring5.js, 재미 재검토 5번 ②) ─────────
+// 2월 진급 면담(promoScene)의 첫 선택지 '수업안을 새로 짜서 보여 준다'에 붙는다(hook). 이 자리는 판정이 없어 결과(학생이 그대로 다님 · 다음 달 행동력 −1)는 늘 같다.
+// 게임 점수는 그 위에 학부모 만족만 더한다: 대성공 +PROMO_MG.great · 성공 +good. 보통 · 아쉬움 · 건너뛰기는 지금 그대로. 대성공 → 다음 달 동생 시범 수업 제안 한 장 · 아쉬움 → 어머니의 되묻는 문자.
+// 스위치: D.MG_PHASE_ON(공용 장치) · 제자 장부 BOOK. 저장 항목은 따로 없다(장면의 pm 은 그 장면에만 있다).
+export const PROMO_MG = { great: 10, good: 5 };
+let MGPm = null;
+const PROMO_SAID = { great: "계획표를 보내자마자 전화가 왔다. \"제가 걱정한 게 딱 그거였어요. 고등학교 가서도 선생님이랑 할게요.\"", good: "한 장짜리 계획표를 보냈다. 30분 뒤 답장이 왔다. \"그 부분이 제일 마음에 걸렸어요. 1학기는 그대로 갈게요.\"" };
+function promoMg(s, sc, st, L) {
+  const M = MGPm; if (!M || !sc) return;
+  M.okv(s, sc, 0, null); const A = s._mgpA; if (!A || A.key !== "tutoring5") return; /* 점수는 MGP.after 가 판 수 · 능력치 · 다음 달 장면으로 넘긴다 */
+  const t = M.tierOf(+A.score), v = PROMO_MG[t] || 0;
+  if (v) { st.par = clamp(st.par + v, 0, 100); L.push(`${st.nm} 학부모 만족 +${v}`); }
+  if (PROMO_SAID[t]) s._sceneText = PROMO_SAID[t];
+}
+const pmStu = (s, d) => T_(s)?.studs.find((x) => x.id === d?.id) || null;
+const MG5 = {
+  job: K, kind: "ev", stat: "talk", tag: "진급 면담", name: () => "쌤 그대로 갈게요",
+  head: (s, d) => `${d.stu || "학생"} 어머니와 진급 면담`,
+  sub: (s, d) => `${d.hi ? "고등학교" : "중학교"}에 올라가는 ${d.stu || "학생"}. 어머니 말 속에 진짜 걱정이 숨어 있다.`,
+  gain: "속뜻을 잘 읽으면 학부모 만족이 올라요. 못 읽어도 학생은 그대로 다녀요. 건너뛰면 보통 결과예요.",
+  ctx: (s, d) => ({ stu: d.stu || "", hi: d.hi ? 1 : 0, dur: d.dur || "" }),
+  hook(s, sc, i) { if (!BOOK || sc?.onChoose !== "tu_promo" || i !== 0 || !sc.pm) return null; const st = T_(s)?.studs.find((x) => x.id === sc.pm.id); return st ? { job: K, id: st.id, stu: st.nm || "", hi: sc.pm.hi ? 1 : 0, dur: durTxt(st.months) } : null; },
+  card(s, d) { const nm = d.stu || "학생";
+    return { title: "어머니가 먼저 꺼낸 말", bg: "online", text: `${nm} 어머니에게서 문자가 왔다. "${jo(nm, "이", "가")} 요즘 수업 얘기를 먼저 해요. 동생도 내년에 올라가는데, 그때 시범 수업 한 번 해 주실 수 있어요?"`,
+      choices: [{ t: "시범 수업 자리를 잡아 둔다 (소개 문의 +1 · 다음 달 행동력 −1)", eff: { ap: -1 }, text: "저녁 8시 반 타임을 하나 비워 두었다.", run: (s2) => { newLeadDet(s2, "ref"); return ["화상과외 소개 문의 +1"]; } },
+        { t: "지금 학생에게 집중한다", eff: {}, text: "\"그때 다시 연락 주세요.\" 답장을 보내고 다음 수업 자료를 열었다." }] }; },
+  ask(s, d) { const nm = d.stu || "학생", id = d.id;
+    const bump = (s2, v) => { const x = pmStu(s2, { id }); if (!x) return []; x.par = clamp(x.par + v, 0, 100); return [`${studNm(x)} 학부모 만족 ${v > 0 ? "+" : ""}${v}`]; };
+    return { title: "\"계획표는 잘 봤어요\"", bg: "online", text: `${nm} 어머니에게서 문자가 왔다. "계획표는 잘 봤어요. 그런데 제가 걱정한 건 사실 다른 거였어요."`,
+      choices: [{ t: "전화로 다시 이야기를 듣는다 (스태미너 −3)", eff: { hp: -3 }, text: "30분을 들었다. 진짜 걱정은 따로 있었다. 다음 리포트에 그 얘기부터 적기로 했다.", run: (s2) => bump(s2, 3) },
+        { t: "다음 리포트 때 같이 답하겠다고 한다", eff: {}, text: "\"네, 다음 리포트 때 꼭 말씀드릴게요.\" 답장이 짧게 왔다.", run: (s2) => bump(s2, -3) }] }; },
+  news: "진급 면담에서 처음으로 학부모 말의 속뜻을 읽었다.",
+};
+export const mgReady = import("../mg_phase.js").then((M) => { MGPm = M; M.reg("tutoring4", MG4); M.reg("tutoring5", MG5); return true; }).catch(() => false); /* 시험에서는 await TU.mgReady 뒤에 본다 */
