@@ -35,11 +35,10 @@ ON = [('/salary', 'salary'), ('/play', 'salary'), ('/company', 'company'), ('/tw
       ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'),
       ('/interview', 'jobs'), ('/fit', 'jobs'), ('/compare', 'jobs'), ('/industry', 'jobs')]
 SUB = {
-    'home': [('/', '홈', ('/',)), ('/news/', '오늘의 취업뉴스', ()), ('/play/', '연봉 놀이터', ()), ('/fit/', '1분 직무 진단', ()), ('/apply/', '무료 상담', ())],
     'salary': [('/salary/', '직급별 연봉추정기', ('/salary/',)), ('/play/', '연봉 놀이터', ('/play',)), ('/salary/?tab=net', '실수령액 계산기', ()), ('/salary/?tab=pos', '내 연봉 위치는?', ())],
     'company': [('/company/', '회사 판단 연구소', ('/company/',)), ('/company/list/', '회사 목록', ('/company/list',))],
     # 투잡 연구소 오픈(1월 27일) 전: 유형별 투잡·투잡기본기는 안내만 (#dz-soon · #dz-lecture)
-    'twojob': [('/twojob/', '투잡 도감', ('/twojob/',)), ('#dz-soon', '유형별 투잡', ()), ('#dz-lecture', '투잡기본기', ()), ('/after6pm/', 'After6PM 게임하기', ())],
+    'twojob': [('/twojob/', '투잡 도감', ('/twojob/',)), ('#dz-soon', '유형별 투잡', ()), ('#dz-lecture', '투잡기본기', ()), ('#dz-a6', 'After6PM 게임하기', ())],   # After6PM 은 QA 중(12-20) → 안내만
     'jobs': [('/jobs/', '직무 사전', ('/jobs/',)), ('/interview/', '면접 질문', ('/interview',)), ('/fit/', '1분 직무 진단', ('/fit',)), ('/compare/', '직무 비교', ('/compare',)), ('/industry/', '산업별 직무 지도', ('/industry',))],
     'community': [('/community/', '커뮤니티', ('/community',)), ('/news/', '취업뉴스 <em>매일</em>', ('/news',))],
     'zorro': [('/zorro/', '취업조로는?', ('/zorro',)), ('/apply/', '무료 상담 신청', ('/apply',))],
@@ -62,8 +61,12 @@ HOME_STR = [
     ("    J.filter(function (j) { return plain(j[1]).indexOf(k) >= 0; }).slice(0, 3).forEach(function (j) { out.push(['jobs/' + j[0] + '/', j[1], '직무 사전']); });",
      "    J.filter(function (j) { return plain(j[1]).indexOf(k) >= 0; }).slice(0, 3).forEach(function (j) { out.push(['jobs/' + j[0] + '/', j[1], '직무 사전']); });\n"
      "    ((window.REF_DATA && REF_DATA.jobs) || []).filter(function (t) { return plain(t.title + ' ' + (t.cat || '') + ' ' + (t.tags || []).join(' ')).indexOf(k) >= 0; }).slice(0, 3).forEach(function (t) { out.push(['twojob/', t.title, '투잡 연구소']); });"),
+    ("    cs.slice(0, 3).forEach(function (c) { out.push(['company/#' + encodeURIComponent(c[0]), c[0], '회사 판단']); });",
+     "    cs.slice(0, 3).forEach(function (c) { out.push(['company/#' + encodeURIComponent(c[0]), c[0], '회사 판단', 0, 'salary/#' + encodeURIComponent(c[0])]); });"),
     ("    out.push(['salary/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '연봉 연구소', 1]);",
-     "    out.push(['company/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '회사 판단', 1]);"),
+     "    out.push(['company/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '회사 판단', 1, 'salary/#' + encodeURIComponent(v.trim())]);"),
+    ("    box.innerHTML = r.map(function (x) { return '<a href=\"' + x[0] + '\"' + (x[3] ? ' class=\"more\"' : '') + '><span>' + esc(x[1]) + '</span><small>' + x[2] + ' →</small></a>'; }).join('');",
+     "    box.innerHTML = r.map(function (x) { return x[4] ? '<div class=\"dz-pick' + (x[3] ? ' more' : '') + '\"><span>' + esc(x[1]) + '</span><a href=\"' + x[0] + '\">회사 판단 →</a><a href=\"' + x[4] + '\">연봉 →</a></div>' : '<a href=\"' + x[0] + '\"' + (x[3] ? ' class=\"more\"' : '') + '><span>' + esc(x[1]) + '</span><small>' + x[2] + ' →</small></a>'; }).join('');"),
     ("    out.push(['jobs/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 직무 찾기', '직무 사전', 1]);",
      "    out.push(['jobs/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 직무 찾기', '직무 사전', 1]);\n"
      "    out.push(['twojob/', '‘' + v.trim() + '’ 투잡 찾기', '투잡 연구소', 1]);"),

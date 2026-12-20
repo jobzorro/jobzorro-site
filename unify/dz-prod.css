@@ -89,3 +89,23 @@ html[data-theme="dark"] .dz-nf-agree input { accent-color:#c6ff3d; }
 
 /* 직무 비교 연봉 막대 줄: 폰에서 숫자 칸(110px 고정)이 4px 넘쳐 화면이 옆으로 밀리던 것 (원래 사이트에도 있던 문제, 12-20 QA) */
 @media (max-width:640px) { .brow { grid-template-columns:auto minmax(0,1fr) !important; gap:6px !important; } .brow .bar { display:none !important; } }
+
+/* 12-20 추가: 어두운 화면 COMING 글자는 흰 테두리로 고정 (변수에 기대지 않음) */
+html[data-theme="dark"] .dz-soon-big .o { -webkit-text-stroke-color:#fff !important; }
+html[data-theme="dark"] .dz-soon-big .s { color:#fff !important; }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .dz-soon-big .o { -webkit-text-stroke-color:#fff !important; }
+  html:not([data-theme="light"]) .dz-soon-big .s { color:#fff !important; }
+}
+@supports not (-webkit-text-stroke: 1px #000) { .dz-soon-big .o { color:inherit !important; } }
+
+/* 12-20 추가: 홈 검색 — 회사는 '회사 판단 / 연봉' 둘 중 골라서 이동 */
+.hb-sug .dz-pick { display:flex; align-items:center; gap:6px; min-height:44px; padding:4px 6px 4px 12px; border-radius:10px; font-size:15px; font-weight:700; }
+.hb-sug .dz-pick > span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hb-sug .dz-pick.more > span { font-weight:500; color:var(--ink-soft); }
+.hb-sug .dz-pick a { flex:none; min-height:36px; padding:0 10px; border:1.5px solid var(--line, #d9d9d9); border-radius:999px; font-size:12.5px; font-weight:800; color:var(--ink); background:var(--paper); justify-content:center; }
+.hb-sug .dz-pick a:first-of-type { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.hb-sug .dz-pick a:hover, .hb-sug .dz-pick a.on { background:var(--mist); color:var(--ink); }
+#dzToast { white-space:pre-line; text-align:center; max-width:min(92vw, 440px); width:max-content; border-radius:16px !important; line-height:1.5; }
+html[data-theme="dark"] #dzToast { background:#fff; color:#0b0b0b; }
+@media (prefers-color-scheme: dark) { html:not([data-theme="light"]) #dzToast { background:#fff; color:#0b0b0b; } }

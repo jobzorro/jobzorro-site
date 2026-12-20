@@ -229,8 +229,9 @@ function dzPost(path, body) {
 })();
 // 투잡기본기·유형별 투잡 (투잡 연구소 오픈 전): 안내만
 document.addEventListener('click', function (e) {
-  var a = e.target.closest && e.target.closest('a[href="#dz-lecture"], a[href="#dz-soon"]'); if (!a) return;
-  e.preventDefault(); dzToast(a.getAttribute('href') === '#dz-lecture' ? '투잡기본기는 1월 27일 투잡 연구소 오픈과 함께 열려요.' : '유형별 투잡은 1월 27일 투잡 연구소 오픈과 함께 열려요.');
+  var a = e.target.closest && e.target.closest('a[href="#dz-lecture"], a[href="#dz-soon"], a[href="#dz-a6"]'); if (!a) return;
+  e.preventDefault(); if (a.getAttribute('href') === '#dz-a6') { dzToast('After6PM 게임하기 · COMING SOON\n낮에는 회사원, 퇴근 후엔 사장님! 파티룸·컨설팅·타로·웹소설 등 10개의 투잡을 직접 플레이해 볼 수 있는 게임이에요.\n1월 27일 플레이스토어·앱스토어에서 내려받을 수 있어요.', 6000); return; }   // 12-20: After6PM 은 QA 중 → 간단히
+  dzToast(a.getAttribute('href') === '#dz-lecture' ? '투잡기본기는 1월 27일 투잡 연구소 오픈과 함께 열려요.' : '유형별 투잡은 1월 27일 투잡 연구소 오픈과 함께 열려요.');
 });
 // '곧 만나요' 화면: D-day(하루마다 줄어듦) · 오픈 알림 받기(이메일만)
 (function () {
