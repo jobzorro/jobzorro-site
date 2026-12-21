@@ -3,7 +3,8 @@
 // 상태: s.fam.affair = { who, t, sus(의심 0~100), crisisT, used, asked } / 끝낸 뒤 s.fam.affairPast = { t, sus }
 import { CHAR, jo, won, addMoney, log, heartOpen, divorce } from "./core.js";
 import * as SYN from "./syn.js";
-import { jonOf } from "./love.js"; // 12-05 말투 벌: 배우자·상대가 존댓말 인물이면 존댓말로 말한다
+import { jonOf } from "./love.js";
+import * as WL from "./wedline.js"; // 12-21 아이가 있으면 바람 없음 · 선 넘는 말로 마음이 기운 사람만 유혹 장면 // 12-05 말투 벌: 배우자·상대가 존댓말 인물이면 존댓말로 말한다
 
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const nm = (id) => CHAR[id]?.name || "그 사람";
@@ -53,6 +54,7 @@ function caught(s, scenes, how) {
 
 export function affMonth(s, r, scenes, notes) {
   if (!s.fam.spouse) { if (s.fam.affair) { const rel = s.rel[s.fam.affair.who]; if (rel) rel.affair = false; s.fam.affair = null; } s.fam.affairPast = null; return; }
+  if (WL.month(s, r, scenes) === "end") return; // 12-21 아이 소식에 바람 상대가 먼저 정리 · 속앓이
   const busy = scenes.some((x) => x.kind === "event");
   const a = s.fam.affair;
   if (a) {
@@ -93,13 +95,18 @@ export function affMonth(s, r, scenes, notes) {
     return;
   }
   // 유혹: 호감 높은 이성, 집이 차갑거나 마음이 지쳤을 때 더 자주
-  if (busy || s.t - (s.flags.affTempt ?? -99) < 24 || s.t - (s.fam.marriedT ?? s.t) < 12) return;
-  const cands = Object.entries(s.rel).filter(([id, x]) => !x.spouse && x.aff >= 50 && CHAR[id] && heartOpen(s, id)).map(([id]) => id); // 11-24 ◆인 회사 사람은 빠진다
-  if (!cands.length) return;
-  const p = 0.025 + (s.fam.happy < 40 ? 0.04 : 0) + (s.mental < 35 ? 0.03 : 0);
-  if (!r.chance(p)) return;
+  if (busy || (WL.on() && WL.hasKid(s))) return; // 12-21 아이가 있으면 바람은 없다
+  const cands = Object.entries(s.rel).filter(([id, x]) => !x.spouse && x.aff >= 50 && CHAR[id] && heartOpen(s, id)).map(([id]) => id); // 11-24 ◆인 회사 사람은 빠진다 · 12-21 결혼한 뒤엔 선 넘는 말로 마음이 기운 사람만
+  const swc = cands.filter((id) => s.rel[id].wl?.sw != null && s.t - s.rel[id].wl.sw >= 1 && s.t - (s.flags.affTempt ?? -99) >= 6);
+  let id;
+  if (swc.length && r.chance(0.35)) id = r.pick(swc); // 마음이 기운 사람은 머지않아 찾아온다
+  else {
+    if (s.t - (s.flags.affTempt ?? -99) < 24 || s.t - (s.fam.marriedT ?? s.t) < 12 || !cands.length) return;
+    const p = 0.025 + (s.fam.happy < 40 ? 0.04 : 0) + (s.mental < 35 ? 0.03 : 0);
+    if (!r.chance(p)) return;
+    id = r.pick(cands);
+  }
   s.flags.affTempt = s.t;
-  const id = r.pick(cands);
   scenes.push({ kind: "event", tag: "19금", who: id, expr: "blush", title: "선을 넘을 뻔한 밤", text: `모임이 끝나고 둘만 남았다. ${jo(nm(id), "이", "가")} 말했다. "${J(id, "요즘 집에 가기 싫다는 얼굴이던데.", "요즘 집에 가기 싫다는 얼굴이던데요.")}" 막차까지 20분. ${sp(s)}의 메시지: "${JS(s, "언제 와?", "언제 와요?")}"`, onChoose: "af_tempt",
     choices: [
       { t: "택시를 잡는다. 집으로", eff: { mental: 2, family: 3 }, text: "현관 불이 켜져 있었다. 괜히 꼭 안아 줬다." },

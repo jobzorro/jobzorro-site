@@ -4,6 +4,7 @@
 //   말투: 연인·동갑 동기/친구는 서로 반말, 나보다 세 살 넘게 어리고 호감 45 넘은 사이에는 나만 반말(대표 결정 12-13).
 //   회사 안 칸은 예전 역할 대사(role_talk)를 쓰고, 밖에서 만난 적이 있으면 그 장소 이야기(back)로 말을 건다.
 import * as GEN from "../gen/data.js";
+import * as WL from "./wedline.js"; // 12-21 결혼한 뒤 다른 이성의 첫마디
 const PT = GEN.PLACE_TALK || {};
 // 12-16 대표 "취미에서 사람 질문하고 답이 맞지 않는다": 그 사람이 물으면 보기 셋은 그 질문의 대답이고, 어느 대답이 좋은지는 그 사람 성격(core.js TALK_STYLE)이 정한다. 스위치 defs.js PT_QA_ON
 const PQA = GEN.PLACE_QA || {}, HQA = GEN.HOOK_QA || {}, MAN = GEN.TALK_MANNER || {};
@@ -95,7 +96,7 @@ export function scene(s, r, id, key, X) {
   const m = { call: callOf(s, id, kind0, key, X), name: c.name, rank: X.D.RANKS[s.co.rank || 0]?.n || "", place: P.n, fork: (t) => X.FIT.fork(s, String(t || "")) };
   const working = !(s.co.quit || s.co.fired), work = working && kind0 === "co" && !ONLINE.has(key) && WORKY.test((c.personality || []).join(" ")); // 12-14 온라인 칸(앱·단톡·마켓)에선 일 좋아하는 동료 몸짓 대사를 안 쓴다 // 12-13 QA: 일 얘기는 지금 동료에게만
   const openL = (kind === "lover" && X.jonOf?.(id) && P.open?.lover_p) || P.open?.[kind] || P.open?.plain || []; // 12-21 사귀어도 존댓말인 연인
-  let open = work && PT.workFan?.open?.length && r.chance(0.4) ? r.pick(PT.workFan.open) : openL.length ? r.pick(openL) : "";
+  const wlh = WL.hello(s, id); let open = wlh && r.chance(0.6) ? wlh : work && PT.workFan?.open?.length && r.chance(0.4) ? r.pick(PT.workFan.open) : openL.length ? r.pick(openL) : ""; // 12-21 QA: 장소 말 걸기에도 결혼한 뒤 인사
   const life = X.HL.isAway?.(s, id) ? "" : X.HL.cur(s, id, "hello"); // 12-13 QA: 히로인 근황(그 사람 말투)은 덧붙이지 않고 첫마디를 그것으로
   const hks = life ? [] : hooksOf(s, r, id, kind0, key, X), hk = hks.map((h) => hookL(h, theyBan, r)).filter(Boolean);
   if (life) open = life; else if (hks.includes("me_hbNew")) open = ""; // 새내기 고리는 단골용 첫마디와 안 맞는다
