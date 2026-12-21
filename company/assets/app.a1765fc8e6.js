@@ -681,7 +681,7 @@ const BASIS = BOOT.BASIS || {};   // 판정 근거별 회사 수 (build.py, 2026
 const VDIST = BOOT.VDIST || {};   // 판정별 회사 수 (build.py, 2026-10-29 첫 화면 판정 분포 카드)
 const SERIES = BOOT.SERIES || [];  // 첫 화면 시리즈 4개 (build.py series, 주마다 바뀜) — 맨 앞 '많이 본 TOP 10'은 /top 으로
 const TS_KEY = "0x4AAAAAAFpHJtrOG8cQcwBZ";   // Cloudflare Turnstile 사이트 키 (공개값, config turnstile_sitekey). 하루 많이 본 사람에게만 봇 확인 (2026-10-28)
-const FB = {"on": true, "partner": "jobzorro", "token_url": "https://company-api.jobzorro.workers.dev/fb-token", "v": "498f0578"};   // 2026-12-21 핀보드 재무 카드 (config.json finboard.on 으로 켜고 끔, 연결 표는 data/fb.json)
+const FB = {"on": true, "partner": "jobzorro", "token_url": "https://company-api.jobzorro.workers.dev/fb-token", "v": "eccd25c6"};   // 2026-12-21 핀보드 재무 카드 (config.json finboard.on 으로 켜고 끔, 연결 표는 data/fb.json)
 const API = "https://company-api.jobzorro.workers.dev";  // 비어 있지 않으면 회사 상세는 API에서 한 곳씩 (조각 파일은 사이트에 안 올림)
 let IDX_S = new Map();   // 2026-11-04 이름 → 시도 (등록 주소, 없으면 국민연금 가장 큰 사업장)
 const SIDO_L = ["", "서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
@@ -1274,7 +1274,7 @@ async function render(name, alt = false) {   // alt = 주소 이름을 등록명
   if (FB.on) setTimeout(() => fbKick(c), 0);   // 2026-12-21 핀보드 카드: 화면을 그린 뒤 이름에 표시를 단다
   $("#out").innerHTML = `
     <div class="head"><div><p class="kicker"><i></i>${esc(grpName(s, c.name))}</p><h2><span class="fbslot" data-n="${esc(c.name)}">${esc(dn(c.name))}</span></h2>
-      <div class="chips">${c.type ? `<span class="chip" title="회사 성격이 아니라 평점을 얼마나 엄하게 볼지 정한 기준이에요">평점 기준: ${esc(c.type)}</span>` : ""}${c.age != null ? `<span class="chip">업력 ${c.age}년</span>` : ""}${c.ai ? `<span class="chip ai-${c.ai.level}">AI 영향 ${c.ai.level}</span>` : ""}</div>
+      <div class="chips">${c.type ? `<span class="chip" title="회사 성격이 아니라 평점을 얼마나 엄하게 볼지 정한 기준이에요">평점 기준: ${esc(c.type)}</span>` : ""}${c.age != null ? `<span class="chip">업력 ${c.age}년</span>` : ""}${c.ai ? `<span class="chip ai-${c.ai.level}">AI 영향 ${c.ai.level}</span>` : ""}${FB.on && !c.inst ? `<span class="chip fbchip" role="button" hidden title="누르면 핀보드 재무 카드가 열려요">핀보드 재무카드</span>` : ""}</div>
       <div class="meta">${s ? `<span>직원 <b>${won(s.members)}명</b></span>` : ""}${f ? `<span>재무 <b>${f.years[0]}~${f.years.at(-1)}</b> ${esc(f.source)}</span>` : ""}${date ? `<span>평점 <b>${esc(mdOf(date))}</b></span>` : ""}${c.news?.date ? `<span>뉴스 <b>${esc(mdOf(c.news.date))}</b></span>` : ""}</div></div>
       <p class="disc1">회사에 대한 일반적인 평가예요. 내 스펙·상황에 따라 달라요.</p><div class="verdict ${vcls}"><small>${my ? "내 상황 기준 · " : ""}Zorro's Verdict</small><strong>${esc(VL)}</strong>${inst ? `<span class="nofin" title="회사가 아니라 기관이라 가세요·가지 마세요로 판정하지 않아요">${esc(inst)}</span>` : ""}${!my && (V === "중립기어" || V === "스펙 보고 결정하세요") ? `<span class="tier" title="중립기어와 스펙 보고 결정하세요는 같은 급이에요. 회사가 보수적이라 성향에 따라 갈리면 중립기어, 내 스펙·다른 카드에 따라 갈리면 스펙 보고예요.">가운데 급 · 중립기어 = 스펙 보고</span>` : ""}${!my && c.basis === "nps" ? `<span class="nofin" title="평점·재무가 없어 국민연금 숫자(업계 연봉·퇴사율·근속)로만 낸 판정이에요">국민연금 기준</span>` : !my && !c.fin && V !== "판단자료 부족" ? `<span class="nofin" title="재무 자료 없이 평점·연봉으로만 낸 판정이에요">재무 미반영</span>` : ""}${!my && (c.tags || []).length ? `<div class="vtags">${c.tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}${my?.chips?.length ? `<div class="vtags mchips" title="이 판정이 나온 근거">${my.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}</div></div>
     ${API ? `<div class="acts"><button class="act heart${hearted.get(c.name) ? " on" : ""}" type="button" id="b-heart" aria-label="이 회사 하트">♥ <b>${(c._s?.hearts || 0).toLocaleString("ko-KR")}</b></button>
@@ -1709,8 +1709,9 @@ function fbKick(c) {
   fbMapP.then(m => {
     const e = m[c.name], out = document.getElementById("out"), slot = out?.querySelector(".fbslot");
     if (!e || !slot || slot.dataset.n !== c.name) return;   // 목록에 없거나, 그사이 다른 회사 화면으로 바뀜
-    out.querySelectorAll(".fbslot, .fbbtn").forEach(x => { x.setAttribute(e[1] === "c" ? "data-fb-code" : "data-fb-bizno", e[2]); x.classList.add("fbn"); x.tabIndex = 0; });
+    out.querySelectorAll(".fbslot, .fbbtn, .fbchip").forEach(x => { x.setAttribute(e[1] === "c" ? "data-fb-code" : "data-fb-bizno", e[2]); x.classList.add("fbn"); x.tabIndex = 0; });
     const note = out.querySelector(".fbnote"); if (note) note.hidden = false;
+    const chip = out.querySelector(".fbchip"); if (chip) chip.hidden = false;   // 2026-12-21 대표님: 제목 아래 칩 줄에 '핀보드 재무카드' 블럭
     fbBoot().then(okLoad => { try { if (okLoad) window.FinboardEmbed?.scan?.(); } catch (err) {} });
   });
 }
@@ -1731,6 +1732,7 @@ $("#f").addEventListener("touchstart", () => loadIdx(), { once: true, passive: t
 const TK = {};
 function tick() { const f = v => v.toLocaleString("ko-KR");
   const row = [TK.co && `검색 가능 회사 ${f(TK.co)}곳`, TK.judged && `S~F 판정 ${f(TK.judged)}곳`, TK.people && (TK.pu === "번" ? `누적 회사 조회 ${f(TK.people)}번` : `현재까지 ${f(TK.people)}명이 검색`), TK.vs && `최근 7일 매치업 ${serName(TK.vs[0])} vs ${serName(TK.vs[1])} (${f(TK.vs[2])}명)`,
+    FB.on && "핀보드와 제휴 · 재무 카드 오픈",   // 2026-12-21 대표님: 띠지에 핀보드 제휴 알림 (핀보드 카드가 켜져 있을 때만)
     "잡플래닛·블라인드·캐치 평점", "직급별 연봉 추정", "DART 5개년 재무", "최근 뉴스·AI 영향", "컨설턴트 관점의 Zorro 한마디", "매일 자동 갱신"]
     .filter(Boolean).map(t => `<span>${t}</span>`).join("");
   $("#tick").innerHTML = row + row; }   // 두 번 이어 붙여 끊김 없이 흐르게
