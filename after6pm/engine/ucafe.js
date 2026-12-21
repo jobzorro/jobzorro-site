@@ -23,7 +23,7 @@ export const UC_CH = {
   k: K,
   crowd: { t: 36, p0: 0.012, up: 0.004, pMax: 0.2, max: 4, fresh: 0 }, // 옆에 또 생긴다: 매장마다 달 1.2% + 매장 나이 1년마다 0.4%p(×K), 문 연 뒤 4곳까지. 3년 차(s.t 36)에 예고 장면. fresh: 새로 보는 자리의 경쟁 상한(0 = 끔. 1 로 켜면 옮기는 봇 파이어 47%라 껐다. 새 매장은 '문 연 뒤 생긴 경쟁 0곳'으로 시작하는 것만으로 충분하다)
   age: { from: 48, up: 0.01, upMax: 0.15, swap: 84, rental2: 52, buy: 2200, inst: 150, qDown: 0.03, qMax: 0.3, again: 36 }, // 기계가 늙는다: 4년부터 고장 +1%p/년(×K), 7년에 교체(렌탈 월 38 → 52, 구매 2,200). 버티면 맛 −0.03/년
-  lease: { every: 24, up: [0.04, 0.06], hot: [0.06, 0.08], hotAvg: 150, dc: 50 }, // 월세 재계약: 2년마다 +4~6%, 최근 6달 평균 이익 150만(물가 반영) 이상이면 +6~8%. 협상(말빨) 성공하면 절반
+  lease: { off: true /* 12-21 공통 재계약(space.js: 첫 재계약 이야기 장면·도장 찍기 전 흥정)과 겹쳐 월세가 두 번 올랐다. 공통 쪽만 남긴다 */, every: 24, up: [0.04, 0.06], hot: [0.06, 0.08], hotAvg: 150, dc: 50 }, // 월세 재계약: 2년마다 +4~6%, 최근 6달 평균 이익 150만(물가 반영) 이상이면 +6~8%. 협상(말빨) 성공하면 절반
   reg: { t: 72, warn: 6, gate: 300, keep: 0.8, fineP: 0.03, fine: [100, 200] }, // 무인 매장 규제: 6년 차(s.t 72). 인증기 매장당 300만, 없으면 밤 영업 금지(잔 수 ×0.8) + 달 3% 과태료 100~200만. 규제 뒤 새 매장은 개업비에 인증기가 들어간다
   sale: { mo: 8, perRival: 1, perAge: 0.5, ageFree: 3, min: 3, young: 0.6, clear: 8, mach: 700, machLife: 7, block: 12 }, // 양도: 권리금 = 최근 6달 평균 이익 × (8달 − 문 연 뒤 생긴 경쟁 1곳마다 1달 − 기계 3년 넘은 해마다 0.5달, 최소 3달). 적자면 철거비(평당 8만). 넘긴 상권은 12달 동안 다시 못 연다
   move: { at: 54, drop: 0.3, minM: 24 }, // 옮길 때 알림: 문 연 지 54달, 또는 1년 평균 이익이 고점보다 30% 넘게 줄었을 때 한 번
@@ -149,14 +149,14 @@ export function month(s, r, notes, scenes) {
     const breakP = breakOf(s, st, q, dX) * (D.UC_SHELF_ON ? SH.brkMul(s, st, U) : 1); /* 12-16 기계 점검: 그달 고장 절반 */ // 11-25 지점 하나 늘 때마다 고장 +30% · 11-26 기계 나이
     if (U.agent && st.broken) { st.broken = 0; notes.push(`${st.name}: 관리 대행 기사가 고장 난 머신을 고쳤다`); } // 12-16 저녁: 대행 중에는 점검 단추가 없어 고장이 영영 안 풀리던 버그. 한 달 반만 팔고 다음 달부터 돌아온다
     if (r.chance(breakP)) { const fix = st.machine === "rent" ? 0 : Math.round(r.int(30, 120) * pi); cost += fix; st.broken = 1; notes.push(`${st.name}: 커피 머신 고장${fix ? `, 수리비 ${won(fix)}` : "(렌탈이라 수리는 무료, 대신 며칠 멈춤)"}`); }
-    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= 3 && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); } // 12-02 새벽 사고 장면은 매장을 합쳐 3달에 한 번(저장 칸 uc.nightT) // v4.29 24시간 매장의 새벽 사고
+    else if (st.night !== false && st.months >= 3 && scenes.length === n0 && s.t - (U.nightT ?? -99) >= nightGap(U) && r.chance(NK.p24)) { U.nightT = s.t; scenes.push(nightScene(s, r, st)); } // 12-02 새벽 사고 장면은 매장을 합쳐 3달에 한 번(저장 칸 uc.nightT) // v4.29 24시간 매장의 새벽 사고
     else if (r.chance(0.06)) scenes.push(ucEvent(s, r, st, rev));
     if (스크 === UC_F30.stock.bulk && [6, 7, 8].includes(s.cal) && r.chance(스크.damp)) { st.rating = clamp(st.rating - 0.03, 3.2, 4.95); notes.push(`${st.name}: 쟁여 둔 원두가 습기를 먹었다. "오늘 커피 왜 이래요" 별점 −0.03`); }
     // 11-26 챌린지: 과태료 · 기계 교체 · 월세 재계약
     if (ban && !st.gate && r.chance(UC_CH.reg.fineP)) { const f = Math.round(r.int(UC_CH.reg.fine[0], UC_CH.reg.fine[1]) * pi); cost += f; notes.push(`${st.name}: 무인 매장 점검에서 걸렸다. 출입 인증기가 없어 과태료 ${won(f)}`); }
     if (st.mAge >= UC_CH.age.swap && (st.swapAsk == null || s.t - st.swapAsk >= UC_CH.age.again)) { st.swapAsk = s.t; scenes.push(swapScene(s, st)); }
     if (st.rentAsk) leaseApply(s, st, st.rentAsk.up); // 지난달 장면을 못 본 채 넘어왔으면 부른 대로
-    if (st.months % UC_CH.lease.every === 0) { const LS = UC_CH.lease, hot = avg(st) >= LS.hotAvg * pi, rg = hot ? LS.hot : LS.up, up = Math.round(r.range(rg[0], rg[1]) * 1000) / 1000; st.rentAsk = { up, t: s.t }; scenes.push(leaseScene(s, st, up, hot)); }
+    if (!UC_CH.lease.off && st.months % UC_CH.lease.every === 0) { const LS = UC_CH.lease, hot = avg(st) >= LS.hotAvg * pi, rg = hot ? LS.hot : LS.up, up = Math.round(r.range(rg[0], rg[1]) * 1000) / 1000; st.rentAsk = { up, t: s.t }; scenes.push(leaseScene(s, st, up, hot)); }
     st.last = { cups, theft, rev, cost, q, ...(shX ? { sn: shX.sn, ws: shX.ws } : {}) }; /* 12-16 sn 간식 판매 · ws 버린 것 */
     st.hist.push(rev - cost); if (st.hist.length > 24) st.hist.shift();
     if (D.UC_SHELF_ON) SH.post(s, st, U, notes); // 12-16 질림 · 지난달 갈래 · 대행 진열 · 빈 칸/버림 한 줄
@@ -264,14 +264,31 @@ function hoursScene(s, st) {
       { t: `밤 12시~아침 7시는 닫는다 (매출 −${Math.round((1 - K.keep) * 100)}%, 전기·먹튀·고장 ↓, 자동문 ${won(Math.round(K.lock * SYN.pi(s)))})`, eff: {}, text: "자동문 잠금을 달았다. 새벽 알림이 조용해졌다." },
     ] };
 }
+// 12-21 재미 손질: '새벽의 무인카페'가 판당 15번 넘게 같은 글 세 벌(무작위)로 왔다. 여섯 벌로 늘리고 덜 본 벌부터(U.nightN[벌] = 본 횟수, 난수는 전처럼 한 번).
+// 여섯 번 본 뒤로는 새벽 사고 간격을 3 → 5달로(UC_NIGHT2.gap). 끄기(봇 견주기): UCNIGHT=0 → 예전 세 벌 무작위·3달
+export const UC_NIGHT2 = { on: !envOff("UCNIGHT"), after: 6, gap: 5 };
+export const nightGap = (U) => (UC_NIGHT2.on && Object.values(U?.nightN || {}).reduce((a, b) => a + b, 0) >= UC_NIGHT2.after ? UC_NIGHT2.gap : 3);
+function nightList(s, nm) {
+  const off = s.co?.quit || s.co?.fired, morn = off ? "아침 6시에 들러" : "출근 전 6시에 들러";
+  return [
+    { t: "새벽 3시의 취객", m: 1, x: `새벽 3시, ${nm} CCTV. 취객이 테이블에 엎드려 잠들었다. 바닥엔 쏟은 커피.`, c0: "경찰·보안 업체에 맡기고 아침에 치운다", r0: `${morn} 바닥을 닦았다.` },
+    { t: "새벽의 컵라면 국물", m: 1, x: `새벽 2시, ${nm}에 10대 여섯 명. 컵라면 국물이 키오스크 앞까지 흘렀다.`, c0: "보안 업체에 순찰을 맡기고 아침에 치운다", r0: `${morn} 국물 자국을 닦았다. 키오스크 틈에서 젓가락이 나왔다.` },
+    { t: "새벽 4시, 화면 깨짐", m: 4, x: `새벽 4시, ${nm} 문자 알림. "키오스크 화면 깨짐 감지."`, c0: "보안 업체를 부르고 아침에 수리 기사를 잡는다", r0: `${morn} 깨진 화면에 테이프를 붙였다. 수리 기사는 오후에 왔다.` },
+    { t: "새벽의 길고양이", m: 1, x: `새벽 4시, ${nm} 자동문이 열린 틈으로 길고양이가 들어왔다. CCTV 속 고양이가 시럽 펌프 옆에서 식빵을 굽고 있다. 진열대 컵 몇 개가 바닥에 떨어졌다.`, c0: "아침에 들러 치우고 컵을 새로 채운다", r0: `${morn} 컵을 다시 채웠다. 고양이 털이 의자에 남아 있었다.` },
+    { t: "새벽 2시, 골목 정전", m: 2, x: `새벽 2시, ${nm} 알림이 한꺼번에 울렸다. "전원 끊김 · 제빙기 정지 · 냉장고 온도 상승." 골목 전체가 정전이다. 우유가 걱정이다.`, c0: "보안 업체에 전원 확인을 맡기고 아침에 우유를 바꾼다", r0: `${morn} 미지근해진 우유를 다 버리고 새로 채웠다.` },
+    { t: "첫차 기다리던 손님", m: 2, x: `새벽 5시, ${nm}. 첫차를 기다리던 손님이 키오스크에 카드를 꽂은 채 잠들었다. 뒤에 선 손님이 결제가 안 된다며 고객센터 번호로 전화를 걸어왔다.`, c0: "원격으로 키오스크를 다시 켜고 아침에 정리한다", r0: `${morn} 잊고 간 카드를 계산대 서랍에 넣고 메모를 붙였다.` },
+  ];
+}
 function nightScene(s, r, st) {
-  const k = r.int(0, 2), c = Math.round(5 * SYN.pi(s));
-  const x = [`새벽 3시, ${st.name} CCTV. 취객이 테이블에 엎드려 잠들었다. 바닥엔 쏟은 커피.`, `새벽 2시, ${st.name}에 10대 여섯 명. 컵라면 국물이 키오스크 앞까지 흘렀다.`, `새벽 4시, ${st.name} 문자 알림. "키오스크 화면 깨짐 감지."`][k];
-  return { kind: "event", tag: "무인카페", title: "새벽의 무인카페", onChoose: "uc_night", f30: { id: st.id, c: k === 2 ? Math.round(c * 4) : c },
-    text: `${x} 24시간 매장의 밤은 내 몫이다.`,
+  const k = r.int(0, 2), c = Math.round(5 * SYN.pi(s)), U = s.uc, L = nightList(s, st.name), off = s.co?.quit || s.co?.fired;
+  let v = k; // 예전(끈 상태): 앞 세 벌 무작위
+  if (UC_NIGHT2.on) { const N = (U.nightN = U.nightN || {}), lo = Math.min(...L.map((_, i) => N[i] || 0)), pool = L.map((_, i) => i).filter((i) => (N[i] || 0) === lo); v = pool[k % pool.length]; N[v] = (N[v] || 0) + 1; }
+  const e = L[v], cost = Math.round(c * e.m);
+  return { kind: "event", tag: "무인카페", title: UC_NIGHT2.on ? e.t : "새벽의 무인카페", onChoose: "uc_night", f30: { id: st.id, c: cost },
+    text: `${e.x} 24시간 매장의 밤은 내 몫이다.`,
     choices: [
-      { t: `경찰·보안 업체에 맡기고 아침에 치운다 (${won(k === 2 ? c * 4 : c)})`, eff: {}, text: (s.co?.quit || s.co?.fired) ? "아침 6시에 들러 바닥을 닦았다." : "출근 전 6시에 들러 바닥을 닦았다." },
-      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: (s.co?.quit || s.co?.fired) ? "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 집에 왔다." : "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 출근했다." },
+      { t: `${UC_NIGHT2.on ? e.c0 : "경찰·보안 업체에 맡기고 아침에 치운다"} (${won(cost)})`, eff: {}, text: UC_NIGHT2.on ? e.r0 : off ? "아침 6시에 들러 바닥을 닦았다." : "출근 전 6시에 들러 바닥을 닦았다." },
+      { t: "지금 바로 달려간다 (스태미너 −10, 별점 +)", eff: {}, text: off ? "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 집에 왔다." : "새벽 택시. 매장을 정리하고 해 뜨는 걸 보며 출근했다." },
       { t: "이참에 밤엔 닫는다", eff: {}, text: "자동문 잠금 견적을 받았다." },
     ] };
 }
@@ -316,7 +333,7 @@ Object.assign(UC_CHOOSE, {
 });
 // ───────── 11-26 챌린지: 옆에 또 생긴다 · 기계가 늙는다 · 월세가 오른다 · 무인 매장 규제 ─────────
 const pc1 = (x) => Math.round(x * 1000) / 10;
-export const leaseTxt = () => `보통 +${pc1(UC_CH.lease.up[0])}~${pc1(UC_CH.lease.up[1])}%, 장사가 잘되면 +${pc1(UC_CH.lease.hot[0])}~${pc1(UC_CH.lease.hot[1])}%`;
+export const leaseTxt = () => UC_CH.lease.off ? `보통 +${pc1(SP.SPACE_RENT)}%, 건물주가 반기면 +${pc1(SP.SPACE_RENT_GOOD)}%` /* 12-22 공통 재계약 값(자체 재계약은 끔) */ : `보통 +${pc1(UC_CH.lease.up[0])}~${pc1(UC_CH.lease.up[1])}%, 장사가 잘되면 +${pc1(UC_CH.lease.hot[0])}~${pc1(UC_CH.lease.hot[1])}%`;
 export const avg6 = (st) => avg(st);
 export const avg12 = (st) => { const h = st.hist.slice(-12); return h.length ? h.reduce((a, b) => a + b, 0) / h.length : 0; };
 export const trend = (st) => (st.peak > 0 && st.months >= 12 ? avg12(st) / st.peak - 1 : 0); // 1년 평균 이익이 고점보다 얼마나 줄었나(−0.3 = 30% 줄었다)

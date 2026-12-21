@@ -73,6 +73,7 @@ const doneCard = (x) => `<div class="a6desk-card ${x.hit ? "hit" : ""}" data-don
   <div class="a6desk-meta">${esc(x.prod)} · ${x.part ? "다음에 이어서 봐요" : `<em>+${won(x.pay)}</em>`}</div>
   <div class="a6desk-p">합격 가능성 ${x.p0}% → <b class="${x.hit ? "gold" : ""}">${x.p1}%</b>${x.hit ? "" : x.pick ? ` · 고른 처방 '${esc(x.pickN)}'` : " · 대충 봤어요"}</div>
   ${x.hit ? `<div class="a6desk-q fix">${esc(x.fix)}</div>` : `<div class="a6desk-q">${esc(x.text)}</div>`}
+  ${x.canDeep ? `<div class="a6desk-sub" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="tiny muted">빨리 끝냈어요(칸 1).</span><button class="btn sm" data-dp="${x.id}">깊게 고치기 · 칸 1 더 · 합격 +${Math.round((CS.DESK_BAL?.deep?.p || 0.05) * 100)}%p · 붙으면 후기 +</button></div>` : x.deep ? `<div class="tiny gold" style="margin-top:4px">깊게 고쳤어요(칸 2).</div>` : ""}
   <div class="tiny ${x.hit ? "good" : "bad"}" style="margin-top:6px">${esc(x.line)}</div>
   ${x.hit ? (x.learned ? `<div class="tiny gold" style="margin-top:4px">'${esc(x.symN)}'가 손에 익었어요. 다음부터는 누르지 않아도 적중이에요.</div>` : "") : `<div class="tiny muted" style="margin-top:4px">정답은 '${esc(x.symN)}'. ${esc(x.why)}</div>`}</div>`;
 const restRow = (c, can) => `<div class="a6desk-rest"><b>${esc(c.who)}</b><span class="muted">${esc(c.prod)} · ${won(c.price)} · ${c.units}칸${c.wait ? ` · ${c.wait}달째` : ""}</span><span style="flex:1"></span>${can ? `<button class="btn sm" data-tg="${c.id}">오늘 보기</button>` : ""}</div>`;
@@ -85,7 +86,7 @@ function winHtml(S) {
   if (v.end) { // 영수증은 끝내기를 누른 뒤에만(마지막 처방의 결과를 보고 넘어가게)
     const hit = v.rec.filter((x) => x.hit && !x.auto).length, auto = v.rec.filter((x) => x.auto).length, miss = v.rec.filter((x) => !x.hit).length;
     return `<h2>오늘의 첨삭 영수증</h2>${top}
-      <div class="a6desk-card">${v.rec.length ? v.rec.map((x) => `<div class="a6desk-rc"><span><b>${esc(x.who)}</b> <i class="tiny muted" style="font-style:normal">${esc(x.prod)} · ${x.auto ? "자동" : x.hit ? "적중" : "빗나감"}${x.ad ? " · 광고로 옴" : ""}</i></span><b>${x.part ? "이어서" : "+" + won(x.pay)}</b></div>`).join("") : `<div class="small muted">오늘은 본 고객이 없어요.</div>`}
+      <div class="a6desk-card">${v.rec.length ? v.rec.map((x) => `<div class="a6desk-rc"><span><b>${esc(x.who)}</b> <i class="tiny muted" style="font-style:normal">${esc(x.prod)} · ${x.auto ? (x.deep ? "자동 · 깊게" : "자동") : x.hit ? "적중" : "빗나감"}${x.ad ? " · 광고로 옴" : ""}</i></span><b>${x.part ? "이어서" : "+" + won(x.pay)}</b></div>`).join("") : `<div class="small muted">오늘은 본 고객이 없어요.</div>`}
       <div class="a6desk-sum"><span>합계</span><span class="gold">+${won(v.sum)}</span></div></div>
       <div class="tiny muted" style="margin-top:8px">적중 ${hit} · 자동 ${auto} · 빗나감 ${miss}${v.c2n ? ` · 전략 고객 ${v.c2n}명 상담` : ""}. 합격 발표는 한두 달 뒤에 와요.${v.wait ? ` 남은 대기 ${v.wait}명.` : ""}</div>${v.fz ? `<div class="tiny good" style="margin-top:4px">처방이 잘 맞았어요. 집중 첨삭 효과 ${v.fz}단계가 여섯 달 붙어요(합격↑ · 환불↓).</div>` : ""}
       ${v.rec.length ? `<details style="margin-top:8px"><summary class="tiny muted">오늘 본 서류 다시 보기 ▾</summary>${v.rec.map(doneCard).join("")}</details>` : ""}
@@ -106,6 +107,7 @@ export function deskWin(S, api) {
     const pol = (k) => { const r = CS.setPolicy(S, "desk:" + k); if (r && r.msg) api.toast([], r.msg); api.save(); };
     w.querySelectorAll("[data-rx]").forEach((b) => b.onclick = () => { pol("rx:" + b.dataset.rx); draw(true); });
     w.querySelectorAll("[data-tg]").forEach((b) => b.onclick = () => { pol("tg:" + b.dataset.tg); draw(true); });
+    w.querySelectorAll("[data-dp]").forEach((b) => b.onclick = () => { pol("dp:" + b.dataset.dp); draw(true); }); // 12-21 깊게 고치기
     w.querySelectorAll("[data-deskend]").forEach((b) => b.onclick = () => { pol("end"); draw(false); });
     w.querySelectorAll("[data-deskclose]").forEach((b) => b.onclick = () => { pol("close"); api.closeWin(); api.render(); });
     w.querySelectorAll("[data-desklater]").forEach((b) => b.onclick = () => { api.closeWin(); api.render(); });

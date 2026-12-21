@@ -300,6 +300,7 @@ function takeover(s, X) {
 // 어떤 방이 석 달 연속 적자 → 코치 한마디(영수증 노트·할 일) + 장면: 양도 / 폐업 / 버티기(무엇을 고칠지)
 // 하나만 운영하면 위험이 한 곳에 몰린다 → 첫 방이 6달 흑자면 2호점, 3곳이면 매니저. 첫 방이 불안한데 2호점을 열면 경고
 const coachOn = (s) => !s.sj?.coachOff;
+const CUT_FOLD = !(typeof process !== "undefined" && process.env?.PRCUTF === "0"); // 12-21 버티기 권하는 비수기 적자는 한 줄로(끄기: 봇 PRCUTF=0)
 function coachMonth(s, X, open, notes, scenes) {
   const P = s.pr, say = (txt) => { if (coachOn(s)) notes.push("코치 한마디 · 파티룸: " + txt); };
   X.cw = X.cw || {};
@@ -308,6 +309,9 @@ function coachMonth(s, X, open, notes, scenes) {
   if (cand && !scenes.some((sc) => sc.onChoose === "prs_cut") && scenes.length < 3) {
     const A = PR.cutAdvice(s, cand); cand.cutT = s.t;
     if (A.seasonal) { if ((cand.seasT ?? -99) <= s.t - 10) { cand.seasT = s.t; say(`${cand.name} ${cand.red}달째 적자지만 1년으로 보면 월 평균 +${won(A.year)} 흑자예요. 비수기 적자는 정상이에요. 정리 말고 비수기 대비금(월세 4달 치)만 챙겨요.`); } }
+    else if (CUT_FOLD && A.rec === "hold" && !(PR.isPeak(s.cal) && cand.months >= 6)) { // 12-21 재미 손질: 코치가 '버티기'를 권하는 비수기(또는 문 연 지 반년 안) 적자는 장면 대신 한 줄. 정리를 권할 때와 성수기에도 적자일 때만 장면
+      X.cutFT = s.t; /* 접은 달도 예전 장면 달처럼 이야기 장면을 쉰다(이야기 속도·밸런스 그대로) */
+      if ((cand.holdT ?? -99) <= s.t - 6) { cand.holdT = s.t; const tx = `${cand.name} ${cand.red}달째 적자예요(최근 석 달 월 평균 ${won(-A.loss)} 손해). ${A.young ? "문 연 지 얼마 안 된 방은 흔한 일이에요." : "비수기엔 흔한 일이에요."} ${A.fixes[0] ? `고칠 것: ${A.fixes[0].w} → ${A.fixes[0].a}. ` : ""}${A.peakSoon ? "한두 달 뒤 성수기예요. " : ""}정리는 지점 카드에서 언제든 할 수 있어요.`; if (coachOn(s)) say(tx); else notes.push("파티룸: " + tx); } }
     else { say(`${cand.name} ${cand.red}달 연속 적자예요(최근 석 달 월 평균 ${won(-A.loss)} 손해). 월세는 손님이 없어도 나가요. ${A.rec === "hold" ? "아직 고쳐 볼 게 있어요. " + (A.fixes[0] ? A.fixes[0].w + ". " + A.fixes[0].a + "." : "성수기까지 비용을 줄여요.") : "이제 정리를 생각할 때예요. 정리한 돈은 다음 자리의 보증금이 돼요."}`);
     scenes.push(cutScene(s, cand, A)); }
   }
@@ -373,7 +377,7 @@ export default {
     coachMonth(s, X, open, notes, scenes);
     // 이야기 이벤트: 원래 엔진 장면(문서 사건·성수기 사고·제안·내용증명)이 뜬 달은 쉰다
     if (!P.rooms.length) return;
-    const busy = P.evT === s.t || scenes.some((sc) => sc.tag === TAG || sc.kind === "story") || scenes.length >= 2;
+    const busy = P.evT === s.t || X.cutFT === s.t || scenes.some((sc) => sc.tag === TAG || sc.kind === "story") || scenes.length >= 2;
     if (busy) return;
     const ev = pickEvent(s, r); if (ev) scenes.push(ev);
   },

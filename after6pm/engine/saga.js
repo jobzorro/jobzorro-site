@@ -26,7 +26,7 @@ import { hashStr } from "./rng.js";
 
 // ───────── 손잡이 ─────────
 export const DK = { m: 30, d: 0.08, lo: 0.2, from: 30, minM: 24 }; // 두각: 누적 투잡 이익 ≥ 월급 × m 달(35세 뒤 해마다 ×(1−d), 하한 lo) · 30세부터 본다 · 투잡 이익 난 달 minM 미만이면 줄기 없음
-export const SG = { lateP: 70, s0: 35, s1: 40, late: 40, hintGap: 6, hintWait: 3, actLate: 4, cash: 300 }; // 시작 나이 범위 · 낌새 간격(달)·조용한 달 기다림 · 막이 붐벼 미뤄질 수 있는 달 · 한 장면 돈 상한(만)
+export const SG = { lateP: 70, s0: 35, s1: 40, late: 40, hintGap: 24 /* 12-21 라이벌·스승 낌새는 합쳐 2년에 한 번(판당 10~14번 → 3~4번) */, hintWait: 3, actLate: 4, cash: 300 }; // 시작 나이 범위 · 낌새 간격(달)·조용한 달 기다림 · 막이 붐벼 미뤄질 수 있는 달 · 한 장면 돈 상한(만)
 const OLD = new Set(["c113", "c115", "c126", "c131", "c137"]); // 70대가 되는 스승(병환·장례 글은 이들만)
 const YOUNG = new Set(["s001", "c117", "c119"]);
 const MS_CALL = { c111: "대표님", c112: "대표님", c113: "대표님", c114: "대표님", c115: "사장님", c116: "원장님", c117: "작가님", c118: "선생님", c119: "대표님", c126: "원장님", c131: "사장님", c137: "관세사님", s001: "언니" };
@@ -282,6 +282,7 @@ export function markGone(s, id) { if (!id || !CHAR[id]) return; const q = ensure
 // 조용한 달(그달 장면 0)에 낌새 한 줄 — core.js 가 40대 달력 뒤에 부른다
 export function quiet(s, scenes) {
   const G = s?.saga; if (!G || !G.S || G.off || s.over || s.ended || s.cal === 12 || (scenes || []).length) return;
+  if (s.t - (G.hA ?? -99) < SG.hintGap) return; /* 12-21 두 줄기 합쳐 간격 */
   for (const strand of ["R", "M"]) {
     if (strand === "M" && G.ms?.id && s.rel?.[G.ms.id]?.gone != null) continue; // 12-14 떠난 스승의 '소식' 낌새는 없다
     const nx = nextKey(s, strand); if (!nx) continue; const tN = G.pl[nx], last = lastT(s, strand); if (last == null) continue;
@@ -289,7 +290,7 @@ export function quiet(s, scenes) {
     const before = +nx.slice(1), hu = (G.hu = G.hu || []), L = hintsFor(s, strand, before, hu);
     G.ht[strand] = s.t + SG.hintGap; if (!L.length) continue;
     const t = L[hn(`${s.seed}|sgh|${strand}${before}|${hu.length}`) % L.length]; hu.push(hn(t) % 1e6); G.hn[strand + before] = (G.hn[strand + before] || 0) + 1;
-    scenes.push({ kind: "story", tag: strand === "R" ? "라이벌" : "스승", title: strand === "R" ? `${s.saga.rv.n}의 소식` : `${s.saga.ms.id ? s.saga.ms.n + "의 소식" : "혼자 크는 길"}`, text: fill(s, t), onChoose: "saga_h", pace: "soft", stem: "ppl", sg: "h" + strand + before, choices: [{ t: "계속", eff: {}, text: "" }] });
+    G.hA = s.t; scenes.push({ kind: "story", tag: strand === "R" ? "라이벌" : "스승", title: strand === "R" ? `${s.saga.rv.n}의 소식` : `${s.saga.ms.id ? s.saga.ms.n + "의 소식" : "혼자 크는 길"}`, text: fill(s, t), onChoose: "saga_h", pace: "soft", stem: "ppl", sg: "h" + strand + before, choices: [{ t: "계속", eff: {}, text: "" }] });
     return;
   }
 }

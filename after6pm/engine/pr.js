@@ -657,7 +657,7 @@ export function month(s, r, notes, scenes) {
     }
   }
   // v4.29 9월: 12월 예약 오픈. 취소 규정을 정한다(해마다)
-  if (s.cal === PR_F30.dec.open && open.length && pr.decY !== s.year) { pr.decY = s.year; scenes.push(decScene(s)); }
+  if (s.cal === PR_F30.dec.open && open.length && pr.decY !== s.year) { pr.decY = s.year; if (decFold(s)) notes.push(decNote(s)); else scenes.push(decScene(s)); } // 12-21 같은 규정을 세 해 내리 고르면 두 해는 한 줄로(세 번째 해에 다시 묻는다)
   // v4.28 후기 사건(10종)
   if (open.length && !scenes.length && r.chance(D.PR_REVIEW.evP)) { const rm = r.pick(open); if (pr.rooms.includes(rm)) { const sc = RVW.reviewEvent(s, r, "pr", rm, pr); if (sc) scenes.push(sc); } }
   // 사건 카드(문서 기반 16장)
@@ -740,6 +740,7 @@ function settle(s, r, rm, ctx) {
   const rev = Math.round(bookings * pAvg * DAYPR.perX(s)) - RM.disc - nsLoss; // 12-13 본업 길(낮의 일): 회사를 나오면 평일 낮 대관이 붙는다
   if (Z.split && s.cal === 12 && bigN) notes.push(`12월 대형 단체 ${bigN}건(송년회·크리스마스, 최대 ${pplOf(rm.size)}명) · 작은 모임 ${bookings - bigN}건`);
   if (noshow) notes.push(`12월 노쇼·취소 ${noshow}건 (${DP.n}${nsLoss ? ` · 날린 매출 ${won(nsLoss)}` : " · 위약금으로 메움"})`);
+  if (DP) { const pr0 = s.pr, L = pr0.decLast?.y === s.year ? pr0.decLast : (pr0.decLast = { y: s.year, pol: pr0.decPol || "half", bk: 0, ns: 0, loss: 0 }); L.bk += bookings; L.ns += noshow; L.loss += nsLoss; } // 12-21 올해 12월 결과(다음 해 '12월 예약 오픈' 글에 한 줄로)
   // 비용
   const nAll = ctx.nAll;
   const cluster = ctx.open.filter((x) => x.dk === rm.dk).length;
@@ -1061,20 +1062,37 @@ export const PR_F30 = {
   depo: { amt: 10, occ: 0.95, dmg: 0.35, disputeP: 0.07, fix: 14 }, // 보증금 10만: 예약 −5%, 파손 손해 ×0.35, 달마다 분쟁 7%
   minor: { p: 0.025, pSpring: 0.08, conc: ["party", "mega", "game", "home"], fine: [100, 300], ban: 1, catchP: 0.35, idOcc: 0.98 }, // 2·3월 새내기 철에 잦다
 };
-export function setDecPol(s, k) { if (!PR_F30.dec.pol[k]) return { ok: false }; s.pr.decPol = k; return { ok: true, msg: `12월 취소 규정: ${PR_F30.dec.pol[k].n}` }; }
+export function setDecPol(s, k) { if (!PR_F30.dec.pol[k]) return { ok: false }; s.pr.decPol = k; if (s.pr.decRun && s.pr.decRun.k !== k) s.pr.decRun = { k, n: 1, f: 0 }; /* 12-21 보드에서 바꾸면 다음 해엔 다시 묻는다 */ return { ok: true, msg: `12월 취소 규정: ${PR_F30.dec.pol[k].n}` }; }
 export function setDepo(s, v) { s.pr.depo = !!v; s.pr.depoAsk = s.pr.depoAsk ?? s.t; return { ok: true, msg: v ? `파손 보증금 ${PR_F30.depo.amt}만 받기: 예약 −${Math.round((1 - PR_F30.depo.occ) * 100)}%, 파손 손해 −${Math.round((1 - PR_F30.depo.dmg) * 100)}%` : "보증금 안 받기" }; }
 export function setIdCheck(s, v) { s.pr.idCheck = !!v; return { ok: true, msg: v ? "입실 때 신분증 확인: 단체 예약 조금 줄어요" : "신분증 확인 안 함: 걸리면 영업정지" }; }
 const pcF = (x) => `${x >= 1 ? "+" : "−"}${Math.abs(Math.round((x - 1) * 100))}%`;
+// 12-21 재미 손질: 해마다 같은 세 줄이던 장면에 해마다 다른 첫 문단 · 작년 12월 결과 한 줄. 같은 규정을 세 해 내리 고르면 두 해는 한 줄 알림(decFold), 세 번째 해에 다시 묻는다
+// 저장 칸: pr.decN(본 횟수) · pr.decRun {k: 고른 규정, n: 내리 고른 해, f: 접은 해 수} · pr.decLast {y, pol, bk 예약, ns 노쇼, loss 날린 매출}
+export const PR_DEC2 = { on: !(typeof process !== "undefined" && process.env?.PRDEC2 === "0"), run: 3, fold: 2 };
+const decLastLine = (s) => { const L = s.pr.decLast, P = PR_F30.dec.pol; if (!L || L.y !== s.year - 1 || !P[L.pol]) return ""; return `작년 12월(${P[L.pol].n}): 예약 ${L.bk}건 · 노쇼·취소 ${L.ns}건${L.ns ? (L.loss ? ` · 날린 매출 ${won(L.loss)}` : " · 위약금으로 메움") : ""}.`; };
+function decFold(s) {
+  const R = s.pr.decRun; if (!PR_DEC2.on || !R || R.n < PR_DEC2.run) return false;
+  if ((R.f || 0) >= PR_DEC2.fold) { R.f = 0; return false; } R.f = (R.f || 0) + 1; return true;
+}
+function decNote(s) { const P = PR_F30.dec.pol, cur = s.pr.decPol || "half", ll = decLastLine(s); return `12월 예약 오픈: 올해도 '${P[cur].n}' 그대로 문을 열었다.${ll ? " " + ll : ""} 바꾸려면 보드 '운영 규칙'에서`; }
+const DEC_OPEN = [
+  "9월 1일 0시, 올해도 12월 예약 문이 열린다. 작년 송년회 총무에게서 먼저 문자가 와 있다. \"올해도 그 방 되죠?\"",
+  "9월 첫날 새벽, 알림이 쉬지 않는다. 동네 파티룸 셋이 벌써 크리스마스이브 마감 공지를 올렸다.",
+  "올해는 회사 송년회가 줄었다는 기사가 돌았다. 대신 친구끼리 모이는 작은 연말 모임 문의가 늘었다. 9월 1일 0시, 예약 문을 연다.",
+  "9월 1일 0시. 이제 손님들이 먼저 안다. \"여기 12월은 9월에 다 차요.\" 새로고침 소리가 들리는 것 같다.",
+];
+export const decTest = { fold: (s) => decFold(s), note: (s) => decNote(s), scene: (s) => decScene(s) }; // 시험용(sim/qa/t_space1221.mjs)
 function decScene(s) {
-  const P = PR_F30.dec.pol, cur = s.pr.decPol || "half";
+  const P = PR_F30.dec.pol, cur = s.pr.decPol || "half", dn = s.pr.decN || 0; if (PR_DEC2.on) s.pr.decN = dn + 1;
+  const ll = PR_DEC2.on ? decLastLine(s) : "", head = PR_DEC2.on && dn > 0 ? DEC_OPEN[(dn - 1) % DEC_OPEN.length] : "9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.", mk = (k) => (PR_DEC2.on && dn > 0 && k === cur ? " · 지금 규정" : "");
   const bigRm = s.pr.rooms.filter((x) => x.status === "open" && capOf(x.size) >= 40).sort((a, b) => b.size - a.size)[0]; // 11-25 큰 방: 12월에 대형 단체가 몰린다
   const bigLine = bigRm ? ` ${bigRm.name}(${bigRm.size}평·최대 ${pplOf(bigRm.size)}명)에는 송년회 단체 문의가 줄을 섰다. 평소엔 드문드문하던 대형 단체가 12월엔 예약 열 건에 ${Math.round(sizeMix(bigRm, 12).big * 10)}건꼴이다. 대형 단체는 한 건이 커서 노쇼 한 번이 더 아프다.` : "";
   return { kind: "event", tag: "파티룸", title: "12월 예약 오픈 전쟁", onChoose: "pr_dec",
-    text: `9월 1일 0시, 12월 예약 문을 연다. 송년회·크리스마스 단체들이 새로고침을 누르고 있다. 연말 한 달이 1년 장사를 좌우한다.${bigLine} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
+    text: `${head}${bigLine}${ll ? " " + ll : ""} 취소 규정을 정해야 한다. (지금: ${P[cur].n})`,
     choices: [
-      { t: `7일 전까지 취소하면 50% 환불 (무난)`, eff: {}, text: "공지를 올렸다. 3분 만에 크리스마스이브가 찼다." },
-      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음)`, eff: {}, text: "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까." },
-      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음)`, eff: {}, text: "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다." },
+      { t: `7일 전까지 취소하면 50% 환불 (무난${mk("half")})`, eff: {}, text: "공지를 올렸다. 3분 만에 크리스마스이브가 찼다." },
+      { t: `전액 환불 가능 (예약 ${pcF(P.full.occ)}, 노쇼 많음${mk("full")})`, eff: {}, text: "\"부담 없이 잡으세요!\" 예약이 쏟아졌다. 몇 팀이나 진짜 올까." },
+      { t: `선결제·환불 불가 (예약 ${pcF(P.none.occ)}, 노쇼 거의 없음${mk("none")})`, eff: {}, text: "\"환불 불가요?\" 문의가 몇 개 빠졌다. 대신 들어온 예약은 확실하다." },
     ] };
 }
 function depoAskScene(s, rm, dmg) {
@@ -1120,7 +1138,7 @@ export function f30Scene(s, r, what) { // 시험용: 장면을 바로 만든다
 }
 const F30_CHOOSE = {
   pr_move(s, r, i, ok, sc) { const rm = prRoom(s, sc); if (!rm) return []; if (i !== 1 || transferWhy(s, rm)) return ["보드 지점 카드에서 '지금 넘기면 받는 돈'을 달마다 볼 수 있어요"]; const dn = D.DISTRICTS[rm.dk].n; return [closeRoom(s, rm.id).msg, `${dn}에 다시 열면 들고 가기 혜택이 없어요(다른 동네에서만)`]; }, // 11-27
-  pr_dec(s, r, i) { const k = ["half", "full", "none"][i] || "half"; s.pr.decPol = k; const P = PR_F30.dec.pol[k]; return [`12월 취소 규정: ${P.n}`, P.desc]; },
+  pr_dec(s, r, i) { const k = ["half", "full", "none"][i] || "half"; s.pr.decPol = k; const P = PR_F30.dec.pol[k]; if (PR_DEC2.on) { const R = s.pr.decRun; s.pr.decRun = R && R.k === k ? { k, n: R.n + 1, f: 0 } : { k, n: 1, f: 0 }; } return [`12월 취소 규정: ${P.n}`, P.desc]; },
   pr_depoask(s, r, i) { if (i !== 1) return []; return [setDepo(s, true).msg, "보드 '운영 규칙'에서 바꿀 수 있어요"]; },
   pr_depo(s, r, i, ok, sc) {
     const rm = prRoom(s, sc), o = sc?.f30; if (!rm || !o) return [];

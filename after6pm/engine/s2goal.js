@@ -12,6 +12,10 @@
 //   ev {사건 id: 달}, lt 마지막 장면 달, fin 마무리 달, low 1(작은 마무리), af {뒤 이야기 id: 달}, run { m 갈래, t 시작 달, cut 배수, p 쉬는 끝 달, off 멈춘 달, last 지난달 돈 } } }
 //   12-08 2차(대표 "추천대로 더해"): y {해마다 작은 장면 id: 달}, yn 다음 작은 장면을 낼 수 있는 달 — 같은 s.s2g 안이라 STRIP 은 그대로
 //   (t_oldsave STRIP top 에 s2g). 없으면 '아직 시작 안 함'으로 읽는다. 스위치가 꺼져 있으면 아무것도 만들지 않는다.
+// 12-21 재미 손질 E(대표 "추천대로 다 간다"): 끝 단계 뒤가 비던 다섯 투잡에 2부 목표를 더한다 — 에어씨앤씨(airbnb) 건물 한 층 맡기 · 무인카페(ucafe) 동네 이름 건 매장 ·
+//   펫시팅(petsit) 동네 첫 돌봄 교육장 · 출장 세차(carwash) 거점 셋 체제 · 구매대행(buying) 내 브랜드 첫 상품. 글은 data/s2goal.json, 여기는 끝 단계 판정 · 시작 나이 · 시험 맞춤만.
+//   jobs.<키>.from(나이): 끝 단계에 닿았어도 그 나이 전에는 시작 장면을 내지 않는다(다섯 투잡은 30~34세에 끝 단계라, 그대로면 2부가 30대에 다 지나가고 40대가 빈다).
+//   jobs.<키>.quitLine: 운영을 안 고르고 끝냈을 때 보드 한 줄. 스위치: 봇 S2G5=0 · 주소 -s2g5off 이면 다섯 투잡을 목록에서 뺀다(예전과 같다). 새 저장 칸 없음(같은 s.s2g 안).
 import * as GEN from "../gen/data.js";
 import * as D from "./defs.js";
 import * as RD from "./round.js";
@@ -26,8 +30,10 @@ import { hashStr } from "./rng.js";
 export const S2G = { first: [1, 3], gapMax: 15, wait: 2, busy: 1, minEv: 4, toAge: 48.5, afterGap: [12, 18], yrFrom: 36, yrFirst: [6, 10], yrGap: [6, 14], yrTo: 49.5 }; // 시작 장면까지 · 사건 간격 상한 · 붐빌 때 미루는 달 · 붐빔 기준(그달 장면 수) · 마무리 전 최소 사건 수 · 장면을 펼칠 끝 나이 · 뒤 이야기 간격
 export const ON = () => !!D.S2G_ON;
 const PN4 = () => !!(D.PIONEER_ON && D.PN4_ON); // 12-18 취미 개척 4묶음: 꺼지면 jobs.pioneer 를 목록에서 뺀다(4투잡 차례 해시가 끈 판과 같게)
+const NEW5 = ["airbnb", "ucafe", "petsit", "carwash", "buying"]; // 12-21 E: 새로 붙인 다섯(차례 해시는 예전 투잡끼리 따로 돌려 예전 판의 흐름이 그대로다)
+export const S5_ON = !((typeof process !== "undefined" && process.env?.S2G5 === "0") || (typeof location !== "undefined" && /-s2g5off/i.test(location.hash || "")));
 let _J = null;
-const DATA = () => { if (_J) return _J; const J = GEN.S2GOAL?.jobs; if (!J) return {}; if (PN4() || !J.pioneer) return (_J = J); const { pioneer, ...R } = J; return (_J = R); };
+const DATA = () => { if (_J) return _J; const J0 = GEN.S2GOAL?.jobs; if (!J0) return {}; const J = Object.fromEntries(Object.entries(J0).filter(([k]) => !(k === "pioneer" && !PN4()) && !(NEW5.includes(k) && !S5_ON))); return (_J = J); };
 export const KEYS = () => Object.keys(DATA());
 export const def = (k) => DATA()[k] || null;
 const hn = (x) => hashStr(String(x)) >>> 0;
@@ -46,12 +52,19 @@ export function atEnd(s, k) {
     if (k === "pr") return !!s.pr?.rooms?.length && (PR.STG_ON ? !PR.stageNext(s).next : s.pr.rooms.length >= 3);
     if (k === "cs") { if (!s.cs?.open) return false; return D.CSDESK_ON ? !CS.deskNext(s).next : !D.CS_LEVELS[s.cs.lv]; }
     if (k === "pioneer") return PN4() && !!s.pioneer?.groups?.[0]?.made && !s.pioneer.groups[0].old && (s.pioneer.g || 0) >= 5; // 12-18 취미 개척: 1호 전문가(5단계) 뒤 · 12-19 새로 만든 취미 길만(글이 "내가 만든 취미로 · 대회가 세상에 하나도 없다")
+    // 12-21 E: 다섯 투잡은 엔진 저장을 읽기만 한다(단계 값은 각 엔진이 달마다 올려 둔 것)
+    if (k === "airbnb") { const A = s.ab; if (!A) return false; return D.AB_STAGE_ON ? (A.stg?.sg || 0) >= 3 : (A.units?.length || 0) >= 2; } // 3단계 '여러 채 호스트'부터(4단계는 코호스트 + 3채라 봇 60판 중 0판이 닿았다. 끝 단계 뒤처럼 비는 곳은 3단계 뒤 15~18년 차)
+    if (k === "ucafe") { const U = s.uc; if (!U) return false; if (!D.UC_STAGE_ON) return (U.stores?.length || 0) >= 3; const T = U.stg; if (!T) return false; const h4 = T.h?.[4] ?? T.h?.[5]; return (T.sg || 0) >= 5 || ((T.sg || 0) >= 4 && h4 != null && s.t - h4 >= 48); } // 5단계 '무인 체인 오너' 또는 2호점 뒤 48달
+    if (k === "petsit") { const C = s.petsit; if (!C) return false; return D.PS_STAGE_ON ? (C.stg?.sg || 0) >= 3 : !!(C.g?.staff || C.lv >= 4); } // 3단계 '돌봄 회사'
+    if (k === "carwash") { const C = s.carwash; if (!C) return false; const g = C.g; return D.CW_STAGE_ON ? (C.stg?.sg || 0) >= 4 : !!(g && g.site && g.bid && g.crew && g.ins); } // 4단계 '차량 관리 회사'
+    if (k === "buying") return (s.buying?.mode || 0) >= 4; // 4단계 '수입 유통사'
   } catch (e) { console.warn("[2부 목표] 끝 단계 판정", k, e); }
   return false;
 }
 // 중심 줄기(saga.js)에서 이미 본 일: buy = 파티룸 라이벌 방 인수 · pupil = 컨설팅 스승 줄기의 첫 제자
 function preOf(s, k) {
-  const G = s.saga, o = {}; if (!G || G.off || G.job !== k) return o;
+  const G = s.saga, o = {}; if (k === "airbnb" && s.ab?.tm?.t0 != null) o.team = 1; // 12-21 E: 에어씨앤씨 '같이 하는 사람들' 팀이 있는 판은 청소·응대 팀 한 명이 처음부터 있다
+  if (!G || G.off || G.job !== k) return o;
   if (k === "pr" && G.R?.br === "인수") o.buy = 1;
   if (k === "cs" && G.M?.pupil) o.pupil = 1;
   return o;
@@ -80,14 +93,15 @@ export function goal(s, k) {
   if (!ON() || !s) return null; const X = def(k), G = s.s2g?.[k]; if (!X || !G || G.in == null) return null;
   const items = (X.items || []).map((it) => { const need = needOf(s, it), v = valOf(s, G, it), ok = v >= need; return { n: it.n, now: Math.min(v, need), need, u: it.u || "", ok, ...(it.need === 1 && it.yes ? { t: ok ? it.yes : it.no } : {}) }; });
   const pct = items.length ? Math.round(items.reduce((a, x) => a + Math.min(1, x.need ? x.now / x.need : 1), 0) / items.length * 100) : 100;
-  return { k, name: X.name, desc: X.desc || "", items, pct, done: G.fin != null, quit: quitOf(k, G), low: !!G.low, line: G.fin != null ? doneLine(s, k, G) : "" };
+  const wait = G.fin != null && [s.pending, ...(s.sceneQ || []), ...(s.sceneLater || [])].some((x) => x?.s2g?.k === k && x.s2g.ph === "fin"); /* 12-22 QA: 마무리 장면을 고르기 전엔 아직 진행 중으로(카드가 먼저 '내려놓은 목표'로 바뀌던 것) */
+  return { k, name: X.name, desc: X.desc || "", items, pct, done: G.fin != null && !wait, quit: !wait && quitOf(k, G), low: !!G.low, line: G.fin != null && !wait ? doneLine(s, k, G) : "" };
 }
 const quitOf = (k, G) => { const X = def(k); return !!(G && G.fin != null && X?.run && Object.keys(X.run).length && !G.run); }; // 운영을 고르는 목표(pr·cs)에서 운영 없이 끝냄 = 내려놓음
 function doneLine(s, k, G) {
   const X = def(k), R = G.run, RD0 = R ? X.run?.[R.m] : null;
   if (R && R.off != null) return `${RD0?.n || "운영"}을 넘겼어요`;
   if (RD0) { const rest = R.p != null && s.t < R.p, v = R.last; return `${RD0.n}${!onJob(s, k) ? " · 쉬는 중" : rest ? " · 잠시 쉬는 중" : v != null && RD0.base ? ` · 지난달 ${v >= 0 ? "+" : "−"}${won(Math.abs(v))}` : ""}`; }
-  if (quitOf(k, G)) return k === "pr" ? "새 지점은 열지 않기로 했어요" : k === "cs" ? "다시 혼자 하기로 했어요" : "여기까지 하기로 했어요"; // 12-08 QA: 안 연 판을 '이룬 목표'로 적던 것
+  if (quitOf(k, G)) return X.quitLine || (k === "pr" ? "새 지점은 열지 않기로 했어요" : k === "cs" ? "다시 혼자 하기로 했어요" : "여기까지 하기로 했어요"); // 12-21 E: jobs.<키>.quitLine // 12-08 QA: 안 연 판을 '이룬 목표'로 적던 것
   return G.low ? "작게 이뤘어요" : "이뤘어요";
 }
 
@@ -187,7 +201,7 @@ export function month(s, notes, scenes) {
   for (const k of order(s)) {
     if (!onJob(s, k) || !def(k)) continue;
     let G = s.s2g?.[k];
-    if (!G) { if (!atEnd(s, k)) continue; G = start(s, k); }
+    if (!G) { if (!atEnd(s, k) || (def(k).from != null && ageAt(s) < def(k).from)) continue; G = start(s, k); } // 12-21 E: from(나이) 전에는 시작하지 않는다
     syncPre(s, k, G); drip(s, k, G);
     if (done || s.cal === 12) continue;
     const mainDue = s.t >= G.nx, yrDue = yrReady(s, k, G); if (!mainDue && !yrDue) continue;
@@ -203,7 +217,7 @@ export function month(s, notes, scenes) {
   }
 }
 // 4투잡 차례: 판마다 해시로 돌린다(둘 이상 끝 단계인 판에서 한쪽만 계속 나오지 않게)
-function order(s) { const L = KEYS(); const o = hn(`${s.seed}|s2g|ord|${Math.floor(s.t / 12)}`) % Math.max(1, L.length); return L.slice(o).concat(L.slice(0, o)); }
+function order(s) { const rot = (L, tag) => { const o = hn(`${s.seed}|s2g|ord${tag}|${Math.floor(s.t / 12)}`) % Math.max(1, L.length); return L.slice(o).concat(L.slice(0, o)); }; const K = KEYS(); return rot(K.filter((k) => !NEW5.includes(k)), "").concat(rot(K.filter((k) => NEW5.includes(k)), "5")); } // 12-21 E: 예전 투잡끼리는 예전 해시 그대로, 새 다섯은 그 뒤에 따로 돌린다
 function runMonth(s, k, G, notes) {
   const R = G.run, RD0 = def(k)?.run?.[R.m]; if (!RD0 || !RD0.base || R.off != null) return;
   if (!onJob(s, k) || (R.p != null && s.t < R.p)) { R.last = 0; return; }
@@ -254,6 +268,11 @@ export function forceEnd(s, k) {
   else if (k === "tarot") { if (!s.tarot) return false; s.tarot.lv = 5; if (D.TR_STAGE_ON) TR.stageTest(s, 5); }
   else if (k === "pr") { if (!s.pr) return false; if (PR.STG_ON) PR.stageTest(s, 4); }
   else if (k === "pioneer") { const T = s.pioneer; if (!T || !PN4()) return false; const g = T.groups?.[0]; if (g && !g.made) Object.assign(g, { hb: g.hb || "scent", nm: g.nm || "나만의 향", way: g.way || { w: "cafe", p: "work", m: "play" }, made: true, t0: g.t0 ?? s.t }); T.g = Math.max(T.g || 0, 5); } // 12-18 시험 주소: 1호 전문가로 맞춘다
+  else if (k === "airbnb") { if (!s.ab) return false; if (D.AB_STAGE_ON) s.ab.stg = { ...(s.ab.stg || {}), sg: Math.max(3, s.ab.stg?.sg || 0), sn: Math.max(3, s.ab.stg?.sn || 0) }; } // 12-21 E 시험 주소: 3단계 이상으로
+  else if (k === "ucafe") { if (!s.uc) return false; if (D.UC_STAGE_ON) s.uc.stg = { ...(s.uc.stg || {}), sg: 5, sn: 5, h: { ...(s.uc.stg?.h || {}), 5: s.uc.stg?.h?.[5] ?? s.t } }; }
+  else if (k === "petsit") { if (!s.petsit) return false; if (D.PS_STAGE_ON) s.petsit.stg = { ...(s.petsit.stg || {}), sg: 3, sn: 3 }; }
+  else if (k === "carwash") { if (!s.carwash) return false; if (D.CW_STAGE_ON) s.carwash.stg = { ...(s.carwash.stg || {}), sg: 4, sn: 4 }; }
+  else if (k === "buying") { const B = s.buying; if (!B) return false; if ((B.mode || 1) < 4) { B.g = { ...(B.g || {}), deal: true }; B.mode = 4; B.proT = B.proT ?? s.t; B.renewT = B.renewT ?? s.t + 36; B.dl = Math.max(B.dl || 0, 2); } }
   else if (k === "cs") { if (!s.cs?.open) return false; if (D.CSDESK_ON) { CS.deskTestStage(s, 4); const c2 = s.cs.c2; if (c2?.open && !Object.keys(c2.open).some((x) => /:top$/.test(x))) c2.open["total:top"] = s.t; } else s.cs.lv = Math.max(s.cs.lv, D.CS_LEVELS.length); }
   return true;
 }

@@ -620,7 +620,18 @@ export function undWarn(s, sc, id) {
   sc.choices = [...sc.choices, { t: `${W.t} (업의 이해도 덕분)`, eff: W.eff, text: W.text }];
   return sc;
 }
-const AB_EV_CD = 6, AB_WINTER = [11, 12, 1, 2], AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1 }; // 12-02 지점 사건: 같은 사건은 6달 쉬고, 한 달에 하나만(여러 지점이 같은 달에 같은 사건 금지). 저장 칸 ab.evCd[제목] = 마지막으로 띄운 달
+const AB_EV_CD = 6, AB_WINTER = [11, 12, 1, 2], AB_EV_T = { "체크인 대소동": 1, "파티 금지 위반": 1, "외국어 후기 폭탄": 1, "고장 난 보일러": 1, "생일 파티 소동": 1, "새벽 2시의 단체 손님": 1, "촬영이라더니": 1 };
+// 12-21 재미 손질: '파티 금지 위반'이 판당 11번(최대 24번) 같은 글로 왔다. 글 네 벌을 차례로 돌리고(ab.evN.party = 본 횟수), 세 번 본 뒤로는 쉬는 달을 6 → 10달로. 쉬는 달 기록(evCd)은 벌과 상관없이 '파티 금지 위반' 한 칸. 끄기(봇 견주기): ABPARTY=0
+export const AB_PARTY = { on: !(typeof process !== "undefined" && process.env?.ABPARTY === "0"), after: 3, cd: 10 };
+export function partyV(s, u, n) { // export: 시험(sim/qa/t_space1221.mjs)
+  const pi = SYN.pi(s), ok20 = { cash: Math.round(20 * pi) }, sorry = { mental: -3, cash: -Math.round(5 * pi) };
+  return [
+    { t: "파티 금지 위반", x: `${u.name}에서 게스트 8명이 파티를 열었다. 아랫집에서 경찰에 신고했다.`, c: [{ t: "보증금 청구하고 정중히 퇴실 요청", check: { stat: "lang", dc: 45 }, ok: { text: "규정을 차분히 설명했다. 손해 배상을 받아 냈다.", eff: ok20 }, ng: { text: "\"We didn't do anything!\" 별점 1개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "이웃에게 먼저 사과하러 간다", eff: sorry, text: "케이크 하나 들고 내려갔다. 이웃이 조금 누그러졌다." }] },
+    { t: "생일 파티 소동", x: `${u.name} 2인 예약 게스트가 생일 파티를 열었다. 현관 앞에 신발이 열두 켤레. 아랫집에서 관리실에 전화했다.`, c: [{ t: "인원 초과 요금을 청구하고 파티를 정리시킨다", check: { stat: "lang", dc: 45 }, ok: { text: "규정 화면을 캡처해 보냈다. 초과 요금이 들어왔다.", eff: ok20 }, ng: { text: "\"Just a small party!\" 별점 2개 후기가 달렸다.", eff: { mental: -6 } } }, { t: "관리실과 아랫집에 먼저 사과한다", eff: sorry, text: "롤케이크 하나 들고 관리실에 들렀다. 경비 아저씨가 웃었다." }] },
+    { t: "새벽 2시의 단체 손님", x: `새벽 2시, ${u.name} 현관 카메라에 캐리어 없는 사람들이 줄지어 들어간다. 예약은 2명이었다. 옆집 할머니가 문자를 보냈다. "사장님, 시끄러워서 잠을 못 자요."`, c: [{ t: "영상 캡처를 보내고 정중히 퇴실을 요청한다", check: { stat: "lang", dc: 45 }, ok: { text: "캡처 석 장을 보냈다. 20분 뒤 현관 카메라에 나가는 뒷모습이 찍혔다. 위약금도 받았다.", eff: ok20 }, ng: { text: "\"They are just friends!\" 실랑이 끝에 별점 1개.", eff: { mental: -6 } } }, { t: "옆집 할머니께 먼저 사과드린다", eff: sorry, text: "아침에 과일 한 상자를 들고 갔다. \"젊은 사람이 고생이 많네.\"" }] },
+    { t: "촬영이라더니", x: `${u.name} 게스트가 '조용한 촬영'이라며 예약했다. 오후 3시, 조명과 스피커를 든 스무 명이 엘리베이터를 탔다. 관리실에서 전화가 왔다.`, c: [{ t: "상업 촬영 요금을 청구한다", check: { stat: "lang", dc: 45 }, ok: { text: "촬영 대행사가 군말 없이 추가 요금을 냈다.", eff: ok20 }, ng: { text: "\"촬영이 파티는 아니잖아요.\" 별점 1개와 환불 요구가 왔다.", eff: { mental: -6 } } }, { t: "관리실에 사과하고 촬영을 일찍 끝내게 한다", eff: sorry, text: "음료 박스를 들고 관리실에 갔다. 촬영 팀은 두 시간 일찍 짐을 쌌다." }] },
+  ][AB_PARTY.on ? n % 4 : 0];
+} // 12-02 지점 사건: 같은 사건은 6달 쉬고, 한 달에 하나만(여러 지점이 같은 달에 같은 사건 금지). 저장 칸 ab.evCd[제목] = 마지막으로 띄운 달
 function abEvent(s, r, u, dmgOnly) {
   const A = s.ab, cd = A.evCd || {}; if (Object.values(cd).includes(s.t)) return null;
   if ((s.sceneLater || []).some((q) => q?.tag === "에어씨앤씨" && q.title in AB_EV_T)) return null; // 다음 달로 미뤄 둔 지점 사건이 있으면 이번 달은 새로 안 만든다(같은 달에 둘이 뜨던 것)
@@ -630,10 +641,12 @@ function abEvent(s, r, u, dmgOnly) {
     { t: "외국어 후기 폭탄", x: `${u.name}에 일본어·중국어 후기가 10개 쌓였다. 다 칭찬인데 답글을 아직 못 달았다.`, c: [{ t: "번역기 없이 직접 답글을 쓴다", check: { stat: "lang", dc: 55 }, ok: { text: "답글이 정성스럽다는 말에 재예약이 들어왔다.", eff: { mental: 3 } }, ng: { text: "번역 투가 어색했지만 마음은 전해졌다.", eff: {} } }, { t: "그냥 둔다", eff: {}, text: "답글 없는 숙소는 노출이 조금 준다." }] },
     { t: "고장 난 보일러", dmg: 1, x: `한겨울, ${u.name} 게스트가 사진을 보냈다. 온도계 12도.`, c: [{ t: "긴급 출장 수리", eff: { cash: -Math.round(15 * SYN.pi(s)) }, text: "한 시간 만에 해결했다." }, { t: "전기장판을 들고 달려간다", eff: { hp: -8, cash: -Math.round(3 * SYN.pi(s)) }, text: /* 12-01 2차 10번: 사건 금액 셋(배상 +20 · 사과 −5 · 전기장판 −3)도 물가 배율을 탄다 */ "게스트가 웃으며 사진을 찍었다." }] },
   ];
-  const L2 = L.filter((x) => (!dmgOnly || x.dmg) && s.t - (cd[x.t] ?? -99) >= AB_EV_CD && (x.t !== "고장 난 보일러" || AB_WINTER.includes(s.cal)));
+  const pN = A.evN?.party || 0, cdOf = (x) => (x.t === "파티 금지 위반" && AB_PARTY.on && pN >= AB_PARTY.after ? AB_PARTY.cd : AB_EV_CD); // 12-21 파티는 세 번 본 뒤로 10달 쉰다
+  const L2 = L.filter((x) => (!dmgOnly || x.dmg) && s.t - (cd[x.t] ?? -99) >= cdOf(x) && (x.t !== "고장 난 보일러" || AB_WINTER.includes(s.cal)));
   if (!L2.length) return null;
-  const e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
-  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c, now: true /* 12-02 미루지 않는다(미루면 같은 사건의 보이는 간격이 6달보다 짧아진다) */ }, e.t === "파티 금지 위반" ? "ab_party" : "");
+  let e = r.pick(L2); s._abEv = { id: u.id }; (A.evCd = cd)[e.t] = s.t;
+  const party = e.t === "파티 금지 위반"; if (party) { e = partyV(s, u, pN); if (AB_PARTY.on) A.evN = { ...(A.evN || {}), party: pN + 1 }; } // 12-21 글 네 벌을 차례로
+  return undWarn(s, { kind: "event", tag: "에어씨앤씨", title: e.t, text: e.x, choices: e.c, now: true /* 12-02 미루지 않는다(미루면 같은 사건의 보이는 간격이 6달보다 짧아진다) */ }, party ? "ab_party" : "");
 }
 export function value(s) { if (ABZ.on()) return ABZ.value(s); /* 12-17 순자산에는 지금 넘기면 받는 돈(보증금 + 권리금) */ return s.ab.units.reduce((a, u) => a + u.dep, 0); }
 export function passive(s) { if (!s.ab.cohost) return 0; const h = s.ab.hist.slice(-6); return h.length ? Math.max(0, h.reduce((a, b) => a + b, 0) / h.length) : 0; }

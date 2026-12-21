@@ -9,7 +9,7 @@
 //   club  취미 모임 큰 모임(jobs/club_mg_ui.js 가 clubKey 로 고른다. 효과는 club.js mgEffect 그대로)
 // 횟수: pool 은 큰 일 두 판 안. ev·club 은 횟수 밖이되 한 달 한 판, 큰 일과 합쳐 한 해 CAP.year 판까지(큰 일이 있는 투잡을 하면 두 판은 큰 일 몫으로 남긴다).
 // 보상: 돈을 바로 주지 않는다. 대성공이면 다음 달 '선택지 한 장'(card: 얻는 것과 드는 것이 같이 있다), 아쉬움이면 '되묻는 장면 하나'(ask), 건너뛰면 아무 일도 없다.
-// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달, last{키: 지난번 직접 한 점수 0~1} } (t_oldsave STRIP · last 는 12-20)
+// 저장: s.mgp = { y 해, n 그해 사건 판 수, seen{키: 판 수}, q[다음 달 낼 장면], news[처음 해 본 소식], once{키: 사건 표}, evT 사건 장면을 낸 달, last{키: 지난번 직접 한 점수 0~1}, yk{키: 사건 장면을 낸 해 — perYear 인 게임만} } (t_oldsave STRIP · last 는 12-20 · yk 는 12-21)
 // 12-20 되풀이 손질(스위치 D.MG_REPEAT_ON): 두 번째부터 화면이 안내 창을 건너뛴다(web/mg_phase.js). 세 번째부터 사건 장면에 '지난번처럼 한다'가 붙는다(deco · repIdx: 게임 없이 지난 점수 × REP.k).
 //   다섯 번째 · 열 번째 판부터 게임에 판 수 opts.ctx.n 이 넘어가 고수 판이 된다(mg2/deal1 · carwash2 · webnovel4). 새로 reg 한 게임에도 deco · repIdx 는 저절로 걸린다(사건 장면 · 판정 자리 둘 다).
 //       s._mgp(화면 → 엔진 점수) · s._mgpE(그달 사건 대기) · s._mgpA(판정 자리 결과)는 잠깐 쓰고 지운다.
@@ -88,6 +88,7 @@ export const hideKey = (key, done) => !!PHASE[key] && (!ON || !done?.[key]);
 export function event(s, key, d, once) {
   if (!ON || !s || !PHASE[key]) return false;
   if (once != null && s.mgp?.once?.[key] === once) return false;
+  if (PHASE[key].perYear && (s.mgp?.ykT?.[key] != null ? s.t - s.mgp.ykT[key] < 12 : s.mgp?.yk?.[key] === s.year)) return false; /* 12-22: 12월 마감에 만든 장면이 1월에 보여 같은 해 두 번 열리던 것 → 열두 달 간격(저장 s.mgp.ykT) */ /* 12-21 재미 손질: 한 해 한 판까지인 사건(webnovel4) */
   (s._mgpE = s._mgpE || []).push({ k: key, d: d || {}, once });
   return true;
 }
@@ -201,7 +202,7 @@ export function month(s, notes, scenes) {
     if (!capOk(s, true)) break;
     let sc = null; try { sc = evScene(s, e.k, e.d); } catch (err) { console.warn("[미니게임 페이즈]", e.k, err); }
     if (!sc) continue;
-    const m = st(s); m.evT = s.t; if (e.once != null) m.once[e.k] = e.once; scenes.push(sc); break;
+    const m = st(s); m.evT = s.t; if (e.once != null) m.once[e.k] = e.once; if (def.perYear) { m.yk = { ...(m.yk || {}), [e.k]: s.year }; m.ykT = { ...(m.ykT || {}), [e.k]: s.t }; } /* 12-21: 한 해 한 판(저장 s.mgp.yk) */ scenes.push(sc); break;
   }
   if (M?.q?.length) { // 지난 판이 남긴 선택지 한 장 · 되묻는 장면: 한 달에 하나
     const k = M.q.findIndex((x) => PHASE[x.k] && isOn(s, x.d?.job || PHASE[x.k].job));
@@ -279,11 +280,11 @@ export const bidUp = (c) => (ON && c?.mgp ? BID.up : 0);
 export const bidTerm = (c) => { if (!ON || !c?.mgp) return 0; delete c.mgp; return BID.term; };
 reg("carwash2", {
   job: "carwash", kind: "ev", stat: "num", tag: "재입찰", name: () => "입찰가 써 내기",
-  head: () => "재입찰 공고가 떴다", sub: (s, d) => `${d.n || "법인"} 계약이 다음 달에 끝난다. 경쟁 두 곳도 서류를 넣는다.`,
+  head: () => "재입찰 공고가 떴다", sub: (s, d) => `${d.n || "법인"} 계약${d.k > 1 ? ` 등 ${d.k}건이 올해 안에` : "이 다음 달에"} 끝난다. 경쟁 두 곳도 서류를 넣는다.` /* 12-22 묶은 재입찰이면 건수 */,
   gain: "점수에 따라 다음 달 재입찰이 달라져요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ cars: d.cars || 150, corp: d.n || "" }),
   scene: (s, d) => ({ title: "재입찰 공고가 떴다",
-    text: `${jo(d.n || "법인", "과", "와")} 맺은 차량 관리 계약이 다음 달에 끝난다. 발주처가 재입찰 공고를 냈다. 달마다 ${d.cars || 150}대, 경쟁 두 곳도 서류를 넣는다고 한다.`,
+    text: `${jo(d.n || "법인", "과", "와")} 맺은 차량 관리 계약${d.k > 1 ? ` 등 ${d.k}건이 올해 안에` : "이 다음 달에"} 끝난다. ${d.k > 1 ? "발주처들이" : "발주처가"} 재입찰 공고를 냈다. ${d.k > 1 ? "모두 합쳐 " : ""}달마다 ${d.cars || 150}대, 경쟁 두 곳도 서류를 넣는다고 한다.` /* 12-22 묶은 재입찰: 한 계약 이름에 묶음 대수를 붙이던 것 */,
     yes: "입찰가를 직접 써 낸다", no: "지난번 서류를 그대로 낸다", noText: "지난번 서류에 날짜만 바꿔 냈다. 결과는 다음 달에 나온다." }),
   great(s, d, L) { const c = s.carwash?.corps?.find((x) => x.id === d.cid); if (c) { c.mgp = 1; L.push("발주처가 서류를 맨 위에 올려 뒀어요(다음 달 재입찰에 유리)"); } },
   said: (s, d, t) => say({ great: "발주처가 보는 것만 골라 담고, 남는 것도 지켰다. 담당자가 서류를 맨 위에 올려 뒀다.", good: "무난한 값에 맞는 강점을 냈다. 결과는 다음 달에 나온다.", mid: "값이 조금 어긋났다. 결과는 다음 달에 나온다.", fail: "발주처가 보는 것과 다른 것을 내밀었다. 결과는 다음 달에 나온다." }, t),
@@ -321,11 +322,20 @@ reg("chicken4", {
 // ── 10 해명빨 댓글창(타로 3단계부터, 논란 바람이 분 달) ──
 // 대성공: 바람이 한 달 일찍 가라앉는다(남은 달 −WIND.cut, 한 달은 남긴다). 그 밖은 지금 그대로
 export const WIND = { cut: 1 };
+// 12-21 재미 손질: 퍼지는 글 다섯 벌(판당 7.5번 같은 글이던 것). tarot.js 가 바람이 불 때 고른 번호(d.v)를 넘기고, 알림 한 줄(n)도 여기서 가져간다
+export const CR_TX = [
+  { t: "댓글 창이 시끄럽다", x: "'점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌다. 내 계정에도 의심 댓글이 다섯 개 달렸다.", n: "'점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌어요" },
+  { t: "캡처 한 장이 돌았다", x: "'타로 상담 사기 수법 총정리'라는 캡처가 돌았다. 내 상품 문구와 닮은 줄에 빨간 동그라미가 쳐져 있다. 내 게시물에도 '여기도 그거죠?' 댓글이 달렸다.", n: "'타로 상담 사기 수법'이라는 캡처가 돌았어요" },
+  { t: "박제된 예언", x: "다른 리더가 '올해 안에 결혼'이라고 못 박았다가 빗나간 리딩이 박제돼 퍼졌다. 사람들이 '타로 다 이런 거 아니냐'고 묻는다. 내 댓글 창도 덩달아 술렁인다.", n: "남의 빗나간 예언이 박제돼 퍼졌어요" },
+  { t: "\"AI가 더 잘 맞던데요\"", x: "'AI 타로가 사람보다 정확하다'는 글이 추천 칸에 올랐다. 내 게시물에도 '공짜로 보면 되는데 왜 돈을 내요?' 댓글이 줄줄이 달렸다.", n: "'AI 타로가 사람보다 정확하다'는 글이 퍼졌어요" },
+  { t: "아는 사람이 쓴 글", x: "예전에 같이 부스를 하던 리더가 익명 게시판에 글을 올렸다. 이름은 없지만 누가 봐도 내 이야기다. '후기는 다 지인'이라는 줄에 공감이 붙는다.", n: "예전에 같이 일하던 리더가 쓴 저격 글이 돌았어요" },
+];
+export const crTx = (v) => CR_TX[((v | 0) % CR_TX.length + CR_TX.length) % CR_TX.length];
 reg("tarot4", {
   job: "tarot", kind: "ev", stat: "talk", tag: "논란", name: () => "해명빨 댓글창",
   head: () => "의심하는 글이 크게 퍼졌다", sub: () => "내 계정 댓글 창에도 의심 댓글이 달리기 시작했다.",
   gain: "잘 답하면 바람이 일찍 가라앉아요. 못 해도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
-  scene: () => ({ title: "댓글 창이 시끄럽다", bg: "online", text: "'점 보는 데 돈 쓰면 호구'라는 글이 크게 퍼졌다. 내 계정에도 의심 댓글이 다섯 개 달렸다. 서랍에는 환불 기록과 손님 후기, 상담 원칙을 적은 글이 있다.",
+  scene: (s, d) => ({ title: crTx(d?.v).t, bg: "online", text: `${crTx(d?.v).x} 서랍에는 환불 기록과 손님 후기, 상담 원칙을 적은 글이 있다.`, /* 12-21 재미 손질: 글 다섯 벌 */
     yes: "댓글 창에 직접 답한다", no: "가라앉을 때까지 둔다", noText: "알림을 껐다. 바람이 지나가기를 기다린다." }),
   great(s, d, L) { const T = s.tarot; if (T && (T.crT || 0) > 1) { T.crT = Math.max(1, T.crT - WIND.cut); L.push(`논란이 ${WIND.cut}달 일찍 가라앉아요`); } },
   said: (s, d, t) => say({ great: "증거를 맞는 댓글에만 붙이고, 싸움 거는 댓글은 그냥 뒀다. 지켜보던 사람들이 '좋아요'를 눌렀다.", good: "대부분 맞게 답했다. 댓글 창이 조금 조용해졌다.", mid: "절반쯤 맞게 답했다. 바람은 제 속도로 지나간다.", fail: "답이 자꾸 엇나갔다. 캡처가 돌았다. 바람은 제 속도로 지나간다." }, t),
@@ -360,7 +370,7 @@ reg("buying2", {
 
 // ── 7 작가님 떡밥이요(웹소설 Lv4부터, 완결을 앞둔 달) ──
 reg("webnovel4", {
-  job: "webnovel", kind: "ev", stat: "write", tag: "완결", name: () => "작가님 떡밥이요",
+  job: "webnovel", kind: "ev", stat: "write", tag: "완결", name: () => "작가님 떡밥이요", perYear: 1, /* 12-21 재미 손질: 한 해 한 판까지 */
   head: () => "완결이 코앞이다", sub: (s, d) => `'${d.n || "작품"}' 완결 원고를 쓰기 전에, 앞에 뿌린 떡밥부터 거둬야 한다.`,
   gain: "떡밥을 잘 거두면 독자가 알아봐요. 못 거둬도 지금보다 나빠지지 않아요. 건너뛰면 보통 결과예요.",
   ctx: (s, d) => ({ g: d.g || "", title: d.n || "" }),

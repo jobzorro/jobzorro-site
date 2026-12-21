@@ -46,8 +46,8 @@ if (IG_RPG_ON) {
   for (const [k, n] of Object.entries(RPG.TOPIC_RENAME)) if (TOPICS[k]) TOPICS[k].n = n;
   if (D.ACTIONS && !D.ACTIONS.in_shoot) D.ACTIONS.in_shoot = { n: "촬영", sn: "촬영", track: "일", ap: 1, hp: RPG.IG_RPG.shoot.hp, desc: "컨셉 분야 장소에서 찍는다(인별 앱에서는 장소를 고를 수 있다). 조각이 콘텐츠 카드가 되어 노트에 들어간다(달 2번)" }; // QA 2차: 홈 빠른 창은 장소 자동
   // 12-14 묶음 2: 분야 책(⚡1, 달 2번) · 분야 모임(⚡1, 달 1번). 레퍼런스 영상은 행동력이 없어 행동이 아니다(watchVideo)
-  if (D.ACTIONS && !D.ACTIONS.in_book) D.ACTIONS.in_book = { n: "분야 책", sn: "분야 책", track: "일", ap: 1, hp: 1, desc: "한 분야 책을 읽는다. 그 분야 경험치 +8(달 2번)" };
-  if (D.ACTIONS && !D.ACTIONS.in_meet) D.ACTIONS.in_meet = { n: "분야 모임", sn: "분야 모임", track: "일", ap: 1, hp: 2, desc: "같은 분야 사람들을 만난다. 그 분야 경험치 +10(달 1번)" };
+  if (D.ACTIONS && !D.ACTIONS.in_book) D.ACTIONS.in_book = { n: "레퍼런스 사진집", sn: "사진집", /* 12-21 재미 손질: RPG 단추 이름을 인별 말로 */ track: "일", ap: 1, hp: 1, desc: "한 분야 책을 읽는다. 그 분야 경험치 +8(달 2번)" };
+  if (D.ACTIONS && !D.ACTIONS.in_meet) D.ACTIONS.in_meet = { n: "같은 분야 계정 모임", sn: "계정 모임", track: "일", ap: 1, hp: 2, desc: "같은 분야 사람들을 만난다. 그 분야 경험치 +10(달 1번)" };
 }
 // col: 피드 9칸 색(이 톤으로 맞춰진다)
 export const TONES = {
@@ -1013,11 +1013,19 @@ function chMonth(s, notes, posted) {
 }
 
 // 트렌드가 바뀔 때(6~12달마다)
+export const TREND_SC_ST = 2, TREND_KEEP = { cons: 5, fan: 3 }; /* 12-21: 장면이 뜨는 컨셉 단계(2 = 포화) · 한 줄로 지나갈 때 값 */
+const TREND_TI = ["새 물결", "탐색 탭이 바뀌었다", "알고리즘의 계절"];
+const TREND_NOTE = [ /* 12-21 재미 손질: 내 피드와 결이 다른 유행은 한 줄로 */
+  (h) => `요즘 탐색 탭은 '${h}' 판이다. 내 피드와는 결이 달라 구경만 했다.`,
+  (h) => `'${h}' 게시물이 추천 칸을 덮었다. 저장만 몇 개 해 두고 내 피드로 돌아왔다.`,
+  (h) => `팔로워 몇 명이 '${h}' 게시물에 나를 태그했다. 웃고 넘겼다.`,
+  (h) => `이번 유행은 '${h}'. 내 피드 색과는 멀어서 이번 물결은 지나 보낸다.`,
+];
 function trendScene(s) {
   const I = s.ins, T = I.trend, st = stageOf(I), mine = I.cc.topic === T.topic;
   const hot = `${TOPICS[T.topic].n} × ${FMTS[T.fmt].n}`;
   const rec = mine ? 0 : st.i >= 3 ? 2 : st.i >= 2 ? 1 : 0;
-  return EV("trend", "새 물결", `요즘 탐색 탭이 온통 '${hot}'이다. 내 컨셉(${ccName(I.cc)})은 지금 '${st.n}' 단계. ${mine ? "물이 들어온다. 노를 저을 때다." : "지킬까, 비틀까, 갈아탈까."}`, mine ? [
+  return EV("trend", mine ? "물이 들어온다" : TREND_TI[(T.n || 0) % TREND_TI.length], `요즘 탐색 탭이 온통 '${hot}'이다. 내 컨셉(${ccName(I.cc)})은 지금 '${st.n}' 단계. ${mine ? "물이 들어온다. 노를 저을 때다." : "지킬까, 비틀까, 갈아탈까."}`, mine ? [
     C("내 컨셉 그대로, 더 진하게 간다", { cons: 6, fan: 3 }, "피드가 한층 단단해졌다."),
     I.cc.fmt !== T.fmt ? C(`포맷만 ${jo(FMTS[T.fmt].n, "으로")} 맞춘다`, { twist: 1, cons: -4 }, "같은 주제, 새 그릇.") : C("톤만 살짝 바꿔 새로움을 준다", { twist: 1, cons: -4 }, "같은 그릇, 새 맛."), // 12-13 대표 "릴스를 하는데 포맷을 릴스로가 뜬다": 이미 같은 포맷이면 톤 비틀기(twist 처리도 같은 포맷이면 톤을 바꾼다)
   ] : [
@@ -1192,7 +1200,10 @@ export function month(s, r, notes, scenes = []) {
   else if (!mine && s.t >= I.trend.next && !scenes.some((x) => x?.kind === "event")) {
     const T = I.trend; let tp = r.pick(Object.keys(TOPICS).filter((k) => k !== T.topic)); if (r.chance(0.25)) tp = I.cc.topic; // 가끔 내 주제에 물이 들어온다
     I.trend = { topic: tp, fmt: r.pick(Object.keys(FMTS).filter((k) => k !== T.fmt)), next: s.t + r.int(6, 12), n: (T.n || 0) + 1 };
-    mine = trendScene(s); I.ev.t = s.t;
+    const N = I.trend; /* 12-21 재미 손질(판당 26번 → 20번): 유행이 내 주제나 포맷에 닿을 때 · 처음 바뀔 때 · 내 컨셉이 포화·식상일 때만 장면(고를 게 있을 때) */
+    if (N.topic === I.cc.topic || N.fmt === I.cc.fmt || N.n <= 1 || stageOf(I).i >= TREND_SC_ST) { mine = trendScene(s); I.ev.t = s.t; }
+    else { I.ev.t = s.t; const k = TREND_KEEP; I.cons = clamp(I.cons + k.cons, 0, 100); I.fan = clamp(I.fan + k.fan, 0, 100); /* 컨셉이 아직 싱싱할 땐 '지킨다'와 같은 값으로 한 줄(장면에서도 지키는 게 맞는 때) */
+      notes.push(`인별: ${TREND_NOTE[N.n % TREND_NOTE.length](`${TOPICS[N.topic].n} × ${FMTS[N.fmt].n}`)} 일관성 +${k.cons} · 팬심 +${k.fan}`); } /* 사건 간격은 장면이 떴을 때와 같게 */
   }
   // 9) 대박·위기·이벤트(한 달에 장면 하나)
   if (!mine) mine = eraJackpot(s, r);
@@ -1300,8 +1311,8 @@ function rpgWhy(s, I, id, arg) {
   if ((id === "in_post" || id === "in_reel") && !RPG.gateDone(R)) return `첫 게시물까지 촬영 ${RPG.gateLeft(R)}번 남았어요`;
   if (id === "in_book" || id === "in_meet") { // 12-14 묶음 2
     const f = RPG.FIELDS[arg] ? arg : focusF(s); if (!f) return "분야가 아직 없어요";
-    if (id === "in_book" && bookLeft(s) <= 0) return `이번 달 분야 책은 ${RPG.IG_G.per.book}번 다 읽었어요`;
-    if (id === "in_meet" && R.mt === s.t) return "분야 모임은 한 달에 한 번이에요";
+    if (id === "in_book" && bookLeft(s) <= 0) return `이번 달 사진집은 ${RPG.IG_G.per.book}번 다 넘겨 봤어요`;
+    if (id === "in_meet" && R.mt === s.t) return "계정 모임은 한 달에 한 번이에요";
   }
   return null;
 }
@@ -1437,7 +1448,7 @@ export function wallInfo(s, f) {
   const R = s.ins?.rpg; if (!R || !RPG.FIELDS[f] || !RPG.atWall(R, f)) return null;
   const G = RPG.IG_G, n = RPG.wallN(R, f), L = R.wl[f] || {}, m = L.m || {}, X = RPG.IG_WALL[f];
   const fOk = n === 1 ? (R.pc[f] || 0) >= G.posts2 : n === 2 ? R.cp?.[f] !== undefined || (R.dl[f] || 0) >= G.deals3 : false;
-  const S = n === 0 ? [["r", "분야 모임·합방"], ["e", `${X.exN} 촬영`], ["b", "분야 책·레퍼런스 영상"]]
+  const S = n === 0 ? [["r", "계정 모임·합방"], ["e", `${X.exN} 촬영`], ["b", "사진집·남의 피드 훑기"]]
     : [["f", n === 1 ? `${FN(f)} 컨셉대로 올린 글 ${Math.min(R.pc[f] || 0, G.posts2)}/${G.posts2}편` : `카피 계정 장면을 넘기거나 ${FN(f)} 맞는 협찬 ${Math.min(R.dl[f] || 0, G.deals3)}/${G.deals3}건`], ["r", n === 1 ? "팬 모임·합방" : "분야 모임·합방"], ["b", "분야 책·레퍼런스 영상"]];
   const slots = S.map(([k, how]) => ({ k, n: MAT_N(f, n, k), how, ok: k === "f" ? fOk : !!m[k] }));
   const got = slots.filter((x) => x.ok).length;
@@ -1447,21 +1458,23 @@ export function wallInfo(s, f) {
 export const wallsNow = (s) => { const I = s.ins, R = I?.rpg, tp = I?.cc?.topic; return !R ? [] : Object.keys(R.gxp || {}).filter((f) => RPG.FIELDS[f] && RPG.atWall(R, f)).sort((a, b) => (b === tp) - (a === tp) || R.gxp[b] - R.gxp[a]); };
 function wallScene(s, f, W) {
   const G = RPG.IG_G, n = W.n, X = n === 0 ? RPG.IG_WALL[f] : RPG.IG_WALL2[n], dc = G.wall.dc[W.got >= 3 ? 1 : 0] + n * G.wall.tier - W.rare * G.wall.rare, F = (t) => t.replace(/\{F\}/g, FN(f));
-  const ng = `${FN(f)} 사진을 백 장 넘게 다시 골랐다. 고를수록 다 비슷해 보였다. 오늘은 휴대폰을 내려놓았다.`;
+  const ng = [`오늘은 올리기 버튼 위에서 손가락이 세 번 멈췄다. ${FN(f)} 피드를 쭉 내려 보니 내 사진만 남의 것 같았다. 임시 저장함에 넣었다.`, /* 12-21 재미 손질: 벽마다 다른 실패 글(네 RPG 같은 뼈대였다) */
+    "반응 그래프를 띄워 놓고 밤을 새웠다. 숫자는 그대로였다. 오늘은 새벽 세 시에 앱을 지웠다가 아침에 도로 깔았다.",
+    `내 예전 ${FN(f)} 게시물을 따라 한 계정이 나보다 '좋아요'가 많다. 오늘은 그 피드를 한참 넘기다 창을 닫았다.`][Math.min(2, n)];
   return { kind: "event", tag: "인별그램", title: `${FN(f)} · ${W.name}`, onChoose: "ig_wall", wf: f, best: [(s.st?.sense || 0) >= (s.st?.write || 0) ? 0 : 1], // 12-15 QA: 추천이 '묵혀 둔다'에 붙지 않게, 더 센 능력치 판정을 추천
    
     text: `${F(X.x)}\n\n모아 둔 재료: ${W.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}${W.rare ? ` · 장소 도감 ${W.rare}칸` : ""}`,
     choices: [
       { t: "사진을 처음부터 다시 고른다", check: { stat: "sense", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
       { t: "캡션을 처음부터 다시 쓴다", check: { stat: "write", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
-      { t: "한 달 더 묵혀 둔다", eff: {}, text: "앱을 닫았다. 모아 둔 재료를 한 번 더 펼쳐 보기로 했다." },
+      { t: "이번 달은 임시 저장함에 넣어 둔다", eff: {}, text: "초안 세 장을 임시 저장함에 넣었다. 다음 달엔 남의 눈으로 다시 볼 것이다." }, /* 12-21 재미 손질: '한 달 더 묵혀 둔다'(네 RPG 같은 말) */
     ] };
 }
 // 벽 장면 고른 뒤(CHOOSE.ig_wall): 0·1 판정 · 2 한 달 묵힘. 막히면 석 달 쉬고 다시(재료는 남는다)
 function rpgWallPick(s, r, i, okv, sc) {
   const R = s.ins?.rpg, f = sc?.wf; if (!R || !RPG.FIELDS[f] || !RPG.atWall(R, f)) return [];
   const G = RPG.IG_G, L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }), nm = RPG.wallName(f, L.n);
-  if (i === 2) return ["벽 앞에서 한 달 더 숨을 고른다"];
+  if (i === 2) return ["이번 달은 임시 저장함에 넣어 뒀다"];
   if (!okv) { L.re = s.t + G.wall.re; L.f = (L.f || 0) + 1; R.wf = (R.wf || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
   L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `인별 ${FN(f)} '${nm}'을 넘었다`, "work");
   const lv = RPG.gLv(R, f);
@@ -1548,20 +1561,20 @@ function rpgTick(s, notes, scenes) {
 function rpgBook(s, r, arg) {
   const R = s.ins.rpg, f = RPG.FIELDS[arg] ? arg : focusF(s); R.bk = bump(R.bk, s.t); gainStat(s, "sense", 0.15);
   const up = xpLines(s, f, RPG.IG_G.xp.book), mat = wallMat(s, f, "b"), bk = `'${RPG.IG_WALL[f]?.bk || "책"}'`;
-  return { lines: [`${FN(f)} 분야 책`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`${bk}에서 밑줄 그은 문장을 캡션 메모장에 옮겼다.`, `도서관 구석에 ${FN(f)} 쪽 책을 세 권 쌓아 놓고 읽었다. 잘 저장되는 사진에는 이유가 있었다.`, `퇴근길 지하철에서 ${jo(bk, "을", "를")} 끝까지 봤다. 다음 사진의 구도가 떠올랐다.`]) };
+  return { lines: [`${FN(f)} 레퍼런스 사진집`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`${bk}에서 밑줄 그은 문장을 캡션 메모장에 옮겼다.`, `도서관 구석에 ${FN(f)} 쪽 책을 세 권 쌓아 놓고 읽었다. 잘 저장되는 사진에는 이유가 있었다.`, `퇴근길 지하철에서 ${jo(bk, "을", "를")} 끝까지 봤다. 다음 사진의 구도가 떠올랐다.`]) };
 }
 function rpgMeet(s, r, arg) {
   const R = s.ins.rpg, f = RPG.FIELDS[arg] ? arg : focusF(s), n = RPG.wallN(R, f), at = RPG.atWall(R, f), X = RPG.IG_WALL[f]; R.mt = s.t; gainStat(s, "talk", 0.15);
   const up = xpLines(s, f, RPG.IG_G.xp.meet), mat = at ? wallMat(s, f, "r", "meet") : null;
   const msg = at && n === 0 ? `${jo(X.rel, "과", "와")} 오래 이야기를 나눴다. ${FN(f)} 사진에 쓸 말이 생겼다.` : at && n === 2 ? "이 분야를 오래 한 선배와 마주 앉았다. 요즘 뜨는 계정 이야기가 나오자 둘 다 말이 빨라졌다." : r.pick([`${FN(f)} 계정을 하는 사람들 모임에 나갔다. 서로 피드를 넘겨 보며 한참 웃었다.`, `${FN(f)} 쪽 사람들과 저녁을 먹었다. 요즘 뭐가 저장되는지 이야기가 끝나지 않았다.`]);
-  return { lines: [`${FN(f)} 분야 모임`, ...up, ...(mat ? [mat] : [])], msg };
+  return { lines: [`${FN(f)} 계정 모임`, ...up, ...(mat ? [mat] : [])], msg };
 }
 // 레퍼런스 영상(행동력 없음, 달 2번). 화면·봇에서 부른다
 export function watchVideo(s, f) {
   const I = s.ins, R = I?.rpg; if (!R || !rpgOn(s) || !I.cc) return { ok: false, msg: "지금은 볼 수 없어요" }; f = RPG.FIELDS[f] ? f : focusF(s);
   if (!f) return { ok: false, msg: "분야가 아직 없어요" }; if (videoLeft(s) <= 0) return { ok: false, msg: `이번 달 영상은 ${RPG.IG_G.per.video}번 다 봤어요` };
   R.vd = bump(R.vd, s.t); const up = xpLines(s, f, RPG.IG_G.xp.video), mat = wallMat(s, f, "b");
-  return { ok: true, msg: [`${FN(f)} 레퍼런스 영상`, ...up, ...(mat ? [mat] : [])].join(" · ") };
+  return { ok: true, msg: [`${FN(f)} 남의 피드 훑기`, ...up, ...(mat ? [mat] : [])].join(" · ") };
 }
 // 미니게임 '인생샷 각' 대성공(cards.js mgReward 가 rpg.mg 에 그달을 적는다) → 그 게시물에 ★3 인생샷 카드(노트에서 꺼내지 않는다)
 function mgCard(s, I, id, kind) {
@@ -1612,14 +1625,15 @@ function clsScene(s, n) {
   const I = s.ins, T = I.rpg.tr, D = IGT.IG_TREE.dirs;
   if (n === 1) {
     const rec = IGT.recDir(I), order = [rec, ...IGT.DIRS.filter((d) => d !== rec)];
-    return { kind: "event", tag: "인별그램", title: "1차 전직 · 기다리는 사람이 생긴 계정", onChoose: "ig_cls", cls: 1, dirs: order, rec: 0, best: [0],
-      text: `${IGT.CLS_TXT.c1}\n\n고른 길이 스킬 트리의 주방향이 된다. 다른 방향도 세 칸까지는 찍을 수 있다.`,
+    return { kind: "event", tag: "인별그램", title: "기다리는 사람이 생긴 계정" /* 12-22 설계 용어(1차 전직) 뺌 */, onChoose: "ig_cls", cls: 1, dirs: order, rec: 0, best: [0],
+      text: `${IGT.CLS_TXT.c1}\n\n프로필 첫 줄에 들어갈 말을 고른다. 고른 쪽이 스킬 트리의 큰 줄기가 되고, 다른 쪽은 세 칸까지만 곁들일 수 있다.`, /* 12-21 재미 손질: 인별 말로 */
       choices: order.map((d) => ({ t: `${D[d].c1}(${D[d].n}) · ${IGT.CLS_TXT.pick[d]}`, eff: {}, text: `프로필 소개 첫 줄을 고쳐 썼다. '${D[d].c1}'.` })) };
   }
   const d = D[T.c1.d];
-  return { kind: "event", tag: "인별그램", title: `2차 전직 · ${d.c2}`, onChoose: "ig_cls", cls: 2, rec: 0, best: [0],
-    text: `${IGT.CLS_TXT.c2}\n\n${d.c1} → ${d.c2}. 스킬 트리에 플랫폼판이 생겼다. 1차판에서 찍은 칸은 플랫폼판 같은 자리에 반쯤 찍힌 채 넘어간다.`,
-    choices: [{ t: `${d.c2}로 간다`, eff: {}, text: "새 플랫폼의 문법으로 첫 기획서를 다시 썼다." }] };
+  return { kind: "event", tag: "인별그램", title: `판을 옮긴 계정 · ${d.c2}`, onChoose: "ig_cls", cls: 2, rec: 0, best: [0], /* 12-21 재미 손질: 제목·본문을 인별 말로, 선택지 둘(효과는 같다) */
+    text: `${IGT.CLS_TXT.c2}\n\n프로필 첫 줄이 '${d.c1}'에서 ${jo(`'${d.c2}'`, "으로", "로")} 바뀐다. 스킬 트리에 플랫폼판이 열렸다. 예전 판에서 다져 둔 칸은 이삿짐처럼 같은 자리에 반쯤 풀린 채 와 있다.`,
+    choices: [{ t: "새 판의 문법으로 첫 기획서를 다시 쓴다", eff: {}, text: "새 플랫폼의 문법으로 첫 기획서를 다시 썼다." },
+      { t: "예전 베스트 아홉 장을 새 판에 맞게 다시 올린다", eff: {}, text: "옛 베스트 아홉 장을 새 비율로 다시 잘라 올렸다. 오래된 팔로워가 먼저 알아봤다." }] };
 }
 function clsPick(s, i, sc) {
   const I = s.ins, T = I?.rpg?.tr; if (!T) return []; const D = IGT.IG_TREE.dirs;
@@ -1727,7 +1741,7 @@ function nfScene(s) {
   const M = s.ins.rpg.lt.mx, nm = RPG.nfNames(M.ka, M.kb);
   return { kind: "event", tag: "인별그램", title: "신분야 개척", onChoose: "ig_late", lt: "nf", names: nm, rec: 0, best: [0],
     text: `#${RPG.tagName(M.ka)} × #${RPG.tagName(M.kb)}. 섞어 올린 글 아래에 처음 보는 말이 달렸다. "이런 계정 또 없어요? 이 장르 이름이 뭐예요?" 찾아봤다. 이 결로 올리는 계정은 나 하나다.\n\n이름을 붙이면 그게 이 분야의 이름이 된다.`,
-    choices: nm.map((n) => ({ t: `'${n}'(이)라고 부른다`, eff: {}, text: `프로필 소개에 한 줄을 더했다. '${n}'.` })) };
+    choices: nm.map((n) => ({ t: `${jo(`'${n}'`, "이라고", "라고")} 부른다`, eff: {}, text: `프로필 소개에 한 줄을 더했다. '${n}'.` })) };
 }
 // 12-16 밸런스: 올 때마다 다른 글(첫 번째 · 두 번째 · 세 번째부터). 본문 b(y 햇수, f 첫 게시물 분야 이름, mv 플랫폼을 옮긴 적) · 고른 뒤 글 r[다시 올린다, 나란히 올린다, 덮는다]
 const AGO_TXT = [

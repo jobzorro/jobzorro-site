@@ -410,7 +410,7 @@ function fieldBox(c, card) {
   if (!fs.length) return "";
   const vl = VB.videoLeft(S), met = R.mt === S.t;
   const pw = (f) => { const L = X.gLv(R, f), G = X.VB_G, o = []; if (L >= 2) o.push(`만들기 속도 +${Math.round(G.spd * (Math.min(L, G.upTo) - 1) * 100)}%`); if (L >= 2) o.push("이 분야 의뢰가 더 자주 와요"); if (L >= 7) o.push("새 의뢰 단가가 조금 더"); if (L >= 10) o.push("해마다 출강·심사"); return o.join(" · "); };
-  const btns = (f) => `<div class="row wrap" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="vb_study" data-arg="${f}">분야 공부 ⚡1</button><button class="btn sm" data-act="vb_devm" data-arg="${f}"${met ? " disabled" : ""}>개발자 모임 ⚡1</button><button class="btn sm" data-vbvid="${f}"${vl > 0 ? "" : " disabled"}>기술 영상 ${vl}/${X.VB_G.per.video}</button></div>`;
+  const btns = (f) => `<div class="row wrap" style="gap:6px;margin-top:6px"><button class="btn sm" data-act="vb_study" data-arg="${f}">코드 뜯어보기 ⚡1</button><button class="btn sm" data-act="vb_devm" data-arg="${f}"${met ? " disabled" : ""}>개발자 밋업 ⚡1</button><button class="btn sm" data-vbvid="${f}"${vl > 0 ? "" : " disabled"}>출시 회고 영상 ${vl}/${X.VB_G.per.video}</button></div>`;
   const wallBox = (f) => { const I = VB.wallInfo(S, f); if (!I) return "";
     const st = I.wait ? "한 번 막혔어요. 지금은 숨 고르는 중이에요. 모은 재료는 그대로 있어요." : I.ready ? "재료가 모였어요." : I.n === 0 ? "재료 세 칸 중 두 칸을 모으면 벽에 부딪칠 수 있어요." : "납품 칸과 한 칸 더를 모으면 벽에 부딪칠 수 있어요.";
     return `<div class="a6vb-box" style="margin-top:6px;padding:6px 8px;border:1px dashed var(--gold);border-radius:8px"><div class="small"><b>${esc(I.name)}</b> 앞에 섰어요 <span class="tiny muted">(경험치가 여기서 멈춰요)</span></div>
@@ -421,7 +421,7 @@ function fieldBox(c, card) {
       ${p ? `<div class="tiny muted">${p}</div>` : ""}</div><div class="tiny muted" style="text-align:right">납품 ${R.fd[f] || 0}건</div></div>
       ${b ? meter(b[0], b[1], X.atWall(R, f) ? "var(--gold)" : "var(--blue)") : ""}${wallBox(f)}${btns(f)}</div></div>`; };
   const top = fs.slice(0, 3), rest = fs.slice(3), dex = cbDexBox(c);
-  return card("", "분야", `${vl > 0 ? `영상 ${vl}번 남음` : "이번 달 영상 다 봄"}${met ? " · 모임 다녀옴" : ""}`, top.map(row).join("") + (rest.length ? more(`다른 분야 ${rest.length}개`, rest.map(row).join(""), "a6vb-box") : "") + dex);
+  return card("", "분야", `${vl > 0 ? `회고 영상 ${vl}번 남음` : "이번 달 회고 영상 다 봄"}${met ? " · 밋업 다녀옴" : ""}` /* 12-21 재미 손질: 단추 이름을 바이브 말로 */, top.map(row).join("") + (rest.length ? more(`다른 분야 ${rest.length}개`, rest.map(row).join(""), "a6vb-box") : "") + dex);
 }
 // 12-15 묶음 4: 조합 도감(찾은 것 · 힌트만 받은 것 · 나머지는 수만). 지금 아는 것만 보여 준다
 function cbDexBox(c) {

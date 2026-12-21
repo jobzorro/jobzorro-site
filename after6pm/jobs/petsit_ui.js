@@ -8,6 +8,23 @@ const DTAG = '<span class="tag gold" style="font-size:12px">대형견 훈련사 
 const UTAG = UTAG0;
 const hardTag = (S) => { const u = undFx(S).skilled, d = bigDog(S); return d && u ? UTAG0 + " " + DTAG : d ? DTAG : UTAG0; };
 const hardN = (S) => homeCap(S, true) - homeCap(S);
+// ── 12-21 재미 손질 B-1 '한 번에' 단추: 같은 행동을 하나씩 누를 때와 똑같이(첫 번은 보통 길 c.doAct → 큰 일 미니게임·확인 창이 뜨면 거기서 멈춤, 둘째부터 엔진 E.act 를 차례로).
+//   행동력·스태미너가 모자라거나 장면이 뜨면 거기까지만 하고 한 줄로 알린다. next() 는 다음 인자를 { a } 로, 더 없으면 null. cnt() 는 한 번 할 때마다 늘어나는 수
+export function runAll(c, id, next, cnt, label) {
+  const S = c.S, E = c.E; if (S.pending) return c.doAct(id);
+  const first = next(); if (!first) return;
+  const st0 = { ...S.st }, cash0 = S.cash, hp0 = S.hp, n0 = cnt();
+  c.doAct(id, first.a);
+  if (cnt() === n0 || S.pending) return; /* 미니게임 창 · 확인 창 · 장면이 떴거나 못 했다 */
+  let why = null, last = null;
+  for (let k = 0; k < 40; k++) { const x = next(); if (!x) break; why = E.canAct(S, id, x.a); if (why) break; const res = E.act(S, id, x.a); if (!res?.ok) { why = res?.msg || null; break; } last = res; if (S.pending) break; }
+  const n = cnt() - n0, more = !!next(); if (n <= 1 && !last && !(why && more)) return; /* 하나만 했고 막힌 것도 없으면 첫 결과 그대로 */
+  const up = Object.keys(S.st).map((k) => [k, Math.round(((S.st[k] || 0) - (st0[k] || 0)) * 10) / 10]).filter(([, v]) => v >= 0.1), N = c.D.STATS || {};
+  const dc = Math.round(S.cash - cash0), left = more;
+  const lines = [label(n), ...(dc ? [`돈 ${dc > 0 ? "+" : "−"}${c.won(Math.abs(dc))}`] : []), ...(hp0 > S.hp ? [`스태미너 −${Math.round(hp0 - S.hp)}`] : []), ...(up.length ? [`역량 ↑ ${up.map(([k, v]) => `${N[k] || k} +${v.toFixed(1)}`).join(" · ")}`] : []), ...(why && left ? [`${String(why).replace(/\(.*\)$/, "")} · 여기까지 했어요`] : [])];
+  c.afterRes({ ok: true, lines, msg: last?.msg || "" });
+}
+function visitAll(c, hid) { const S = c.S; runAll(c, "ps_visit", () => { const h = S.petsit.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).find((x) => (hid ? x.id === hid : !(SPX.ON && x.dg)) && x.done < x.wk); return h ? { a: h.id } : null; }, () => S.petsit.homes.reduce((a, h) => a + (h.done || 0), 0), (n) => `방문 ${n}주를 한 번에 다녀왔어요`); }
 // 12-05 2차: 돈이 드는 관문(영업장 · 첫 직원)은 단추에 금액을 적는다(엔진 act 와 같은 식)
 const gateAmt = (S, C, won) => { const k = GATES[gateStep(C)]?.[0], pi = S.pi || 1; if (k === "place") { const pc = placeCost(S); return ` · ${won(pc.dep + pc.fit)}`; } return k === "staff" ? ` · ${won(Math.round(PS_BAL.gate.hireCost * pi))}` : ""; };
 
@@ -62,7 +79,8 @@ export default {
     if (STG_ON && typeof location !== "undefined" && /^#auto\d+.*petsit/.test(location.hash || "") && c.S.petsit && !c.S.petsit._psdemo) { const m = /-psst(\d)/.exec(location.hash); if (m) { c.S.petsit._psdemo = 1; demoStage(c.S, +m[1]); if (SPX.ON) demoSp(c.S, +m[1]); UL = stageTest(c.S, +m[1], /-psul\b/.test(location.hash)); } } // 12-01 시험 주소: …-petsit-psst0 ~ -psst3 (-psul 을 더 붙이면 해금 장면부터)
     const { S, won, esc, actRow, meter, boardHead, jo } = c, C = S.petsit, L = C.last, B = PS_BAL, pro = isPro(S) && C.g.staff, cap = homeCap(S), U = undFx(S); // 11-28 업의 이해도 효과(스위치가 꺼져 있으면 예전 그대로)
     const left = C.homes.reduce((a, h) => a + (SPX.ON && h.dg ? 0 : Math.max(0, h.wk - h.done)), 0), gs = gateStep(C);
-    const home = (h) => { const due = h.wk - h.done; return `<div class="a6ps-h ${due > 0 ? "due" : h.wk ? "ok" : ""}"><div class="row"><span class="nm grow">${esc(h.n)}${h.trust >= B.trust.regular ? '<span class="tg r">단골</span>' : ""}${h.pre ? "" : '<span class="tg n">사전 만남 안 함</span>'}${h.hard ? '<span class="tg r">까다로운 집</span>' : ""}${SPX.ON ? spTags(S, h) : ""}</span>${due > 0 && !(SPX.ON && h.dg) ? `<button class="btn sm gold" data-act="ps_visit" data-arg="${h.id}">방문 ⚡1</button>` : ""}</div>
+    const allBtn = left > 1 && C.homes.filter((h) => !(SPX.ON && h.dg) && h.done < h.wk).length > 1 ? ` <button class="btn sm gold" data-psall="" style="float:right">약속 모두 다녀오기 ⚡${left}</button>` : ""; /* 12-21 한 번에 단추(집이 둘 이상일 때) */
+    const home = (h) => { const due = h.wk - h.done; return `<div class="a6ps-h ${due > 0 ? "due" : h.wk ? "ok" : ""}"><div class="row"><span class="nm grow">${esc(h.n)}${h.trust >= B.trust.regular ? '<span class="tg r">단골</span>' : ""}${h.pre ? "" : '<span class="tg n">사전 만남 안 함</span>'}${h.hard ? '<span class="tg r">까다로운 집</span>' : ""}${SPX.ON ? spTags(S, h) : ""}</span>${due > 1 && !(SPX.ON && h.dg) ? `<button class="btn sm" data-psall="${h.id}" style="margin-right:4px">${due}주 한 번에 ⚡${due}</button>` : ""}${due > 0 && !(SPX.ON && h.dg) ? `<button class="btn sm gold" data-act="ps_visit" data-arg="${h.id}">방문 ⚡1</button>` : ""}</div>
       <div class="row" style="margin-top:4px"><span class="tiny muted">신뢰 ${Math.round(h.trust)}</span><div class="grow">${meter(h.trust, 100, h.trust >= B.trust.regular ? "var(--gold)" : "var(--pink)")}</div></div>
       <div class="a6ps-dots">${h.wk ? Array.from({ length: h.wk }, (_, i) => `<i class="${i < h.done ? "d" : "b"}"></i>`).join("") + `<span class="tiny muted" style="margin-left:4px">이번 달 약속 ${h.done}/${h.wk}주</span>` : `<span class="tiny muted">이번 달은 예약이 없어요</span>`}</div>${SPX.ON ? spHome(c, h, pro) : ""}</div>`; };
     const gates = gateOpen(C) ? `<div class="card"><h3>본업화 관문 <small>${gs < 0 ? "모두 통과" : `${gs}/5` /* 12-05 통과한 수(아래 '다음 단계' 칸 · 알림과 같게) */}</small></h3><div class="tiny muted">방문 돌봄만으로는 벌이가 작아요. 관문 다섯을 풀면 돌봄 회사가 돼요(유치원·호텔·직원).</div>
@@ -83,7 +101,7 @@ export default {
         ${SPX.ON && C.invest ? `<div class="a6ps-one">한 번 든 돈 <b>${won(C.invest)}</b>(영업장·지점) · 달마다 남는 돈 <b class="${(L?.profit ?? 0) >= 0 ? "good" : "bad"}">${won(L?.profit ?? 0)}</b></div>` : ""}
         ${C.clash && left ? `<div class="a6ps-clash">이번 달은 회사 일이 방문 약속과 부딪칠 것 같아요.</div>` : ""}
         ${g === 0 && C.inq < 1 && C.homes.length < cap ? `<div class="a6ps-tip">처음엔 나를 아는 사람이 없어요. <b class="gold">동네 소개 글</b>을 쓰면 다음 달 문의가 와요.</div>` : ""}</div>`;
-      const wk = `<div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
+      const wk = `<div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span>${allBtn}</div>
         <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="a6ps-one">아직 맡은 집이 없어요. 문의가 오면 사전 만남부터 가요.</div>`}</div>`;
       const inq = `<div class="card a6ps-stg" style="margin-top:10px"${at("acc", "edu")}><div class="row"><b>새 문의</b>${nw("acc", "edu")}<span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
         ${SPX.ON ? spCards(c, g) : ""}<div class="acts">${C.inq >= 1 && !(SPX.ON && spShown(S, g)) ? actRow("ps_meet") + (g >= 1 ? actRow("ps_accept") : "") : ""}${C.inq >= 1 && hardOpen(S) && !(SPX.ON && spShown(S, g)) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${g >= 1 || visited ? actRow("ps_report") : ""}${g >= 1 ? actRow("ps_edu") : ""}</div></div>`;
@@ -100,7 +118,7 @@ export default {
       ${U.skilled ? `<div class="tiny muted" style="margin-top:6px">${UTAG} 까다로운 집(노령·대형) ${PS_UND.extra}곳 더 받을 수 있음 · 사고 수습 판정 난이도 −${PS_UND.dc}</div>` : U.on ? `` : ""}
       <div class="tiny muted" style="margin-top:6px">방문은 <b class="gold">약속</b>이에요. 안 가면 그 집 신뢰가 크게 깎여요. 명절·휴가철(1·2·7·8·9·12월)엔 예약이 몰려요.</div>
       ${C.clash && left ? `<div class="a6ps-clash">이번 달은 회사 일이 방문 약속과 부딪칠 것 같아요.</div>` : ""}</div>
-    <div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span></div>
+    <div class="sec">이번 달 방문 약속 <span class="${left ? "bad" : "muted"} small">· 남은 ${left}주</span>${allBtn}</div>
     <div class="a6ps-wk">${C.homes.length ? C.homes.slice().sort((a, b) => (b.wk - b.done) - (a.wk - a.done) || b.trust - a.trust).map(home).join("") : `<div class="tiny muted">아직 맡은 집이 없어요. 소개 글을 쓰면 문의가 와요.</div>`}</div>
     <div class="card" style="margin-top:10px"><div class="row"><b>새 문의</b><span class="grow"></span><span class="${C.inq >= 1 ? "gold" : "muted"}">${Math.floor(C.inq)}건</span></div>
       <div class="acts" style="padding:0;margin-top:6px">${C.inq >= 1 ? actRow("ps_meet") + actRow("ps_accept") : ""}${C.inq >= 1 && hardOpen(S) ? `<div class="tiny muted" style="margin:2px 0 4px">${hardTag(S)} 기본 정원은 찼지만 까다로운 집 ${hardN(S)}곳은 더 받을 수 있어요. 방문 약속이 하나 더 늘어요.</div>` + actRow("ps_meet", "hard", "까다로운 집 사전 만남 (노령·대형)") : ""}${actRow("ps_promo")}${actRow("ps_report")}${actRow("ps_edu")}</div></div>
@@ -119,6 +137,7 @@ export default {
     return null;
   },
   bind(c) {
+    if (typeof document !== "undefined" && c.q) c.q("[data-psall]", (el) => visitAll(c, el.dataset.psall || null)); /* 12-21 방문 한 번에 */
     if (!STG_ON || typeof document === "undefined") return;
     document.querySelectorAll("[data-psnew]").forEach((el) => el.addEventListener("pointerdown", () => { for (const k of el.dataset.psnew.split(",")) stageSeen(c.S, k); el.querySelectorAll(".a6ps-new").forEach((x) => x.remove()); c.save(); }, { once: true })); // '새로' 표시: 그 칸을 누르면 사라진다
     if (SPX.ON) c.q("[data-psask]", (el) => askWin(c, el.dataset.psask, el.dataset.pshard === "1"));

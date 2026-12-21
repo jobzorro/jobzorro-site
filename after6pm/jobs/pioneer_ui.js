@@ -4,6 +4,8 @@
 import * as PN from "../engine/jobs/pioneer.js";
 import * as P3U from "./pioneer3_ui.js"; /* 12-17 3묶음: 나만의 기술 · 첫 세 명 · 관심 회원 */
 import * as P4U from "./pioneer4_ui.js"; /* 12-18 4묶음: 섞은 일 카드 · 화보 배경 · 시험 주소 -pnmix */
+import { runAll } from "./petsit_ui.js"; /* 12-21 '한 번에' 단추(하나씩 누를 때와 같은 길) */
+import * as P2 from "../engine/jobs/pioneer2.js"; /* 12-21 두 번째 모임 한 달 횟수 */
 import * as P2U from "./pioneer2_ui.js"; /* 12-17 2묶음: 모임 탭 · 유행 · 비슷한 모임 · 유명인 · 운영진 · 두 번째 모임 */
 
 let MK = null, DEMO = false, UL = null; // MK: 창조 화면에서 고른 것(저장하지 않는다)
@@ -59,6 +61,12 @@ function demoApply(c) {
   const ev = (/-pnev_([a-z0-9_]+?)(?:-|$)/.exec(h) || [])[1]; if (ev && !UL) UL = PN.evScene(S, ev); /* 사건 장면 시험(-pnev_kicked 등) */
   if (sc2 && !UL) UL = sc2;
 }
+// ── 12-21 재미 손질 B-1: 이번 달 남은 모임을 한 번에 연다(첫 모임 "" · 두 번째 모임 "1"). 한 번 열 때와 똑같이 행동력·스태미너를 쓰고, 모자라면 되는 만큼만
+const meetLeft = (c, arg) => { const S = c.S, T = S.pioneer; if (arg) { const g = T.groups?.[1]; return g?.made ? Math.max(0, (P2.P2B?.two?.meets || 0) - (g.meetM || 0)) : 0; } return Math.max(0, PN.meetsOf(S) - (T.meetM || 0)); };
+export function meetAllBtn(c, arg) { const n = meetLeft(c, arg); if (n < 2 || c.E.canAct(c.S, "pn_meet", arg || undefined)) return ""; return `<div class="row" style="justify-content:flex-end;margin:-4px 0 8px"><button class="btn sm gold" data-pnall="${arg}">이번 달 모임 ${n}번 다 열기 ⚡${n}</button></div>`; }
+export function meetAll(c, arg) { const S = c.S, T = S.pioneer, cnt = () => (arg ? T.groups?.[1]?.meetM || 0 : T.meetM || 0);
+  runAll(c, "pn_meet", () => (meetLeft(c, arg) > 0 ? { a: arg || undefined } : null), cnt, (n) => `모임 ${n}번을 한 번에 열었어요`); }
+
 export default {
   key: "pioneer", ic: "spark", bg: "studio", sjBg: "studio", fullBg: "studio",
   icons: { pn_up: "spark", pn_find: "search", pn_make: "pen", pn_meet: "users", pn_recruit: "mega", pn_practice: "wrench", pn_study: "book", pn_log: "cam", pn_fee: "coin", pn_class: "msg", pn_course: "book", pn_biz: "brief", pn_media: "video", pn_invest: "bld", pn_open2: "users", pn_make2: "pen", pn_close2: "users", pn_role: "users", pn_pay: "coin", pn_thanks: "msg" },
@@ -81,6 +89,7 @@ export default {
     const inp = document.querySelector("[data-pnname]"); if (inp) inp.addEventListener("input", () => { MK.nm = inp.value; const n = PN.cleanName(inp.value).length, w = document.querySelector("[data-pnlen]"); if (w) w.textContent = `${n}/12`; });
     c.q("[data-pnmake]", () => { const nm = PN.cleanName(MK.nm); if (nm.length < 2) return c.toast(["이름은 2~12자로 지어요"], ""); c.doAct("pn_make", `${MK.w}|${MK.p}|${MK.m}|${nm}`); });
     P2U.bind(c);
+    c.q("[data-pnall]", (el) => meetAll(c, el.dataset.pnall || "")); /* 12-21 이번 달 모임 한 번에 */
     c.q("[data-pndisc]", () => { if (c.E.openScene) { c.E.openScene(c.S, PN.discScene(c.S)); c.render(); } });
     document.querySelectorAll("[data-pnnew]").forEach((el) => el.addEventListener("pointerdown", () => { PN.stageSeen(c.S, el.dataset.pnnew); el.querySelector(".a6pn-new")?.remove(); c.save(); }, { once: true }));
     if (UL && c.E.openScene) { const sc = UL; UL = null; c.E.openScene(c.S, sc); setTimeout(() => c.render(), 0); }
@@ -133,7 +142,7 @@ function board(c) {
     <div class="a6pn-wk">${Array.from({ length: MW }, (_, i) => i).map((i) => `<i class="${i < T.meetM ? "on" : ""}">${i < T.meetM ? "✓" : i + 1}</i>`).join("")}</div>
     <div class="row" style="margin-top:10px"><b>모이는 사람 ${g.fans}명</b><span class="grow"></span><span class="tiny muted">${nextP ? `${nextP}명까지 ${nextP - g.fans}명` : "백 명을 넘었다"}</span></div>
     <div class="a6pn-ppl">${Array.from({ length: shown }, (_, i) => `<i class="${i < g.fans ? "" : "x"}"></i>`).join("")}${g.fans > 60 ? `<span class="tiny muted">+${g.fans - 60}</span>` : ""}</div>
-    <div class="tiny muted" style="margin-top:4px">관심 보인 사람 ${g.fresh}명${L ? ` · 지난달 남은 사람 +${L.inN} · 나간 사람 −${L.outN}` : ""}</div></div>${actRow("pn_meet")}`;
+    <div class="tiny muted" style="margin-top:4px">관심 보인 사람 ${g.fresh}명${L ? ` · 지난달 남은 사람 +${L.inN} · 나간 사람 −${L.outN}` : ""}</div></div>${actRow("pn_meet")}${meetAllBtn(c, "")}`;
   // 모집 카드
   const used = T.rcT === S.t;
   const rc = `<div class="card"><div class="row"><b>사람 모으기</b><span class="grow"></span><span class="tiny ${used ? "good" : "muted"}">${used ? `이번 달: ${esc(PN.RECRUIT[T.rcLast]?.n || "")} ✓` : "한 달에 카드 하나 ⚡1"}</span></div>
@@ -143,6 +152,7 @@ function board(c) {
   const fee = PN.feeOf(S), mat = PN.matOf(S);
   const ledger = G >= 2 ? `<div class="card"${at("fee")}><div class="kv"><div><div class="k">참가비(한 명)</div><div class="v">${won(fee)}</div></div><div><div class="k">재료·자리(한 명)</div><div class="v bad">${won(mat) === won(0) ? "거의 없음" : won(mat)}</div></div><div><div class="k">지난달 남은 돈</div><div class="v ${L && L.profit < 0 ? "bad" : "good"}">${L ? won(L.profit) : "-"}</div></div></div>
     <div class="row" style="margin-top:8px;gap:6px"><span class="small grow">참가비 단계${nw("fee")} <b>${(g.fi || 0) + 1}/3</b></span><button class="btn sm" data-act="pn_fee" data-arg="down">내리기</button><button class="btn sm" data-act="pn_fee" data-arg="up">올리기</button></div>
+    ${G === 2 && (S.ng?.n || 1) <= 1 /* 12-22 1회차만 */ ? `<div class="tiny muted" style="margin-top:4px"${at("taste")}>맛보기 체험${nw("taste")}: 모임이 끝나면 몇 명이 한 명 ${won(PN.tastePx(S))}씩 내고 따로 배워 가요${T.tasteN ? ` · 지금까지 ${T.tasteN}명` : ""}</div>` : ""}
     <div class="tiny muted" style="margin-top:4px"${at("goods")}>소품 판매${nw("goods")}: 모이는 사람이 많을수록 조금씩 팔려요</div></div>`
     : `<div class="tiny muted" style="margin:6px 2px 0">참가비 ${won(fee)} · 재료·자리 ${won(mat)} · 지난달 남은 돈 <b class="${L && L.profit < 0 ? "bad" : ""}">${L ? won(L.profit) : "-"}</b></div>`;
   // 3단계: 클래스 · 사업 장치
@@ -156,6 +166,6 @@ function board(c) {
   const h = (T.hist || []).slice(-12), hm = Math.max(1, ...h.map((x) => Math.abs(x)));
   const hist = T.months >= 6 ? `<div class="card"><b>최근 ${h.length}달 남은 돈</b><div class="a6pn-bars">${h.map((x) => `<i class="${x < 0 ? "neg" : ""}" style="height:${Math.max(4, Math.round(Math.abs(x) / hm * 100))}%"></i>`).join("")}</div></div>` : "";
   const NX = N.next, nextS = NX ? `<div class="card"><h3>다음 등급: ${esc(NX.name)} <small>지금 ${esc(PN.GR[G])}</small></h3>${meter(NX.pct, 100, "var(--gold)")}<div class="a6pn-items">${NX.items.map((x) => `<span>${esc(x.n)} <b class="${x.ok ? "ok" : ""}">${x.ok ? "✓" : x.now || "…"}</b></span>`).join("")}</div></div>` : "";
-  if (P2U.tabs(c) && P2U.tab() === 1) return `${boardHead("pioneer")}${P2U.tabs(c)}${P2U.board2(c)}`; /* 2묶음: 두 번째 모임 탭 */
+  if (P2U.tabs(c) && P2U.tab() === 1) return `${boardHead("pioneer")}${P2U.tabs(c)}${P2U.board2({ ...c, meetAllBtn })}`; /* 12-21 두 번째 모임에도 한 번에 단추 */ /* 2묶음: 두 번째 모임 탭 */
   return `${boardHead("pioneer")}${P2U.tabs(c)}${head}${P4U.mixCard(c)}${P2U.cardsTop(c)}${meet}${world(c)}${rc}${grow}${P3U.tech(c)}${ledger}${cls}${biz}${media}${hist}${P2U.cardsLow(c)}${P3U.people(c)}${nextS}`;
 }

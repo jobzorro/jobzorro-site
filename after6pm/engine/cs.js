@@ -580,7 +580,7 @@ export function month(s, r, notes, scenes) {
   for (const o of due) {
     const okP = r.chance(o.p); if (D.CSDESK_ON) dkOut(s, o, okP, RS);
     if (okP && o.fam && rpgLive(s)) rpgWin(s, o.fam, o.sub, 0); // 12-14 직무 RPG: 직군 합격 수 · 세부 직무 ★
-    if (okP) { pass++; cs.passes++; if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); const rvd = r.chance(0.7); if (rvd) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } if (MT.ON) MT.onDesk(s, o, true, rvd); cs.refer = Math.min(CS_BAL.refMax, cs.refer + 0.25 * mod(s, "referMult", 1)); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
+    if (okP) { pass++; cs.passes++; if (o.dp) cs.reviews += DESK_BAL.deep.rev; /* 12-21 깊게 고친 손님 */ if (o.cold) coldCnt(s, 1, 0); if (o.nf) formGain(s, CS_CH.form.passGain); if (pass <= 3) gainStat(s, "career", 0.15, "cs_pass"); const rvd = r.chance(0.7); if (rvd) { cs.reviews += MK.rev; posted++; if (r.chance(MK.risk)) leak = true; } if (MT.ON) MT.onDesk(s, o, true, rvd); cs.refer = Math.min(CS_BAL.refMax, cs.refer + 0.25 * mod(s, "referMult", 1)); if (o.who) { s.rel[o.who].aff = clamp(s.rel[o.who].aff + 12, 0, 100); notes.push(`${CHAR[o.who].name}: "최종 합격했어요!!"`); } }
     else if (o.g) { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; const back = Math.round(o.price * Math.min(1, (CS_F30.guar[o.g]?.back || 0) * (o.cold ? 1 + CS_CH.cold.guarUp * CS_CH.k : 1)) * 10) / 10; /* 한파에 판 보장 상품: 약속보다 더 돌려 달라고 한다 */ if (back > 0) { s.cash -= back; addMoney(s, "exp", "환불", back); cs.monthRev -= back; cs.gRef += back; cs.gRefN++; cs.gRefAll = (cs.gRefAll || 0) + back; } } // f30 합격 보장 환불
     else { fail++; cs.fails++; if (o.cold) coldCnt(s, 0, 1); cs.reviews += 0.15; if (o.cold && r.chance(Math.min(0.6, CS_CH.cold.failRef * CS_CH.k))) { const bk = Math.round(o.price * CS_CH.cold.failBack * 10) / 10; s.cash -= bk; addMoney(s, "exp", "환불", bk); cs.monthRev -= bk; cs.reviews = Math.max(0, cs.reviews - 0.3); cs.coldRefM = (cs.coldRefM || 0) + 1; cs.coldRefN = (cs.coldRefN || 0) + 1; cs.coldRefAll = (cs.coldRefAll || 0) + bk; } /* 한파: 떨어진 고객의 환불 요구 */ if (o.prod === "pkg" && r.chance(0.2)) { s.cash -= Math.round(o.price * 0.5); addMoney(s, "exp", "환불", Math.round(o.price * 0.5)); notes.push("불합격 패키지 고객 50% 환불"); } }
     if (MT.ON && !okP) MT.onDesk(s, o, false, false);
@@ -619,7 +619,7 @@ export function month(s, r, notes, scenes) {
   let f30Id = null;
   if (cs.stalk && s.t >= cs.stalk && r.chance(0.6)) { cs.stalk = 0; scenes.push(csEv(s, r, "stalker2")); }
   else if (cs.open && (f30Id = f30Pick(s, r, leak, pass))) { const sc = csEv(s, r, f30Id); if (sc) { cs.ev2T = s.t; scenes.push(sc); } } // f30 특이 요소 장면
-  else if (cs.open && s.t - (cs.ev2T ?? -99) >= 2 && r.chance(0.4)) { const sc = csEvent(s, r, pass, fail); if (sc) { cs.ev2T = s.t; scenes.push(sc); } }
+  else if (cs.open && s.t - (cs.ev2T ?? -99) >= 2 && r.chance(0.4)) { const sc = csEvent(s, r, pass, fail); if (sc?._note) { cs.ev2T = s.t; notes.push(sc._note); } else if (sc) { cs.ev2T = s.t; scenes.push(sc); } } // 12-21 한 줄로 접힌 환불 요구
   // 사건 카드
   if (cs.open && s.t - cs.evT >= 3 && r.chance(0.3)) { const ev = jobEvent(s, r, "jobconsult"); if (ev) { cs.evT = s.t; scenes.push(ev); } }
   // 11-25 마케팅 대행: 대행비, 표준 이상인데 대행이 없으면 고르는 장면, 담당자 사건, 엉뚱한 글
@@ -667,14 +667,38 @@ function csEvent(s, r, pass, fail) {
   if (pass > 0) L.push([2, "great"]); if (s.mental < 45) L.push([2, "heavy"]); L.push([1, "noshow"]);
   const tot = L.reduce((a, x) => a + x[0], 0); let x = r.next() * tot; let id = L[0][1];
   for (const [w, k] of L) { x -= w; if (x <= 0) { id = k; break; } }
+  if (id === "refund") { const f = refundFold(s, r); if (f) return { _note: f }; } // 12-21 같은 해 두 번째 환불 요구부터는 한 줄
   return csEv(s, r, id);
+}
+// ───────── 12-21 재미 손질: '불합격 환불 요구'(판당 9번, 많게는 19번) ─────────
+// 글 네 벌 · 그해 처음 온 요구는 장면, 같은 해 두 번째부터는 그해 고른 대로 한 줄(환불액이 커도). 저장 s.cs.rfY = { y 해, i 고른 번호, n 그해 횟수 }
+// 전액 환불을 골랐는데 돈이 모자라면 장면으로 연다. 규정대로 거절은 장면과 같은 판정(말빨 50)을 굴린다
+const RF_X = [
+  "최종 불합격한 고객. \"돈 아까워요. 전액 환불 안 해 주면 크멍에 후기 쓸게요.\"",
+  "서류는 같이 붙였던 고객이 면접에서 떨어졌다. 까톡이 길다. \"선생님 말대로 했는데 떨어졌잖아요. 환불해 주세요. 안 되면 후기에 다 쓸 거예요.\"",
+  "밤 11시, 크멍 메시지. \"최종에서 떨어졌어요. 이 돈이면 학원을 다녔겠죠. 전액 돌려주세요.\" 내가 고친 첨삭본 캡처가 첨부돼 있다.",
+  "불합격한 고객의 어머니에게서 전화가 왔다. \"우리 애는 떨어졌는데 돈은 다 받으셨네요?\" 수화기 너머로 고객이 말리는 소리가 들린다.",
+];
+const RF_N = ["전액 환불", "규정대로 거절", "무료 재첨삭 약속"];
+const rfPrice = (s) => Math.round(D.CS_PRODUCTS.edit.price * D.CS_PRICE[LP(s)].mult * (s.cs.lv >= 4 ? 1.3 : 1) * 10);
+function refundDo(s, i, ok, out) { // 장면 선택과 한 줄 처리가 같은 결과
+  const cs = s.cs, P = rfPrice(s);
+  if (i === 0) { s.cash -= P * 2; addMoney(s, "exp", "환불", P * 2); out.push(`돈 −${won(P * 2)}`); }
+  else if (i === 1) { if (!ok) { cs.reviews = Math.max(0, cs.reviews - 3); out.push("후기 -3"); cs.ch.kmong.q = Math.max(0, cs.ch.kmong.q - 10); out.push("크멍 분쟁, 상세페이지 품질 −10"); } else out.push("규정을 차분히 설명했다. 고객이 수긍했다"); }
+  else { s.apNext -= 2; cs.reviews = Math.max(0, cs.reviews + 1); out.push("후기 +1"); out.push("다음 달 행동력 −2"); }
+}
+export function refundFold(s, r) { /* 12-22 시험용으로 내보냄 */
+  const cs = s.cs, Y = cs.rfY; if (!Y || Y.y !== s.year || !(Y.i >= 0 && Y.i <= 2)) return null;
+  if (Y.i === 0 && s.cash < rfPrice(s) * 2) return null;
+  const ok = Y.i === 1 ? r.chance(Math.max(0.05, Math.min(0.95, 0.5 + ((s.st?.talk ?? 30) - 50) / 40))) /* 12-22 QA: core 의 chk 는 내보내지 않는 함수라 같은 식을 여기 둔다(ReferenceError 로 달이 멈추던 것) */ : null, out = []; refundDo(s, Y.i, ok, out); Y.n = (Y.n || 1) + 1;
+  return `컨설팅: 불합격 환불 요구(올해 ${Y.n}번째) · 지난번처럼 ${RF_N[Y.i]}${Y.i === 1 ? (ok ? " · 수긍" : " · 분쟁") : ""} · ${out.join(" · ")}`;
 }
 function csEv(s, r, id) {
   const cs = s.cs, P = Math.round(D.CS_PRODUCTS.edit.price * D.CS_PRICE[LP(s)].mult * (cs.lv >= 4 ? 1.3 : 1) * 10);
   const E = (title, text, choices, extra = {}) => ({ kind: "event", tag: "컨설팅", title, text, onChoose: "cs_ev", ev: id, choices, ...extra });
   const c = (t, chk) => (chk ? { t, check: chk, ok: { text: "", eff: {} }, ng: { text: "", eff: {} } } : { t, eff: {}, text: "" });
   if (id === "jinsang") return E("진상 고객", "새벽 2시, 고객 까톡 47개. \"선생님 이거 내일 마감인데 전체 다 다시 써 주세요. 추가금은 없는 거죠?\"", [c("정중하게 선을 긋는다", { stat: "talk", dc: 45 }), c("밤새 다 해 준다 (스태미너 −15, 멘탈 −8)"), c(`환불하고 끝낸다 (−${won(P)})`)]);
-  if (id === "refund") return E("불합격 환불 요구", "최종 불합격한 고객. \"돈 아까워요. 전액 환불 안 해 주면 크멍에 후기 쓸게요.\"", [c(`전액 환불한다 (−${won(P * 2)})`), c("규정대로 거절한다", { stat: "talk", dc: 50 }), c("다음 시즌 무료 재첨삭을 약속한다 (다음 달 행동력 −2)")]);
+  if (id === "refund") return E("불합격 환불 요구", RF_X[(s.t + (cs.rfY?.n || 0)) % RF_X.length], [ /* 12-21 글 네 벌 */c(`전액 환불한다 (−${won(P * 2)})`), c("규정대로 거절한다", { stat: "talk", dc: 50 }), c("다음 시즌 무료 재첨삭을 약속한다 (다음 달 행동력 −2)")]);
   if (id === "overprice") return E("가격값 못 한다는 후기", `크멍 후기: "${D.CS_PRICE[LP(s)].n} 가격 받고 맞춤법만 봐 줌. 비추." 지금 실력 ${skill(s)}, 이 가격이 요구하는 실력 ${priceNeed(s)}.`, [c("가격을 한 단계 내린다"), c("실력으로 메운다 (다음 달 행동력 −2, 핵심 능력 +5)"), c("그냥 둔다 (후기 −2)")]);
   if (id === "stalker") return E("선 넘는 고객", `합격시켜 준 고객이 ${employedCs(s) ? "퇴근길에 회사 앞에" : "저녁마다 집 앞 골목에"} 서 있었다. DM 하루 50개. "선생님은 제 인생의 은인이에요. 우리 운명 아닐까요?"`, [c("단호하게 차단한다 (멘탈 −6, 다시 올 수 있음)"), c(employedCs(s) ? "경찰에 신고한다 (멘탈 −3, 회사에 소문)" : "경찰에 신고한다 (멘탈 −3)"), c("좋게 타이른다", { stat: "talk", dc: 55 })]);
   if (id === "stalker2") return E("또 나타났다", `차단했던 그 사람이 새 계정으로 크멍 상담을 신청했다. ${employedCs(s) ? "회사 로비에서" : "집 앞 편의점에서"} 내 이름을 부르는 소리가 들린다.`, [c("경찰에 신고하고 접근금지 신청 (−50만, 멘탈 −5)"), c("이사 가고 활동명을 바꾼다 (−300만, 오픈채팅 −30%)")]);
@@ -713,7 +737,7 @@ export function csEvChoose(s, i, ok) {
   const ment = (v) => { s.mental = clamp(s.mental + v, 0, 100); out.push(`멘탈 ${v > 0 ? "+" : ""}${v}`); };
   const rev = (v) => { cs.reviews = Math.max(0, cs.reviews + v); out.push(`후기 ${v > 0 ? "+" : ""}${v}`); };
   if (id === "jinsang") { if (i === 0) { if (ok) ment(-2); else { rev(-2); ment(-5); out.push("별점 테러"); } } else if (i === 1) { s.hp = clamp(s.hp - 15, 0, s.hpMax); ment(-8); rev(0.5); out.push("스태미너 −15"); } else { cash(-P, "환불"); ment(2); } }
-  if (id === "refund") { if (i === 0) cash(-P * 2, "환불"); else if (i === 1) { if (!ok) { rev(-3); cs.ch.kmong.q = Math.max(0, cs.ch.kmong.q - 10); out.push("크멍 분쟁, 상세페이지 품질 −10"); } else out.push("규정을 차분히 설명했다. 고객이 수긍했다"); } else { s.apNext -= 2; rev(1); out.push("다음 달 행동력 −2"); } }
+  if (id === "refund") { refundDo(s, i, ok, out); cs.rfY = cs.rfY?.y === s.year ? { ...cs.rfY, i, n: (cs.rfY.n || 1) + 1 } : { y: s.year, i, n: 1 }; } // 12-21 같은 결과 · 그해 고른 것을 적어 둔다
   if (id === "overprice") { if (i === 0) { const ks = ["low", "mid", "high", "ultra"]; const k = ks[Math.max(0, ks.indexOf(cs.price) - 1)]; cs.price = k; out.push(`가격을 '${D.CS_PRICE[k].n}' 단계로`); } else if (i === 1) { s.apNext -= 2; out.push(`${D.STATS[D.NICHES[cs.niche].stat]} +${gainStat(s, D.NICHES[cs.niche].stat, 5).toFixed(1)}`, "다음 달 행동력 −2"); } else rev(-2); }
   if (id === "stalker") { if (i === 0) { ment(-6); if (R(s).chance(0.4)) cs.stalk = s.t + 3; } else if (i === 1) { ment(-3); if (employedCs(s)) out.push(...applyEff(s, { eye: 5 })); } else { if (ok) out.push("\"...죄송해요. 선을 넘었네요.\""); else { ment(-12); cs.stalk = s.t + 2; out.push("오히려 더 집착하기 시작했다"); } } }
   if (id === "stalker2") { if (i === 0) { cash(-50, "법률 비용"); ment(-5); } else { cash(-300, "이사 비용"); cs.ch.kakao.m = Math.round(cs.ch.kakao.m * 0.7); out.push("오픈채팅 −30%"); } }
@@ -1656,7 +1680,7 @@ export function c2Bot(s, rnd) {
 //   4) 글·카드뉴스·영상의 '터짐'은 확률 대신 조건(기대값은 같게: 그동안 올린 편 수 × 예전 확률 × 예전 보너스)
 //   5) 합격 발표에 이유 한 줄, 합격 노트, 소개가 누구에게서 왔는지 · 6) 내 가격표
 // 상태는 s.cs.dk 하나(없으면 만들어 쓴다). 전략 고객(c2)은 건드리지 않는다(상담이 쓰는 칸만 같이 보여 준다).
-export const DESK_BAL = { hit: 0.15, miss: 0.05, down: 0.12, base: 3, fullX: 10 / 3, writeAt: 160, botHit: 0.7,
+export const DESK_BAL = { hit: 0.15, miss: 0.05, down: 0.12, base: 3, fullX: 10 / 3, writeAt: 160, botHit: 0.7, deep: { p: 0.05, rev: 0.5 }, // deep: 12-21 손에 익은 처방 손님 '깊게 고치기'(칸 하나 더 · 합격 +5%p · 붙으면 후기 +0.5)
   soft: { blog: [0.03, 15, 60], insta: [0.04, 500, 40], yt: [0.05, 3000, 30] }, blogNeed: 3, instaNeed: 4, ytNeed: 5, notes: 12 };
 if (typeof process !== "undefined" && process.env?.DESKB) { const o = JSON.parse(process.env.DESKB); for (const k of Object.keys(o)) DESK_BAL[k] = o[k]; } // 봇 시험용 값 덮어쓰기
 const DK_LINE = Object.fromEntries(DKD.LINES.map((l) => [l.id, l]));
@@ -1712,10 +1736,23 @@ function dkRx(s, id, sym) {
   const p0 = dkP(s, q), who = dkWho(s, q);
   if (first) { q.rx = hit ? 1 : 0; if (auto) q.ra = 1; if (hit && !auto) dk.m[l.sym] = (dk.m[l.sym] || 0) + 1; dk.st[auto ? "auto" : hit ? "hit" : "miss"]++; }
   const p1 = dkP(s, q, q.rx), use = Math.min(ses.rem, q.left); q.left -= use; ses.rem -= use;
-  let pay = 0, part = 0; if (q.left <= 0) { cs.queue = cs.queue.filter((x) => x !== q); pay = finishClient(s, R(s), q); } else part = 1;
+  let pay = 0, part = 0; if (q.left <= 0) { cs.queue = cs.queue.filter((x) => x !== q); pay = finishClient(s, R(s), q); const o = cs.outcomes[cs.outcomes.length - 1]; if (o) o.dq = q.id; /* 12-21 깊게 고치기가 찾는 표 */ } else part = 1;
   const pk = (a) => a[(id + s.t) % a.length], learned = hit && !auto && dkAuto(s, l.sym);
   ses.rec.push({ ad: q.via === "광고" ? 1 : 0, id, who, prod: D.CS_PRODUCTS[q.prod]?.n || "컨설팅", pay, use, part, hit: hit ? 1 : 0, auto: auto ? 1 : 0, sym: l.sym, pick: sym && !auto ? sym : null, p0: Math.round(p0 * 100), p1: Math.round(p1 * 100), line: hit ? pk(S0.hit) : pk(S0.miss), learned: learned ? 1 : 0, fix: l.fix, text: l.text, head: l.head });
   ses.sum = Math.round((ses.sum + pay) * 10) / 10;
+  return { ok: true, msg: "" };
+}
+// 12-21 재미 손질: 손에 익어 자동으로 끝난 손님을 '깊게 고치기'. 칸을 하나 더 쓰고 합격 가능성 +5%p, 붙으면 후기 +0.5.
+//   기본(아무것도 안 누름)이 '빨리 끝내기'로 예전 자동과 같은 결과다. 봇은 누르지 않는다. 남은 칸이 없으면 줄 선 고객을 하나 빼야 한다
+function dkDeep(s, id) {
+  const cs = s.cs, ses = dkOf(s).ses; if (!ses || ses.end) return { ok: false, msg: "" };
+  const x = ses.rec.find((y) => y.id === id); if (!x || !x.auto || x.part || x.deep) return { ok: false, msg: "" };
+  const used = ses.pick.filter((p) => !ses.rec.some((y) => y.id === p)).reduce((a, p) => a + (cs.queue.find((q) => q.id === p)?.left || 0), 0);
+  if (ses.rem - used < 1) return { ok: false, msg: "남은 칸이 없어요. 줄 선 고객을 한 명 빼면 깊게 볼 수 있어요" };
+  const K = DESK_BAL.deep, o = cs.outcomes.find((y) => y.dq === id);
+  ses.rem -= 1; x.deep = 1; x.use = (x.use || 1) + 1; if (o) { o.p = Math.min(0.95, o.p + K.p); o.dp = 1; } x.p1 = Math.min(95, x.p1 + Math.round(K.p * 100));
+  x.line = ["손에 익은 처방 뒤에 하나를 더 봤다. 고객이 처음으로 '아' 하고 소리를 냈다.", "빨간 줄 대신 질문을 세 개 적어 보냈다. 답장이 길게 왔다.", "같은 증상이어도 이 사람만의 이유가 있었다. 그 한 줄을 찾았다."][(id + s.t) % 3];
+  dkOf(s).st.deep = (dkOf(s).st.deep || 0) + 1;
   return { ok: true, msg: "" };
 }
 function dkToggle(s, id) {
@@ -1740,6 +1777,7 @@ function deskDo(s, a) {
   if (op === "ad") return adDo(s, id, sym); // 11-30 광고 창: desk:ad:<self|ag|off>:<금액>
   if (op === "rx") return dkRx(s, +id, DKD.SYMPTOMS[sym] ? sym : null);
   if (op === "tg") return dkToggle(s, +id);
+  if (op === "dp") return dkDeep(s, +id); // 12-21 깊게 고치기
   if (op === "end") return deskEnd(s, false);
   if (op === "close") return deskEnd(s, true);
   if (op === "seen") { const dk = dkOf(s); if (dk.nw) { delete dk.nw[id]; if (!Object.keys(dk.nw).length) delete dk.nw; } return { ok: true, msg: "" }; }
@@ -1754,7 +1792,7 @@ export function deskView(s) {
   const cs = s.cs, dk = dkOf(s), ses = dk.ses; if (!ses) return null;
   const card = (q) => { const l = dkLine(s, q); return { ...(q.sub && RPG.CS_RPG_ON ? { sub: q.sub, famN: RPG.FAM[q.fam]?.n } : {}), id: q.id, who: dkWho(s, q), prod: D.CS_PRODUCTS[q.prod]?.n || "컨설팅", price: q.price, units: q.left, wait: q.wait || 0, via: q.ref ? `${q.ref} 합격자가 후배를 소개` : DK_VIA[q.via || q.src] || DK_VIA.문의, kind: dkKind(q), head: l.head, text: l.text, opts: dkOpts(s, q), p0: Math.round(dkP(s, q) * 100), prog: q.rx !== undefined ? 1 : 0 }; };
   const done = new Set(ses.rec.map((x) => x.id)), todo = ses.pick.filter((id) => !done.has(id)).map((id) => cs.queue.find((x) => x.id === id)).filter(Boolean);
-  const rec = ses.rec.map((x) => ({ ...x, symN: DKD.SYMPTOMS[x.sym].n, pickN: x.pick ? DKD.SYMPTOMS[x.pick].n : "", why: DKD.SYMPTOMS[x.sym].why }));
+  const rec = ses.rec.map((x) => ({ ...x, symN: DKD.SYMPTOMS[x.sym].n, pickN: x.pick ? DKD.SYMPTOMS[x.pick].n : "", why: DKD.SYMPTOMS[x.sym].why, canDeep: x.auto && !x.part && !x.deep && !ses.end ? 1 : 0 })); // canDeep: 12-21
   return { n: ses.n, why: ses.why, c2n: ses.c2n, c2u: ses.c2u, rem: ses.rem, end: ses.end ? 1 : 0, fz: ses.fz || 0, wait: cs.queue.length, est: Math.round(todo.reduce((a, q) => a + q.price, 0) * 10) / 10, sum: ses.sum, todo: todo.map(card), rest: cs.queue.filter((q) => !ses.pick.includes(q.id)).map(card), rec, order: ses.pick.slice() };
 }
 // 문의 게이지: 기대값을 쌓아 두고 정수만큼만 온다(0.6명은 다음으로 넘어간다)
@@ -2060,8 +2098,9 @@ function wallScene(s, R, f) {
     if (okI) ch.reverse();
     return { kind: "event", tag: "컨설팅", title: F.w1.n, text: `${F.w1.say}\n\n${wallMats(s, f).map((k) => RPG.MAT_N[k]).join(", ")}. 모은 것이 책상 위에 있다. 오늘은 무엇부터 고칠까.`, bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 1, okI, choices: ch };
   }
-  if (wb === 1 && fp >= W.case) return { kind: "story", tag: "컨설팅", title: `${F.n} · 사례의 벽`, text: `${F.n} 합격자가 ${fp}명이 됐다. 그런데 떨어진 서류 더미가 더 높다. 오늘 밤은 붙은 서류 말고 떨어진 서류를 한 장씩 펼쳤다. 어디서 멈췄는지, 무엇을 몰랐는지 줄을 그었다. 같은 자리에서 세 번 멈춘 것이 보였다.`, bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 2, okI: 0, choices: [{ t: "떨어진 서류에서 배운 것을 체크리스트로 만든다", eff: {}, text: "" }] };
-  if (wb === 2 && fp >= W.master) return { kind: "story", tag: "컨설팅", title: `${F.n} · 대가의 벽`, text: `${F.n} 합격자가 ${fp}명. 이 직군 손님은 이름을 듣고 찾아온다. 오랜만에 첫 스승에게 연락했다. "이제 네 방식이 있구나." 그 한마디에 지난 서류들이 한 줄로 꿰였다.`, bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 3, okI: 0, choices: [{ t: "내 방식을 한 장으로 정리해 둔다", eff: {}, text: "" }] };
+  const WF = (t) => String(t).replace(/\{F\}/g, F.n).replace(/\{P\}/g, fp); // 12-21 둘째·셋째 벽 글은 직군 묶음 여섯 벌(cs_rpg.js WALL_X)
+  if (wb === 1 && fp >= W.case) { const X = RPG.wallX(f, 2); return { kind: "story", tag: "컨설팅", title: `${F.n} · 사례의 벽`, text: WF(X.x), bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 2, okI: 0, choices: [{ t: X.c, eff: {}, text: "" }] }; }
+  if (wb === 2 && fp >= W.master) { const X = RPG.wallX(f, 3); return { kind: "story", tag: "컨설팅", title: `${F.n} · 대가의 벽`, text: WF(X.x), bg: "consult", onChoose: "cs_ev", ev: "rpg_wall", fam: f, wall: 3, okI: 0, choices: [{ t: X.c, eff: {}, text: "" }] }; }
   return null;
 }
 function rpgWallChoose(s, i) {

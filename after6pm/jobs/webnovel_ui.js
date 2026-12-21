@@ -760,22 +760,22 @@ function rpgGenre(c) {
   if (lv >= 9) P.push(`${N(sel)} 완결작 인세 +${Math.round(G.lv9.tail * 100)}%`); // 12-16 Lv9 거장
   if (lv >= 10) P.push(`${N(sel)} 공모전 심사를 맡아요(해마다 11월 심사료)`);
   if (WN.mnMul(S, sel) > 1) P.push(`내 작품 뒤로 ${N(sel)} 독자가 늘었어요(독자 상한 +${Math.round((WN.WN_MN.cap - 1) * 100)}%)`); // 12-16 마이너 장르 부흥
-  const vWhy = WN.videoLeft(S) <= 0 ? `이번 달 영상은 ${G.per.video}번 다 봤어요` : null, seenWall = gs.some((g) => (R.gxp[g] || 0) >= WN.gxpCap(0) || WN.wallN(R, g) > 0);
-  const body = `<div class="tiny muted">연재 1화 +${G.xp.ep} · 완결 +${G.xp.fin} · 취재 +${WN.RP.scout.gxp} · 책 +${G.xp.read} · 영상 +${G.xp.video} · 합평 +${G.xp.meet}${seenWall ? ". 단계마다 고비가 있어요. 재료를 모아 넘어요." : ""}</div>
+  const vWhy = WN.videoLeft(S) <= 0 ? `이번 달 작법 강의는 ${G.per.video}번 다 들었어요` : null, seenWall = gs.some((g) => (R.gxp[g] || 0) >= WN.gxpCap(0) || WN.wallN(R, g) > 0);
+  const body = `<div class="tiny muted">연재 1화 +${G.xp.ep} · 완결 +${G.xp.fin} · 취재 +${WN.RP.scout.gxp} · 정독 +${G.xp.read} · 작법 강의 +${G.xp.video} · 합평회 +${G.xp.meet}${seenWall ? ". 단계마다 고비가 있어요. 재료를 모아 넘어요." : ""}</div>
     <div class="wn3-gls">${gs.slice(0, 8).map(row).join("")}</div>${gs.length > 8 ? `<div class="tiny muted" style="margin-top:3px">그 밖에 ${gs.slice(8).map(N).join(" · ")}</div>` : ""}
     <div class="wn-lab"><b>${N(sel)} Lv${lv} ${esc(G.lvN[lv - 1])}</b><span>경험치 ${Math.round(R.gxp[sel])}</span></div>
     ${P.length ? `<div class="tiny" style="line-height:1.7">${P.map((x) => `✓ ${x}`).join("<br>")}</div>` : ""}
-    <div class="wn3-row" style="margin-top:8px">${actBtn(c, "wn_read", sel, `${WN.GENRES[sel].n} 책 읽기`)}<button class="btn sm" data-wnvid="${sel}"${vWhy ? ` data-why="${esc(vWhy)}" style="opacity:.5"` : ""}>영상 보기 ${Math.max(0, WN.videoLeft(S))}/${G.per.video}</button>${actBtn(c, "wn_meet", sel, "합평·작가 모임")}</div>`;
+    <div class="wn3-row" style="margin-top:8px">${actBtn(c, "wn_read", sel, `${WN.GENRES[sel].n} ${WN.WN_BTN.read}`)}<button class="btn sm" data-wnvid="${sel}"${vWhy ? ` data-why="${esc(vWhy)}" style="opacity:.5"` : ""}>${WN.WN_BTN.video} ${Math.max(0, WN.videoLeft(S))}/${G.per.video}</button>${actBtn(c, "wn_meet", sel, WN.WN_BTN.meet)}</div>`;
   return `<div class="card">${fold(`<b>장르 단계</b> · ${N(gs[0])} Lv${WN.gLv(R, gs[0])}${gs.length > 1 ? ` 외 ${gs.length - 1}개` : ""}`, body)}</div>`;
 }
 function rpgWall(c) {
   const { S, esc } = c, L = WN.wallsNow(S); if (!L.length) return "";
   const g = L[0], I = WN.wallInfo(S, g); if (!I) return "";
   const X = WN.WN_WALL[g], miss = (k) => I.slots.some((x) => x.k === k && !x.ok), btn = [];
-  if (miss("r") && I.n !== 1) btn.push(actBtn(c, "wn_meet", g, "합평·작가 모임"));
+  if (miss("r") && I.n !== 1) btn.push(actBtn(c, "wn_meet", g, WN.WN_BTN.meet));
   if (miss("r") && I.n === 1 && S.webnovel.work?.g === g) btn.push(actBtn(c, "wn_reader", undefined, "독자 소통"));
   if (miss("e")) btn.push(actBtn(c, "wn_scout", X.ex, `${WN.PLACE[X.ex]?.n || ""} 취재`));
-  if (miss("b")) { btn.push(actBtn(c, "wn_read", g, "책 읽기")); if (WN.videoLeft(S) > 0) btn.push(`<button class="btn sm" data-wnvid="${g}">영상 보기</button>`); }
+  if (miss("b")) { btn.push(actBtn(c, "wn_read", g, WN.WN_BTN.read)); if (WN.videoLeft(S) > 0) btn.push(`<button class="btn sm" data-wnvid="${g}">${WN.WN_BTN.video}</button>`); }
   const st = I.ready ? (I.wait ? "한 번 막혔어요. 모은 재료는 남아 있어요." : "재료가 찼어요. 고비를 넘을 준비가 됐어요.") : I.n === 0 ? "재료 두 칸이 차면 고비에 도전해요. 세 칸이면 더 쉬워요." : "완결 칸과 한 칸 더가 차면 고비에 도전해요. 세 칸이면 더 쉬워요.";
   return `<div class="card"><div class="wn2-h"><b>${esc(WN.GENRES[g].n)} · ${esc(I.name)}</b><span class="tiny muted">재료 ${I.got}/3</span></div>
     <div class="tiny muted">경험치가 멈췄어요. ${esc(st)}</div>

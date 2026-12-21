@@ -34,7 +34,7 @@ export const CW_BAL = {
   // 2단계(아이템·처방): wt 가방 무게 제한 · perRun 고급 거점 한 번에 대수 · load 한 대 기준 시간(분) · sK/bK/cK 등급별 받는 값 · restore 사고 복원비(한 대 값의 배) · wait 처방을 기다려 주는 달 수 · tries 틀려도 다시 맡기는 횟수
   // note: 노트 한 장의 효과(고급 단가 · 입소문 · 사건 위험, max 장까지) · switchP 달마다 신형으로 갈아탈 확률 · oldP 구형이 '10년 묵은 차'로 넘어갈 확률 · corpNo 노트 없는 법인 차량의 작업 효율 · corpLag 신형이 법인 차량으로 바뀌기까지(달) · keeper 전속 관리인 월 수입 · wx 날씨 용품이 있을 때/고급 거점에서 없을 때 값 배율
   rx: { wt: 16, perRun: 4, load: 40, px: 1, sK: 1.05, bK: 0.7, cK: 0.4, restore: 15, wait: 4, tries: 3, gearEach: 0.5, note: { px: 0, wom: 0.003, risk: 0.01, max: 40 }, switchP: 0.035, oldP: 0.05, corpNo: 0.75, corpLag: [6, 18], keeper: 120, wx: [1.05, 0.93], resale: 0.3, noteVal: 10, noteValMax: 60, collP: 0.3 },
-  co: { per: 110, wage: 270, price: Math.round(3.37 * D.sideK("carwash") * 100) / 100, exPrice: 4.6, exShare: [0.04, 0.06, 1200], size: [120, 200], vanMax: 3, vanStaff: 3, vanCorp: 2, empBid: -0.15, term: 24, renew: [0.45, 0.5], vanKeep: 25, lose: 0.3 }, // 직원 한 명의 한 달 대수 · 월급 · 법인 한 대 값 · 계약 한 건의 한 달 대수 · term: 계약 기간(달), 끝나면 재입찰(renew: 기본 확률 + 입찰 실력 몫)
+  co: { per: 110, wage: 270, price: Math.round(3.37 * D.sideK("carwash") * 100) / 100, exPrice: 4.6, exShare: [0.04, 0.06, 1200], size: [120, 200], vanMax: 3, vanStaff: 3, vanCorp: 2, empBid: -0.15, term: 24, renew: [0.45, 0.5], vanKeep: 25, lose: 0.3, bidW: 12 /* 12-21 재입찰 묶는 창(달). 사람 흉내 봇 60판 판당 재입찰 판: 1달 27.3 · 3달 21.9 · 6달 16.5 · 9달 12.7 · 12달 10.6 */ }, // 직원 한 명의 한 달 대수 · 월급 · 법인 한 대 값 · 계약 한 건의 한 달 대수 · term: 계약 기간(달), 끝나면 재입찰(renew: 기본 확률 + 입찰 실력 몫)
 };
 if (typeof process !== "undefined" && process.env?.CWB) { const o = JSON.parse(process.env.CWB); for (const k of Object.keys(o)) CW_BAL[k] = typeof o[k] === "object" && !Array.isArray(o[k]) ? { ...CW_BAL[k], ...o[k] } : o[k]; }
 export const man1 = (v) => `${Math.round(v * 10) / 10}만`; // 소수 한 자리까지 보이는 금액(won 은 만원 아래를 버린다)
@@ -353,6 +353,29 @@ function pay(s, C, v, o, withIns = true) { const c = Math.round(v * pi(s) * (wit
 function earn(s, C, v) { s.cash += v; addMoney(s, "inc", "세차 수입", v); }
 
 // ── 사건 다섯(업계 골칫거리) ──
+// ── 12-21 재미 손질 B-3(나) '차리는 중' 장면 셋(12-15 C2안): 사업장을 구한 뒤 ~ 회사 첫해(18달)까지 적자 난 달에만. 차례대로 하나씩, 한 판에 한 번씩. 난수를 쓰지 않는다
+//   효과는 작다(마음·능력치·장비·평판 조금). 사람 이름: 스승 탁만석(c131)을 만났으면 그 사람, 아니면 선배 봉하준(c130), 둘 다 아니면 옆 동네 사장님
+export const CW_PREP = { gap: 3, coMo: 18 };
+export function prepScene(s, C, co) {
+  const P = (C.prep ||= {}), early = co && s.t - (C.proT ?? s.t) <= CW_PREP.coMo, gate = !!C.place && !co;
+  if (!gate && !early) return null;
+  const last = Math.max(P.a ?? -99, P.b ?? -99, P.c ?? -99); if (s.t - last < CW_PREP.gap) return null;
+  if (P.a == null && gate && C.g?.site) { P.a = s.t; return { kind: "event", tag: "출장 세차", title: "건물주가 내려왔다", bg: "apt", text: "사업장 셔터를 올리는데 건물주가 계단을 내려왔다. \"물 쓰는 장사라던데, 배수구 막히면 곤란해요. 그리고 요즘 차가 별로 안 보이던데?\"\n\n통장에는 이번 달도 빨간 숫자가 찍혔다. 월세는 꼬박꼬박 나간다.",
+    choices: [{ t: "배수 공사 영수증을 보여 드리고 커피를 대접한다", eff: { mental: 2, stat: { talk: 0.4 } }, text: "영수증을 한 장씩 넘겨 보던 건물주가 말했다. \"꼼꼼하네. 처음엔 다 그래요. 3년은 버텨야 장사가 돼.\"" },
+      { t: "새벽마다 건물 앞 물청소를 하겠다고 한다", eff: { hp: -3, cw_sat: 3 }, text: "다음 날 새벽부터 건물 앞을 쓸고 닦았다. 1층 편의점 사장이 음료수를 하나 건넸다." },
+      { t: "계약서대로 하자고 짧게 답한다", eff: { mental: -1 }, text: "\"네, 계약서대로요.\" 건물주는 고개를 끄덕이고 올라갔다. 계단 소리가 오래 남았다." }] }; }
+  if (P.b == null && (P.a != null || co)) { P.b = s.t; const ms = !!s.rel?.c131 && CHAR.c131?.name, sn = !ms && !!s.rel?.c130 && CHAR.c130?.name, nm = ms ? CHAR.c131.name.slice(1) : sn ? CHAR.c130.name : "옆 동네 세차장 사장님";
+    const say = ms ? "\"빨간 줄이 석 달째구먼. 차리는 동안은 원래 그래. 근데 타월은 왜 이렇게 아껴?\"" : sn ? "\"저도 사업장 내고 2년은 빨간 줄이었어요. 그때 제일 아까운 게 뭐였는지 알아요?\"" : "\"우리도 처음 3년은 남는 게 없었어요. 버티는 집이 결국 남더라고요.\"";
+    return { kind: "event", tag: "출장 세차", title: "장부를 넘겨 본 사람", bg: "apt", text: `${jo(nm, "이", "가")} 사업장에 들렀다. 장부를 넘겨 보더니 한마디 했다. ${say}`,
+    choices: [{ t: "장부를 펼쳐 놓고 숫자를 같이 본다", eff: { mental: 1, stat: { num: 0.5 } }, text: "\"월세, 약품, 사람. 이 셋 말고는 다 줄일 수 있어요.\" 줄을 그은 칸이 세 개 생겼다." },
+      { t: "장비 점검을 같이 받는다", eff: { hp: -2, cw_gear: 20 }, text: "노즐을 하나씩 풀어 봤다. 막힌 구멍에서 석회가 나왔다. 물줄기가 다시 굵어졌다." },
+      { t: "\"괜찮아요, 버틸 만해요\"라고 웃는다", eff: { mental: 2 }, text: "\"버틸 만하면 됐어요.\" 나가는 길에 타월 한 묶음을 두고 갔다." }] }; }
+  if (P.c == null && early && (C.staff || 0) >= 1) { P.c = s.t; return { kind: "event", tag: "출장 세차", title: "첫 직원의 한마디", bg: "apt", text: "퇴근 시간, 첫 직원이 물탱크를 잠그며 말했다. \"사장님, 요즘 계약 차는 많은데 남는 게 없죠? 제 월급 날짜는 조금 늦어도 괜찮아요.\"",
+    choices: [{ t: "\"월급은 제날짜에 나가요\"라고 말한다", eff: { mental: -1 }, text: "통장 잔고를 머릿속으로 다시 셌다. 월급은 제날짜에 나갔다. 직원은 다음 날 10분 일찍 왔다." },
+      { t: "국밥을 사며 동선 얘기를 듣는다", eff: { cash: -5, cashAs: "세차 비용", mental: 2, stat: { talk: 0.3 } }, text: "국밥 두 그릇. 직원이 휴대폰 지도를 펼쳐 동선을 다시 그렸다. \"이 두 건물은 묶으면 30분이 빠져요.\"" },
+      { t: "처방 노트를 같이 정리한다", eff: { hp: -3, stat: { hands: 0.4, write: 0.3 } }, text: "노트 스무 장을 같이 넘겼다. 직원이 모서리에 자기 메모를 작게 적었다." }] }; }
+  return null;
+}
 function ev(s, r, id, b) {
   const C = s.carwash, P = pi(s), bn = b?.n || "거점", help = bldHelp(s), keys = []; let t, x, c;
   if (id === "complain") {
@@ -607,9 +630,12 @@ export default {
       corpDone = Math.min(corpDem, Math.round(capS * wf)); capS = Math.max(0, capS - Math.round(corpDone / wf)); rev += Math.round(corpDone * B.co.price * P * qual(s) * K * cwFlat(s));
       { const exN = C.corps.reduce((a, c) => a + (exOk(C, c) ? c.ex || 0 : 0), 0) * Math.min(1, corpDone / Math.max(1, corpDem)); rev += Math.round(exN * (B.co.exPrice - B.co.price) * P * qual(s) * K * cwFlat(s)); } // 임원 지정석: 노트가 있어야 그 자리 값을 받는다(없으면 다른 법인 차와 같은 값)
       if (corpDone < corpDem * 0.75 && wet < 3 && r.chance(B.co.lose)) { const c = C.corps.pop(); notes.push(`출장 세차: ${c.n} 계약이 끊겼어요. 약속한 대수를 못 채웠어요. 직원을 늘리거나 계약을 줄여요.`); } }
+    if (co) for (const c of C.corps) if (c.mgp && c.bq != null) for (const y of C.corps) if (y.bq === c.bq) y.mgp = 1; /* 12-21 묶어 낸 재입찰: 한 판의 대성공이 같이 묶인 계약 모두에 붙는다 */
     if (co) for (const c of [...C.corps]) if (c.end != null && s.t >= c.end) { // 계약 기간이 끝나면 재입찰: 그동안 대수를 채웠으면 유리하다
-      if (r.chance(clamp(renewP(s) + (corpDone >= corpDem * 0.9 ? 0.05 : -0.2) + MGP.bidUp(c) /* 12-19 입찰가를 잘 써 냈으면 */, 0.2, 0.95))) { const tx = MGP.bidTerm(c); c.end = s.t + B.co.term + tx; exSet(s, c); notes.push(`출장 세차: ${c.n} 계약을 ${tx ? Math.round((B.co.term + tx) / 12) : 2}년 더 이어 가요.`); } else { C.corps = C.corps.filter((y) => y !== c); notes.push(`출장 세차: ${c.n} 재입찰에서 졌어요. 계약이 끝났어요. 새 입찰을 넣어요.`); } }
-    if (co) for (const c of C.corps) if (c.end != null && c.end - s.t === 1) MGP.event(s, "carwash2", { job: "carwash", cid: c.id, n: c.n, cars: c.cars }); /* 12-19 미니게임 페이즈: 재입찰 한 달 전, 입찰가 써 내기 */
+      if (r.chance(clamp(renewP(s) + (corpDone >= corpDem * 0.9 ? 0.05 : -0.2) + MGP.bidUp(c) /* 12-19 입찰가를 잘 써 냈으면 */, 0.2, 0.95))) { const tx = MGP.bidTerm(c); c.end = s.t + B.co.term + tx; delete c.bq; exSet(s, c); notes.push(`출장 세차: ${c.n} 계약을 ${tx ? Math.round((B.co.term + tx) / 12) : 2}년 더 이어 가요.`); } else { C.corps = C.corps.filter((y) => y !== c); notes.push(`출장 세차: ${c.n} 재입찰에서 졌어요. 계약이 끝났어요. 새 입찰을 넣어요.`); } }
+    if (co) { const lead = C.corps.find((c) => c.end != null && c.end - s.t === 1 && c.bq == null); /* 12-19 미니게임 페이즈: 재입찰 한 달 전, 입찰가 써 내기 · 12-21 재미 손질 B-3(가): 계약마다 따로 오던 것을 열두 달(bidW) 안에 끝나는 계약끼리 한 판으로 묶는다(저장: 계약 c.bq = 묶은 달) */
+      if (lead) { const W = B.co.bidW ?? 12, grp = C.corps.filter((c) => c.end != null && c.bq == null && c.end - s.t >= 1 && c.end - s.t <= W); for (const c of grp) c.bq = s.t;
+        if (MGP.event(s, "carwash2", { job: "carwash", cid: lead.id, n: lead.n, cars: grp.reduce((a, c) => a + c.cars, 0), ...(grp.length > 1 ? { k: grp.length, ids: grp.map((c) => c.id) } : {}) }) && grp.length > 1) notes.push(`출장 세차: 올해 안에 끝나는 법인 계약 ${grp.length}건(${Object.entries(grp.reduce((m, c) => ((m[c.n] = (m[c.n] || 0) + 1), m), {})).map(([n, k]) => (k > 1 ? `${n} ${k}곳` : n)).join(" · ")})의 재입찰 서류를 한 묶음으로 준비했어요.`) /* 12-22 같은 이름은 '○곳'으로 · 머리말 맞춤 */; } }
     let resCap = Math.round(capS * dry / 4);
     let resRev = 0, resMat = 0; // 고급 거점의 정기 차는 모두 노트에 있는 차다. 사람들은 노트대로 닦는다(처방 대기 차는 못 맡는다)
     for (const b of C.bases.slice().sort((a, y) => y.owed - a.owed)) { if (b.hold || resCap <= 0) continue; const ld = b.tier ? b.load || 1.2 : 1, n = Math.min(b.owed, Math.floor(resCap / ld)); if (n <= 0) continue; b.owed -= n; b.done += n; b.back = Math.max(0, (b.back || 0) - n); resCap -= n * ld; resDone += n; resRev += n * (b.tier ? basePx(C, b) * (1 + noteK(C) * R.note.px) : B.price * rateOf(C, 0)); resMat += n * (b.tier ? b.mat || 1 : B.mat); b.sat = clamp(b.sat + n * (lack ? 0.3 : 0.8), 0, 100); }
@@ -669,6 +695,7 @@ export default {
       else if (wet >= 3 && back >= 4 && s.t - C.rainT >= 12) { C.rainT = s.t; C.evT = s.t; scenes.push(ev(s, r, "rain3", null)); }
       else if (s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (C.gear < B.gear.low ? 2 : 1) * (lack ? 1.5 : 1) * mod(s, "cwRisk", 1) * (1 - noteK(C) * R.note.risk))) { C.evT = s.t; const pool = ["complain", ...(mine + resDone > 0 ? ["tar", "scratch", ...(C.gear < B.gear.low ? ["scratch", "scratch"] : [])] : []), ...(needWaste(C) && C.dump ? ["water"] : [])]; const id = r.pick(pool); scenes.push(ev(s, r, id, id === "water" ? C.bases.find((b) => !b.drain && b.cust > 0) : r.pick(live))); }
     }
+    if (!busy() && profit < 0) { const ps = prepScene(s, C, co); if (ps) scenes.push(ps); } /* 12-21 재미 손질 B-3(나): 사업장을 차리고 회사 첫해까지, 적자 난 달에 고르는 장면 셋(한 판에 하나씩, 저장 carwash.prep) */
     // 단계
     if (!co) { const n = C.bases.length, cu = C.bases.reduce((a, b) => a + b.cust * (b.tier ? 2 : 1), 0), L = B.lv; /* 고급 고객 한 명은 일반 두 명 몫으로 센다 */ C.lv = n >= L[2][0] && cu >= L[2][1] ? 3 : n >= L[1][0] && cu >= L[1][1] ? 2 : n >= L[0][0] && cu >= L[0][1] ? 1 : 0; } else C.lv = 4;
     stageTick(s, notes, scenes); // 11-30 보드 단계화(스위치가 꺼져 있으면 아무 일도 안 한다)

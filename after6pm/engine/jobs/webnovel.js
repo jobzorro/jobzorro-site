@@ -454,7 +454,7 @@ function finish(s, r, notes, scenes) {
   if (sh) { scenes.push(shortFin(s, w, yrs, cmt)); return; } // 12-16 단편 완결은 짧은 장면으로
   const finTail = EV_ON && nth > 1 ? evFin(s, w) : (LEN_ON && nth > 1 && lenFin(s, w)) || (nth <= 1 ? (working(s) ? "처음으로 회사에서 졸지 않았다." : "그날은 낮까지 잤다.") : ["책장에 완결작이 한 줄 늘었다.", "완결 공지 아래 \"다음 작품 언제예요?\"가 먼저 달렸다.", "끝을 내 본 사람만 다음 1화를 겁내지 않는다.", "축하한다는 댓글 사이에 외전 요청이 섞여 있다."][nth % 4]);
   if (w.ser?.ok) { scenes.push(s2Fin(s, w, W.works.at(-1), yrs, cmt)); if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; return; } // 12-01 시리즈: 판정을 넘긴 부의 완결은 다음 부 · 외전·굿즈를 고르는 장면으로
-  scenes.push({ kind: "event", tag: "웹소설", title: `${w.ep}화 완결`, onChoose: "wn_fin", text: nth <= 1 ? `새벽 1시, '완결' 버튼을 눌렀다. '${w.n}' ${w.ep}화. ${yrs}이 걸렸다. 마지막 화 댓글이 ${cmt}개다. ${finTail}` : `${nth}번째 완결. '${w.n}' ${w.ep}화, ${yrs}. 마지막 화 댓글 ${cmt}개. ${finTail}`,
+  scenes.push({ kind: "event", tag: "웹소설", title: `${w.ep}화 완결`, onChoose: "wn_fin", text: nth <= 1 ? `새벽 1시, '완결' 버튼을 눌렀다. '${w.n}' ${w.ep}화. ${yrs}이 걸렸다. 마지막 화 댓글이 ${cmt}개다. ${finTail}` : fill(pickH(FIN_X, `${w.n}:${nth}:fx`), w, nth).replace(/\{ep\}/g, w.ep).replace(/\{Y\}/g, yrs).replace(/\{C\}/g, cmt) + ` ${finTail}`,
     choices: [{ t: "외전 5화로 팬 서비스", eff: { hp: -4 }, text: "외전 공지에 \"작가님 사랑해요\"가 쏟아졌다. 필명 팬이 늘었다." }, { t: "바로 차기작 기획", eff: {}, text: "메모장에 새 제목을 적었다. 이번 독자들이 다음 작품으로 따라온다." }] });
   if (w.retain < 0.8 || W.tired >= 75) W.burnAsk = s.t + 1; // 용두사미·번아웃 → 필명 고민
 }
@@ -522,9 +522,22 @@ export function lenTest(s, r, what, len = "m") {
 }
 
 // ───────── 11-22 특이 요소 장면 ─────────
+// 12-21 재미 손질: 계약 방식 '지난번처럼'. 마지막 두 작품을 같은 방식으로 냈으면 셋째 작품부터는 장면 없이 그 방식으로 맺고 한 줄만 남긴다.
+//   바꾸고 싶으면 매니지먼트 쪽지에서 '이번엔 계약 방식을 다시 정한다'를 고른다(그 작품 w.dAsk = 1 이면 장면으로). 난수는 쓰지 않는다
+function dealAmt(s) { const w = s.webnovel.work, D3 = WN_F30.deal, pi = SYN.pi(s); const adv = Math.round(clamp(w.fans * D3.adv[0], D3.adv[1], D3.adv[2]) * pi / 10) * 10; return { adv, advW: Math.round(adv * D3.waitAdv / 10) * 10 }; }
+export const dealHabit = (W) => { const L = (W?.works || []).filter((x) => x.deal && DEAL_N[x.deal]); return L.length >= 2 && L[L.length - 1].deal === L[L.length - 2].deal ? L[L.length - 1].deal : null; };
+function dealApply(s, i, o) { // 장면 선택(wn_deal)과 '지난번처럼'이 같은 결과가 되게 한 곳에서
+  const W = s.webnovel, w = W.work, D3 = WN_F30.deal; if (!w || !o) return [];
+  if (i <= 1) { const adv = i === 0 ? o.adv : o.advW; w.deal = i === 0 ? "ex" : "wait"; w.adv = adv; w.adv0 = adv; w.exT = D3.exM; s.cash += adv; addMoney(s, "inc", "웹소설 상금·선인세", adv); log(s, `웹소설 '${w.n}' ${DEAL_N[w.deal]} 계약, 선인세 ${won(adv)}`, "work");
+    return [`${DEAL_N[w.deal]} 계약 · 선인세 +${won(adv)}`, "선인세만큼은 연재 수익에서 먼저 깎여요", `메인 배너 노출 ×${D3.exExpo} (${D3.exM}개월)`, ...(i ? [`독자 유입 ×${D3.waitFans} · 한 명당 결제 ×${D3.waitPay}`] : [])]; }
+  w.deal = "multi"; return [`비독점: 결제 ×${D3.multiPay}`, `노출 ×${D3.multiExpo} · 업로드 관리 피로 +${D3.multiTired}/달`];
+}
+function dealAuto(s, k, notes) { // 지난번처럼: 장면 없이 한 줄
+  const w = s.webnovel.work, o = dealAmt(s), i = k === "ex" ? 0 : k === "wait" ? 1 : 2, L = dealApply(s, i, o);
+  notes.push(`웹소설 '${w.n}' 계약: 지난번처럼 ${DEAL_N[k]}${i <= 1 ? ` · 선인세 +${won(i ? o.advW : o.adv)}` : ` · ${L[0]}`}`);
+}
 function dealScene(s) {
-  const w = s.webnovel.work, D3 = WN_F30.deal, pi = SYN.pi(s);
-  const adv = Math.round(clamp(w.fans * D3.adv[0], D3.adv[1], D3.adv[2]) * pi / 10) * 10, advW = Math.round(adv * D3.waitAdv / 10) * 10;
+  const w = s.webnovel.work, { adv, advW } = dealAmt(s);
   s._wnDeal = { adv, advW };
   const prev = [...(s.webnovel.works || [])].reverse().find((x) => x.deal); // 12-01 두 번째부터는 설명을 줄이고 지난 계약을 한 줄로
   return { kind: "event", tag: "웹소설", title: "독점이냐, 여러 곳이냐", onChoose: "wn_deal",
@@ -662,6 +675,22 @@ const REVIEW = {
   drop: ["여기서 끝? 작가님 어디 가셨어요", "연중 딱지 붙은 지 오래. 가끔 생각난다.", "선작 목록 정리하다 발견. 여전히 {ep}화.", "돌아오세요. 기다리는 사람 셋은 있음."],
 };
 const pickH = (L, key) => L[Math.floor(u01(key) * L.length)];
+// 12-21 재미 손질: 되풀이되는 장면 글 여러 벌(고르는 차례는 작품 제목 해시라 판의 난수를 안 쓴다). {ep} 화수 · {N} 몇 번째 · {Y} 걸린 기간 · {C} 댓글 수
+const MGMT_X = [
+  "연재 {ep}화째, 쪽지가 왔다. \"작가님, 유료화 같이 해 보시죠.\"",
+  "{ep}화를 올린 밤, 처음 보는 회사 이름으로 쪽지가 왔다. \"꾸준히 읽고 있었습니다. 유료 연재 이야기를 해 보고 싶어요.\"",
+  "출근길에 알림이 떴다. 매니지먼트 담당자다. \"{ep}화까지 하루도 안 빠지셨더라고요. 그게 제일 귀해요.\"",
+  "쪽지함에 '제안드립니다'가 와 있었다. {ep}화 댓글을 하나하나 캡처한 파일까지 붙어 있다. \"독자분들이 이 정도면 유료도 따라옵니다.\"",
+  "{ep}화 아래 독자 댓글 사이에 담당자 아이디가 끼어 있었다. \"작가님, 쪽지 확인 부탁드려요.\" 쪽지는 길었다.",
+];
+const FIN_X = [
+  "{N}번째 완결. '{T}' {ep}화, {Y}. 마지막 화 댓글 {C}개.",
+  "'{T}' {ep}화 완결. {Y}을 붙잡고 있던 작품이다. 완결 공지 아래 댓글이 {C}개 붙었다.",
+  "완결 버튼 앞에서 오래 앉아 있지 않았다. {N}번째라 손이 먼저 알았다. '{T}' {ep}화, {Y}, 댓글 {C}개.",
+  "'{T}'의 마지막 화를 예약 업로드했다. {ep}화, {Y}. 다음 날 아침 댓글이 {C}개였다. 서재에 완결작이 {N}질이 됐다.",
+  "\"완결 축하드려요!\" 첫 댓글이 1분 만에 달렸다. '{T}' {ep}화, {Y}. 끝까지 따라온 사람이 댓글만 {C}명이다.",
+];
+const MID20 = ["대박도 쪽박도 아니다.", "숫자가 어정쩡하다. 이제는 그게 무슨 뜻인지 안다.", "여기서부터 버티는 사람이 이긴다.", "옆 작품과 비교하지 않기로 했다.", "늘 이쯤에서 한 번 흔들린다. 이번에도 계속 쓴다."];
 const R1 = (x) => Math.round(x * 10) / 10;
 function ens(W) { W.note = W.note || []; W.awards = W.awards || []; W.drawN = W.drawN || 0; W.drops = W.drops || 0; W.stat = W.stat || { plans: 0, scrap: 0, revTry: 0, revHit: 0, out: 0 }; return W; }
 export function editorSay(plan) { const k = plan.score > 100 ? "god" : plan.score >= 80 ? "hi" : plan.score >= 55 ? "mid" : plan.score > 35 ? "low" : "bad"; return pickH(ED_SAY[k], `${plan.title}:${plan.score}`); }
@@ -864,7 +893,7 @@ export function gxpAdd(s, g, n) {
 }
 // 경험치 한 줄: 벽 앞이라 멈췄으면 그렇게 적는다(실제로 오른 만큼만)
 function xpLines(s, g, n) { const R = s.webnovel.rpg, x0 = R.gxp[g] || 0, up = gxpAdd(s, g, n), d = Math.round((R.gxp[g] || 0) - x0); return [d > 0 ? `${gN(g)} 경험치 +${d}` : `${gN(g)} 경험치는 고비 앞에서 멈춤`, ...up]; }
-const MAT_N = (g, n, k) => (n === 0 ? { r: RPG.WN_WALL[g].rel, e: RPG.WN_WALL[g].exN, b: RPG.WN_WALL[g].rd } : { f: n === 1 ? "완결 1질" : "완결 3질", r: n === 1 ? "독자 게시판 반응" : "스승이나 라이벌", b: "책·영상" })[k] || "";
+const MAT_N = (g, n, k) => (n === 0 ? { r: RPG.WN_WALL[g].rel, e: RPG.WN_WALL[g].exN, b: RPG.WN_WALL[g].rd } : { f: n === 1 ? "완결 1질" : "완결 3질", r: n === 1 ? "독자 게시판 반응" : "스승이나 라이벌", b: "정독·작법 강의" })[k] || "";
 // 벽 재료 한 칸 채우기(그 장르가 벽 앞일 때만). 새로 채웠으면 한 줄
 function wallMat(s, g, k) {
   const R = s.webnovel?.rpg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return null; const n = RPG.wallN(R, g);
@@ -876,7 +905,7 @@ function wallMat(s, g, k) {
 export function wallInfo(s, g) {
   const R = s.webnovel?.rpg; if (!R || !GENRES[g] || !RPG.atWall(R, g)) return null;
   const n = RPG.wallN(R, g), L = R.wl[g] || {}, m = L.m || {}, fin = (s.webnovel.works || []).filter((x) => x.done && !isShort(x) && (x.g === g || x.mx === g)).length, X = RPG.WN_WALL[g]; // x.mx: 12-16 묶음 F 섞은 작품 완결은 섞은 쪽 장르의 완결로도 센다
-  const S = n === 0 ? [["r", "합평·작가 모임"], ["e", `${RPG.PLACE[X.ex]?.n || ""} 취재`], ["b", "책 읽기·영상 보기"]] : [["f", `${gN(g)} 완결`], ["r", n === 1 ? `${gN(g)} 연재 중 독자 소통` : "합평·작가 모임"], ["b", "책 읽기·영상 보기"]];
+  const S = n === 0 ? [["r", WN_BTN.meet], ["e", `${RPG.PLACE[X.ex]?.n || ""} 취재`], ["b", WN_BTN.mat]] : [["f", `${gN(g)} 완결`], ["r", n === 1 ? `${gN(g)} 연재 중 독자 소통` : WN_BTN.meet], ["b", WN_BTN.mat]]; // 12-21 이름
   const slots = S.map(([k, how]) => ({ k, n: MAT_N(g, n, k), how, ok: k === "f" ? fin >= (n === 1 ? 1 : 3) : !!m[k] }));
   const got = slots.filter((x) => x.ok).length;
   return { g, n, name: RPG.wallName(g, n), slots, got, ready: got >= 2 && (n === 0 || slots[0].ok), wait: (L.re || 0) > s.t, fails: L.f || 0 };
@@ -884,13 +913,13 @@ export function wallInfo(s, g) {
 export const wallsNow = (s) => { const R = s.webnovel?.rpg; return !R ? [] : Object.keys(R.gxp).filter((g) => RPG.atWall(R, g)).sort((a, b) => R.gxp[b] - R.gxp[a]); };
 export function wallScene(s, g, I) {
   const G = RPG.WN_G, n = I.n, WX = RPG.WN_WALLX[g] || {}, X = n === 0 ? RPG.WN_WALL[g] : WX[n === 1 ? "w2" : "w3"] || RPG.WN_WALL2[n], dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{G\}/g, gN(g)); // 12-16 둘째·셋째 고비 글과 선택지를 장르마다(wn_rpg2.js WN_WALLX)
-  const ng = WX.ng || `${gN(g)} 원고를 열 번 고쳤다. 고칠수록 낯설어졌다. 오늘은 이 원고를 덮었다.`, C = WX.c || ["처음부터 다시 쓴다", "독자 눈으로 다시 읽는다", "원고를 덮어 둔다"];
+  const ng = WX.ng || `고친 ${gN(g)} 원고를 예약 업로드했다가 새벽에 취소했다. 임시저장 칸만 하나 늘었다.`, C = WX.c || ["고친 1화를 다시 올린다", "독자 댓글을 1화부터 다시 읽는다", "원고를 임시저장에 넣어 둔다"]; // 12-21 웹소설 말로
   return { kind: "event", tag: "웹소설", title: `${gN(g)} · ${I.name}`, onChoose: "wn_wall", wg: g, best: [], // 길잡이를 달지 않는다(고비를 넘는 값은 choose.wn_wall 에 있어 점수가 엉뚱하게 매겨진다)
     text: `${F(X.x)}\n\n모아 둔 재료: ${I.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}`,
     choices: [
       { t: C[0], check: { stat: "write", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
       { t: C[1], check: { stat: "sense", dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
-      { t: C[2], eff: {}, text: WX.wt || "원고 파일을 닫았다. 재료를 한 번 더 펼쳐 보기로 했다." },
+      { t: C[2], eff: {}, text: WX.wt || "임시저장을 누르고 연재 창을 닫았다. 모아 둔 메모는 그대로 있다." },
     ] };
 }
 // 필명 이미지: { g, lv: 1 굳는 중 · 2 굳음 } 또는 null
@@ -1026,6 +1055,8 @@ export function fitSeen(s, g) {
   return { good, bad, all: false };
 }
 export function fitWord(s, g, sub) { const F = fitSeen(s, g); if (!F || !SUBS[sub]) return null; return F.all || sub === F.good || sub === F.bad ? WN_CH.fitN[fitTier(s, g, sub)] : null; }
+// 12-21 재미 손질: 습작 단추 이름을 웹소설 말로(다른 RPG의 '책 읽기·영상 보기·모임'과 겹치지 않게). 화면 파일도 이 이름을 읽으면 된다
+export const WN_BTN = { read: "랭킹작 정독", video: "작법 강의 틀어 두기", meet: "합평회", mat: "랭킹작 정독·작법 강의" };
 // 책·영상·합평 고를 장르: 연재 중인 장르 → 벽 앞 장르 → 경험치가 가장 많은 장르
 export function focusG(s) { const W = s.webnovel, R = W?.rpg; if (!R) return null; if (W.work && GENRES[W.work.g]) return W.work.g; const gs = Object.keys(R.gxp).filter((g) => GENRES[g]).sort((a, b) => (RPG.atWall(R, b) - RPG.atWall(R, a)) || R.gxp[b] - R.gxp[a]); return gs[0] || R.note[0]?.g || null; }
 export const knownG = (s, g) => { const W = s.webnovel, R = W?.rpg; return !!R && !!GENRES[g] && ((R.gxp[g] || 0) > 0 || (R.bag.g[g] || 0) > 0 || R.note.some((x) => x.g === g) || W.work?.g === g); };
@@ -1035,7 +1066,7 @@ const bump = (o, t) => ({ t, n: (o?.t === t ? o.n : 0) + 1 });
 function rpgRead(s, r, arg) {
   const R = RR(s), g = GENRES[arg] ? arg : focusG(s); R.rd = bump(R.rd, s.t); gainStat(s, "sense", 0.15);
   const up = xpLines(s, g, RPG.WN_G.xp.read), mat = wallMat(s, g, "b"), rd = RPG.WN_WALL[g].rd;
-  return { lines: [`${gN(g)} 책 읽기`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`도서관 구석에서 '${rd}'를 펼쳤다. 밑줄 긋다가 문을 닫는다는 방송을 들었다.`, `전자책으로 ${gN(g)} 랭킹 1위부터 10위까지 1권씩 읽었다. 잘 팔리는 이유가 하나씩 보였다.`, `서점 ${gN(g)} 매대 앞에서 두 시간. 표지만 봐도 요즘 독자가 뭘 원하는지 보인다.`]) };
+  return { lines: [`${gN(g)} ${WN_BTN.read}`, ...up, ...(mat ? [mat] : [])], msg: r.pick([`${gN(g)} 랭킹 1위부터 10위까지 1화씩 읽었다. 잘 팔리는 작품은 3화 안에 독자와 약속을 한다.`, `완결 랭킹에서 ${gN(g)} 작품 하나를 골라 정주행했다. 댓글이 몰린 화마다 화수를 메모장에 적었다.`, `'${rd}'에서 본 장면이 떠올라 ${gN(g)} 랭킹작과 나란히 놓고 읽었다. 밑줄이 같은 자리에 그어졌다.`]) /* 12-21 '랭킹작 정독' 말로(뽑는 횟수는 그대로) */ };
 }
 function rpgMeet(s, r, arg) {
   const R = RR(s), g = GENRES[arg] ? arg : focusG(s), n = RPG.wallN(R, g), at = RPG.atWall(R, g); R.mt = s.t; gainStat(s, "write", 0.15);
@@ -1043,14 +1074,14 @@ function rpgMeet(s, r, arg) {
   const msg = at && n === 0 ? `${RPG.WN_WALL[g].rel}. 그 자리에서 들은 이야기를 메모장에 옮겼다. ${gN(g)} 원고에 쓸 문장이 생겼다.` : at && n === 2 ? `같은 장르를 오래 쓴 선배와 마주 앉았다. 라이벌 작가 신작 이야기가 나오자 둘 다 말이 빨라졌다.` : r.pick([`작가 모임에서 ${gN(g)} 원고를 돌려 읽었다. 빨간 줄이 스무 개 그어져 돌아왔다.`, `합평 모임 막차를 놓쳤다. 남은 사람들끼리 ${gN(g)} 이야기를 새벽까지 했다.`]);
   R.mtN = (R.mtN || 0) + 1; let h = null; // 12-16 합평 세 번마다 명조합 귀띔 한 칸(그 장르에 줄 것이 없으면 경험치가 많은 다른 장르로)
   if (R.mtN % RP.hint.meet === 0) for (const x of [g, ...Object.keys(R.gxp).filter((y) => y !== g && GENRES[y]).sort((a, b) => R.gxp[b] - R.gxp[a])]) { h = RPG.hintStep(R, s.ng, x); if (h) break; }
-  return { lines: [`${gN(g)} 합평·작가 모임`, ...up, ...(mat ? [mat] : []), ...(h ? [hintLine(h)] : [])], msg: h ? `${msg} 뒤풀이에서 누가 말했다. "${GENRES[h.c.g].n}에 #${SUBS[h.c.sub].n}${h.n >= 2 ? `, 주인공은 ${PROS[h.c.pro].n}` : ""}. 그 조합은 터진다니까." 메모장에 적어 두었다.` : msg };
+  return { lines: [`${gN(g)} ${WN_BTN.meet}`, ...up, ...(mat ? [mat] : []), ...(h ? [hintLine(h)] : [])], msg: h ? `${msg} 뒤풀이에서 누가 말했다. "${GENRES[h.c.g].n}에 #${SUBS[h.c.sub].n}${h.n >= 2 ? `, 주인공은 ${PROS[h.c.pro].n}` : ""}. 그 조합은 터진다니까." 메모장에 적어 두었다.` : msg };
 }
 // 영상 보기(행동력 없음, 달 2번). 화면·봇에서 부른다
 export function watchVideo(s, g) {
   const R = s.webnovel?.rpg; if (!R || !rpgOn(s)) return { ok: false, msg: "지금은 볼 수 없어요" }; g = GENRES[g] ? g : focusG(s);
-  if (!g || !knownG(s, g)) return { ok: false, msg: "아직 써 본 적 없는 장르예요" }; if (videoLeft(s) <= 0) return { ok: false, msg: `이번 달 영상은 ${RPG.WN_G.per.video}번 다 봤어요` };
+  if (!g || !knownG(s, g)) return { ok: false, msg: "아직 써 본 적 없는 장르예요" }; if (videoLeft(s) <= 0) return { ok: false, msg: `이번 달 작법 강의는 ${RPG.WN_G.per.video}번 다 들었어요` };
   R.vd = bump(R.vd, s.t); const up = xpLines(s, g, RPG.WN_G.xp.video), mat = wallMat(s, g, "b");
-  return { ok: true, msg: [`${gN(g)} 영상 보기`, ...up, ...(mat ? [mat] : [])].join(" · ") };
+  return { ok: true, msg: [`${gN(g)} ${WN_BTN.video}`, ...up, ...(mat ? [mat] : [])].join(" · ") };
 }
 
 // 12-16 습작기 코치 글(달마다 돌아간다. 화면 보드 머리와 monthStart 가 쓴다)
@@ -1125,7 +1156,8 @@ function stageCheck(s, r, w, notes, scenes) {
       if (!w.rw) c.push({ t: `고쳐 쓴다 (소재 한 장 교체 · 독자 ${Math.round(reworkKeep(s) * 100)}% 유지)`, eff: {}, text: "작업실에서 바꿀 소재 카드를 고르자. 비축분 절반을 버리고 한 달 쉰다." });
       c.push({ t: "접고 새로 쓴다 (독자 일부만 따라온다)", eff: { mental: -3 }, text: "연재 중단 공지를 올렸다. 댓글 하나. \"다음 작품에서 봬요.\"" });
       scenes.push({ kind: "event", tag: "웹소설", title: "20화의 벽 · 쪽박", onChoose: "wn_flop", text: `'${w.n}' 20화. 선호작 ${favs}. 같은 날 시작한 옆 작품은 네 자리다. ${GENRES[w.g].n}에 ${SUBS[w.sub].n}, 이 조합은 아니었던 걸까. 댓글창 맨 위: "${fill(pickH(CMT.bad, w.n + "20"), w)}"${sj}`, choices: c });
-    } else scenes.push({ kind: "story", tag: "웹소설", title: big ? "20화의 벽 · 심상치 않다" : "20화의 벽 · 윤곽", text: big
+    } else if (!big && (W.s20n = (W.s20n || 0) + 1) > 2) { applyEff(s, { mental: 1 }); notes.push(`웹소설 '${w.n}' 20화: 선호작 ${favs}. ${pickH(MID20, w.n + "m20")} "${fill(pickH(CMT.mid, w.n + "20"), w)}"${sj ? " " + sj.trim() : ""}`); } // 12-21 '윤곽'은 처음 두 작품만 장면, 그 뒤는 한 줄(멘탈 +1 그대로)
+    else scenes.push({ kind: "story", tag: "웹소설", title: big ? "20화의 벽 · 심상치 않다" : "20화의 벽 · 윤곽", text: big
       ? `'${w.n}' 20화. 선호작 ${favs}. 새벽에 올린 화에 아침까지 댓글이 서른 개다. "${fill(pickH(CMT.good, w.n + "20"), w)}" 손이 떨려서 다음 화가 안 써진다.${sj}`
       : `'${w.n}' 20화. 선호작 ${favs}. 대박은 아니다. 쪽박도 아니다. "${fill(pickH(CMT.mid, w.n + "20"), w)}" 여기서부터는 버티는 사람이 이긴다.${sj}`,
       choices: [{ t: "계속 쓴다", eff: { mental: big ? 4 : 1 }, text: "" }] });
@@ -1256,7 +1288,7 @@ export default {
     wn_new: { n: "새 작품 기획", ap: 1, hp: 2, desc: WN_RPG_ON ? "컨셉 노트에서 하나를 골라 기획을 확정한다" : "장르·소재·주인공·독자층을 골라 기획을 확정한다", stat: { sense: 0.3 } },
     wn_scout: { n: "취재", ap: 1, hp: 2, desc: WN_RPG_ON ? "장소를 골라 간다. 장르 조각 1 + 소재 조각 1~2(달 2번까지)" : "소재 카드 5장을 새로 뽑는다. 다음 기획 완성도 +", stat: { sense: 0.2 } },
     ...(WN_RPG_ON ? { wn_try: { n: "시험 연재", ap: 1, hp: 2, desc: "컨셉 하나로 5화만 올려 반응을 본다. 무반응이면 날린다", stat: { write: 0.2 } },
-      wn_read: { n: "장르 책 읽기", ap: 1, hp: 1, desc: "한 장르 책을 읽는다. 그 장르 경험치 +8(달 2번까지)" }, wn_meet: { n: "합평·작가 모임", ap: 1, hp: 2, desc: "원고를 돌려 읽는다. 그 장르 경험치 +12(달 1번)" } } : {}), // 12-14 RPG(스위치를 켤 때만 등록) · wn_read·wn_meet: 묶음 2
+      wn_read: { n: "랭킹작 정독", ap: 1, hp: 1, desc: "한 장르 랭킹 상위작을 1화부터 뜯어 읽는다. 그 장르 경험치 +8(달 2번까지)" }, wn_meet: { n: "합평회", ap: 1, hp: 2, desc: "원고를 돌려 읽고 빨간 줄을 받아 온다. 그 장르 경험치 +12(달 1번)" } } : {}), // 12-14 RPG(스위치를 켤 때만 등록) · wn_read·wn_meet: 묶음 2
     wn_write: { n: "원고 쓰기", ap: 1, hp: 4, desc: "밤마다 책상 앞. 비축분 +3~6화, 글쓰기 +" },
     wn_plot: { n: "플롯 다듬기·자료조사", ap: 1, hp: 2, desc: "연독률 회복, 이번 달 원고 품질 +. 감각 +" },
     wn_reader: { n: "독자 소통·홍보", ap: 1, hp: 2, desc: "댓글 답글·작가 SNS. 이번 달 독자 유입 +, 마케팅 +" },
@@ -1429,9 +1461,9 @@ export default {
     let ev = null;
     if (wk && seen.e01 === undefined && wk.ep > 0) { seen.e01 = s.t; ev = { kind: "event", tag: "웹소설", title: "1화 조회수 7", onChoose: "wn_e01", text: (working(s) ? "퇴근 후" : "꼬박") + " 세 시간을 쏟은 1화를 올렸다. 다음 날 아침 조회수는 7. 그중 하나는 내가 새로고침한 것이다.",
       choices: [{ t: "그래도 매일 밤 10시에 올린다", eff: { hp: -4, wn_ret: 3 }, text: "알림 설정 독자가 하나 생겼다. 내일도 10시." }, { t: "1화를 뜯어고친다", eff: { stat: { write: 1 }, wn_bank: -1, wn_hit: 8 }, text: "첫 문단을 사건으로 바꿨다. 이탈이 줄었다." }, { t: "조용히 접는다", eff: { mental: 4 }, text: "폴더 속에 1화 하나가 남았다." }] }; }
-    else if (wk && !wk.mgmt && wk.ep >= 40 && wk.fans >= 80 && (!rpgOn(s) || (W.rpg.fame >= RP.mgmt.fame && wk.fans >= RP.mgmt.fans && sproutReady(s))) /* 12-14 RPG: 인지도 40 + 독자 200명 + 싹 장면 뒤 3달 */ && (s.t - (wk.mgmtNo || -99)) >= 4 && (wk.mgmtNo ? r.chance(0.5) : true)) { ev = { kind: "event", tag: "웹소설", title: "매니지먼트의 쪽지", onChoose: "wn_mgmt", text: `연재 ${wk.ep}화째, 쪽지가 왔다. "작가님, 유료화 같이 해 보시죠." 분배는 작가 7, 회사 3. 독점 여부와 선인세는 계약 뒤에 따로 정하자고 한다.`,
-      choices: [{ t: "계약한다", eff: {}, text: "표지와 홍보를 회사가 맡는다. 51화부터 유료 연재." }, { t: "더 큰 곳의 연락을 기다린다", eff: {}, text: "답장을 미뤘다. 쪽지함이 조용하다." }] }; wk.mgmtNo = s.t; }
-    else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { wk.deal = "ask"; ev = dealScene(s); }
+    else if (wk && !wk.mgmt && wk.ep >= 40 && wk.fans >= 80 && (!rpgOn(s) || (W.rpg.fame >= RP.mgmt.fame && wk.fans >= RP.mgmt.fans && sproutReady(s))) /* 12-14 RPG: 인지도 40 + 독자 200명 + 싹 장면 뒤 3달 */ && (s.t - (wk.mgmtNo || -99)) >= 4 && (wk.mgmtNo ? r.chance(0.5) : true)) { const hb = dealHabit(W), mt = fill(pickH(MGMT_X, `${wk.n}:${wk.ep}:mg`), wk).replace(/\{ep\}/g, wk.ep); ev = { kind: "event", tag: "웹소설", title: "매니지먼트의 쪽지", onChoose: "wn_mgmt", text: `${mt} 분배는 작가 7, 회사 3. ${hb ? `계약 방식은 지난 두 작품처럼 ${jo(DEAL_N[hb], "으로", "로")} 하면 된다고 한다.` : "독점 여부와 선인세는 계약 뒤에 따로 정하자고 한다."}`,
+      choices: [{ t: hb ? `계약한다 · 계약 방식은 지난번처럼(${DEAL_N[hb]})` : "계약한다", eff: {}, text: "표지와 홍보를 회사가 맡는다. 51화부터 유료 연재." }, { t: "더 큰 곳의 연락을 기다린다", eff: {}, text: "답장을 미뤘다. 쪽지함이 조용하다." }, ...(hb ? [{ t: "계약한다 · 이번엔 계약 방식을 다시 정한다", eff: {}, text: "\"이번 작품은 조건을 다시 보고 싶어요.\" 담당자가 표를 새로 짜 오겠다고 했다." }] : [])] }; wk.mgmtNo = s.t; }
+    else if (wk && wk.mgmt && !wk.deal && !wk.indie && wk.ep >= WN_F30.deal.ep) { const hb = wk.dAsk ? null : dealHabit(W); if (hb) dealAuto(s, hb, notes); else { wk.deal = "ask"; ev = dealScene(s); } } // 12-21 지난번처럼(셋째 작품부터)
     else if (W.firstPaid && W.firstPaid <= s.t + 1 && seen.e08 === undefined && wk?.paid && rev > 0) { seen.e08 = s.t; ev = { kind: "event", tag: "웹소설", title: "첫 정산서", onChoose: "wn_e08", text: `유료화 첫 달 정산서가 왔다. 독자 ${Math.round(wk.fans).toLocaleString()}명, 한 화 100원. 플랫폼 수수료와 매니지먼트 몫을 떼고 나니 ${won(rev)}. 치킨 ${Math.max(1, Math.round(rev / 2))}마리다.`,
       choices: [{ t: "AI 집필 도구를 결제한다 (월 5만)", eff: {}, text: "초안 속도가 확 빨라졌다. 대신 AI 티 나는 문장은 다 갈아엎어야 한다." }, { t: "표지 일러스트를 새로 맡긴다 (15만)", eff: { wn_cost: 15 }, text: "새 표지가 걸리자 신규 독자가 눈에 띄게 늘었다." }] }; }
     else if (wk && need > 0 && up < need && working(s) && (s.t - (seen.e05 ?? -99)) >= 8) { seen.e05 = s.t; ev = { kind: "event", tag: "웹소설", title: "야근 사흘째, 연재 펑크", onChoose: "wn_e05", text: `분기 마감으로 사흘 연속 야근했다. 연재가 멈췄다. 댓글창에 "작가 잠수?"가 올라오고 선호작이 ${Math.round(wk.fans * 1.15)}에서 ${jo(Math.round(wk.fans), "이", "가")} 됐다.`,
@@ -1477,7 +1509,7 @@ export default {
     wn_flop(s, r, i) { const W = s.webnovel, w = W.work; if (!w) return []; const last = w.rw ? 1 : 2; if (i === 0) { w.steady = 1; return isShort(w) ? [`꾸준히 쓴다: ${w.goal}화에서 완결`] : ["꾸준히 쓴다: 40화·70화·완결 때 역주행 판정"]; } if (i === last) { const res = dropWork(s); return [res.msg]; } W.rwAsk = s.t; return ["작업실에서 바꿀 소재 카드를 고르세요"]; },
     wn_out(s, r, i) { const W = s.webnovel, w = W.work, o = s._wnOut || {}; s._wnOut = null; if (i === 0 && w && r.chance(0.35)) { const d = 3 + Math.round(w.fans * 0.01); w.fans += d; return [`${o.N || "그 사람"}도 독자가 됐다 · 독자 +${d}명`]; } if (i === 2 && !o.lite) { W.outT = s.t + 12; W.newPen = (W.newPen || 0) + 1; if (rpgOn(s)) W.rpg.im = []; /* 12-14 묶음 2 */ return ["필명을 바꿨다: 한동안은 들킬 일이 없다"]; } return []; },
     wn_title(s, r, i) { const w = s.webnovel.work; if (i === 0 && w) { w.title2 = true; const o = w.n; w.n = w.sub ? autoTitle(w.g, w.sub, w.pro, s.t, true) : r.pick(T2[w.g] || T2.hyun); return [`제목 변경: '${o}' → '${w.n}'`, "노출 +12%"]; } return []; },
-    wn_mgmt(s, r, i) { const w = s.webnovel.work; if (!w) return []; if (i === 0) { w.mgmt = true; w.share = 0.42; log(s, `웹소설 '${w.n}' 매니지먼트 계약`, "work"); return ["매니지먼트 계약(작가 7 : 회사 3)", w.ep >= 50 ? "다음 달부터 유료" : "51화부터 유료 전환"]; } if (r.chance(0.35)) { w.mgmt = true; w.share = 0.48; log(s, `웹소설 '${w.n}' 큰 매니지먼트 계약`, "work"); return ["며칠 뒤 더 큰 회사에서 연락! 분배 작가 8 : 회사 2 수준"]; } return ["쪽지가 끊겼다(몇 달 뒤 다시 올 수도)"]; },
+    wn_mgmt(s, r, i) { const w = s.webnovel.work; if (!w) return []; if (i === 2) w.dAsk = 1; /* 12-21 계약 방식을 다시 정한다(그다음은 '계약한다'와 같다) */ if (i === 0 || i === 2) { w.mgmt = true; w.share = 0.42; log(s, `웹소설 '${w.n}' 매니지먼트 계약`, "work"); return ["매니지먼트 계약(작가 7 : 회사 3)", w.ep >= 50 ? "다음 달부터 유료" : "51화부터 유료 전환"]; } if (r.chance(0.35)) { w.mgmt = true; w.share = 0.48; log(s, `웹소설 '${w.n}' 큰 매니지먼트 계약`, "work"); return ["며칠 뒤 더 큰 회사에서 연락! 분배 작가 8 : 회사 2 수준"]; } return ["쪽지가 끊겼다(몇 달 뒤 다시 올 수도)"]; },
     wn_e08(s, r, i) { const W = s.webnovel; if (i === 0) { W.ai = true; return ["AI 집필 도구 구독(월 5만): 원고 +25%"]; } if (W.work) W.work.cover = true; return ["새 표지: 노출 +8%"]; },
     wn_e05(s, r, i) { const W = s.webnovel; if (i === 0) { W.resume = W.sched || 12; W.sched = 0; W.restT = s.t; return ["이번 달 휴재: 비축분 10화가 모이면 다음 달부터 다시 연재"]; } return []; },
     wn_contest_ev(s, r, i) { if (i === 0) { contestEnter(s); return ["노블리 공모전 참가: 두 달 노출 ×1.5"]; } return []; },
@@ -1497,12 +1529,7 @@ export default {
       if (r.chance(0.5)) return ["버틴 보람이 있었다", ...deal(Math.round(o.lump * 1.3), Math.round(o.mon * 1.2))];
       W.ipOffer = 0; return ["제작사가 다른 원작을 골랐다. 메일함이 조용하다."];
     },
-    wn_deal(s, r, i) {
-      const W = s.webnovel, w = W.work, o = s._wnDeal, D3 = WN_F30.deal; s._wnDeal = null; if (!w || !o) return [];
-      if (i <= 1) { const adv = i === 0 ? o.adv : o.advW; w.deal = i === 0 ? "ex" : "wait"; w.adv = adv; w.adv0 = adv; w.exT = D3.exM; s.cash += adv; addMoney(s, "inc", "웹소설 상금·선인세", adv); log(s, `웹소설 '${w.n}' ${DEAL_N[w.deal]} 계약, 선인세 ${won(adv)}`, "work");
-        return [`${DEAL_N[w.deal]} 계약 · 선인세 +${won(adv)}`, "선인세만큼은 연재 수익에서 먼저 깎여요", `메인 배너 노출 ×${D3.exExpo} (${D3.exM}개월)`, ...(i ? [`독자 유입 ×${D3.waitFans} · 한 명당 결제 ×${D3.waitPay}`] : [])]; }
-      w.deal = "multi"; return [`비독점: 결제 ×${D3.multiPay}`, `노출 ×${D3.multiExpo} · 업로드 관리 피로 +${D3.multiTired}/달`];
-    },
+    wn_deal(s, r, i) { const o = s._wnDeal; s._wnDeal = null; return dealApply(s, i, o); }, // 12-21 dealApply 로 묶음(같은 결과)
     wn_plag(s, r, i) {
       const W = s.webnovel; W.plagN = (W.plagN || 0) + 1; if (i !== 1) return [];
       if (r.chance(WN_F30.plag.spread)) { s._sceneText = "\"작가 해명 없음\" 글까지 붙었다. 캡처가 캡처를 낳았다."; return applyEff(s, { wn_fans: -12, wn_ret: -3, mental: -4 }); }

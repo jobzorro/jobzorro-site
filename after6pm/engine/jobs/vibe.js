@@ -492,7 +492,7 @@ function wallMat(s, f, k) {
 export function wallInfo(s, f) {
   const R = s.vibe?.rpg; if (!R || !VR.FIELDS[f] || !VR.atWall(R, f)) return null;
   const n = VR.wallN(R, f), L = R.wl[f] || {}, m = L.m || {}, W = VR.VB_G.wall, need = n === 1 ? W.f2 : W.f3, done = R.fd[f] || 0;
-  const S = n === 0 ? [["r", "개발자 모임"], ["e", `${FN(f)} 일 납품·출시`], ["b", "분야 공부·기술 영상"]] : [["f", `${FN(f)} 납품·출시 ${Math.min(done, need)}/${need}건`], ["r", "개발자 모임"], ["b", "분야 공부·기술 영상"]];
+  const S = n === 0 ? [["r", "개발자 밋업"], ["e", `${FN(f)} 일 납품·출시`], ["b", "코드 뜯어보기·출시 회고 영상"]] : [["f", `${FN(f)} 납품·출시 ${Math.min(done, need)}/${need}건`], ["r", "개발자 밋업"], ["b", "코드 뜯어보기·출시 회고 영상"]]; /* 12-21 재미 손질: 단추 이름을 바이브 말로 */
   const slots = S.map(([k, how]) => ({ k, n: VR.matName(f, n, k), how, ok: k === "f" ? done >= need : !!m[k] }));
   const got = slots.filter((x) => x.ok).length;
   return { f, n, name: VR.wallName(f, n), slots, got, ready: got >= 2 && (n === 0 || slots[0].ok), wait: (L.re || 0) > s.t, fails: L.f || 0 };
@@ -502,33 +502,35 @@ const chkP = (s, st, dc) => Math.max(0.05, Math.min(0.95, 0.5 + ((s.st?.[st] ?? 
 function wallScene(s, f, I) {
   const G = VR.VB_G, n = I.n, X = n === 0 ? VR.VB_WALL[f] : VR.VB_WALL2[n], dc = G.wall.dc[I.got >= 3 ? 1 : 0] + n * G.wall.tier, F = (t) => t.replace(/\{F\}/g, FN(f));
   const st2 = n === 0 ? VR.VB_WALL[f].st : "sense", dcN = dc + (n === 0 ? G.wall.num0 : 0); // QA 12-15: 두·세 번째 벽 둘째 선택지는 '쓰는 사람 눈' = 감각 판정 · 첫 벽 숫자 선택지는 +15
-  const ng = `${FN(f)} 화면을 열 번 고쳤다. 고칠수록 낯설어졌다. 오늘은 노트북을 덮었다.`;
+  const ng = [`빨간 에러 줄이 하나 지워지면 둘이 생겼다. 자정 넘어 '${FN(f)} 임시' 브랜치를 하나 더 만들고 커밋 없이 껐다.`, /* 12-21 재미 손질: 벽마다 다른 실패 글(네 RPG 같은 뼈대였다) */
+    `테스트는 다 통과했는데 사용자 화면에서만 깨진다. 재현이 안 된다는 말을 세 번 쓰고 지웠다.`,
+    `내가 처음 만든 ${FN(f)} 구조를 남들이 그대로 쓴다. 새로 짜 보려다 결국 예전 코드를 다시 열었다.`][Math.min(2, n)];
   return { kind: "event", tag: "바이브코딩", title: `${FN(f)} · ${I.name}`, onChoose: "vb_wall", vbF: f, vbW: n, best: [chkP(s, st2, dc) > chkP(s, "num", dcN) ? 1 : 0], // QA(인별 1차): 효과 점수로 추천을 달면 '묵혀 둔다'가 추천이 된다 → 확률이 높은 판정 쪽
     text: `${F(X.x)}\n\n모아 둔 재료: ${I.slots.filter((y) => y.ok).map((y) => y.n).join(" · ")}`,
     choices: [
       { t: "로그를 처음부터 끝까지 읽는다", check: { stat: "num", dc: dcN }, ok: { text: F(X.okN), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } }, // QA 12-15: 선택지마다 성공 글을 따로
       { t: n === 0 ? VR.VB_WALL[f].stT : "만드는 사람 말고 쓰는 사람 눈으로 다시 본다", check: { stat: st2, dc }, ok: { text: F(X.ok), eff: { mental: 4 } }, ng: { text: ng, eff: { mental: -3 } } },
-      { t: "한 달 더 묵혀 둔다", eff: {}, text: "노트북을 닫았다. 재료를 한 번 더 펼쳐 보기로 했다." },
+      { t: "이번 배포는 한 달 미룬다", eff: {}, text: "배포 버튼 대신 할 일 목록에 한 줄을 적었다. 다음 달엔 새 눈으로 로그를 볼 것이다." }, /* 12-21 재미 손질: '한 달 더 묵혀 둔다'(네 RPG 같은 말) */
     ] };
 }
 // 분야 공부·영상·모임의 분야: 고른 분야(열린 분야) → 간판 → 가장 많이 한 분야
 const studyF = (s, arg) => { const R = s.vibe?.rpg; if (!R) return null; return VR.fieldOpen(R, arg) ? arg : R.focus || VR.topField(R) || null; };
-function rpgStudy(s, arg) { const f = studyF(s, arg); if (!f) return []; const up = xpLines(s, f, VR.VB_G.xp.study), m = wallMat(s, f, "b"); return [`${FN(f)} 공부`, ...up, ...(m ? [m] : [])]; }
+function rpgStudy(s, arg) { const f = studyF(s, arg); if (!f) return []; const up = xpLines(s, f, VR.VB_G.xp.study), m = wallMat(s, f, "b"); return [`${FN(f)} 코드 뜯어보기`, ...up, ...(m ? [m] : [])]; }
 function rpgMeet(s, r, arg) {
   const R = s.vibe.rpg, f = studyF(s, arg), n = VR.wallN(R, f), at = VR.atWall(R, f); R.mt = s.t; gainStat(s, "talk", 0.15);
   const up = xpLines(s, f, VR.VB_G.xp.meet + tx(s, "meetXp")), m = at ? wallMat(s, f, "r") : null;
   const msg = at && n === 0 ? `${VR.VB_WALL[f].rel} 자리에 끼었다. 그 사람들이 매일 겪는 걸 듣고 나니 ${FN(f)} 화면이 다르게 보였다.` : at && n === 2 ? "같은 일을 십 년 한 선배와 마주 앉았다. 서로 만든 걸 보여 주다 막차를 놓쳤다." : r.pick([`${FN(f)} 만드는 사람들 모임. 다들 코디한테 시키는 말버릇이 달랐다. 세 줄을 훔쳐 왔다.`, `발표 순서가 와서 지난달 납품 화면을 띄웠다. "그거 어떻게 했어요?" 질문이 다섯 개 나왔다.`, `옆자리 개발자가 내 프롬프트를 보더니 웃었다. "이건 이렇게 시키면 반으로 줄어요."`]);
   const h = s.t - (R.cbT ?? -99) >= VR.VB_CB.meetGap ? cbHint(s, (c) => c.f === f, "s") : null; if (h) R.cbT = s.t; // 묶음 4: 개발자 모임 힌트(여섯 달에 한 번, 스택을 알려 준다)
-  return { lines: [`${FN(f)} 개발자 모임`, ...up, ...(m ? [m] : []), ...(h ? [`옆자리 사람 이야기: 조합 힌트 '${h.n}' ${FN(f)} × ${VR.stackN(h.sk)} × ???`] : [])], msg };
+  return { lines: [`${FN(f)} 개발자 밋업`, ...up, ...(m ? [m] : []), ...(h ? [`옆자리 사람 이야기: 조합 힌트 '${h.n}' ${FN(f)} × ${VR.stackN(h.sk)} × ???`] : [])], msg };
 }
 // 기술 영상(행동력 없음, 달 2번). 화면·봇에서 부른다
 export const videoLeft = (s) => { const R = s.vibe?.rpg; return !R ? 0 : VR.VB_G.per.video - (R.vd?.t === s.t ? R.vd.n : 0); };
 export function watchVideo(s, f) {
-  const R = s.vibe?.rpg; if (!VR.VB_RPG_ON || !R) return { ok: false, msg: "" }; if (videoLeft(s) <= 0) return { ok: false, msg: "이번 달 영상은 다 봤어요" };
+  const R = s.vibe?.rpg; if (!VR.VB_RPG_ON || !R) return { ok: false, msg: "" }; if (videoLeft(s) <= 0) return { ok: false, msg: "이번 달 출시 회고 영상은 다 봤어요" };
   f = studyF(s, f); if (!f) return { ok: false, msg: "아직 해 본 분야가 없어요" };
   R.vd = R.vd?.t === s.t ? { t: s.t, n: R.vd.n + 1 } : { t: s.t, n: 1 };
   const L = xpLines(s, f, VR.VB_G.xp.video), m = wallMat(s, f, "b"); if (m) L.push(m);
-  return { ok: true, msg: `${FN(f)} 기술 영상 · ${L.join(" · ")}`, lines: L };
+  return { ok: true, msg: `${FN(f)} 출시 회고 영상 · ${L.join(" · ")}`, lines: L };
 }
 // 본업·취미 연결: 그 분야 경험치를 Lv2 문턱까지(이미 넘었으면 그대로)
 function linkUp(s, f) { const R = s.vibe.rpg, need = VR.VB_G.xp.link - (R.gxp[f] || 0); if (!(need > 0)) return null; gxpAdd(s, f, need); return `Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}에서 시작`; }
@@ -577,19 +579,20 @@ function treeTick(s, notes, scenes, busy) {
   if (!T.c1 && (V.lv || 1) >= 2 && again(T.q1)) { T.q1 = s.t; scenes.push(clsScene(s, 1)); return; }
   if (T.c1 && !T.c2 && s.t > T.c1.t && c2Due(s, T.c1.d) && VR.FIELD_KEYS.some((f) => VR.gLv(R, f) >= 5) && again(T.q2)) { T.q2 = s.t; scenes.push(clsScene(s, 2)); }
 }
-const dirLabel = (D) => (D.c1 === D.n ? D.n : `${D.c1}(${D.n})`);
+const dirLabel = (D) => (D.c1 === D.n || String(D.c1).includes(D.n) ? D.c1 : `${D.c1}(${D.n})`); /* 12-22 '인디 게임 개발자(인디 게임)' 겹침 */
 function clsScene(s, n) {
   const R = s.vibe.rpg, T = R.tr, D = VT.VB_TREE.dirs;
   if (n === 1) {
     const rec = VT.recDir(R), order = [rec, ...VT.DIRS.filter((d) => d !== rec)];
-    return { kind: "event", tag: "바이브코딩", title: "1차 전직 · 내 이름으로 받은 첫 외주", onChoose: "vb_cls", cls: 1, dirs: order, rec: 0, best: [0],
-      text: `${VT.CLS_TXT.c1}\n\n고른 길이 스킬 트리의 주방향이 된다. 다른 방향도 ${KN[VT.VB_TREE.sub] || VT.VB_TREE.sub} 칸까지는 찍을 수 있다.`,
+    return { kind: "event", tag: "바이브코딩", title: "내 이름으로 받은 첫 외주" /* 12-22 설계 용어(1차 전직) 뺌 */, onChoose: "vb_cls", cls: 1, dirs: order, rec: 0, best: [0],
+      text: `${VT.CLS_TXT.c1}\n\n견적서 맨 위에 적을 한 줄을 고른다. 고른 쪽이 스킬 트리의 기본 브랜치가 되고, 다른 쪽은 ${KN[VT.VB_TREE.sub] || VT.VB_TREE.sub} 칸까지만 끌어와 합칠 수 있다.`, /* 12-21 재미 손질: 바이브 말로 */
       choices: order.map((d) => ({ t: `${dirLabel(D[d])} · ${VT.CLS_TXT.pick[d]}`, eff: {}, text: `견적서 서명 위에 한 줄을 고쳐 적었다. '${D[d].c1}'.` })) };
   }
   const d = D[T.c1.d];
-  return { kind: "event", tag: "바이브코딩", title: `2차 전직 · ${d.c2}`, onChoose: "vb_cls", cls: 2, rec: 0, best: [0],
-    text: `${VT.CLS_TXT.c2[T.c1.d]}\n\n${d.c1} → ${d.c2}. 스킬 트리에 운영판이 생겼다. 1차판에서 찍은 칸은 운영판 같은 자리에 반쯤 찍힌 채 넘어간다.`,
-    choices: [{ t: `${d.c2}로 간다`, eff: {}, text: "내 소개 사이트 맨 위 소개 글을 새로 썼다." }] };
+  return { kind: "event", tag: "바이브코딩", title: `메이저 업데이트 · ${d.c2}`, onChoose: "vb_cls", cls: 2, rec: 0, best: [0], /* 12-21 재미 손질: 제목·본문을 바이브 말로, 선택지 둘(효과는 같다) */
+    text: `${VT.CLS_TXT.c2[T.c1.d]}\n\n'${d.c1}' 1.0을 접고 '${d.c2}' 2.0을 연다. 스킬 트리에 운영판이 열렸다. 1차판에서 쌓은 칸은 옮겨 심은 코드처럼 같은 자리에 반쯤 채워진 채 따라온다.`,
+    choices: [{ t: "내 소개 사이트 첫 화면을 새로 쓴다", eff: {}, text: "내 소개 사이트 맨 위 소개 글을 새로 썼다." },
+      { t: "지난 납품 목록을 '지금도 돌아가는 것' 위주로 다시 정리한다", eff: {}, text: "납품 목록 옆에 '지금도 돌아가는 중' 표시를 붙였다. 생각보다 많았다." }] };
 }
 const KN = ["영", "한", "두", "세", "네", "다섯", "여섯", "일곱", "여덟", "아홉", "열"]; // 칸 수를 글로(데이터 VB_TREE.sub 를 읽는다)
 // 켠 채 전직 장면이 떠 있던 저장을 끈 채 불러오면 그 장면을 치운다(고르면 아무 일도 없어서, 묶음 5 QA)
@@ -667,7 +670,7 @@ function nfScene(s) {
   const q = s.vibe.rpg.lt.nq, nm = VR.nfNames(q.a, q.b);
   return { kind: "event", tag: "바이브코딩", title: "신분야 개척", onChoose: "vb_late", lt: "nf", names: nm, best: [], // 이름 고르기는 낫고 못한 게 없어 추천을 달지 않는다(봇은 첫 이름)
     text: `${FN(q.a)} × ${FN(q.b)}. 견적 문의에 처음 보는 말이 섞여 왔다. "그거 하시는 분 맞죠? 그런 일은 뭐라고 불러요?" 찾아봤다. 이 둘을 섞어서 일하는 사람은 아직 나 하나다.\n\n이름을 붙이면 그게 이 분야의 이름이 된다.`,
-    choices: nm.map((n) => ({ t: `'${n}'(이)라고 부른다`, eff: {}, text: `내 소개 사이트 맨 위에 한 줄을 더했다. '${n}'.` })) };
+    choices: nm.map((n) => ({ t: `${jo(`'${n}'`, "이라고", "라고")} 부른다`, eff: {}, text: `내 소개 사이트 맨 위에 한 줄을 더했다. '${n}'.` })) };
 }
 function agoScene(s, y) {
   const R = s.vibe.rpg, P = VR.PILOT.find((x) => x.tag.split(".")[0] === R.f0) || VR.PILOT[0], sk = VR.stackFor(R.f0, `${s.seed ?? 0}:pilot`), old = !VR.skStar(R, sk), A = LT().ago;
@@ -1202,7 +1205,7 @@ export default {
     vb_meet: { n: "업계 모임", ap: 1, hp: 2, desc: "내 도메인 사람들을 만난다. 도메인 이해도 +3~4(도메인마다 석 달에 한 번)", stat: { talk: 0.3 } },
     vb_agent: { n: "하청 개발자 계약/해지", ap: 0, hp: 0, desc: "유지보수와 작업 일부를 맡긴다(반복 수입 30% + 월 50만, 투잡 칸 +1). 자는 동안 버는 돈은 유지보수·구독 수입에서 하청 몫을 뺀 만큼" },
     ...(D.VB_BM_ON ? { vb_iv: { n: "고객 인터뷰", ap: 1, hp: 1, desc: "앱을 쓸 사람에게 무엇이 불편한지 묻는다. 문제 두 장의 궁합 단서", stat: { talk: 0.3 } } } : {}), /* 12-20 BM 묶음 A */
-    ...(VR.VB_RPG_ON ? { vb_devm: { n: "개발자 모임", ap: 1, hp: 2, desc: "같은 분야 만드는 사람들을 만난다. 그 분야 경험치 +12(달 1번)" } } : {}), // 12-15 분야 RPG 묶음 2(스위치를 켤 때만 있는 행동)
+    ...(VR.VB_RPG_ON ? { vb_devm: { n: "개발자 밋업", ap: 1, hp: 2, desc: "같은 분야 만드는 사람들을 만난다. 그 분야 경험치 +12(달 1번)" } } : {}), // 12-15 분야 RPG 묶음 2(스위치를 켤 때만 있는 행동)
   },
   mg: { vb_build: "num" },
   money: MONEY,
@@ -1217,7 +1220,7 @@ export default {
     if (id === "vb_sell") { const ch = arg && CH[arg] ? arg : "friend"; if (V.lv < CH[ch].lv) return `${jo(CH[ch].n, "은", "는")} Lv${CH[ch].lv}부터`; if (ch === "pkg" && !V.niche) return "업종을 먼저 정하세요(한 업종 사례 3건)"; if (V.offers.length >= 5) return "의뢰함이 꽉 찼어요"; return null; }
     if (id === "vb_fix") return fixNeed(s) > 0 || V.as > 0 ? null : "고칠 게 없어요(유지보수 계약·내 앱이 생기면)";
     if (id === "vb_iv") { if (!BM.on() || maxApps(s) < 1) return "지금은 쓸 수 없어요"; if (V.ivT === s.t) return "이번 달 인터뷰는 했어요"; if (arg && !WHO[arg]) return "누구를 만날지 골라요"; if (BM.ivLeft(s, WHO[arg] ? arg : ivWho(s), planCards(s).prob.map((x) => x.k)) === 0) return "그 사람에게는 다 물어봤어요"; } /* 12-20 BM 묶음 A */
-    if (id === "vb_devm") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; if (V.rpg.mt === s.t) return "이번 달 개발자 모임은 다녀왔어요"; if (!studyF(s, arg)) return "아직 해 본 분야가 없어요"; } // 12-15 묶음 2
+    if (id === "vb_devm") { if (!rpgOn(s)) return "지금은 쓸 수 없어요"; if (V.rpg.mt === s.t) return "이번 달 개발자 밋업은 다녀왔어요"; if (!studyF(s, arg)) return "아직 해 본 분야가 없어요"; } // 12-15 묶음 2
     if (id === "vb_agent") { if (V.agent) return SJ.slotLock(s, () => { V.agent = false; return () => { V.agent = true; }; }); return V.lv >= 4 ? null : "Lv4 업종 전문가부터"; }
     return null;
   },
@@ -1435,7 +1438,7 @@ export default {
     }
     if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes); // 12-15 분야 RPG 묶음 2: 연결·게임 문·벽 장면·출강(사건 뒤라 사건 빈도를 안 건드린다)
     VO.tick(s, scenes); /* 12-20 내 것을 만들어야 한다: 거래처 한마디 · 13~15년 차 갈림길 · 남의 일 없는 달 */
-    BM2.tick(s, r, scenes, liveApps(s).filter(onAir)); /* 12-21 묶음 B: 사용자 목소리 카드(QA: 내 것 장면 뒤 · 그달 바이브 장면이 있으면 다음 달) */
+    BM2.tick(s, r, scenes, liveApps(s).filter(onAir), notes); /* 12-21 재미 손질: 칭찬은 두 해에 한 번만 장면, 나머지는 notes 한 줄 · 12-21 묶음 B: 사용자 목소리 카드(QA: 내 것 장면 뒤 · 그달 바이브 장면이 있으면 다음 달) */
     return Math.round(profit);
   },
   idle(s) { for (const A of liveApps(s)) A.users = Math.round((A.users || 0) * 0.85); },
@@ -1485,7 +1488,7 @@ export default {
     vb_wall(s, r, i, okv, sc) { // 12-15 분야 RPG 묶음 2: 벽 장면. 0·1 판정(재료 셋이면 쉽다) · 2 한 달 묵힘. 그 벽 앞이 아니면 아무 일도 없다(QA: 같은 장면이 두 번 쌓여도 다음 벽을 건너뛰지 않게)
       const R = s.vibe?.rpg, f = sc?.vbF; if (!VR.VB_RPG_ON || !R || !VR.FIELDS[f] || !VR.atWall(R, f) || VR.wallN(R, f) !== sc.vbW) return [];
       const L = (R.wl[f] = R.wl[f] || { n: 0, m: {}, re: 0 }), nm = VR.wallName(f, L.n);
-      if (i === 2) return ["벽 앞에서 한 달 더 숨을 고른다"];
+      if (i === 2) return ["이번 배포는 한 달 미뤘다"];
       if (!okv) { L.re = s.t + VR.VB_G.wall.re - 1; L.f = (L.f || 0) + 1; /* QA 12-15: 고르는 때는 달 마감 뒤(s.t 가 이미 +1) → 막힌 달 + 3달째 마감에 다시 */ R.wf = (R.wf || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'에 막혔다`, "work"); return [`${FN(f)} '${nm}'에 막혔다`, "모은 재료는 남았다"]; }
       L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'을 넘었다`, "work");
       return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}`, ...gxpAdd(s, f, VR.VB_G.xp.wall)];

@@ -987,9 +987,11 @@ const shakeM = (p) => Math.max(BK.shakeMin, RL.slump.reform - BK.shakeCut * Math
 function nameLead(s, L) { // 문의에 이름과 사연을 붙인다(지금 있는 학생·문의와 이름이 겹치지 않게). 판의 난수는 쓰지 않는다: 판 씨앗·문의 번호·달로 정한다(이름을 붙여도 판의 운이 달라지지 않게)
   let h = 0; for (const c of String(s.seed ?? "")) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; h = (h + (+String(L.id).replace(/\D/g, "") || 0) * 7919 + s.t * 131) | 0; h = Math.imul(h ^ (h >>> 16), 0x85ebca6b); h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35); const r = detR(h ^ (h >>> 16));
   const T = T_(s), U = new Set([...(T.studs || []), ...(T.leads || [])].map((x) => x.nm).filter(Boolean)), pool = TD.NAMES.filter((n) => !U.has(n));
-  L.nm = r.pick(pool.length ? pool : TD.NAMES);
+  const bL = T.bk?.L || [], U2 = new Set(bL.slice(-24).map((x) => x.nm)), pool2 = pool.filter((n) => !U2.has(n)); /* 12-21 최근 떠난 학생 24명 이름도 피한다 */
+  L.nm = r.pick(pool2.length ? pool2 : pool.length ? pool : TD.NAMES);
   const S = TD.STORIES.map((x, i) => [x, i]).filter(([x]) => (L.g === "성인" || L.g === "재수생") === !!x.adult && (!x.s || x.s === L.subj));
-  if (S.length) L.sy = r.pick(S)[1];
+  const RC = Array.isArray(T.syR) ? T.syR : [], S2 = S.filter(([, i]) => !RC.includes(i)); /* 12-21 최근에 쓴 사연은 피한다(아이 16 · 성인 4) */
+  if (S.length) { L.sy = r.pick(S2.length ? S2 : S)[1]; T.syR = [...RC.filter((i) => i !== L.sy), L.sy].slice(-(L.g === "성인" || L.g === "재수생" ? 4 : 16)); }
 }
 export const storyOf = (x) => (BOOK && x?.sy != null ? TD.STORIES[x.sy]?.x || "" : "");
 function storyBlock(st) { // 사연에 적힌 막힌 곳이 학생 카드의 첫 막힌 곳이 된다
@@ -1017,7 +1019,7 @@ export function bookHints(s, x, lead) {
   return out;
 }
 function bookUp(s, st, notes) { // 3년을 채운 달
-  const T = T_(s), B = bkOf(T); st.dj = 1; B.n++;
+  const T = T_(s), B = bkOf(T); st.dj = 1; B.n++; st.arQ = s.t; /* 12-21 줄기 장면 '3년' */
   if (notes) notes.push(`화상과외: ${jo(st.nm, "을", "를")} 가르친 지 ${durTxt(BK.m)}이 됐다. 제자 ${B.n}명${T.lv >= 5 ? ` · 수업료 ×${D.tuK(T).toFixed(2)}` : ""}`);
   if (B.n === 1) log(s, `화상과외 첫 제자 '${st.nm}'`, "work");
 }
@@ -1040,6 +1042,39 @@ function gradNote(s, st) { // 졸업 한 줄
 function bookM6(s, tx) { // 예전 제자의 연락: 장부에서 가장 오래 가르친 아이
   const row = bkOf(T_(s)).L.filter((x) => x.nm).sort((a, b) => b.m - a.m)[0];
   return row ? tx.replace("예전에 가르친 학생에게서", `${jo(durTxt(row.m), "을", "를")} 가르쳤던 ${row.nm}에게서`) : tx;
+}
+// ───────── 12-21 재미 손질: 오래 다닌 학생의 줄기(1년 반 슬럼프 → 3년 → 졸업 → 몇 년 뒤 연락). 판의 난수는 쓰지 않는다 ─────────
+// 한 번에 한 학생만 따라간다(T.arF = 그 학생 id). 1년 반을 넘긴 학생 가운데 하나가 '내 학생'이 되고, 그 아이가 졸업하거나 떠나면 다음 학생으로(봇 80판에서 학생마다 다 붙이면 판당 70장면이라 줄였다)
+// 저장: T.arF(따라가는 학생) · T.arSl(마지막 슬럼프 장면 달) · st.arS(슬럼프 장면을 본 학생) · st.arQ(3년을 채운 달) · T.arG(이번 12월 졸업 장면 후보) · T.arT(마지막 줄기 장면 달) · 장부 줄 row.k(졸업 때 고른 것) · row.ar(따라간 학생) · row.ct(연락 받음) · T.arC(마지막 연락 달) · T.syR(최근 사연)
+const ARC_M = { sl: 18, slTo: 21, gap: 2, ctFrom: 24, ctTo: 48, ctGap: 12, newGap: 24 }; /* newGap: 새로 따라갈 학생은 지난 슬럼프 장면에서 2년 뒤부터 */
+const arFill = (x, o) => String(x).replace(/\{N이\}/g, jo(o.nm, "이", "가")).replace(/\{N이에요\}/g, jo(o.nm, "이에요", "예요")).replace(/\{N\}/g, o.nm).replace(/\{D\}/g, durTxt(o.m)).replace(/\{SA\}/g, o.subj ? `${o.subj}${o.s0 != null && o.s1 != null ? ` ${o.s0}점 → ${o.s1}점` : ""}` : "");
+const arPick = (L, k) => L[Math.abs(k) % L.length];
+function arcScene(s) {
+  const T = T_(s), A = TD.ARC; if (!A || T.lv < 2) return null;
+  const mk = (k, title, x, o, C) => { T.arT = s.t; return { kind: "event", tag: "화상과외", title, onChoose: "tu_arc", ar: { k, id: o.id, row: o.row }, text: arFill(x, o), choices: C.map((c) => ({ t: arFill(c.t, o), eff: { ...(c.eff || {}) }, text: arFill(c.text, o) })) }; };
+  const nid = (x) => +String(x?.id || "").replace(/\D/g, "") || 0;
+  const g = T.arG; if (g && g.t === s.t) { T.arG = null; const row = (T.bk?.L || []).find((x) => x.id === g.id); if (row) row.ar = 1; return mk("gr", `${g.nm}의 마지막 수업`, arPick(A.gr.x, nid(g) + s.t), g, A.gr.c); }
+  if (T.arF && !T.studs.some((x) => x.id === T.arF)) T.arF = null; /* 따라가던 학생이 떠났다 */
+  if (s.t - (T.arT ?? -99) < ARC_M.gap) return null;
+  const kid = (x) => x.g !== "성인" && x.g !== "재수생", one = (x) => !x.grp && x.nm;
+  const q = T.arF && T.studs.find((x) => x.id === T.arF && x.arQ != null && !x.arD);
+  if (q) { q.arD = 1; if (!kid(q)) T.arF = null; /* 성인은 3년 장면에서 끝 */ return mk("dj", `${q.nm} · 3년`, arPick(kid(q) ? A.dj.kid : A.dj.adult, nid(q)), { id: q.id, nm: q.nm, m: q.months, subj: q.subj, s0: q.sc0 ?? null, s1: q.sc ?? null }, A.dj.c); }
+  const sl = T.arF || s.t - (T.arSl ?? -99) < ARC_M.newGap ? null : T.studs.filter((x) => one(x) && !x.arS && (x.months || 0) >= ARC_M.sl && (x.months || 0) <= ARC_M.slTo).sort((a, b) => a.sat - b.sat)[0];
+  if (sl) { sl.arS = 1; T.arF = sl.id; T.arSl = s.t; return mk("sl", `${sl.nm} · ${durTxt(sl.months)}째`, arPick(kid(sl) ? A.sl.kid : A.sl.adult, nid(sl) + s.t), { id: sl.id, nm: sl.nm, m: sl.months }, A.sl.c); }
+  if (s.t - (T.arC ?? -99) >= ARC_M.ctGap) {
+    const row = (T.bk?.L || []).find((x) => x.ar && x.how === "grad" && x.nm && !x.ct && s.t - x.t >= ARC_M.ctFrom && s.t - x.t <= ARC_M.ctTo);
+    if (row) { row.ct = 1; T.arC = s.t; const L = A.ct[row.k] || A.ct.call; return mk("ct", `${row.nm}에게서 온 연락`, arPick(L, nid(row) + s.t), { id: row.id, nm: row.nm, m: row.m, row: 1 }, A.ct.c); }
+  }
+  return null;
+}
+function arcChoose(s, i, sc) {
+  const T = T_(s), a = sc?.ar; if (!a) return [];
+  if (a.k === "ct") return [];
+  if (a.k === "gr") { const row = (T.bk?.L || []).find((x) => x.id === a.id); const k = TD.ARC.gr.c[i]?.k || "call"; if (row) row.k = k; return []; } /* 멘탈은 선택지 eff 로 */
+  const st = T.studs.find((x) => x.id === a.id); if (!st) return [];
+  if (a.k === "sl") { const d = [[6, 0], [4, 2], [-1, 6]][i] || [0, 0]; st.sat = clamp(st.sat + d[0], 0, 100); st.par = clamp(st.par + d[1], 0, 100); return [`${st.nm}: ${d[0] ? `만족 ${d[0] > 0 ? "+" : ""}${d[0]}` : ""}${d[0] && d[1] ? " · " : ""}${d[1] ? `학부모 만족 +${d[1]}` : ""}`]; }
+  if (a.k === "dj") { if (i === 1) { st.sat = clamp(st.sat + 3, 0, 100); return [`${st.nm}: 만족 +3`]; } return []; }
+  return [];
 }
 // ⑤ 진급 면담: 중학교·고등학교에 올라가는 학생 가운데 가장 오래 다닌 아이
 function promoScene(s) {
@@ -1295,7 +1330,7 @@ export default {
     }
     // 5) 학년 올라가기(3월) · 고3 졸업(12월 수능 뒤)
     if (TU2 && cal === 12) for (const st of T.studs) if (st.g === "고3" && !st.grp && st.pl?.plan && st.months >= 30) { const X = X2(s); X.grad3 = (X.grad3 || 0) + 1; if (!T.seen.tu2grad && scenes.length < 3) { T.seen.tu2grad = 1; scenes.push(gradScene(st)); } } // 11-27 3년 맡은 학생의 졸업
-    if (cal === 12) for (const st of [...T.studs]) if (st.g === "고3" && !st.grp) { (T.grads = T.grads || []).push({ sc: st.sc, par: st.par, ...(BOOK && st.nm ? { id: st.id, nm: st.nm } : {}) }); if (BOOK && st.nm) { lose(s, st, null, null, "grad"); notes.push(gradNote(s, st)); } else lose(s, st, st.par >= 70 ? "수능 끝! 졸업. \"동생도 부탁드려요\"" : "수능이 끝나 졸업했다", notes); T.lost--; if (st.par >= 70 && T.lv >= 2) newLead(s, r, "ref"); }
+    if (cal === 12) for (const st of [...T.studs]) if (st.g === "고3" && !st.grp) { (T.grads = T.grads || []).push({ sc: st.sc, par: st.par, ...(BOOK && st.nm ? { id: st.id, nm: st.nm } : {}) }); if (BOOK && st.nm) { lose(s, st, null, null, "grad"); notes.push(gradNote(s, st)); if (T.arF === st.id) { T.arG = { t: s.t, id: st.id, nm: st.nm, m: st.months, subj: st.subj, s0: st.sc0 ?? null, s1: st.sc ?? null }; T.arF = null; } /* 12-21 따라가던 학생의 졸업 장면 */ } else lose(s, st, st.par >= 70 ? "수능 끝! 졸업. \"동생도 부탁드려요\"" : "수능이 끝나 졸업했다", notes); T.lost--; if (st.par >= 70 && T.lv >= 2) newLead(s, r, "ref"); }
     if (cal === 3) for (const st of T.studs) if (!st.grp) { const i = GRADES.indexOf(st.g); if (i >= 0 && i < GRADES.length - 1) st.g = GRADES[i + 1]; }
     if (TU2 && cal === 3) for (const st of T.studs) if (st.pl && !st.grp && ["중1", "고1"].includes(st.g) && st.months > 1) schoolUp(s, r, st, notes); // 11-27 학교급이 바뀌면 새 막힌 곳이 생긴다
     // 6) 그룹반 채우기(4단계): 빈자리는 소개·문의로 차오른다
@@ -1358,6 +1393,7 @@ export default {
       else if (!rf) { const md = moodScene(s, r); if (md) scenes.push(md); }
     }
     if (TUSTG) stgTick(s, notes, scenes); // 11-30 보드 단계화: 해금 장면
+    if (BOOK && scenes.length < 3) { const a = arcScene(s); if (a) scenes.push(a); } /* 12-21 오래 다닌 학생의 줄기 장면(난수를 쓰지 않아 앞의 장면 굴림은 그대로) */
     return net;
   },
 
@@ -1426,6 +1462,7 @@ export default {
       lose(s, st, null, null, "drop"); return [`${studNm(st)} 그만둠`];
     },
     tu_promo(s, r, i, v, sc) { return promoChoose(s, i, sc); }, /* 12-19 진급 면담 · 12-20 첫 선택지에 미니게임 tutoring5 */
+    tu_arc(s, r, i, v, sc) { return arcChoose(s, i, sc); }, /* 12-21 오래 다닌 학생의 줄기 장면 */
   },
   migrate(s, T) { if (!T.v) T.v = 1; if (!Array.isArray(T.grads)) T.grads = []; for (const k of ["gm", "matT", "hist", "studs", "leads"]) if (!Array.isArray(T[k])) T[k] = []; if (!T.seen) T.seen = {};
     if (T.fit == null) T.fit = 100; if (T.evN == null) T.evN = 0; if (T.evNext === undefined) T.evNext = null; if (T.evPrep == null) T.evPrep = 0; if (T.evWarn == null) T.evWarn = false;

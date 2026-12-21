@@ -99,9 +99,9 @@ function ev(s, r, home) {
         { t: "산책 시간을 늘려 낮 소리를 줄인다", eff: { hp: -4 }, text: "직원들이 하루 두 번 더 나간다. 소리는 줄었고 일은 늘었다." },
         { t: "기준 안이라고 버틴다", eff: { mental: -3 }, text: "구청에서 사람이 나왔다. 이번에는 넘어갔다. 다음에는 모르겠다." }] },
   ];
-  let e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || s.t - (C.lateT ?? -99) >= 3))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도)
-  if (e.id === "late") { C.lateT = s.t; e = lateDress(s, e, hn); } // 12-20 야근 글 여러 벌(직급·회사·나이별, 바로 전 벌은 건너뛴다). 선택지 차례·효과(ps_ev late)는 그대로
-  s._psEv = { id: e.id, h: home?.id };
+  let e = r.pick(L.filter((y) => y.ok() && SPX.fits(y, home) && (y.id !== "late" || s._psForce === "late" || (s.t - (C.lateT ?? -99) >= 3 && !lateYr(s, C))))); // 12-02 야근 장면은 3달에 한 번(아무 사건 뽑기에서도) · 12-21 열두 달에 한 번
+  if (e.id === "late") { C.lateT = s.t; e = lateDress(s, e, hn); } // 12-20 야근 글 여러 벌(직급·회사·나이별, 바로 전 벌은 건너뛴다). 선택지 차례는 그대로 · 12-21 돌봄 회사가 된 뒤엔 셋째 선택지가 직원에게 넘긴다(e.pro, 효과는 같음)
+  s._psEv = { id: e.id, h: home?.id, ...(e.pro ? { pro: 1 } : {}) };
   return { kind: "event", tag: "펫시팅", title: e.t, text: e.x + (ud && ["door", "sick", "med"].includes(e.id) ? " (업의 이해도 덕분: 수습 판정이 조금 쉬워요)" : ""), onChoose: "ps_ev", choices: e.c };
 }
 
@@ -127,7 +127,31 @@ export const LATE_V = [
   { id: "big", co: ["big", "mid"], t: "본부장 보고가 당겨졌다", x: (hn) => `7시에 ${hn} 방문이 있다. 6시, 본부장 보고가 내일 아침 8시로 당겨졌다. 자료는 아직 반쯤이다. 팀장이 말없이 야식 메뉴판을 돌린다.`,
     c: [["내 몫을 넘기고 7시에 나간다", "남은 사람들 사이에서 야식이 하나 줄었다. 다음 날 아침, 내 몫 슬라이드에 누가 빨간 펜을 댔다."], ["보고를 끝내고 밤 11시에 간다", "야식은 식었고 방문은 늦었다. 보호자에게 늦은 이유를 한 줄로 적어 보냈다."], ["친구에게 대신 가 달라고 한다", "친구가 문 앞에서 찍은 사진을 보호자가 알아봤다. \"이분은 누구세요?\""]] },
 ];
+// 12-21 재미 손질 B-2: 돌봄 회사(직원 있음)가 된 뒤의 야근 글 셋. 셋째 선택지가 '직원에게 넘긴다'. 효과는 원래 셋째(친구에게)와 같다(봇: 집을 안 잃게 하면 2회차 파이어 34 → 46%)
+export const LATE_PRO = [
+  { id: "p1", t: "직원 단톡방이 울린다", x: (hn) => `7시에 ${hn} 방문이 있다. 6시, 회의가 길어진다. 휴대폰에 직원 단톡방 알림이 쌓인다. "사장님, 오늘 그 집 제가 갈까요?"`,
+    c: [["양해를 구하고 7시에 직접 간다", "보호자는 내 얼굴을 보고 안심했다. 회의록에는 내 이름 옆에 '조기 퇴장'이 적혔다."], ["회의를 끝내고 밤 11시에 간다", "직원에게 미안해서 맡기지 않았다. 늦은 이유를 보고서에 길게 적었다."], ["직원에게 넘긴다", "직원이 보낸 사진에 밥그릇·물·화장실이 차례로 찍혀 있었다. 보호자의 답장은 짧았다. \"다음엔 사장님이 와 주세요.\""]] },
+  { id: "p2", t: "\"오늘 다 같이 저녁 먹죠\"", x: (hn) => `7시에 ${hn} 방문이 있다. 6시 반, 팀장이 "오늘 다 같이 저녁 먹죠" 한다. 직원 둘은 이미 다른 집을 돌고 있다.`,
+    c: [["\"저는 먼저 일어날게요\" 하고 간다", "고기는 못 먹었다. 대신 그 집 강아지가 현관에서 꼬리를 쳤다."], ["저녁을 먹고 밤 11시에 간다", "고기 냄새가 밴 옷으로 현관을 열었다. 강아지가 한참 냄새를 맡았다."], ["가까운 직원에게 동선을 바꿔 달라고 한다", "직원이 동선을 틀어 한 집을 더 돌았다. 보호자는 처음 보는 얼굴에 문을 반만 열었다고 했다."]] },
+  { id: "p3", t: "낮에는 회사, 밤에는 내 회사", x: (hn) => `7시에 ${hn} 방문이 있다. 5시 반, 다음 날 아침 보고가 잡혔다. 낮에는 회사, 밤에는 내 회사. 오늘 밤은 낮 쪽이 이겼다.`,
+    c: [["보고 자료를 들고 나가 방문부터 한다", "보호자 집 식탁에 노트북을 펼 뻔했다. 참았다. 자료는 집에 와서 마저 했다."], ["자료를 끝내고 밤 11시에 간다", "11시의 현관은 조용했다. 방문 기록에 도착 시간을 그대로 적었다."], ["직원에게 넘기고 사진만 받는다", "사진 세 장이 9시에 왔다. 밥그릇, 화장실, 그리고 졸린 얼굴. 보호자는 \"처음 보는 분이라 놀랐어요\"라고만 했다."]] },
+];
+export const latePro = (s) => isPro(s) && !!s.petsit?.g?.staff && (s.petsit.staff || 0) > 0;
+// 열두 달 안에 이미 야근 장면을 봤나. 저장 칸은 따로 없다(petsit.lateT 만 쓴다)
+export const LATE_GAP = 12; /* 12-21 야근 장면은 열두 달에 한 번, 사이 달은 한 줄 알림(달력 해로 끊으면 12월·1월이 붙어 나왔다) */
+export const lateYr = (s, C) => s.t - (C?.lateT ?? -99) < LATE_GAP;
+// 같은 해 두 번째부터(또는 석 달 안)의 야근은 한 줄 알림. 단계·직급에 맞는 글 가운데 하나(판 씨앗 해시, 바로 전 글은 건너뜀)
+const LATE_NOTE = [
+  { id: "n1", solo: 1, t: "펫시팅: 야근이 또 방문 약속과 부딪쳤어요. 이번엔 미리 말해 두고 겨우 시간을 맞췄어요." },
+  { id: "n2", solo: 1, rk: [0, 1], t: "펫시팅: 오늘도 막내 몫의 야근. 퇴근길에 뛰어서 약속 시간을 겨우 맞췄어요." },
+  { id: "n3", solo: 1, rk: [2, 6], t: "펫시팅: 회의가 또 길어졌어요. 팀원에게 마무리를 맡기고 나와 약속 시간을 맞췄어요." },
+  { id: "n4", solo: 1, t: "펫시팅: 야근이 또 걸렸어요. 밥그릇 사진을 9시에 보냈어요. 보호자는 \"괜찮아요\"라고 했어요." },
+  { id: "n5", pro: 1, t: "펫시팅: 야근이 방문과 부딪쳤어요. 직원 단톡방에 동선을 올리고 내가 맡은 집만 늦게 다녀왔어요." },
+  { id: "n6", pro: 1, t: "펫시팅: 또 회사 일이 늦게 끝났어요. 직원이 먼저 \"그 집 사진은 제가 보낼게요\"라고 했지만, 약속한 집이라 직접 다녀왔어요." },
+];
+export function lateNote(s) { const pro = latePro(s), L = LATE_NOTE.filter((v) => (pro ? v.pro : v.solo) && txOk(s, v)), v = txPick(s, "psLateN", L); return v?.t || LATE_NOTE[0].t; }
 export function lateDress(s, e, hn) {
+  if (latePro(s)) { const v = txPick(s, "psLate", LATE_PRO); return { ...e, pro: 1, t: v.t, x: v.x(hn), c: e.c.map((c, i) => ({ ...c, t: v.c[i]?.[0] ?? c.t, text: v.c[i]?.[1] ?? c.text })) }; }
   const L = [{ id: "0" }, ...LATE_V.filter((v) => txOk(s, v))], v = txPick(s, "psLate", L);
   if (!v || v.id === "0") return e;
   return { ...e, t: v.t, x: v.x(hn), c: e.c.map((c, i) => ({ ...c, t: v.c[i]?.[0] ?? c.t, text: v.c[i]?.[1] ?? c.text })) };
@@ -323,7 +347,7 @@ export default {
     const crisis = SPX.ON && !scenes.some((x) => x.kind === "event") ? SPX.crisisDue(s, r, C.homes) : null; /* 12-19 처음 보는 종의 첫 고비(맡고 석 달 안에 한 번) */
     if (SPX.ON) SPX.mkCards(s, r, stageOf(s), gateOpen(C), AREA, HOME_N);
     if (crisis) { C.evT = s.t; scenes.push(SPX.spEvent(s, r, crisis.h, { q: crisis.q, first: 1, ud: UND.at(s, "petsit", UND.TH.숙련) ? PS_UND.dc : 0 })); }
-    else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && s.t - (C.lateT ?? -99) < 3) notes.push("펫시팅: 야근이 방문 약속과 부딪쳤어요. 대신 보낼 수 없어서 겨우 시간을 맞췄어요."); // 12-02 야근 장면은 3달에 한 번(저장 칸 petsit.lateT), 사이 달은 알림 한 줄
+    else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && (s.t - (C.lateT ?? -99) < 3 || lateYr(s, C))) notes.push(lateNote(s)); // 12-02 야근 장면은 3달에 한 번(저장 칸 petsit.lateT), 사이 달은 알림 한 줄 · 12-21 열두 달 안 두 번째부터도 한 줄(글 여러 벌)
     else if (C.clash && risk.length && !(s.co.quit || s.co.fired) && !scenes.some((x) => x.kind === "event")) { C.lateT = s.t; const sv = s._psForce; s._psForce = "late"; scenes.push(evOf(s, r, r.pick(risk), "late")); s._psForce = sv; C.evT = s.t; }
     else if (risk.length && s.t - C.evT >= B.ev.gap && r.chance(B.ev.p * (bad.length ? B.ev.noMeetX : 1) * Math.max(0.4, 1 - C.edu * 0.08) * mod(s, "psRisk", 1)) && !scenes.some((x) => x.kind === "event")) { C.evT = s.t; scenes.push(ev(s, r, bad.length ? r.pick(bad) : r.pick(risk))); }
     // 선배(온다정 c125)를 두 번 넘게 찾아갔으면 자기 단골 한 집을 넘겨준다(한 판에 한 번)
