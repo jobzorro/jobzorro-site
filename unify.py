@@ -31,6 +31,7 @@ ICON = {
 MENU = [('salary', '/salary/', '연봉 연구소', '연봉'), ('company', '/company/', '회사 판단 연구소', '회사'), ('twojob', '/twojob/', '투잡 연구소', '투잡'),
         ('jobs', '/jobs/', '직무 사전', '직무'), ('community', '/community/', '커뮤니티', '커뮤니티'), ('zorro', '/zorro/', '취업조로는?', '조로')]
 MENU_LAB = {k: lab for k, h, lab, sm in MENU}
+MENU_NEW = {'company'}   # 위 메뉴·전체 메뉴에 NEW 표시를 달 곳 (비우면 표시 없음)
 # 12-20 대표님: 폰 아래 탭에서 홈을 빼고 연봉을 넣는다 (홈은 위 '조로의 JOB연구소' 로고를 누르면 간다)
 BOTTOM = [('salary', '/salary/', '연봉'), ('company', '/company/', '회사'), ('twojob', '/twojob/', '투잡'), ('jobs', '/jobs/', '직무'), ('community', '/community/', '커뮤니티')]
 ON = [('/salary', 'salary'), ('/play', 'salary'), ('/company', 'company'), ('/twojob', 'twojob'), ('/jobs', 'jobs'),
@@ -99,11 +100,12 @@ def section_of(path):
 
 
 def tabs(on):
-    out = ['<a href="%s"%s><span class="lg">%s</span><span class="sm">%s</span></a>' % (href, ' class="on" aria-current="page"' if k == on else '', lab.replace(' ', '&nbsp;'), sm)
+    new = lambda k: '<i class="dz-newi">NEW</i>' if k in MENU_NEW else ''   # 2026-12-21 대표님: 회사 판단에 NEW (핀보드 카드)
+    out = ['<a href="%s"%s><span class="lg">%s%s</span><span class="sm">%s%s</span></a>' % (href, ' class="on" aria-current="page"' if k == on else '', lab.replace(' ', '&nbsp;'), new(k), sm, new(k))
            for k, href, lab, sm in MENU]
     dr = []
     for k, href, lab, sm in MENU:
-        dr.append('<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if k == on else '', lab))
+        dr.append('<a href="%s"%s>%s%s</a>' % (href, ' aria-current="page"' if k == on else '', lab, new(k)))
         if k == 'salary':
             dr.append('<a class="sub" href="/play/">└ 연봉 놀이터</a>')
         if k == 'jobs':
@@ -118,7 +120,7 @@ def tabs(on):
 
 def bottom(on):
     return '<nav class="zb dz-zb5" aria-label="사이트 탭">' + ''.join(
-        '<a href="%s"%s>%s<span>%s</span></a>' % (href, ' class="on" aria-current="page"' if k == on else '', I(ICON[k]), lab) for k, href, lab in BOTTOM) + '</nav>'
+        '<a href="%s"%s>%s<span>%s</span>%s</a>' % (href, ' class="on" aria-current="page"' if k == on else '', I(ICON[k]), lab, '<i class="dz-newb">N</i>' if k in MENU_NEW else '') for k, href, lab in BOTTOM) + '</nav>'
 
 
 def subnav(path):
