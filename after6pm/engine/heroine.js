@@ -143,7 +143,7 @@ export function cur(s, id, f) {
   const d = DEF[id], H = s.hl?.[id]; if (!d || !H) return "";
   let v = "", t = -1e9;
   for (const ev0 of d.life || []) { if (H.L?.[ev0.k] == null) continue; const ev = evx(s, id, ev0); if (ev[f] && H.L[ev.k] >= t && pick1(s, id, ev[f])) { v = ev[f]; t = H.L[ev.k]; } }
-  const en = endOf(s, id), E = en ? d.ends?.[en] : null, ef = E && (H.solo && E.solo?.[f] !== undefined ? E.solo[f] : E[f]);
+  const en = H.end || (s.rel?.[id]?.spouse && !beatsOf(id).some((b) => b.fork && H.B?.[b.k] === undefined) ? "together" : ""), E = en ? d.ends?.[en] : null, /* 12-21 갈림길이 남은 배우자는 결말 글을 미리 쓰지 않는다(윤성 "고사하고 현장에 남았다") */ ef = E && (H.solo && E.solo?.[f] !== undefined ? E.solo[f] : E[f]);
   if (ef && (H.endT ?? H.wedT ?? 0) >= t) v = ef;
   return pick1(s, id, v);
 }
@@ -244,6 +244,8 @@ export function beat(s, id, from) {
   if (from === "talk" || from === "meetup") { const e = exScene(s, id); if (e) return e; }
   for (const b of beatsOf(id)) {
     if (H.B[b.k] !== undefined && !(b.again && s.t - (H.BT?.[b.k] ?? -99) >= b.again)) continue;
+    if (b.max && (H.BN?.[b.k] || 0) >= b.max) continue;
+    if (H.B[b.k] === undefined && DEF[id]?.gate?.parents && [].concat(DEF[id].gate.parents).includes(b.k) && s.rel?.[id]?.tn?.g?.parents?.st === "ok") continue; // 12-21 공통 부모님 첫인사를 먼저 지났으면 히로인 쪽 첫 만남 장면은 건너뛴다 // 12-21 되풀이 장면 상한(윤성 '연락 없는 밤' 16번)
     if (!b.nogap && !b.fork && from !== "wedding" && from !== "propose" && H.bT != null && s.t - H.bT < (b.gap ?? HLV.gap)) continue;
     if (!ok(s, id, b, from)) continue; if (b.k === "RE" && (x.lover || x.spouse || x.exT != null)) continue; // 12-13 사귀었거나 사귀는 사이에 '오랜만' 재회 장면을 안 띄운다
     const sc = scene(s, id, b); if (sc) return sc; // 글이나 선택지가 아직 없는 장면(쓰는 중인 자료)은 건너뛴다
@@ -265,7 +267,7 @@ function scene(s, id, b) {
 function effOf(s, id, ch) { const o = { ...(ch.eff || {}) }; for (const q of arr(ch.effIf)) if (needOk(s, id, q.need)) for (const [k, v] of Object.entries(q.eff || {})) o[k] = typeof v === "number" && typeof o[k] === "number" ? o[k] + v : v; return o; }
 // 헤어진 뒤 다시 마주쳤을 때(한 번). 첫마디는 자료 ex.soft · ex.cold
 const EX_RE = [
-  ["안부를 묻는다", [10, 4], "묻고 답하는 사이에 커피가 식었다. 헤어질 때는 둘 다 다음에 보자고 했다. 이번에는 빈말이 아닌 것 같았다.", "짧은 대답이 돌아왔다. 그래도 끝까지 대답은 해 줬다."],
+  ["안부를 묻는다", [10, 4], "묻고 답하는 사이에 커피가 식었다. 일어설 때는 둘 다 다음에 보자고 했다. 이번에는 빈말이 아닌 것 같았다.", "짧은 대답이 돌아왔다. 그래도 끝까지 대답은 해 줬다."],
   ["그때 얘기를 꺼낸다", [8, 2], "그때 못 한 말을 이제야 했다. 다 듣고 나서 한참 말이 없었다. 고개는 끄덕였다.", "그 얘기는 아직 이른 것 같았다. 말끝이 흐려졌고 대화는 거기서 끝났다."],
   ["인사만 하고 지나간다", [3, 1], "고개만 숙이고 지나쳤다. 몇 걸음 가다 돌아봤을 때 그쪽도 돌아보고 있었다.", "고개만 숙이고 지나쳤다. 돌아보지는 않았다."],
 ];
@@ -274,14 +276,15 @@ const EX_RE = [
 const exReady = (s, id, H, x) => (H.exN != null && H.exN >= x.exT + HLV.exGap && s.t >= H.exN) || !(DEF[id].life || []).some((ev) => H.L?.[ev.k] == null && H.plan?.[ev.k] != null);
 function exScene(s, id) {
   const d = DEF[id], H = s.hl?.[id], x = s.rel?.[id], c = CHAR[id]; if (!d?.ex || !H || !x || x.exT == null || x.lover || x.spouse || H.exRe != null || s.t - x.exT < HLV.exGap || isAway(s, id) || !exReady(s, id, H, x)) return null;
-  const cold = x.exKind === "left", say = cold ? d.ex.cold : d.ex.soft; if (!say) return null;
-  return { kind: "event", who: id, expr: "neutral", tag: "재회", title: `${c.name} · 다시 마주친 날`, onChoose: "hl_ex", best: [], text: `${d.ex.place || "오랜만에 마주쳤다."} {${id}}${/^"/.test(say) ? say : `"${say}"`}`,
+  const cold = x.exKind === "left", lost = x.exKind === "lost", say = lost ? d.ex.lost : cold ? d.ex.cold : d.ex.soft; if (!say && !lost) return null; // 12-21 사귄 적 없이 놓친 사람은 헤어진 사이 첫마디를 쓰지 않는다
+  const said = say ? ` {${id}}${/^"/.test(say) ? say : `"${say}"`}` : ` ${jo(c.name, "이", "가")} 먼저 알아보고 손을 들었다. 그 사람 곁의 누군가 얘기는 하지 않았다.`;
+  return { kind: "event", who: id, expr: "neutral", tag: "재회", title: `${c.name} · 다시 마주친 날`, onChoose: "hl_ex", best: [], text: `${d.ex.place || "오랜만에 마주쳤다."}${said}`,
     choices: EX_RE.map(([t, a, soft, hard]) => ({ t, eff: { aff: a[cold ? 1 : 0], ...(t.startsWith("그때") && cold ? { mental: -2 } : {}) }, text: cold ? hard : soft })) };
 }
 
 // ── 결말과 덧붙는 처리(선택지의 mem · loan · end · away · lock · shift · wed)
 function setEnd(s, id, end, e, out) {
-  const d = DEF[id], H = s.hl[id], x = s.rel[id], c = CHAR[id], came = H.end === "back" || H.mem?.back != null;
+  const d = DEF[id], H = s.hl[id], x = s.rel[id], c = CHAR[id], came = H.end === "back" || H.mem?.fb != null; /* 12-21 큰 떠남(far)에서 돌아온 것만 센다(짧게 다녀온 L2는 빼고) */
   H.end = end; H.endT = s.t; delete H.sp; delete H.solo; delete H.home;
   if (end === "far") { if (e?.away != null && e.away !== 0) setAway(H, e.away, s.t); else { const So = (d.life || []).map((ev) => ev.solo).find((q) => q && (q.end || "far") === "far"); H.away = -1; if (So && So.away != null) setAway(H, So.away, s.t); if (H.away == null) H.away = -1; } /* 기한이 없으면 혼자 떠날 때의 떠남 값(예: "L4")을 따른다 */ if (x) x.dateT = s.t; out.push(`${jo(c.name, "이", "가")} 멀리 떠났다 · 지도에서 사라져요`); log(s, `${jo(c.name, "이", "가")} 멀리 떠났다. 연락과 찾아가기로 이어 간다.`, "love"); }
   else if (end === "with") { H.home = 1; delete H.away; }
@@ -327,7 +330,7 @@ export function month(s, notes, scenes) {
     for (const ev of d.life || []) if (ev.sync && H.L[ev.k] == null && H.plan?.[ev.k] > s.t && s.t >= ev.at[0] && syncOn(s, ev.sync)) H.plan[ev.k] = s.t; // 그 일이 생긴 달로 당긴다
     if (x?.helper && isHidden(s, id)) { x.helper = null; notes.push(`${jo(c.name, "이", "가")} 멀리 떠나 투잡을 도와주지 못하게 됐다`); }
     if (typeof H.away === "string" && H.L?.[H.away] != null) H.away = s.t + HLV.awayLate; // 12-05 QA: 예전 저장에서 이미 지난 사건까지 떠나 있던 경우도 풀어 준다
-    if (typeof H.away === "number" && H.away > 0 && H.away <= s.t) { delete H.away; H.mem.back = s.t; if (H.end === "far") { H.end = "back"; H.endT = s.t; } if (x) notes.push(`${jo(c.name, "이", "가")} 돌아왔다`); }
+    if (typeof H.away === "number" && H.away > 0 && H.away <= s.t) { delete H.away; H.mem.back = s.t; if (H.end === "far") { H.end = "back"; H.endT = s.t; H.mem.fb = s.t; } if (x) notes.push(`${jo(c.name, "이", "가")} 돌아왔다`); }
     if (H.loans?.length) { for (const l of H.loans.filter((q) => q.due <= s.t)) { s.cash += l.amt; addMoney(s, "inc", "돌려받은 돈", l.amt); notes.push(`${jo(c.name, "이", "가")} 빌려 간 ${l.amt}만을 갚았다`); } H.loans = H.loans.filter((q) => q.due > s.t); }
     for (const ev of d.life || []) if (H.L[ev.k] == null && H.plan?.[ev.k] != null && H.plan[ev.k] <= s.t) fire(s, id, ev, notes, scenes, false);
     if (H.sp && H.end == null) soloApply(s, id, notes, false);
@@ -419,7 +422,9 @@ export function goneLine(s, actId) {
 // 행동 뒤에 뜨는 장면(from: "act:rest" 처럼)
 export function actBeat(s, actId) { if (!s.hl) return null; for (const id of Object.keys(s.hl)) { if (!s.rel?.[id] || !DEF[id]) continue; const sc = beat(s, id, "act:" + actId); if (sc) return sc; } return null; }
 // 내가 누군가와 결혼식을 올린 달: 다른 사람들의 장면(from: "wedding")
-export function onWed(s, who) { if (!s.hl) return; const H0 = s.hl[who]; if (H0) { H0.wedT = s.t; if (H0.end === "far" && H0.away === -1) { H0.end = "together"; H0.endT = s.t; delete H0.away; } } /* 기한 없이 떠난 사람은 결혼하면 함께 산다. 기한이 있으면 결혼해도 그때까지 떠나 있다(주말부부) */ for (const id of Object.keys(s.hl)) { if (id === who || !s.rel?.[id]) continue; const sc = beat(s, id, "wedding"); if (sc) s.sceneQ.push(sc); } }
+// 12-21 보내 준 사람과 다시 사귀면 결말을 '다시 만남(re)'으로 둔다(자료에 글이 없어 단계 글·공통 엔딩 글을 쓴다)
+export function onLover(s, id) { const H = s.hl?.[id]; if (H && H.end === "letgo") { H.end = "re"; H.endT = s.t; } }
+export function onWed(s, who) { if (!s.hl) return; const H0 = s.hl[who]; if (H0) { H0.wedT = s.t; if (H0.end === "far" && H0.away === -1) { H0.end = "together"; H0.endT = s.t; delete H0.away; } else if (H0.end === "letgo" || H0.end === "re") { const E = DEF[who]?.ends || {}; H0.end = E.together ? "together" : E.stay ? "stay" : "re"; H0.endT = s.t; } /* 12-21 헤어졌다 다시 만나 결혼하면 보내 줌 글을 쓰지 않는다 */ } /* 기한 없이 떠난 사람은 결혼하면 함께 산다. 기한이 있으면 결혼해도 그때까지 떠나 있다(주말부부) */ for (const id of Object.keys(s.hl)) { if (id === who || !s.rel?.[id]) continue; const sc = beat(s, id, "wedding"); if (sc) s.sceneQ.push(sc); } }
 
 // ── 멀리 있는 사람: 막히는 행동과 '찾아가기'
 const FAR_NO = { meetup: 1, date: 1, walk: 1, drink: 1, showwork: 1, giftpick: 1, gift: 1, helper: 1 };

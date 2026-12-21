@@ -43,7 +43,8 @@ function css() {
 .a6bm-cols{display:flex;flex-wrap:wrap;gap:6px}.a6bm-cols button{width:34px;height:34px;border-radius:9px;border:2px solid transparent;padding:0}.a6bm-cols button.on{border-color:currentColor}
 .a6bm-gl{display:flex;flex-wrap:wrap;gap:6px}.a6bm-gl button{display:flex;align-items:center;gap:4px;padding:4px 8px 4px 4px;border-radius:9px}.a6bm-gl button.on{outline:2px solid currentColor}
 .a6bm-iv{font-size:11px;font-weight:700;margin-left:4px}.a6bm-iv.good{color:#2c9a48}.a6bm-iv.bad{color:#e8433a}.a6bm-iv.mid{opacity:.7}
-.a6bm-fee{font-size:12px;opacity:.85;margin-top:4px}`;
+.a6bm-fee{font-size:12px;opacity:.85;margin-top:4px}
+.a6bm-sec{display:flex;flex-direction:column;gap:4px}.a6bm-sec>b{font-size:13px}.a6bm-ft{display:flex;flex-wrap:wrap;gap:4px}.a6bm-ms{display:flex;gap:8px;align-items:baseline;font-size:13px}.a6bm-ms span{opacity:.7;font-size:12px}`;
   document.head.appendChild(st);
 }
 const LAB = { store: ["앱 장터", "받기"], web: ["웹사이트", "열기"], plat: ["업종 플랫폼", "입점 중"], direct: ["납품 소개서", "계약 문의"], msg: ["메신저 채널", "채널 추가"] };
@@ -67,6 +68,7 @@ export function storeWin(c, A, open = false) {
     <div class="a6bm-nums"><div><b>${rt.toFixed(1)}</b><span>${stars(rt)}</span></div><div><b>${BM().reviewN(A).toLocaleString("ko-KR")}</b><span>리뷰</span></div><div><b>${(A.users || 0).toLocaleString("ko-KR")}</b><span>사용자</span></div><div><b>${(A.best || A.users || 0).toLocaleString("ko-KR")}</b><span>최고 사용자</span></div></div>
     <div class="a6bm-shots">${[0, 1, 2].map(shot).join("")}</div>
     ${line ? `<div class="a6bm-line">${esc(line)}</div>` : ""}
+    ${B2sec(A, esc)}
     ${rv.map((x, i) => `<div class="a6bm-rv"><b>${stars(Math.max(1, Math.min(5, rt + (i ? -0.6 : 0.2))))}</b> ${esc(x)}</div>`).join("")}
     <details${open ? " open" : ""}><summary><b>꾸미기</b> · 이름 · 아이콘</summary><div class="a6bm-st" style="margin-top:8px">
       <div class="row" style="gap:6px"><input id="a6bm-name" class="grow" maxlength="16" value="${esc(A.nm || "")}" aria-label="앱 이름" style="font-size:16px;padding:8px;min-width:0"><button class="btn sm" data-a6bmname>이름 바꾸기</button></div>
@@ -82,6 +84,38 @@ export function storeWin(c, A, open = false) {
     const db = w.querySelector("[data-a6bmd]"); if (db) db.onclick = (e) => { e.stopPropagation(); const r = VB.appDesign(S, A.id); if (r.ok === false) { c.toast([], r.msg); return; } again(r); };
   });
 }
+// 12-21 묶음 B: 장터 화면의 '만든 기능' · '이정표'(일어난 것만)
+const B2 = () => VB.BM2;
+export const b2on = () => !!B2()?.on?.();
+const moTxt = (m) => (m <= 0 ? "출시한 달" : m >= 12 ? `출시 ${Math.floor(m / 12)}년${m % 12 ? ` ${m % 12}달` : ""} 만에` : `출시 ${m}달 만에`);
+export function B2sec(A, esc) {
+  if (!b2on()) return ""; const F = B2().ftList(A), M = B2().msList(A), q = A.fq;
+  const ft = F.length || q ? `<div class="a6bm-sec"><b>만든 기능</b><div class="a6bm-ft">${F.map((x) => `<span class="tag${x.paid ? " gold" : ""}">${esc(x.f)}${x.paid ? " · 유료" : ""}</span>`).join("")}${q ? `<span class="tag">${esc(q.f)} · 만드는 중 ${Math.min(q.d, q.n)}/${q.n}</span>` : ""}</div></div>` : "";
+  const ms = M.length ? `<div class="a6bm-sec"><b>이정표</b>${M.map((x) => `<div class="a6bm-ms">🏁 <b>${esc(x.n)}</b><span>${moTxt(x.mo)}</span></div>`).join("")}</div>` : "";
+  return ft + ms;
+}
+// 12-21 묶음 B: 앱 카드 한 줄(만드는 중인 요청 기능 · 만든 기능 수)
+export function b2line(A, esc) {
+  if (!b2on()) return ""; const q = A.fq, n = (A.ft || []).length;
+  if (!q && !n) return ""; return `<div class="a6vb-one">${q ? `요청 기능 '${esc(q.f)}' ${Math.min(q.d, q.n)}/${q.n} · 기능 업데이트로 채워요` : ""}${q && n ? " · " : ""}${n ? `만든 기능 ${n}개` : ""}</div>`;
+}
+// 12-21 묶음 B: BM 한 칸 바꾸기 창(어디에 올리나 · 어떻게 돈을 받나)
+export function chgWin(c, A) {
+  if (!A || !b2on()) return; css(); const { S, esc } = c, CH = BM().CH, P = VB.PAYS, sel = { kind: null, v: null }, cur = BM().chOf(A);
+  const chip = (kind, k, n, on2) => `<button class="a6vb-chip${on2 ? " on" : ""}" data-a6bmk="${kind}" data-v="${esc(k)}"${on2 ? " disabled" : ""}>${esc(n)}${on2 ? "<small>지금</small>" : ""}</button>`;
+  c.openWin(`<h2>'${esc(A.nm || "내 앱")}' BM 바꾸기 <button class="x" data-close>✕</button></h2><div class="a6bm-st">
+    <div class="small">한 칸만 바꿀 수 있어요. 옮기는 사이 사용자 일부가 떠나요.</div>
+    <div class="a6vb-lab"><b>어디에 올리나</b></div><div class="a6vb-chips">${Object.keys(CH).map((k) => chip("ch", k, CH[k].n, k === cur)).join("")}</div>
+    <div class="a6vb-lab"><b>어떻게 돈을 받나</b></div><div class="a6vb-chips">${Object.keys(P).map((k) => chip("pay", k, P[k].n, k === A.pay)).join("")}</div>
+    <div class="a6bm-fee" data-a6bmfee>바꿀 칸을 하나 골라요</div>
+    <div class="row" style="gap:6px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-a6bmgo disabled style="opacity:.5">이렇게 바꾼다</button></div></div>`, (w) => {
+    const go = w.querySelector("[data-a6bmgo]"), fee = w.querySelector("[data-a6bmfee]");
+    w.querySelectorAll("[data-a6bmk]").forEach((b2) => { b2.onclick = (e) => { e.stopPropagation(); sel.kind = b2.dataset.a6bmk; sel.v = b2.dataset.v; w.querySelectorAll("[data-a6bmk]").forEach((x) => x.classList.toggle("on", x === b2 || (x.disabled && x.dataset.a6bmk !== sel.kind && ((x.dataset.a6bmk === "ch" && x.dataset.v === cur) || (x.dataset.a6bmk === "pay" && x.dataset.v === A.pay))))); fee.textContent = sel.kind === "ch" ? `옮길 때 드는 돈: ${BM().feeLine(S, sel.v).replace(/^출시 비용 없음$/, "따로 없음")} · 사용자 ${Math.round(B2().K.chgLose * 100)}%쯤 이탈` : `가격표가 바뀌어 사용자 ${Math.round(B2().K.payLose * 100)}%쯤 이탈`; go.disabled = false; go.style.opacity = ""; }; });
+    go.onclick = (e) => { e.stopPropagation(); if (!sel.kind) return; const r = VB.appChange(S, A.id, sel.kind, sel.v); if (r.ok === false) { c.toast([], r.msg); return; } c.closeWin(); c.toast(r.lines || [], r.msg); c.save(); c.render(); };
+  });
+}
+// 12-21 묶음 B: 기획 창 이름 칸(비우면 자동 이름)
+export const nameRow = () => (b2on() ? `<div class="a6vb-lab"><b>앱 이름</b><span>비워 두면 알아서 지어요 · 2~16자</span></div><input data-vbnm maxlength="16" placeholder="예: 척척 출석부" aria-label="앱 이름" style="font-size:16px;padding:8px;width:100%;box-sizing:border-box">` : "");
 // 기획 창: 새 두 칸(어디에 올리나 · 어떻게 알리나)
 export function planRows(cards, esc, S) {
   if (!cards.ch) return ""; css();

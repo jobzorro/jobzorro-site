@@ -54,6 +54,7 @@ export function relKind(s, id, X) {
 }
 function callOf(s, id, kind, key, X) {
   const c = X.CHAR[id], x = s.rel[id] || {}, g = given(s), d = X.charAge(s, c) - X.ageNow(s);
+  if (kind === "lover" && X.jonOf?.(id)) return `${g} 씨`; // 12-21 사귀어도 존댓말을 쓰는 사람
   if (kind === "pal" || kind === "lover") return voc(g);
   if (kind === "co" || kind === "exco") return c.rank === "junior" ? "선배" : X.callName(s, c); // 12-13 QA: 후배는 역할 대사처럼 '선배'
   if (d <= -8) return (x.aff || 0) >= 45 ? (c.gender === "F" ? (s.me.gender === "F" ? "언니" : "오빠") : (s.me.gender === "F" ? "누나" : "형")) : "선배님";
@@ -90,10 +91,10 @@ export function scene(s, r, id, key, X) {
   const P = PT.places?.[key], c = X.CHAR[id], x = s.rel[id]; if (!P || !c || !x) return null;
   if (X.D.PT_QA_ON) return sceneQ(s, r, id, key, X); // 12-16
   const kind0 = relKind(s, id, X), seen = (x.pa || {})[key] || 0, kind = kind0 === "co" && !seen ? "co1" : kind0;
-  const d = X.charAge(s, c) - X.ageNow(s), theyBan = kind === "lover" || kind === "pal", meBan = theyBan || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
+  const d = X.charAge(s, c) - X.ageNow(s), theyBan = (kind === "lover" && !X.jonOf?.(id)) || kind === "pal", meBan = theyBan || kind === "lover" || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
   const m = { call: callOf(s, id, kind0, key, X), name: c.name, rank: X.D.RANKS[s.co.rank || 0]?.n || "", place: P.n, fork: (t) => X.FIT.fork(s, String(t || "")) };
   const working = !(s.co.quit || s.co.fired), work = working && kind0 === "co" && !ONLINE.has(key) && WORKY.test((c.personality || []).join(" ")); // 12-14 온라인 칸(앱·단톡·마켓)에선 일 좋아하는 동료 몸짓 대사를 안 쓴다 // 12-13 QA: 일 얘기는 지금 동료에게만
-  const openL = P.open?.[kind] || P.open?.plain || [];
+  const openL = (kind === "lover" && X.jonOf?.(id) && P.open?.lover_p) || P.open?.[kind] || P.open?.plain || []; // 12-21 사귀어도 존댓말인 연인
   let open = work && PT.workFan?.open?.length && r.chance(0.4) ? r.pick(PT.workFan.open) : openL.length ? r.pick(openL) : "";
   const life = X.HL.isAway?.(s, id) ? "" : X.HL.cur(s, id, "hello"); // 12-13 QA: 히로인 근황(그 사람 말투)은 덧붙이지 않고 첫마디를 그것으로
   const hks = life ? [] : hooksOf(s, r, id, kind0, key, X), hk = hks.map((h) => hookL(h, theyBan, r)).filter(Boolean);
@@ -107,7 +108,7 @@ export function scene(s, r, id, key, X) {
   if (work && wb.length) { const w = fit(r.pick(wb), 2); const fr = PT.workFan?.[theyBan ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, fit(r.pick(mid), 1), fit(r.pick(nb.length ? nb : bad), 0)]; }
   else opts = [fit(r.pick(good), 2), fit(r.pick(mid), 1), fit(r.pick(badL), 0)];
   // 좋아하는 것 이야기(예전 말 걸기의 재미)도 가끔 무난한 보기 자리에 — 연애 쪽 '좋아하는 것 알아내기'가 끊기지 않게
-  if (!theyBan && c.likes?.length && r.chance(0.3)) { const lk = r.pick(c.likes); const L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: `${String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name)}${/^(app|chat|market)$/.test(key) ? "" : " 눈이 반짝였다."}`, q: 2, lk }; }
+  if (!theyBan && kind0 !== "lover" && c.likes?.length && r.chance(0.3)) { const lk = r.pick(c.likes); const L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: `${String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name)}${/^(app|chat|market)$/.test(key) ? "" : " 눈이 반짝였다."}`, q: 2, lk }; }
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]);
   const base = 3 + s.st.charm / 25;
   x.pa = { ...(x.pa || {}), [key]: seen + 1 }; x.pl = key; x.plT = s.t; if (!x.pm) x.pm = key; // 만난 곳 기록(인물 창 '만난 곳'·회사에서 다시 볼 때)
@@ -126,7 +127,7 @@ const WORKQ = /회사|업무|회의|야근|보고서|팀장/, AGAIN = /지난번
 function sceneQ(s, r, id, key, X) {
   const P = PT.places[key], c = X.CHAR[id], x = s.rel[id], on = ONLINE.has(key);
   const kind0 = relKind(s, id, X), seen = (x.pa || {})[key] || 0, kind = kind0 === "co" && !seen ? "co1" : kind0;
-  const d = X.charAge(s, c) - X.ageNow(s), theyBan = kind === "lover" || kind === "pal", meBan = theyBan || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
+  const d = X.charAge(s, c) - X.ageNow(s), theyBan = (kind === "lover" && !X.jonOf?.(id)) || kind === "pal", meBan = theyBan || kind === "lover" || (kind === "plain" && d <= -3 && (x.aff || 0) >= 45);
   const m = { call: callOf(s, id, kind0, key, X), name: c.name, rank: X.D.RANKS[s.co.rank || 0]?.n || "", place: P.n, fork: (t) => X.FIT.fork(s, String(t || "")) };
   const working = !(s.co.quit || s.co.fired), work = working && kind0 === "co" && !on && WORKY.test((c.personality || []).join(" "));
   const good = P.good || [], mid = P.mid || [], bad = P.bad || [], wb = bad.filter((o) => o.k === "work"), nb = bad.filter((o) => o.k !== "work");
@@ -155,12 +156,12 @@ function sceneQ(s, r, id, key, X) {
     opts = [[sty.fit, 2], [sub, 1], ["off", 0]].map(([k, q2]) => { const o = fit(qa.a[k], q2); o.re = add(o.re, q2); o.k = k; return o; });
     x.pq = [...rec, qa.id].slice(-QA_MEM);
   } else {
-    const S = stateOf(P.open?.[kind] || P.open?.plain), W = (PT.workFan?.open || []).filter((t) => !isAsk(t));
+    const S = stateOf((kind === "lover" && X.jonOf?.(id) && P.open?.lover_p) || P.open?.[kind] || P.open?.plain), W = (PT.workFan?.open || []).filter((t) => !isAsk(t));
     open = life || [pre, newbie ? "" : work && W.length && r.chance(0.4) ? r.pick(W) : S.length ? r.pick(S) : ""].reverse().filter(Boolean).join(" ");
     const ban = life ? !isJon(life) : theyBan, badL = working ? bad : nb.length ? nb : bad, g = (o, q) => { const z = fit(o, q, ban); z.re = mixMan(z.re, manner(r, c, q, on), r); return z; };
     if (work && wb.length) { const w = fit(r.pick(wb), 2, ban), fr = PT.workFan?.[ban ? "rb" : "re"]; if (fr?.length) w.re = fill(r.pick(fr), m); opts = [w, g(r.pick(mid), 1), g(r.pick(nb.length ? nb : bad), 0)]; }
     else opts = [g(r.pick(good), 2), g(r.pick(mid), 1), g(r.pick(badL), 0)];
-    if (!ban && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; } // 질문 장면에는 안 나오므로 나올 때 조금 더 자주(0.3 → 0.6)
+    if (!ban && kind0 !== "lover" && c.likes?.length && r.chance(0.6)) { const lk = r.pick(c.likes), L = X.TRE.like; opts[1] = { t: meBan ? `"${lk} 좋아해? 나도 요즘 관심 생겼어."` : `"${lk} 좋아하세요? 저도 요즘 관심 생겼어요."`, re: add(String(L?.length ? r.pick(L) : `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`).replace(/\{lk\}/g, lk).replace(/\{n\}/g, c.name), 2), q: 2, lk }; } // 질문 장면에는 안 나오므로 나올 때 조금 더 자주(0.3 → 0.6)
   }
   open = fill(open, m);
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]), base = 3 + s.st.charm / 25;

@@ -793,6 +793,7 @@ function lvtSore(id) { const n = lvtCall("soreOf", id); if (typeof n !== "number
 const GT_ST = { ok: ["통과", "✓"], wait: ["미뤄짐", "⏳"], fail: ["흔들림", "〰"], todo: ["아직", "·"] };
 function lvtGates(id) {
   const G = lvtCall("gatesOf", id); if (!Array.isArray(G) || !G.length) return "";
+  if (E.HL?.isAway?.(S, id)) return ""; // 12-21 멀리 있는 연인은 관문 장면이 오지 않는다(때가 되면 프러포즈가 열린다)
   const ok = G.filter((g) => g.st === "ok").length;
   return `<div class="a6lv-gt"><div class="a6lv-gh"><b>💍 프러포즈 관문</b><span>${ok}/${G.length}</span></div><div class="a6lv-gl">${G.map((g) => { const s = GT_ST[g.st] || GT_ST.todo; return `<span class="${GT_ST[g.st] ? g.st : "todo"}"><i>${s[1]}</i><b>${esc(g.n || "")}</b><em>${s[0]}</em></span>`; }).join("")}</div>${ok < G.length ? `<div class="tiny muted" style="margin-top:4px">셋을 다 지나야 프러포즈를 할 수 있어요. 관문은 때가 되면 장면으로 찾아와요.</div>` : ""}</div>`;
 }
@@ -1824,7 +1825,7 @@ function meSum() {
 }
 function meMoney() {
   return `<div class="card"><h3>투자·대출</h3><div class="kv a6c-kvw"><div><div class="k">투자(ETF)</div><div class="v">${won(S.invest)}</div></div>${E.debt(S) > 0 ? `<div><div class="k">대출 합계</div><div class="v bad">${won(E.debt(S))}</div></div><div><div class="k">월 이자·상환</div><div class="v">${won(Math.round(E.loanPay(S)))}</div></div>` : ""}</div>
-    ${!E.investOpen(S) ? `<div class="tiny muted">아직은 통장만 들여다보는 중 · 모은 돈 ${won(Math.round(S.cash + S.invest))}</div>` /* 12-14 예고 문구 뺌 */ : `<div class="sec" style="margin-top:8px">투자 조절</div><div class="row wrap">${[100, 500, 1000].map((v) => `<button class="btn sm" data-inv="${v}">+${won(v)}</button>`).join("")}${[500, 1000].map((v) => `<button class="btn sm" data-inv="-${v}">−${won(v)}</button>`).join("")}<button class="btn sm" data-inv="all">전부 빼기</button></div>`}
+    ${!E.investOpen(S) ? `<div class="tiny muted">아직은 통장만 들여다보는 중 · 모은 돈 ${won(Math.round(S.cash + S.invest))}</div>` /* 12-14 예고 문구 뺌 */ : `<div class="sec" style="margin-top:8px">투자 조절</div><div class="row wrap">${[1000, 5000, 10000].map((v) => `<button class="btn sm" data-inv="${v}">+${won(v)}</button>`).join("")}</div><div class="row wrap" style="margin-top:4px">${[1000, 5000, 10000].map((v) => `<button class="btn sm" data-inv="-${v}">−${won(v)}</button>`).join("")}<button class="btn sm" data-inv="all">전부 빼기</button></div><div class="row wrap" style="margin-top:4px;align-items:center;gap:4px"><input id="a6invN" type="number" inputmode="numeric" min="1" step="100" placeholder="금액(만 원)" aria-label="투자 금액, 만 원 단위" style="width:7.5em;padding:4px 6px;border-radius:8px;border:1px solid var(--line,#ccc);font:inherit"><button class="btn sm" data-invn="1">넣기</button><button class="btn sm" data-invn="-1">빼기</button></div>`}
     <div class="tiny muted" style="margin-top:4px">${D.INV2_ON ? `시장은 길게 보면 해마다 ${D.INV2.guide}%쯤, 새는 몫을 빼면 보통 ${D.INV2.net}%쯤.${S.invest > 0 ? ` 투자 버릇: ${(() => { const h = E.invHabitOf(S); return h <= 0.85 ? "차분한 편" : h < 1.1 ? "보통" : "자주 사고파는 편"; })()} · 잦은 매매로 새는 돈 연 ${E.invLeak(S)}%p.` : ""}` : "월 평균 +0.55%, 흔들림 큼."}${S.loans.length ? ` 대출: ${S.loans.map((l) => `${l.n} ${won(l.amt)}(${(l.rate * 100).toFixed(1)}%)`).join(", ")}` : ""}</div>
     <button class="btn" style="width:100%;margin-top:8px" data-money>가계부 · 내 돈 상황 자세히</button></div>
   <div class="card"><h3>파이어 조건</h3><div class="tiny muted">순자산이 목표(혼자 ${E.fireTargets(S).single / 10000}억, 결혼하면 ${E.fireTargets(S).married / 10000}억)에 닿으면 파이어를 선언할 수 있어요. ${D.INV2_ON ? `투잡이 생활비를 덮어 주는 만큼 목표가 내려가요(가장 많이 ${Math.round(D.INV2.fire.cut * 100)}%). 매니저·대행처럼 맡겨 둔 수입은 생활비를 넘는 몫부터 치고, 생활비의 ${D.INV2.fire.hi}배면 가장 많이 내려가요. 직접 뛰어 번 돈은 손을 떼면 줄어드니 두 해 연속으로 남긴 만큼의 일부만 쳐요. 모두 가계부에 실제로 남은 돈으로 재요.` : "매니저가 굴리는 파티룸이나 VOD처럼 저절로 들어오는 사업 수입이 생활비를 넘으면 목표의 60%만 모아도 돼요."}</div></div>
@@ -1886,6 +1887,7 @@ function loveWin(id) {
   const acts = far ? [
     b("ping", "연락하기", "⚡0 · 한 달 1번", done("pingT")),
     VI ? b("hlvisit", VI.n, `⚡${VI.ap} · ${VI.cash}만`, VI.done, true) : "",
+    st === "crush" && (sg ? true : x.aff >= 70) && !S.fam.spouse ? (RD.loveOpen(S) ? (cool > 0 ? b("confess", "고백하기", `${cool}달 뒤에 다시 · 아직은 친구로…`, true) : b("confess", x.cfBack != null ? "대답 기다리는 중" : "고백하기", "⚡1", x.cfBack != null, true)) : `<div class="a6lv-b lock"><b>고백</b><span>지금은 두근두근까지</span></div>`) : "", // 12-21 멀리 있는 썸 상대에게도 고백(연락으로)
     love ? b("trip", "여행", TI?.wait ? `${TI.wait}개월 뒤에 다시` : `⚡3 · ${TI?.cash ?? 80}만${TI?.gap ? " · 1년에 한 번" : ""}`, !!TI?.wait) : "",
     x.anv && x.anv.t <= S.t ? b("anniv", `${x.anv.n} 챙기기`, `⚡1 · ${x.anv.n === "100일" ? LK.anniv.cash[0] : LK.anniv.cash[1]}만`, false, true) : "",
     propOk ? ((W) => b("propose", W?.label || "프러포즈", W?.sub || "⚡2 · 반지 300만", !!W?.dis, true))(WED.propInfo(S, id)) : "", // 11-25 신중·비혼은 버튼 글이 다르다(wed.js propInfo)
@@ -2640,6 +2642,8 @@ function bind() {
   q("[data-quit]", () => openWin(`<h2>정말 퇴사할까? <button class="x" data-close>✕</button></h2><div class="small">${E.quitReady(S).ok ? `환승 조건을 채웠다. ${esc(FPM.apQuitLine())}, 월급은 끊긴다.` : `조건을 못 채웠다. 대표님 철학: 선퇴사 금지. 그래도? (${esc(FPM.apQuitLine())})`}</div>${fpPreview()}<div class="row" style="margin-top:12px"><button class="btn grow" data-close>취소</button><button class="btn gold grow" data-yes>사직서 제출</button></div>`, (w) => w.querySelector("[data-yes]").onclick = () => { const r = E.quitCompany(S); closeWin(); toast([], r.msg); save(); render(); }));
   q("[data-filter]", (el) => { ui.filter = el.dataset.filter; render(); });
   q("[data-inv]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const v = el.dataset.inv; if (v === "all") { S.cash += S.invest; S.invest = 0; } else { const n = +v; if (n > 0 && S.cash >= n) { S.cash -= n; S.invest += n; } else if (n < 0) { const m = Math.min(S.invest, -n); S.invest -= m; S.cash += m; } else return toast([], "현금이 부족해요"); } save(); render(); });
+  // 12-21 대표 "천만원 단위로 밖에 못 올리는데" → 투자 단추 천만·5천만·1억 + 직접 쓰기(만 원 단위)
+  q("[data-invn]", (el) => { if (!E.investOpen(S)) return toast([], "투자는 아직 잠겨 있어요"); const n = Math.floor(+(document.getElementById("a6invN")?.value || 0)); if (!(n > 0)) return toast([], "금액을 만 원 단위로 써 주세요"); if (+el.dataset.invn > 0) { if (S.cash < n) return toast([], `현금이 부족해요 · 지금 현금 ${won(Math.max(0, Math.floor(S.cash)))}`); S.cash -= n; S.invest += n; } else { if (!(S.invest > 0)) return toast([], "뺄 투자금이 없어요"); const m = Math.min(S.invest, n); S.invest -= m; S.cash += m; } save(); render(); }); // 12-21 직접 쓴 금액(만 원)
   q("[data-igopen]", (el) => IGA.openInsta(igctx(), el.dataset.igopen));
   q("[data-inniche]", (el) => { const r = INS.setNiche(S, el.dataset.inniche); toast([], r.msg || ""); save(); render(); });
   q("[data-inface]", (el) => { const r = INS.setFace(S, el.dataset.inface === "1"); toast([], r.msg); save(); render(); });

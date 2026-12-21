@@ -150,8 +150,8 @@ export function appsCard(c, { title = "내 앱", nw = "", at = "" } = {}) {
     return `<div class="room a6vb-app" data-vbappid="${esc(A.id)}"><div class="body"><div class="row"><div class="grow" style="min-width:0"><div class="nm" ${BMU.on() ? `data-vbstore="${esc(A.id)}" style="cursor:pointer;display:flex;gap:8px;align-items:center"` : ""}>${BMU.on() ? BMU.iconSVG(A, 34) : ""}<span>${vdTag(A, fresh)}${esc(A.nm || "내 앱")}</span></div><div class="tiny">${tags}</div></div></div>
       <div class="a6vb-st">${stats}</div>
       ${n.cap > 0 && !flop ? `${meter(A.users || 0, Math.max(1, n.cap), "var(--green)")}<div class="a6vb-one">지금 닿을 수 있는 사용자 약 ${n.cap.toLocaleString("ko-KR")}명${A.clN && n.capCut ? ` · 따라 만든 앱 탓에 한도 −${n.capCut}% · 해지 +${n.churnUp}%p` : ""}</div>` : ""}
-      ${flop ? `<div class="a6vb-one">사용자가 한 자릿수예요. 접어도 되고, 그냥 두면 아주 가끔 역주행해요.</div>` : price}
-      <div class="a6vb-btns"><button class="btn sm danger" data-vbclose="${esc(A.id)}">접기</button>${flop || hold ? "" : `<button class="btn sm" data-vbsellapp="${esc(A.id)}">팔기${n.val ? ` · ${won(n.val)}` : ""}</button>`}${BMU.on() ? `<button class="btn sm" data-vbstore="${esc(A.id)}">${({ web: "웹 화면", plat: "플랫폼 화면", direct: "소개서 화면", msg: "봇 화면" })[A.ch || (A.web ? "web" : "")] || "장터 화면"}</button>` : ""}<span class="grow"></span>${spec ? `<button class="btn sm" data-act="vb_build" data-arg="appdom:${esc(A.id)}">도메인 특화 ⚡${upAp}</button>` : ""}${flop || hold ? "" : `<button class="btn sm gold" data-act="vb_build" data-arg="${A._old ? "app" : `upd:${esc(A.id)}`}">기능 업데이트 ⚡${upAp}</button>`}</div>${hold ? `<div class="a6vb-one">앱 장터 심사 중이에요${A.hold >= 99 ? "" : `(${A.hold}달 남음)`}. 판정은 심사가 끝나면 나와요.</div>` : ""}</div></div>`;
+      ${flop ? `<div class="a6vb-one">사용자가 한 자릿수예요. 접어도 되고, 그냥 두면 아주 가끔 역주행해요.</div>` : price}${BMU.b2line ? BMU.b2line(A, esc) : ""}
+      <div class="a6vb-btns"><button class="btn sm danger" data-vbclose="${esc(A.id)}">접기</button>${flop || hold ? "" : `<button class="btn sm" data-vbsellapp="${esc(A.id)}">팔기${n.val ? ` · ${won(n.val)}` : ""}</button>`}${BMU.on() ? `<button class="btn sm" data-vbstore="${esc(A.id)}">${({ web: "웹 화면", plat: "플랫폼 화면", direct: "소개서 화면", msg: "봇 화면" })[A.ch || (A.web ? "web" : "")] || "장터 화면"}</button>` : ""}${fn("appChangeOk") && VB.appChangeOk(S, A) ? `<button class="btn sm" data-vbchg="${esc(A.id)}">BM 바꾸기</button>` : ""}<span class="grow"></span>${spec ? `<button class="btn sm" data-act="vb_build" data-arg="appdom:${esc(A.id)}">도메인 특화 ⚡${upAp}</button>` : ""}${flop || hold ? "" : `<button class="btn sm gold" data-act="vb_build" data-arg="${A._old ? "app" : `upd:${esc(A.id)}`}">기능 업데이트 ⚡${upAp}</button>`}</div>${hold ? `<div class="a6vb-one">앱 장터 심사 중이에요${A.hold >= 99 ? "" : `(${A.hold}달 남음)`}. 판정은 심사가 끝나면 나와요.</div>` : ""}</div></div>`;
   }).join("");
   const why = V.lv < 3 ? "지금은 외주 일만 받아요" : building ? `만드는 중인 앱이 있어요(${Math.min(building.done, building.need)}/${building.need}칸)` : live.length >= mx ? `운영 칸이 다 찼어요. 하나 접거나 팔면 새로 낼 수 있어요` : !fn("planCards") ? "새 기획 준비 중" : "";
   const rev = on.reduce((a, A) => a + appNums(S, A).rev, 0);
@@ -170,7 +170,7 @@ export function drawerCard(c) {
   const { S, esc } = c, L = S.vibe.appLog || []; if (!L.length) return "";
   const hit = L.filter((x) => x.vd === "hit").length;
   const icons = L.map((x, i) => `<button class="a6vb-ico" data-vblog="${i}">${BMU.on() ? `<b class="${x.vd || ""}" style="background:none;overflow:visible">${BMU.iconSVG(x, 40)}</b>` : `<b class="${x.vd || ""}" style="background:${hue(x.nm)}">${esc(String(x.nm || "앱").replace(/^내 앱:\s*/, "").slice(0, 1))}</b>`}<span>${esc(String(x.nm || "앱").replace(/^내 앱:\s*/, ""))}</span></button>`).join("");
-  return `<div class="card"><details class="a6vb-box" data-vbdrawer><summary><b>앱 서랍</b> · 낸 앱 ${L.length}개 · 대박 ${hit}개 ▾</summary><div class="a6vb-drawer">${icons}</div><div class="tiny muted" style="margin-top:6px">아이콘을 누르면 그 앱의 기록이 보여요.</div></details></div>`;
+  return `<div class="card"><details class="a6vb-box" data-vbdrawer><summary><b>앱 서랍</b> · 낸 앱 ${L.length}개 · 대박 ${hit}개 ▾</summary><div class="a6vb-drawer">${icons}</div>${BMU.b2on?.() && S.vibe.own?.free != null ? `<div class="a6vb-one" style="margin-top:6px">🏁 남의 일 없는 달 · 내 앱 매출이 처음으로 외주보다 많았던 달</div>` : ""}<div class="tiny muted" style="margin-top:6px">아이콘을 누르면 그 앱의 기록이 보여요.</div></details></div>`;
 }
 function logWin(c, i) {
   const { S, esc, won } = c, x = (S.vibe.appLog || [])[i]; if (!x) return;
@@ -180,7 +180,7 @@ function logWin(c, i) {
   c.openWin(`<h2>${esc(x.nm || "앱")} <button class="x" data-close>✕</button></h2>
     <div>${vdTag(x)}</div>
     <div class="a6vb-st" style="margin-top:8px">${row("누구", esc(pname(S, "who", x.who)))}${row("문제", esc(pname(S, "prob", x.prob)))}${row("수익", esc(pname(S, "pay", x.pay)))}${x.ch && VB.BM?.CH?.[x.ch] ? row("어디에", esc(VB.BM.CH[x.ch].n)) : ""}${row("최고 사용자", `${(x.best || 0).toLocaleString("ko-KR")}명`)}${row("운영", dur)}${row("판 값", x.sold || x.soldFor ? won(x.sold || x.soldFor) : "")}</div>
-    <div class="small" style="margin-top:8px">${esc(end)}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>닫기</button></div>`);
+    ${BMU.B2sec ? `<div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">${BMU.B2sec({ ...x, fq: null }, esc)}</div>` : ""}<div class="small" style="margin-top:8px">${esc(end)}</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>닫기</button></div>`);
 }
 
 // ───────── 새 앱 기획 창: 세 칸 카드 고르기 → 고를 때마다 점수가 하나씩 올라간다(웹소설 기획 완성도와 같은 맛) ─────────
@@ -215,6 +215,7 @@ export function openPlan(c) {
     <div class="a6vb-chips">${cards.pay.map((x) => chip("pay", x)).join("")}</div>${BMU.planRows(cards, esc, S)}
     ${cards.sk ? `<div class="a6vb-lab"><b>무엇으로 만드나</b><span>웹·노코드는 심사 없이 웹에 바로 올려요</span></div><div class="a6vb-chips" data-vbskc><span class="tiny muted">문제를 고르면 카드가 나와요</span></div>` : ""}
     ${cards.mx ? `<div class="a6vb-lab"><b>분야 섞기</b><span>두 분야를 섞으면 운의 폭 ×${cards.vol} · 안 골라도 돼요</span></div><div class="a6vb-chips" data-vbmxc><span class="tiny muted">문제를 고르면 섞을 분야가 나와요</span></div>` : ""}
+    ${BMU.nameRow ? BMU.nameRow() : ""}
     <div class="a6vb-btns" style="margin-top:12px"><span class="grow small" data-vbneed>${["세", "네", "다섯", "여섯"][(cards.sk ? 1 : 0) + (cards.ch ? 2 : 0)]} 칸을 다 고르면 작업 칸 수가 나와요</span></div>
     <div class="row" style="margin-top:6px;gap:6px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-vbgo disabled style="opacity:.5">이걸로 만든다</button></div></div>`;
   c.openWin(html, (w) => {
@@ -255,7 +256,7 @@ export function openPlan(c) {
     bindPk(w); BMU.onPick(w, S, pick, cards, "init", c);
     { const ivb = $("[data-vbiv]"); if (ivb) ivb.onclick = (e) => { e.stopPropagation(); if (!pick.who) return; c.closeWin(); c.doAct("vb_iv", pick.who); }; } /* 12-20 고객 인터뷰 */
     setTimeout(update, reduce ? 0 : 350); // 창이 열리면 기본기(기획서·실력·평판·경험) 줄부터 오른다
-    go.onclick = (e) => { e.stopPropagation(); if (!full()) return; timers.forEach(clearTimeout); const r = VB.startApp(S, { ...pick }); c.closeWin(); if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
+    go.onclick = (e) => { e.stopPropagation(); if (!full()) return; timers.forEach(clearTimeout); const nm = $("[data-vbnm]")?.value?.trim(); if (nm && VB.BM2 && !VB.BM2.cleanName(nm)) { c.toast([], "이름은 2~16자예요"); return; } const r = VB.startApp(S, { ...pick, ...(nm ? { nm } : {}) }); c.closeWin(); if (r?.msg) c.toast([], r.msg); c.save(); c.render(); };
   });
 }
 
@@ -267,6 +268,7 @@ export function bindApps(c) {
   c.q("[data-vbplan]", () => openPlan(c));
   c.q("[data-vbstore]", (el) => BMU.storeWin(c, findA(el.dataset.vbstore))); /* 12-20 장터 화면 */
   c.q("[data-vblog]", (el) => logWin(c, +el.dataset.vblog));
+  c.q("[data-vbchg]", (el) => BMU.chgWin(c, findA(el.dataset.vbchg))); /* 12-21 BM 한 칸 바꾸기 */
   c.q("[data-vbclose]", (el) => { const A = findA(el.dataset.vbclose); if (!A) return; c.openWin(`<h2>'${c.esc(A.nm || "내 앱")}' 접기</h2><div class="small">사용자 ${A.users || 0}명에게 종료 안내를 보내고 서버를 내려요. 매출과 서버비가 같이 사라져요. 앱 서랍에 기록으로 남아요. 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn danger grow" data-vbyes>접기</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(A._old ? VB.closeApp(S) : VB.closeApp(S, A.id)); }; }); });
   c.q("[data-vbsellapp]", (el) => { const A = findA(el.dataset.vbsellapp); if (!A || !fn("sellApp")) { c.toast([], "아직 팔 곳이 없어요"); return; } const v = appNums(S, A).val; c.openWin(`<h2>'${c.esc(A.nm || "내 앱")}' 팔기</h2><div class="small">${v ? `지금 값 약 <b class="gold">${c.won(v)}</b>. ` : ""}사는 쪽이 사용자와 코드를 넘겨받고, 이 앱의 매출은 끊겨요. 앱 서랍에 판 값이 남아요. 되돌릴 수 없어요.</div><div class="row" style="margin-top:12px"><button class="btn grow" data-close>그만두기</button><button class="btn gold grow" data-vbyes>판다</button></div>`, (w) => { w.querySelector("[data-vbyes]").onclick = () => { c.closeWin(); done(VB.sellApp(S, A.id)); }; }); });
 }

@@ -948,9 +948,9 @@ const h3On = (c, rel, s) => { const h = s && c ? HL.h3ok(s, c.id) : null; return
 function loveHello(c, rel, s) {
   if (!s || !c || !rel || !(rel.lover || rel.spouse)) return "";
   const L = (GEN.LOVE_HELLO || {})[c.id], pool = ((L && (rel.spouse ? L.spouse : L.lover)) || []).filter(Boolean); if (!pool.length) return "";
-  const hc = HL.cur(s, c.id, "hello"), hj = HL.cur(s, c.id, "job"); if (hc && (HL.isAway(s, c.id) || (hj && hj !== c.job))) return hc; // 12-04 QA: 단계에서 일이 바뀐 히로인은 단계 글만(새 줄과 사실이 엇갈림)
+  const hc = HL.cur(s, c.id, "hello"), hj = HL.cur(s, c.id, "job"); if (hc && HL.isAway(s, c.id)) return hc; const jobMv = !!(hc && hj && hj !== c.job); // 12-21 곁에 있으면 단계 줄과 연인 인사를 섞는다(전엔 단계 한 줄에 50세까지 고정). 배우자·"안녕하…"로 여는 단계 인사(남에게 하는 말투)는 빼고
   const h3 = h3On(c, rel, s) && c?.lines?.hello3; // 합격·이직 뒤 인사(hello3)도 한 줄로 섞는다
-  const P = [...(hc ? [hc] : []), ...(h3 ? [h3] : []), ...pool];
+  const P = [...(hc && !rel.spouse && !/^안녕하/.test(hc) ? [hc] : []), ...(h3 && !jobMv ? [h3] : []), ...pool];
   return P[(s.t + hashStr(c.id)) % P.length];
 }
 const GROWN_HI = { y: ["오랜만이에요. 저 이제 출근해요.", "학교 다닐 때 생각나네요. 요즘은 월요일이 제일 무서워요.", "요즘 어떻게 지내요? 저는 회사 적응 중이에요.", "명함 생겼어요. 아직 어색해요."], b: ["오랜만이다. 나 이제 출근해.", "요즘 어떻게 지내? 나는 회사 적응 중.", "명함 생겼어. 아직 어색하다."], ny: ["안녕하세요. 저 올해부터 출근해요.", "회사 다닌 지 얼마 안 됐어요. 아직 어색해요.", "명함 생긴 지 얼마 안 됐어요."], nb: ["안녕. 나 올해부터 출근해.", "회사 다닌 지 얼마 안 됐어. 아직 어색해."] }; // 12-14 졸업한 학생 인물의 인사(hello3 가 없을 때)
@@ -1004,7 +1004,8 @@ function turnScene(s, id, from) {
     { t: "오늘은 여기까지만", eff: { aff: PV.turn[1], mental: PV.mental }, text: "오늘은 여기까지만 듣기로 했다. 표시는 이미 바뀌어 있었다." }] };
 }
 export const ptName = (k) => PTK.nameOf(k); // 인물 창 '만난 곳'
-const PTX = () => ({ CHAR, callName, charAge, ageNow, FIT, CT, HL, SJ, TRE, D, styleOf });
+const TRIP_L = ["바닷가 숙소에서 둘 다 알람을 끄고 늦잠을 잤다. 돌아오는 차 안에서 같은 노래를 두 번 들었다.", "처음 가 본 동네 시장에서 길을 잃었다. 길을 잃은 덕에 제일 맛있는 국숫집을 찾았다.", "비가 와서 계획의 반을 버렸다. 숙소 창가에서 컵라면을 먹은 게 제일 오래 남았다.", "사진은 거의 안 찍었다. 대신 밤에 숙소 마당에서 한참 별 얘기를 했다.", "산길을 걷다 둘 다 말이 없어졌다. 불편한 침묵이 아니었다.", "마지막 날 아침, 체크아웃 시간을 십 분 넘겼다. 둘 다 '다음에 또 오자'는 말을 먼저 하려다 웃었다."];
+const PTX = () => ({ CHAR, callName, charAge, ageNow, FIT, CT, HL, SJ, TRE, D, styleOf, jonOf: (id) => !!LOVE.jonOf?.(id) });
 function talkScene(s, r, id, at) {
   const key = PTK.keyOf(s, at || PL.spotOfPerson(s, id), D, id, CHAR); // 12-14 그 사람 사정(아이·장소 주인·학생)도 본다 // 12-13 누른 칸이 회사 밖이면 그 장소 대사, 회사 안이면 역할 대사(+밖에서 만난 이야기)
   const sc = (key && key !== "office" ? PTK.scene(s, r, id, key, PTX()) : null) || roleTalk(s, r, id, key === "office" ? PTK.backOpen(s, r, id, PTX()) : null) || plainTalk(s, r, id);
@@ -1018,13 +1019,13 @@ function talkScene(s, r, id, at) {
 function plainTalkQ(s, r, id) {
   const c = CHAR[id], rel = s.rel[id], sty = styleOf(c), T12 = D.LOVE_TENSION_ON, base = 3 + s.st.charm / 25, STY = ["솔직", "다정", "농담", "진지"];
   const tl = T12 && r.chance(0.55) ? LOVE.talkLine(s, id, { noAsk: true }) : null, SAY = tl ? TRE.say?.[tl.k] : null, on = SAY && STY.every((k) => SAY[k]?.length) && SAY.off?.length;
-  const kind = PTK.relKind(s, id, PTX()), ban = !PTK.isJon(on ? tl.l : c.lines?.hello || "요."), meBan = kind === "lover" || kind === "pal" ? ban : kind === "plain" && charAge(s, c) - ageNow(s) <= -3 && (rel?.aff || 0) >= 45; // ban = 그 사람이 반말을 하는가
+  const kind = PTK.relKind(s, id, PTX()), ban = !on && (rel?.lover || rel?.spouse) && LOVE.jonOf ? !LOVE.jonOf(id) : !PTK.isJon(on ? tl.l : c.lines?.hello || "요."), meBan = kind === "lover" ? true /* 12-21 연인·배우자에게 나는 반말(장소 말 걸기와 같게) */ : kind === "pal" ? ban : kind === "plain" && charAge(s, c) - ageNow(s) <= -3 && (rel?.aff || 0) >= 45; // ban = 그 사람이 반말을 하는가
   const other = sty.sub && sty.sub !== sty.fit ? sty.sub : r.pick(STY.filter((k) => k !== sty.fit));
   const me = (o) => (meBan ? o.tb || o.t : o.t), re = (o) => (ban ? o.rb || o.re : o.re), add = (t, q) => { const g = PTK.manner(r, c, q, false); return g ? `${t} ${g}` : t; };
   let opts;
   if (on) opts = [[sty.fit, 2], [other, 1], ["off", 0]].map(([k, q]) => { const o = r.pick(SAY[k]); return { t: me(o), q, re: add(re(o), q) }; });
   else {
-    const like = c.likes?.length ? r.pick(c.likes) : null, dis = c.dislikes?.length ? r.pick(c.dislikes) : null, A = TRE.askA || {};
+    const near = !!(rel?.lover || rel?.spouse), like = c.likes?.length && !near ? r.pick(c.likes) : null, dis = c.dislikes?.length && !near ? r.pick(c.dislikes) : null, A = TRE.askA || {}; // 12-21 연인·배우자에게는 좋아하는 것 떠보기를 안 한다
     const ask = (k, q) => { const L = A[k]; if (!L?.length) return null; const o = r.pick(L), z = r.pick(q ? o.a : o.x); return { t: me(o), q, re: add(re(z), q) }; };
     const about = (w) => (meBan ? `"요즘 ${w} 어때? 나 요즘 관심 생겼어."` : `"요즘 ${w} 어때요? 저 요즘 관심 생겼어요."`), LS = (k) => (ban && TRE[k + "B"]?.length ? TRE[k + "B"] : TRE[k]) || [], fl = (x, w) => String(x || "\"…아, 네.\"").replace(/\{[ld]k\}/g, w).replace(/\{n\}/g, c.name);
     const a = ask(sty.fit, 2), b = ask(like ? sty.fit : other, 1), z = dis && r.chance(0.6) ? { t: about(dis), q: 0, dk: dis, re: add(fl(r.pick(LS("dis")), dis), 0) } : ask(r.pick(STY.filter((k) => k !== sty.fit && k !== sty.sub)), 0);
@@ -1032,7 +1033,7 @@ function plainTalkQ(s, r, id) {
   }
   const order = opts.map((o) => [o, r.range(0, 1)]).sort((x, y) => x[1] - y[1]).map((x) => x[0]);
   return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, onChoose: "talk_pick", tq: order.map((o) => o.q),
-    text: `${on ? `{${id}}"${tl.l}" 뭐라고 답할까? (어떤 사람인지 떠올려 보세요)` : `${rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`}`,
+    text: `${on ? `{${id}}"${tl.l}" 뭐라고 답할까? (어떤 사람인지 떠올려 보세요)` : `${rel?.lover || rel?.spouse ? `${jo(c.name, "이", "가")} 옆에 와 앉는다.` : rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`}`,
     choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: o.re, ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
 }
 function plainTalk(s, r, id) {
@@ -1058,7 +1059,7 @@ function plainTalk(s, r, id) {
   const reOf = (o) => o.q === 2 ? [o.lk ? fl(pk(TRE.like, `"어, 그거 진짜 좋아하는데! 어떻게 알았어요?"`), o) : mid(), pk(TRE.likeN, "눈이 반짝였다. 이야기가 30분 넘게 이어졌다.")]
     : o.q === 1 ? [mid(), pk(TRE.fitN, "무난하게 웃으며 이야기를 나눴다.")]
     : [o.dk ? fl(pk(TRE.dis, "\"…아, 네.\""), o) : pk(TRE.off, "\"…아, 네.\""), pk(TRE.offN, "대화가 어색하게 끊겼다. 다음엔 다른 얘기를 해 보자.")];
-  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${tl12 ? `{${id}}"${tl12}" ` : ""}${rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
+  return { kind: "event", who: id, expr: rel?.aff >= 45 ? "smile" : "neutral", tag: "대화", title: `${c.name}에게 말 걸기`, text: `${tl12 ? `{${id}}"${tl12}" ` : ""}${rel?.lover || rel?.spouse ? `${jo(c.name, "이", "가")} 옆에 와 앉는다.` : rel?.aff >= 45 ? `${jo(c.name, "이", "가")} 먼저 손을 흔든다.` : `${jo(c.name, "과", "와")} 눈이 마주쳤다.`} 무슨 얘기를 할까? (좋아하는 것·성격을 떠올려 보세요)`, onChoose: "talk_pick", tq: order.map((o) => o.q),
     choices: order.map((o) => ({ t: o.t, eff: { aff: o.q === 2 ? Math.round(base + 4) : o.q === 1 ? Math.round(base) : -1, mental: o.q === 2 ? 2 : 0 }, text: reOf(o).join(" "), ...(T12 && (o.lk || o.dk) ? { lvLearn: o.lk ? ["l", o.lk] : ["d", o.dk] } : {}) })) };
 }
 // ── 고백 과정(11-24). 호감이 찼다고 바로 사귀지 않는다: 내가 '고백하기'를 눌러 말하고, 상대가 답한다.
@@ -1268,7 +1269,7 @@ export function personAct(s, id, kind, arg) {
     const g = addAff(s, id, kind === "trip" ? 14 : 6 + (likeHit() ? 3 : 0)); s.mental = clamp(s.mental + (kind === "trip" ? 10 : 4), 0, 100);
     if (rel.spouse) s.fam.happy = clamp(s.fam.happy + (kind === "trip" ? 16 : 6), 0, 100);
     const line0 = (D.LOVE_TENSION_ON && kind === "date" && LOVE.dateLine(s, id)) || (c.romance?.dates?.length ? r.pick(c.romance.dates) : (c.lines?.date || "")); if (kind === "trip") { rel.tripT = s.t; rel.tripN = (rel.tripN || 0) + 1; } // 12-02 인물별 데이트 글(love_person date)이 있으면 먼저(12-02 QA: 묻혔던 여행 기록 줄을 앞으로)
-    const line = HT?.lines?.length ? HT.lines[(rel.tripN - 1) % HT.lines.length] : line0;
+    const line = HT?.lines?.length ? HT.lines[(rel.tripN - 1) % HT.lines.length] : kind === "trip" ? TRIP_L[(rel.tripN + hashStr(id)) % TRIP_L.length] : line0; // 12-21 여행 뒤에 데이트 한 줄이 붙던 것
     const sus = rel.affair ? affDate(s, id, kind) : "";
     const cut12 = D.LOVE_TENSION_ON && kind === "date" && rel.lover ? LOVE.cutFor(s, id, "date") : null; // 12-02 개인 컷: 연인이 된 뒤 첫 데이트
     const carL = IT.carDrive(s, kind, rel); // 12-15 차로 다녀온 데이트·여행(호감 조금 더)
@@ -1320,7 +1321,7 @@ export const helperPower = (s, effect) => helpers(s, effect).reduce((a, h) => a 
 export function becomeLover(s, id, out) {
   for (const [oid, x] of Object.entries(s.rel)) if (x.lover && oid !== id) { endLove(s, oid, "새 사람이 생겼다는 걸 눈치챘다.", "left"); out.push(`${jo(CHAR[oid].name, "과", "와")} 이별`); }
   const rel = s.rel[id]; rel.lover = true; rel.loverSince = s.t; rel.dateT = s.t; XBK.onStart(s, id); if (rel.heart == null) rel.heart = s.t; // 11-24 연인이면 표시는 늘 ♥
-  if (D.LOVE_TENSION_ON) LOVE.onLover(s, id); // 12-02 경쟁자·늦음 정리, 위기·관문 새로
+  HL.onLover?.(s, id); if (D.LOVE_TENSION_ON) LOVE.onLover(s, id); // 12-02 경쟁자·늦음 정리, 위기·관문 새로
   s.mental = clamp(s.mental + 10, 0, 100); out.push(`${jo(CHAR[id].name, "과", "와")} 연인이 됐다`, "멘탈 +10");
   log(s, `${jo(CHAR[id].name, "과", "와")} 사귀기 시작했다.`, "love");
 }
@@ -2182,6 +2183,7 @@ function famStale(s, sc) {
   const oc = typeof sc?.onChoose === "string" ? sc.onChoose : "", x = sc?.who ? s.rel?.[sc.who] : null;
   if (oc === "sp_ev" || oc === "fam_oppose") return !s.fam.spouse || (!!sc.who && sc.who !== s.fam.spouse);
   if (oc === "baby") return !s.fam.spouse;
+  if (sc?.tag === "19금" && sc.who && !sc.onChoose) return !(x?.lover || x?.spouse); // 12-21 (연애 19금만: flirt.js 장면은 onChoose 가 없다) 같은 달에 헤어진 사람과의 19금 장면
   if (/^kd_/.test(oc) || sc?.kidChat) return KD.stale(s, sc); // 12-08 가족 개편 QA: 이혼·재혼 뒤 미뤄진 아이 장면
   if (oc.startsWith("wd_") && sc.who) return !x || (!x.lover && !x.spouse);
   if (sc?.kind === "wedding" && sc.who) return !x || !x.lover || !!s.fam.spouse;

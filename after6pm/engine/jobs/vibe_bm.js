@@ -96,6 +96,7 @@ export function interview(s, r, who, probs, fitOf, whoN, probN) {
   return { lines: [`${whoN} 인터뷰`, ...out], msg: "들은 말은 기획 카드에 표시해 뒀다." };
 }
 
+export const chFee = (s, A, pi, expense) => launchFee(s, A, pi, expense); /* 12-21 묶음 B: 채널 갈아타기 비용 */
 // 출시 비용: 처음 쓰는 채널이면 등록비(+연회비), 업종 플랫폼은 앱마다 입점비. 돌려주는 글 한 줄
 function launchFee(s, A, pi, expense) {
   const V = s.vibe, F = FEE[A.ch]; if (!F) return ""; V.reg = V.reg || {}; const L = [];
@@ -125,5 +126,5 @@ export function setIcon(A, c, g) { const o = iconOf(A); A.ic = { c: Number.isInt
 export function designIcon(s, A, expense) { if (A.ic?.d) return { ok: false, msg: "이미 디자이너가 만든 아이콘이에요" }; const v = Math.round(ICON.design * (s.pi || 1)); if ((s.cash || 0) < v) return { ok: false, msg: "현금이 모자라요" }; expense(v); const o = iconOf(A); A.ic = { c: o.c, g: o.g, d: 1 }; A.buzz = Math.min(80, (A.buzz || 0) + 5); return { ok: true, msg: `디자이너에게 아이콘을 맡겼다(${won(v)}). 장터에서 눈에 확 띈다` }; }
 export function rename(A, nm) { nm = String(nm ?? "").replace(/\s+/g, " ").trim(); if (nm.length < 2 || nm.length > 16) return { ok: false, msg: "이름은 2~16자예요" }; A.nm = nm; A.nmU = 1; return { ok: true, msg: `앱 이름을 ${jo(`'${nm}'`, "으로", "로")} 바꿨어요` }; }
 // 장터 화면 숫자: 별점 · 리뷰 수
-export function rating(A) { const b = { hit: 4.8, buzz: 4.5, meh: 4.0, flop: 3.1 }[A?.vd] ?? 4.0; return Math.max(2.5, Math.min(4.9, Math.round((b + Math.min(0.2, (A.upd || 0) * 0.04) - Math.min(0.4, (A.clN || 0) * 0.1) - Math.max(0, (A.churn || 0.06) - 0.06) * 3) * 10) / 10)); }
-export const reviewN = (A) => Math.max(1, Math.round((A?.best || A?.users || 0) * 0.08));
+export function rating(A) { const b = { hit: 4.8, buzz: 4.5, meh: 4.0, flop: 3.1 }[A?.vd] ?? 4.0; return Math.max(2.5, Math.min(4.9, Math.round((b + Math.min(0.2, (A.upd || 0) * 0.04) + Math.min(0.15, (A.ft || []).filter((x) => !x.paid).length * 0.05) - Math.min(0.3, (A.cmp || 0) * 0.1) - Math.min(0.4, (A.clN || 0) * 0.1) - Math.max(0, (A.churn || 0.06) - 0.06) * 3) * 10) / 10)); }
+export const reviewN = (A) => Math.max(1, Math.round((A?.best || A?.users || 0) * 0.08 * (1 + 0.25 * Math.min(4, A?.rvB || 0))));

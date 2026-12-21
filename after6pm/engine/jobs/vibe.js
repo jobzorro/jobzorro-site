@@ -10,6 +10,8 @@ import { hashStr } from "../rng.js"; // 12-01 앱 공방: 궁합표·기획 카�
 import * as SJ from "../sj.js"; // 초반 고생 배율(ramp)
 import * as BM from "./vibe_bm.js"; /* 12-20 내 앱 BM 캔버스 묶음 A(스위치 VB_BM_ON) */
 export { BM };
+import * as BM2 from "./vibe_bm2.js"; /* 12-21 BM 묶음 B(스위치 VB_BM2_ON) */
+export { BM2 };
 import * as VO from "./vibe_own.js"; /* 12-20 '내 것을 만들어야 한다'(스위치 VB_OWN_ON) */
 import * as VBS from "./vibe_stage.js"; // 11-30 보드 단계화(스위치 VB_STAGE_ON 이 꺼져 있으면 아무 일도 안 한다)
 import * as VR from "../vb_rpg.js"; // 12-15 분야 RPG(숨김 스위치 VB_RPG_ON, 기본 꺼짐)
@@ -384,14 +386,14 @@ function ivWho(s) { const c = planCards(s), probs = c.prob.map((x) => x.k), iv =
 export function appCap(s, a) {
   const V = s.vibe, A = appOf(s, a); if (!A) return 0; const py = PAYS[A.pay] || PAYS.sub, pr = py.fixP ? 2 : A.price || 2;
   const n = liveApps(s).filter((x) => onAir(x) && x.st === "live").length;
-  return Math.round((VB_BAL.appBase + VB_BAL.appLv * V.lv + V.rep * VB_BAL.appRep) * Math.pow(2 / pr, 0.9) * (A.focus ? 1.2 : 1) * (V.bigFree > 0 ? 0.7 : 1) * (A.web ? VB_F30.store.webCap : 1) * appDomMul(s, A) * appClone(A) * (VB_APP.mul[A.vd] ?? 1) * py.cap * BM.capK(A) / (1 + VB_APP.split * Math.max(0, n - 1)));
+  return Math.round((VB_BAL.appBase + VB_BAL.appLv * V.lv + V.rep * VB_BAL.appRep) * Math.pow(2 / pr, 0.9) * (A.focus ? 1.2 : 1) * (V.bigFree > 0 ? 0.7 : 1) * (A.web ? VB_F30.store.webCap : 1) * appDomMul(s, A) * appClone(A) * (VB_APP.mul[A.vd] ?? 1) * py.cap * BM.capK(A) * BM2.capK(A) / (1 + VB_APP.split * Math.max(0, n - 1))); /* 12-21 묶음 B: 만든 기능 */
 }
 // 서버비·달 매출: A 를 주면 그 앱, 안 주면 운영 중 앱 전부의 합
 const each = (s, a, f) => (a ? (onAir(appOf(s, a)) ? f(appOf(s, a)) : 0) : liveApps(s).filter(onAir).reduce((x, A) => x + f(A), 0));
 export const appServer = (s, a) => each(s, a, (A) => Math.round((3 + (A.users || 0) * 0.03) * SYN.pi(s)));
 export const payUsers = (u, k = 1, e = VB_APP.payE) => { const U = VB_APP.payU0 * k; u = Math.max(0, u || 0); return u <= U ? u : U * Math.pow(u / U, e); };
 const hitK = (A) => (A?.vd === "hit" ? VB_APP.hitPay.k : 1), hitE = (A) => (A?.vd === "hit" ? VB_APP.hitPay.e : VB_APP.payE); // 12-02 대박 앱 유료 전환 // 돈을 내는 사용자(어림)
-export const mrr = (s, a) => each(s, a, (A) => Math.round(payUsers(A.users, (PAYS[A.pay]?.lin || 1) * hitK(A), hitE(A)) * (A.price || 2) * (PAYS[A.pay]?.arpu ?? 1) * BM.revK(A, A.pay) * D.sideK("vibe", s.vibe?.lv) * SYN.pi(s))); // 반복 매출(한 번 구매의 새 사용자 매출은 달 마감에서 따로)
+export const mrr = (s, a) => each(s, a, (A) => Math.round(payUsers(A.users, (PAYS[A.pay]?.lin || 1) * hitK(A), hitE(A)) * (A.price || 2) * (PAYS[A.pay]?.arpu ?? 1) * BM.revK(A, A.pay) * BM2.revK(A) * D.sideK("vibe", s.vibe?.lv) * SYN.pi(s))); // 반복 매출(한 번 구매의 새 사용자 매출은 달 마감에서 따로)
 export const appAiCall = (s, a) => each(s, a, (A) => (A.ai ? (A.users || 0) * VB_APP.ai.call * SYN.pi(s) * (s.vibe.aiX || 1) : 0));
 export const appValue = (s, a, k = VB_APP.sell) => { const A = appOf(s, a); if (!onAir(A)) return 0; return Math.max(A.st === "flop" ? 0 : 30, Math.round(((mrr(s, A) + (A.onceM || 0)) * subK(s) - appServer(s, A) - appAiCall(s, A)) * k)); }; /* QA 12-20: 판 값도 실제 들어오는 매출(내 앱 배율)로 */
 // 이번 달 AI 비용 어림: 코디 구독 + 작업 사용량(이번 달 만든 칸) + 앱 AI 호출비. 요금 인상 배율(aiX) 반영
@@ -405,7 +407,7 @@ export const appLine = (s) => { const t = appTally(s); return t.n ? `낸 앱 ${t
 function logApp(s, A) {
   const V = s.vibe; V.appLog = V.appLog || []; let e = V.appLog.find((x) => x.id === A.id);
   if (!e) { e = { id: A.id }; V.appLog.push(e); if (V.appLog.length > 60) V.appLog.shift(); }
-  Object.assign(e, { ...(A.ch ? { ch: A.ch, pr: A.pr } : {}), ...(A.ic ? { ic: A.ic } : {}), nm: A.nm, who: A.who, prob: A.prob, pay: A.pay, vd: A.vd, sc: A.sc, best: Math.max(e.best || 0, A.best || 0, A.users || 0), t0: A.t0, st: A.st, ...(A.piv ? { piv: 1 } : {}), ...(A.soldAmt ? { sold: A.soldAmt } : {}), ...(A.st === "closed" || A.st === "sold" ? { t1: s.t } : {}) });
+  Object.assign(e, { ...(A.ch ? { ch: A.ch, pr: A.pr } : {}), ...(A.ft?.length ? { ft: A.ft.map((x) => ({ ...x })) } : {}), ...(A.ms ? { ms: { ...A.ms } } : {}), ...(A.chg ? { chg: A.chg } : {}), ...(A.ic ? { ic: A.ic } : {}), nm: A.nm, who: A.who, prob: A.prob, pay: A.pay, vd: A.vd, sc: A.sc, best: Math.max(e.best || 0, A.best || 0, A.users || 0), t0: A.t0, st: A.st, ...(A.piv ? { piv: 1 } : {}), ...(A.soldAmt ? { sold: A.soldAmt } : {}), ...(A.st === "closed" || A.st === "sold" ? { t1: s.t } : {}) });
   return e;
 }
 const openProj = (V) => V.projects.filter((p) => !p.lock); // 검수 답을 기다리는 건(lock)은 이번 달에 못 만진다
@@ -832,8 +834,8 @@ export function startApp(s, pick) {
   if (BM.on()) { pick = { ...pick, ch: BM.CH[pick.ch] ? pick.ch : (rpgOn(s) && VR.WEB_STK.includes(pick.sk) ? "web" : "store"), pr: BM.PR[pick.pr] ? pick.pr : "log" }; if (pick.ch === "store" && rpgOn(s) && VR.WEB_STK.includes(pick.sk)) pick.ch = "web"; } /* 12-20 BM: 예전 호출·봇은 장터 · 개발 일지. 웹·노코드 스택은 장터에 못 올린다 */
   const sc = planScore(s, pick, R(s)), w = WHO[pick.who];
   const mx = mixOk(s, pick); if (mx) s.vibe.rpg.lt.mxN++; // 12-15 묶음 6: 섞은 앱 기획
-  const plan = { who: pick.who, prob: pick.prob, pay: pick.pay, total: sc.total, parts: sc.parts, hint: sc.hint, ...(rpgOn(s) ? { sk: pick.sk } : {}), ...(mx ? { mx: pick.mx } : {}), ...(BM.on() ? { ch: pick.ch, pr: pick.pr } : {}) };
-  V.projects.push({ id: "P" + (++V.seq), own: "app", ind: w.ind || "biz", nm: `내 앱: ${w.n}용 ${PROBS[pick.prob].n} 앱`, need: sc.need, done: 0, price: 0, plan, ...(w.dom ? { dom: w.dom } : {}) });
+  const plan = { who: pick.who, prob: pick.prob, pay: pick.pay, total: sc.total, parts: sc.parts, hint: sc.hint, ...(rpgOn(s) ? { sk: pick.sk } : {}), ...(mx ? { mx: pick.mx } : {}), ...(BM.on() ? { ch: pick.ch, pr: pick.pr } : {}), ...(BM2.on() && BM2.cleanName(pick.nm) ? { nm: BM2.cleanName(pick.nm) } : {}) }; /* 12-21 묶음 B: 출시 전 이름 */
+  V.projects.push({ id: "P" + (++V.seq), own: "app", ind: w.ind || "biz", nm: plan.nm ? `내 앱: '${plan.nm}'` : `내 앱: ${w.n}용 ${PROBS[pick.prob].n} 앱`, need: sc.need, done: 0, price: 0, plan, ...(w.dom ? { dom: w.dom } : {}) });
   V.appMade = (V.appMade || 0) + 1;
   return { ok: true, msg: `기획 점수 ${sc.total}. 만들기 ${sc.need}칸, '코디로 만들기'로 완성해요`, plan };
 }
@@ -846,6 +848,14 @@ export function closeApp(s, id) {
   log(s, `바이브코딩: '${A.nm}' 서비스 종료(${A.users ? `마지막 사용자 ${A.users}명` : "남은 사용자 없음"})`, "work");
   return { ok: true, msg: `'${A.nm}' 서버를 내렸다. 사용자 ${A.users}명에게 종료 안내 메일을 보냈다.` };
 }
+// 12-21 묶음 B: BM 한 칸 바꾸기(어디에 올리나 · 어떻게 돈을 받나), 1년에 한 번
+export function appChange(s, id, kind, v) {
+  const A = appOf(s, id); if (!A) return { ok: false, msg: "앱이 없어요" };
+  const x = BM2.change(s, A, kind, v, { pi: SYN.pi(s), PAYS, webOnly: rpgOn(s) && VR.WEB_STK.includes(A.sk), expense: (val, n) => expense(s, `바이브코딩 ${n || "채널 비용"}`, val) });
+  if (x.ok) { log(s, `바이브코딩: ${x.msg}`, "work"); logApp(s, A); }
+  return x;
+}
+export const appChangeOk = (s, A) => BM2.chgOk(s, A);
 // 지금 값에 팔기(월 순이익 × 12). 인수 제안(e11)은 × 20
 export function sellApp(s, id, k = VB_APP.sell) {
   const V = s.vibe, A = appOf(s, id); if (!A || !onAir(A)) return { ok: false, msg: "팔 수 있는 앱이 없어요" };
@@ -1041,7 +1051,7 @@ function modelScene(s) {
 const xScene = (s, A, sc) => { s._vbX = { id: A.id }; return { kind: "event", tag: "바이브코딩", vbId: A.id, ...sc }; };
 function newApp(s, plan) {
   const V = s.vibe, w = WHO[plan.who] || WHO.biz; V.apps = V.apps || [];
-  const A = { id: "A" + (++V.appN), nm: appName(s, plan.who, plan.prob), who: plan.who, prob: plan.prob, pay: plan.pay, ai: !!PROBS[plan.prob]?.ai, st: "live", vd: null, users: 0, price: 2, buzz: 10, clW: 0, clN: 0, t0: s.t, best: 0, sc: plan.total, ind: w.ind || "biz", focus: false, ...(w.dom ? { dom: w.dom } : {}), ...(plan.sk && rpgOn(s) ? { sk: plan.sk } : {}), ...(plan.mx && rpgOn(s) ? { mx: plan.mx } : {}), ...(BM.on() && BM.CH[plan.ch] ? { ch: plan.ch, pr: plan.pr, ...(plan.ch === "web" ? { web: true } : {}) } : {}) };
+  const A = { id: "A" + (++V.appN), nm: plan.nm || appName(s, plan.who, plan.prob), ...(plan.nm ? { nmU: 1 } : {}), who: plan.who, prob: plan.prob, pay: plan.pay, ai: !!PROBS[plan.prob]?.ai, st: "live", vd: null, users: 0, price: 2, buzz: 10, clW: 0, clN: 0, t0: s.t, best: 0, sc: plan.total, ind: w.ind || "biz", focus: false, ...(w.dom ? { dom: w.dom } : {}), ...(plan.sk && rpgOn(s) ? { sk: plan.sk } : {}), ...(plan.mx && rpgOn(s) ? { mx: plan.mx } : {}), ...(BM.on() && BM.CH[plan.ch] ? { ch: plan.ch, pr: plan.pr, ...(plan.ch === "web" ? { web: true } : {}) } : {}) };
   V.apps.push(A); return A;
 }
 // 예전 저장에서 만들던 앱(기획 없음): 보통 기획으로
@@ -1226,9 +1236,9 @@ export default {
       }
       if (a0 === "upd" || a0 === "app" || a0 === "appdom" || (!openProj(V).length && topApp(s))) {
         const A = tA && onAir(tA) ? tA : topApp(s); if (!A) return { lines: ["앱이 없어요"], msg: "" };
-        if (!A.web && r.chance(VB_F30.store.updRej)) return { lines: [`'${A.nm}' 업데이트 심사 거절: 이번 기능은 다음에`], msg: "\"최소 기능 요건 미달.\" 같은 기능을 지난달엔 통과시켜 줬다." };
-        A.buzz = Math.min(60, A.buzz + 10 * u); A.upd = (A.upd || 0) + 1;
-        return { lines: [`'${A.nm}' 기능 업데이트 (화제 +${Math.round(10 * u)})`], msg: r.pick(["\"정기 결제 알림 기능 넣어 줘.\" 코디가 20분 만에 만들었다. 테스트는 내가 두 시간.", "사용자 요청 게시판의 1등 기능을 넣었다. 댓글에 하트가 달렸다."]) };
+        if (!A.web && BM.reviewed(A) && r.chance(VB_F30.store.updRej)) /* QA 12-21: 장터 밖 채널은 업데이트 심사가 없다 */ return { lines: [`'${A.nm}' 업데이트 심사 거절: 이번 기능은 다음에`], msg: "\"최소 기능 요건 미달.\" 같은 기능을 지난달엔 통과시켜 줬다." };
+        A.buzz = Math.min(60, A.buzz + 10 * u); A.upd = (A.upd || 0) + 1; const fq = BM2.featStep(s, A, u); /* 12-21 묶음 B: 요청 기능 칸 */
+        return { lines: [`'${A.nm}' 기능 업데이트 (화제 +${Math.round(10 * u)})`, ...fq], msg: r.pick(["\"정기 결제 알림 기능 넣어 줘.\" 코디가 20분 만에 만들었다. 테스트는 내가 두 시간.", "사용자 요청 게시판의 1등 기능을 넣었다. 댓글에 하트가 달렸다."]) };
       }
       const p = curProj(V, arg); const first = p.own === "site" && p.done === 0, firstPaid = !p.own && V.delivered === 0 && p.done === 0 && !V.seen.includes("e04");
       p.done = Math.round((p.done + (VR.VB_RPG_ON && V.rpg && !p.own ? rpgU(s, p, u) : u)) * 10) / 10; // 12-15 묶음 2: Lv1~3 속도
@@ -1329,7 +1339,7 @@ export default {
       let grow = Math.max(0, cap - A.users) * (0.1 + A.buzz / 300) * (0.6 + 0.4 * q) * (gen ? VB_CH.x.appOutGrow : 1);
       if (A.wait > 0) { grow *= 0.5; A.wait--; } // 서버 터짐 → 대기 명단
       let churn = 0.06 - (SYN.on(s, "vb_num") ? 0.015 : 0) - V.tech / 2500 + (1 - q) * 0.05 + (V.bigFree > 0 ? 0.05 : 0) - (A.focus ? 0.01 : 0);
-      churn += (A.noPay ? VB_F30.store.noPayChurn : 0) + (gen ? VB_CH.x.appOutChurn : 0) + B.churn * (A.clW || 0) - tx(s, "churn") - (probF(A.prob) === "game" ? tx(s, "gChurn") : 0) + BM.churnD(A); /* 12-20 BM: 채널마다 해지 */ // 묶음 5: 트리 해지 칸
+      churn += (A.noPay ? VB_F30.store.noPayChurn : 0) + (gen ? VB_CH.x.appOutChurn : 0) + B.churn * (A.clW || 0) - tx(s, "churn") - (probF(A.prob) === "game" ? tx(s, "gChurn") : 0) + BM.churnD(A) + BM2.churnD(A); /* 12-20 BM: 채널마다 해지 · 12-21 묶음 B: 만든 기능 · 불만 */ // 묶음 5: 트리 해지 칸
       if (!py.fixP && A.price > appPriceMax(s, A)) A.price = appPriceMax(s, A);
       churn = clamp(Math.max(churn * (A.users > cap ? 1.5 : 1), A.users > cap ? (A.users - cap) / A.users * VB_APP.over : 0), 0.015, 0.25); // 12-01 한도를 넘은 사용자는 몇 달 안에 빠진다(앱이 늘어 한도가 줄면 기존 앱도 줄어든다)
       A.users = Math.max(0, Math.round(A.users + grow - A.users * churn + r.normal() * Math.sqrt(A.users + 1) * 0.5));
@@ -1344,8 +1354,8 @@ export default {
       if (A.srvQ && s.t > (A.lt ?? A.t0)) { A.srvQ = 0; scenes.push(serverScene(s, A)); }
       // 12-01 따라 만든 앱(B): 입소문·대박 앱에만. 해마다(유행 문제는 8달마다) 한 달에 하나까지
       if (!clDone && compOn("b") && A.st === "live" && (A.vd === "buzz" || A.vd === "hit") && s.t - (A.clT ?? A.lt ?? A.t0 ?? 0) >= (V.trend?.k === A.prob ? B.gapHot : B.gap) && r.chance(B.p)) { clDone = true; A.clT = s.t; A.clN = (A.clN || 0) + 1; scenes.push(cloneScene(s, A)); }
-      const o1 = py.once ? Math.round(Math.max(0, grow) * (payUsers(A.users, hitK(A), hitE(A)) / Math.max(1, A.users)) * (A.price || 2) * py.once * BM.revK(A, A.pay) * pi) : 0; A.onceM = o1; /* QA 12-20: 채널 배율 */
-      mr += mrr(s, A); onceIn += o1; srv += appServer(s, A);
+      const o1 = py.once ? Math.round(Math.max(0, grow) * (payUsers(A.users, hitK(A), hitE(A)) / Math.max(1, A.users)) * (A.price || 2) * py.once * BM.revK(A, A.pay) * BM2.revK(A) * pi) : 0; A.onceM = o1; /* QA 12-20: 채널 배율 */
+      mr += mrr(s, A); onceIn += o1; srv += appServer(s, A); BM2.msTick(s, A, Math.round((mrr(s, A) + o1) * subK(s)), notes); /* 12-21 묶음 B: 이정표 */
       if (A.best >= 30 && A.users < 8 && !A.lowN) { A.lowN = 1; notes.push(`'${A.nm}' 사용자가 한 자릿수로 줄었다. 접을지 고민해야 할 때`); }
       logApp(s, A);
     }
@@ -1425,6 +1435,7 @@ export default {
     }
     if (VR.VB_RPG_ON && V.rpg) rpgTick(s, r, notes, scenes); // 12-15 분야 RPG 묶음 2: 연결·게임 문·벽 장면·출강(사건 뒤라 사건 빈도를 안 건드린다)
     VO.tick(s, scenes); /* 12-20 내 것을 만들어야 한다: 거래처 한마디 · 13~15년 차 갈림길 · 남의 일 없는 달 */
+    BM2.tick(s, r, scenes, liveApps(s).filter(onAir)); /* 12-21 묶음 B: 사용자 목소리 카드(QA: 내 것 장면 뒤 · 그달 바이브 장면이 있으면 다음 달) */
     return Math.round(profit);
   },
   idle(s) { for (const A of liveApps(s)) A.users = Math.round((A.users || 0) * 0.85); },
@@ -1479,7 +1490,8 @@ export default {
       L.n++; L.m = {}; L.re = 0; R.pt = (R.pt || 0) + 1; log(s, `바이브코딩 ${FN(f)} '${nm}'을 넘었다`, "work");
       return [`${FN(f)} '${nm}'을 넘었다`, `${FN(f)} Lv${VR.gLv(R, f)} ${VR.lvName(VR.gLv(R, f))}`, ...gxpAdd(s, f, VR.VB_G.xp.wall)];
     },
-    vb_own(s, r, i, ok, sc) { return VO.pick(s, i, sc); }, /* 12-20 내 것을 만들어야 한다 */
+    vb_own(s, r, i, ok, sc) { return VO.pick(s, i, sc); },
+    vb_voice(s, r, i, ok, sc) { return BM2.pick(s, scApp(s, sc), i, sc); }, /* 12-21 묶음 B: 사용자 목소리 */ /* 12-20 내 것을 만들어야 한다 */
     vb_clone(s, r, i, ok, sc) { // 12-01 앱 공방: 앱 id 기준, 대응 넷(cut · upd · sell · ignore)
       const A = scApp(s, sc), B = VB_COMP_K.b; s._vbClone = null; if (!A || !onAir(A)) return [];
       const k = pickKey(sc, i) || ["cut", "upd", "sell", "ignore"][i] || "ignore";
