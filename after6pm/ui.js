@@ -3493,7 +3493,7 @@ function flowTest(months) {
     // 홈 바로 하기
     ui.page = "home"; render(); for (const b of [...$app.querySelectorAll(".grid4 [data-act]")].slice(0, 4)) { b.click(); clearModal(); ui.page = "home"; render(); }
     // 나 페이지 투자
-    ui.page = "me"; ui.meTab = "money"; render(); click('[data-inv="100"]'); // 12-04 한 화면 2차: 투자 조절은 나·돈 '돈' 탭
+    ui.page = "me"; ui.meTab = "money"; render(); click('[data-inv="1000"]'); // 12-04 한 화면 2차: 투자 조절은 나·돈 '돈' 탭
     ui.page = "home"; render(); click("[data-end]"); clearModal(); clearModal();
     log.push(`${S.age.toFixed(1)}세 현금 ${Math.round(S.cash)} 투잡 ${S.sj.active.join("+")} 지점 ${S.pr.rooms.length} 컨설팅 ${S.cs.open ? "O" : "X"} 인연 ${Object.keys(S.rel).length} 취미 ${S.hb.joined.map((h) => S.hb.cnt[h]).join("/")}`);
   }

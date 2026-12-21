@@ -697,6 +697,7 @@ const _envOn = (k) => typeof process !== "undefined" && !!process.env?.[k], _has
 // 11-28 대표 "스위치 켜서 진행": 다섯 스위치를 기본으로 켠다. 끄는 길은 시험용으로만 남긴다(봇은 환경변수 CWON=0 처럼, 화면은 주소에 -cwoff · -byoff · -cs2off · -tu2off · -undoff)
 const _sw = (ek, hk) => !((typeof process !== "undefined" && process.env?.[ek] === "0") || _hashOn(hk + "off"));
 export const VB_BM_ON = _sw("VBBM", "-vbbm");
+export const WEDLINE_ON = _sw("WEDL", "-wedl"); /* 12-21 대표 "결혼하고나면 이혼하기전까지 모든 하트가 네모 · 말투 변경 · 들이대면 하트로 바뀌는 타입 · 칼같이 끊는 타입 · 호감 70 속앓이 · 애있으면 바람 절대 안 되게" (engine/wedline.js) */
 export const VB_BM2_ON = _sw("VBBM2", "-vbbm2"); /* 12-21 대표 "묶음B도 이어서해줘": 사용자 목소리 카드 · BM 한 칸 바꾸기 · 출시 전 이름 · 이정표 */ /* 12-20 대표 "BM(비즈니스모델)구조 설계하는 것을 좀 잡아주도록해 누굴타겟으로 뭘, 어디에 올려서 어떻게" → "묶음 A부터": 내 앱 기획에 어디에 올려·어떻게 알릴까 두 칸 · 누구×어디 궁합 · 고객 인터뷰(jobs/vibe_bm.js). 끄기 VBBM=0 · 주소 -vbbmoff */
 export const VB_OWN_ON = _sw("VBOWN2", "-vbown"); /* 12-20 대표 "바이브코딩은 본인의 것 만드냐 못만드냐에 따라": 시장 온도(하락)는 남의 일(외주·유지보수)에만, 내 앱 매출은 안 눌림. 끄기 VBOWN2=0 · 주소 -vbownoff */
 export const IGMV2_ON = _sw("IGMV2", "-igmv2"); /* 12-20 대표 "플랫폼 전환을 좀 늘려서 50살전까지" · "마지막 이사 때는 90%정도": 인별 대세 이사를 인별 시작부터 세고 간격 5~6년, 판 마지막 이사는 팔로워 90%가 따라온다. 끄기 IGMV2=0 · 주소 -igmv2off */
