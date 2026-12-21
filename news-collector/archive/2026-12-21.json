@@ -1,0 +1,536 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-21",
+  "generated_at": "2026-12-21 08:33",
+  "stats": {
+    "collected": 2188,
+    "deduped": 2029,
+    "recent": 764,
+    "fresh": 569,
+    "relevant": 85,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "사람인 조사 “기업 66.2%, AI 확산에 따라 신입사원 채용 평가 기준 바뀌었다”",
+          "lead": "AI의 확산에 따라 기업이 신입사원을 뽑는 기준에도 변화가 큰 것으로 나타났다.커리어 플랫폼 사람인(대표 황현순)이 기업 284개사를 대상으로 ‘AI 시대 인재상",
+          "summary": "",
+          "url": "https://www.emoneynews.co.kr/news/articleView.html?idxno=200311",
+          "source": "이머니뉴스",
+          "published": "2026-12-21 08:17",
+          "score": 16,
+          "keywords": [
+            "신입사원",
+            "채용",
+            "신입"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "사람인 조사, 기업 66.2%가 AI 확산에 신입 채용 기준 바꿔",
+              "source": "싱글리스트",
+              "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9pTTkyN2xOa083eGx2R3Y1Mmx2MjUtYm1ERS1IVy1WdGx0RjJzQXoyQ2ZtbllGWkFJenZEVWxGTmdUbnNGWEdtTXY2ZUlzdEVERTc0VlNjUmVhWXcycDBEQzAyS1RXQQ?oc=5"
+            }
+          ],
+          "ai_line": "사람인 조사에서 기업 284개사 중 66.2%가 AI 확산으로 신입 평가 기준이 바뀌었다고 답했다.",
+          "ai_why": "신입분들, 3월 공채 전에 AI 활용 경험을 구체적 사례로 정리해 두세요. 기준은 바뀌었는데 준비가 그대로면 그만큼 손해거든요?",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "日 반도체, 확장서 '속도 조절'로…히로시마 팹 채용 절반으로 축소",
+          "lead": "일본 정부 보조금을 업고 팹 증설에 속도를 내던 현지 반도체 거점들이 지역의 주거·교통·인력 수용 한계에 부딪히면서 외형 확장 일변도에서 '확장 속도 조절'로 기조가 바뀌고 있다.",
+          "summary": "19일 업계에 따르면 마이크론의 일본 히로시마 팹은 매년 500명 이상을 뽑던 충원 규모를 사실상 절반 수준으로 줄이기로 했다. 노사카 코타 마이크론재팬 사장은 이달 “2027년 봄 약 300명 신규 채용을 포함해 2030년까지 약 1000명을 채용할 계획”이라고 밝",
+          "url": "https://www.etnews.com/20261218000457",
+          "source": "전자신문",
+          "published": "2026-12-19 14:18",
+          "score": 14,
+          "keywords": [
+            "채용"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "마이크론 히로시마 팹이 매년 500명 이상 뽑던 충원 규모를 절반 수준으로 줄이기로 했다.",
+          "ai_why": "보조금으로 키운 반도체 확장도 속도 조절에 들어갔습니다. 해외 반도체 취업을 노리던 신입은 국내 공채도 함께 준비하세요.",
+          "ai_tags": [
+            "공통",
+            "개발"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "정년 65세 시대 열리나.. 고령층 고용 안정·청년 채용 '기로' > 뉴스",
+          "lead": "당정청, 경제부총리 단장 상생고용추진단 구성해 세대별 영향 점검법정 정년 65세 추진 속도 조절…노사·청년층 의견 수렴에 무게대기업·제조업 고령층 혜택 집중 우려…청년 신규 채용 위축 가능성임금체계 개편·중소기업 지원 관건…세대 간 고용 갈등 해소 과제",
+          "summary": "",
+          "url": "http://www.gdaily.kr/bbs/board.php?bo_table=news&wr_id=23516",
+          "source": "지데일리",
+          "published": "2026-12-21 07:22",
+          "score": 0,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "당정청이 법정 정년 65세 추진 속도를 조절하며 청년 채용 위축 우려를 점검하기로 했다.",
+          "ai_why": "40대분들, 정년 연장만 믿고 버티는 전략은 위험합니다. 혜택이 대기업·제조업에 쏠릴 수 있어 결국 회사 체급이 관건이거든요.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "SNS에 정치 글 올렸다고 해고당한 여성…직장 잃고 6억 보상받은 이유가",
+          "lead": "개인 페이스북에 정치적 견해를 담은 글을 올렸다가 일자리를 잃은 미국의 79세 공무원이 주정부로부터 40만달러(약 6억원)를 지급받게 됐다.",
+          "summary": "직장 밖에서 이뤄진 개인의 정치적 표현을 이유로 공무원을 해고할 수 있는지를 둘러싼 논란이 합의로 마무리되면서 미국 공직사회의 표현의 자유 문제가 다시 주목받고 있다. 17일(현지시간) AP통신 등에 따르면 미국 테네시주 정부는 전직 주정부 직원 팸 오언스에게 40만달러를 지급하기로 합의했다. 오언스는 테",
+          "url": "https://www.etnews.com/20261220000069",
+          "source": "전자신문",
+          "published": "2026-12-20 16:50",
+          "score": 25,
+          "keywords": [
+            "해고",
+            "보상",
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "미국 테네시주가 SNS 정치 글로 해고된 전직 공무원에게 40만달러를 지급하기로 합의했다.",
+          "ai_why": "재직자분들, 한국에서 SNS 정치 글은 평판 조회 때 리스크가 됩니다. 이직 시즌 전에 공개 계정부터 점검하세요.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "포용·보안·교차… 금융권 연말 인사 막바지",
+          "lead": "금융권이 연말 인사와 조직개편을 통해 내년 경영 전략의 밑그림을 드러내고 있다.",
+          "summary": "금융당국과 주요 금융회사는 포용금융과 정보보호 조직을 강화했고, 은행과 비은행의 경계를 넘는 교차 발탁도 늘었다. 1970년대생 임원 전진 배치도 눈에 띈다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261221031002",
+          "source": "서울신문",
+          "published": "2026-12-21 01:14",
+          "score": 19,
+          "keywords": [
+            "인사"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "금융권이 포용금융·정보보호 조직을 강화하고 1970년대생 임원을 전진 배치했다.",
+          "ai_why": "금융권 경력직은 정보보호·포용금융 관련 경험을 지금 정리해 두세요. 조직을 키운 쪽에서 내년 채용이 나오거든요?",
+          "ai_tags": [
+            "기획",
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "은행권 '영업용' 신용평가체계 손본다",
+          "lead": "금융감독원이 은행권 기업 신용평가체계 손질에 나섰다.",
+          "summary": "전체 여신 가운데 신용등급을 조정할 수 있는 금액을 제한하는 방안 등을 검토한다. 금감원이 외부감사 대상 기업(외감기업)의 신용평가 실태를 들여다본 결과 여신금액 기준으로 볼 때 등급 상향조정이 과도한 수준으로 파악됐다.",
+          "url": "https://www.mt.co.kr/finance/2026/12/21/2026122019072926886",
+          "source": "머니투데이",
+          "published": "2026-12-21 03:00",
+          "score": 18,
+          "keywords": [
+            "평가"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "금감원이 외감기업 신용등급 상향이 과도하다고 보고 등급 조정 가능 금액 제한을 검토한다.",
+          "ai_why": "은행 기업금융·여신 지망생은 이 이슈를 면접용 시사로 준비하세요. 영업보다 리스크 관리 역량이 더 중시될 신호입니다.",
+          "ai_tags": [
+            "재무",
+            "영업"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "연말 대목인데 주류업계 눈물⋯ 근속 5년차도 희망퇴직",
+          "lead": "경기침체로 송년회가 줄고 술을 적게 마시는 회식 문화가 정착하면서 주류업계의 시름이 이어지고 있다.",
+          "summary": "연말 대목인데도 근속 5년 이상 직원을 대상으로 희망퇴직 신청을 받는 곳까지 등장했다. 지난 19일 유튜브 채널 ‘tv 뉴시스’의 ‘5분 정독’에서는 국내 주류업계의 위",
+          "url": "https://www.kmib.co.kr/article/20261221500099",
+          "source": "국민일보",
+          "published": "2026-12-21 07:58",
+          "score": 17,
+          "keywords": [
+            "희망퇴직"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "사라진 송년회에 주류업계 '비상'…연말 대목 대신 희망퇴직",
+              "source": "뉴시스",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1WbUNuX1dDMDFaMFVCaGpyM3RsVVVIOUhVeUIwc3pLNmlGSElobTFVSVI3M3FtNy1rWDZPWDNNVzJqNHBlTmFiY013SjJNcnNfYmxHaFU4Um1qbTRnVzQxZtIBeEFVX3lxTE9PLXROdHBjcEcxb1loeUNuLXQ5VDlBWmdzXzRURXVfSDhhc1BLYlVaX2hyaFIxSVBHdk5QbWVEQ0VUOVpwdlUyWUFXREV4WmF4STBzd0tEU3ZYUThZcHhCS2xoandfMW5NaEtTV3Bycy1zOFFpZGFZdw?oc=5"
+            }
+          ],
+          "ai_line": "송년회 감소와 절주 회식 문화로 주류업계가 근속 5년차까지 희망퇴직을 받고 있다.",
+          "ai_why": "5년차까지 희망퇴직이면 업황이 꺾였다는 뜻입니다. 주류업계를 노리던 신입은 실적부터 확인하고, 불확실하면 피하세요.",
+          "ai_tags": [
+            "영업",
+            "마케팅"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "\"월급 250만원 중 200만원 저축\"…직장생활 25년 만에 50억 모은 비결",
+          "lead": "반지하 전셋집에서 신혼생활을 시작해 50억원대 자산가가 된 정선용 남서울대 교수가 직장인의 자산 형성 비결을 공개했다.",
+          "summary": "롯데그룹에서 25년간 직장생활을 한 정 교수는 1997년 결혼해 2020년 퇴직할 당시 50억원 규모의 자산을 마련했다고 밝혔다.",
+          "url": "https://www.mt.co.kr/society/2026/12/21/2026122105473592578",
+          "source": "머니투데이",
+          "published": "2026-12-21 05:57",
+          "score": 17,
+          "keywords": [
+            "직장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "롯데그룹에서 25년 일한 정선용 교수가 퇴직 때까지 50억원대 자산을 모았다고 밝혔다.",
+          "ai_why": "꾸준한 월급이 자산의 기반이라는 사례입니다. 재직자분들은 선퇴사하지 말고 월급 흐름을 지키면서 환승이직을 준비하세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "'최지훈 67억→정수빈 44억→김호령 55억' KIA·한화는 여전히 고민인데... 마지막 31세 중견수는 어디로 가나",
+          "lead": "중견수 보강을 원하는 구단은 여전히 적지 않은데 프리에이전트(FA) 시장에 남은 전문 중견수는 이제 단 한 명이다.",
+          "summary": "마지막 중견수 FA 배정대(31)의 거취에도 자연스레 관심이 쏠린다.",
+          "url": "https://www.mt.co.kr/sports/2026/12/21/2026122016083821284",
+          "source": "머니투데이",
+          "published": "2026-12-21 00:01",
+          "score": 17,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "FA 시장에 남은 전문 중견수는 배정대(31) 한 명으로, 그의 거취에 관심이 쏠린다.",
+          "ai_why": "희소한 포지션이 몸값을 만듭니다. 경력직분들도 시장에서 대체하기 어려운 직무 경험 하나를 만들어 두세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 7,
+          "title": "정기적금 이자가 ‘최고 연 7%’?…‘최고금리’에 혹하지 마세요",
+          "lead": "직장인 A씨는 최근 연 최고 4%대 금리를 주는 은행 적금 가입을 고려했지만 이내 포기했다.",
+          "summary": "적금 상품이 예금 상품보다 높은 금리를 내세우지만 까다로운 우대금리 조건 탓에 가입자가 실제로 받는 평균금리가 상품에 제시된 최고금리를 크게 밑도는 것으로 나타났다. 정기적금' 최고금리는 연 7.00%지만, 지난 10월 신규취급된 이 상품의 평균금리는 연 2.58%에 그쳤다.",
+          "url": "https://www.khan.co.kr/article/202612210600081/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-21 06:00",
+          "score": 15,
+          "keywords": [],
+          "image": null,
+          "related": [],
+          "ai_line": "최고금리 연 7.00% 정기적금의 10월 신규 평균금리가 연 2.58%에 그쳤다.",
+          "ai_why": "연봉 오퍼도 똑같습니다. 오퍼를 받은 경력직은 최고 조건 말고 성과급 지급 조건과 실수령액부터 확인하세요.",
+          "ai_tags": [
+            "재무"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[한미 정상회담]“무역적자 900억달러” 청구서…韓, 반도체 신규 투자·美 에너지 구매 제시",
+          "lead": "도널드 트럼프 미국 대통령이 한·미 정상회담에서 무역적자를 핵심 의제로 꺼내 들었다.",
+          "summary": "주한미군 주둔 비용까지 연계하며 압박 수위를 높였다. 한국은 3500억달러 대미투자의 성실한 이행과 조선 협력, 기업의 반도체 신규 투자, 미국산 에너지 구매 확대를 내세워 방어 논리를 폈다. 관세율은 이번 회담 테이블에 오르지 않았지만 대미투자 집행 속도와 무역수지가 새 통상 과제로 떠올랐다. 트럼프 대통령은 18일(현지시간) 미국 플로리다주 마러라고에서 이",
+          "url": "https://www.etnews.com/20261220000054",
+          "source": "전자신문",
+          "published": "2026-12-20 12:04",
+          "score": 28,
+          "keywords": [
+            "적자",
+            "반도체"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "삼성전자는 투자 확대, 마이크론은 첫 HBM 패키징…‘첨단 반도체 제조거점’ 미국 내 증설 경쟁 고조",
+              "source": "경향신문",
+              "url": "https://www.khan.co.kr/article/202612201636001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news"
+            }
+          ],
+          "ai_line": "한국은 트럼프의 무역적자 압박에 대미투자 이행·반도체 신규 투자·미국산 에너지 구매로 맞섰다.",
+          "ai_why": "대미 투자 집행이 통상 과제로 떠올랐습니다. 해외사업·통상 기획 경력직은 미국 프로젝트 경험을 이력서 앞에 두고 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "구매"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "삼성전자 올해 영업익 70% 범용 D램서 번다…HBM은 한자릿수",
+          "lead": "(서울=연합뉴스) 박초롱 기자 = 삼성전자가 올해 벌어들일 영업이익 가운데 70%가량을 스마트폰, PC, 서버 등에 두루 쓰이는 범용 D램에서 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261219030100003",
+          "source": "연합뉴스",
+          "published": "2026-12-21 06:09",
+          "score": 27,
+          "keywords": [
+            "영업익",
+            "삼성"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "삼성전자 올해 영업이익의 70%가량이 범용 D램에서 나오고 HBM 비중은 한 자릿수다.",
+          "ai_why": "신입분들, 회사 이름보다 어디서 돈을 버는지 보세요. 메모리 쪽 지원자는 범용 D램 사이클을 이해하고 면접에 가셔야 합니다.",
+          "ai_tags": [
+            "기획",
+            "재무"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "‘900억불 적자’ 반복한 트럼프… 관세·대미투자 압박 세진다",
+          "lead": "올해 11월까지 한국의 대미 무역흑자는 1200억 달러로 사상 최대를 기록했다.",
+          "summary": "트럼프 행정부는 이를 근거로 대한국 관세를 25%까지 올릴 수 있다고 압박했고, 백악관은 원전·알래스카 LNG·텍사스 에너지 투자 유치를 주장했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261221002005",
+          "source": "서울신문",
+          "published": "2026-12-21 01:03",
+          "score": 26,
+          "keywords": [
+            "적자"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "시작부터 “적자” 거론하더니 주한미군 철수까지 카드로…트럼프 의중은",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/economy/12238336"
+            },
+            {
+              "title": "트럼프 \"적자 지속 땐 미군 철수\"... 李 \"우리 스스로 대한민국 방어\"",
+              "source": "조선일보",
+              "url": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQWDJWTlBJTktkSmtNRnhUdkswLUJkRjBMUUhwc3RpQ2J5cXJENXU0aEhnMmNOY0Zya1lWMHVvTC03bHFJaWlHOUNHV2t4NzkwNng1NHRxVFM5bzN1ZHBkVVgzd19NVHJ1TGlTdjVZMVlGSmtfVjk1b3otWmhJWkJqdk1RRjVVTWdXcmwyWkFfVWo?oc=5"
+            },
+            {
+              "title": "트럼프 “미국, 한국서 무역적자…좋지만 불공정한 관계” 압박",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/economy/12238347"
+            }
+          ],
+          "ai_line": "올해 11월까지 대미 무역흑자가 1200억달러로 사상 최대를 기록해 관세 25% 압박이 나왔다.",
+          "ai_why": "대미 수출 비중이 큰 회사는 내년 실적 변동성이 커질 수 있습니다. 제조업 지원자는 회사의 미국 매출 비중부터 확인하세요.",
+          "ai_tags": [
+            "영업",
+            "기획"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "대미흑자, 반도체 반짝효과 … 삼전닉스 238조 내놔도 美 추가요구",
+          "lead": "트럼프, 무역흑자 거론하며 투자 압박 '발등의 불'반도체 투톱 선제적 투자에도트럼프 회담내내 노골적 요구당장 추가투자 여력없어 '부담'메모리發 일시적 대미흑자반도체 빼면 되레 12% 감소정부 난감 … 대응책 마련 분주",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12238750",
+          "source": "매일경제",
+          "published": "2026-12-20 17:32",
+          "score": 24,
+          "keywords": [
+            "흑자",
+            "반도체"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "대미 흑자는 반도체 효과였으며 반도체를 빼면 오히려 12% 감소한 것으로 나타났다.",
+          "ai_why": "반도체 외 수출기업은 숫자만큼 좋지 않을 수 있습니다. 경력직은 이직할 회사의 사업보고서 실적부터 보고 판단하세요.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "당정, 정년연장에 청년 고용 대책 마련…경제부총리 직속 추진단 신설",
+          "lead": "더불어민주당과 정부가 정년연장에 따른 청년 고용 위축 우려에 대응하기 위해 경제부총리를 단장으로 하는 ‘상생고용추진단’(가칭)을 신설하고 정년연장에 따른 업종,",
+          "summary": "",
+          "url": "https://biz.heraldcorp.com/article/10975243",
+          "source": "헤럴드경제",
+          "published": "2026-12-20 19:50",
+          "score": 38,
+          "keywords": [
+            "청년 고용",
+            "정년연장",
+            "고용",
+            "대책"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "당정 “상생고용추진단 꾸려 정년연장 영향 점검…청년 일자리 지원”",
+              "source": "동아일보",
+              "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTE4wR3NjWWpFMVZTVTVpdGZKOFl5R2dKQ3FJZHhpdXBxTkZyRzg3eW9LbWhGM2lCYWNNcTV1TmRzeDRwU3MzMURPT3o2b3lYcGxWSGFBSUV1dkhNY2VLaWNtQ2xqZG1zVlcyaVRSZDlqU1FZQ1QxZHhn0gFmQVVfeXFMUFhUY1M2SG0zMDRoY1pmdHhGcnBHbUdLR0RQTzdPX0JyNHdWd3BVMGhfeG16NmN2Zmx2OGd5dW5yTjFzd0lmdkxqbUVZQ2JrX0hHdmZyTTJyRnBwLUlROE5NY3RUOU9R?oc=5"
+            },
+            {
+              "title": "당정 \"상생고용추진단 통해 지원책 마련\"… 정년연장 청년 고용 위축 대비",
+              "source": "한국일보",
+              "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9lcUsteEw3a01GdUQ2WDM0b1V2c2NBWUdFQmxzMXM4TEd0b3FCYU9rTVdWM1g4NGxRWC1LOUlyVTd3UjBBWEZ1d25LNkF2aC1Qd3BzN1RBZjdwNXVKWTNPLVExZE96NktIYUVIV2ZR0gFzQVVfeXFMTWlwMGZjX2VyWl8xdDlMbndVdHR0TVZiMlNmNU5LOWlOb3N4djlBcUxCbmhMUXFQc0ZjdXZxdUtPX2ZGNjhSbTRxUFgteU45MkI5cEpCUWJVZzhYM25IRTMxRjlYUlJTUFJxV191Q3EzRlRtRQ?oc=5"
+            },
+            {
+              "title": "당정 “청년 목소리 듣고 정년연장” 상생고용추진단 구성",
+              "source": "동아일보",
+              "url": "https://news.google.com/rss/articles/CBMid0FVX3lxTFB6cFd2RzRGdzZJVXhoOGtRYWoxUDh6WVFHU09jM0VsbXRVZUkwNUxlMF9wUzJOdjZSeGVtazFXMGhBMDVxNmc1c0EtNzZsMl80V0stdnFsZDB3c3VEdjctRFBYWVFpTFFGQUJWcm00dVNYcUpuUmRN0gFmQVVfeXFMTlNlYUlYRjlFZFI2YWFyLUY3Y1RsaUl2WXBVSWFIQ3NoTks0b1U1UTJJQnZtVjN0NDhzYTR2eXVuOGt6Tld3dUc5dXBvOG9EejYwbUdva0JwSHpQYkVCT0tpVUlzajRn?oc=5"
+            }
+          ],
+          "ai_line": "당정이 정년연장에 따른 청년 고용 위축에 대응하려 상생고용추진단을 신설한다.",
+          "ai_why": "추진단이 결과를 내기까지는 시간이 걸립니다. 신입분들은 정책을 기다리지 말고 3월 공채 준비에 집중하세요.",
+          "ai_tags": [
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "코로나 이후 청년고용률 최저치… 정부·정치권, ‘일자리 창출’ 여건 조성에 힘 좀 써라",
+          "lead": "반도체 초호황으로 올해 수출이 1조 달러를 넘어서고 경제성장률도 3%대로 높아졌다.",
+          "summary": "하지만 청년층 취업자 수는 벌써 2년 넘게 내리 감소했다. 전체 취업자 수 증가폭도 근근이 10만명 안팎을 맴돈다.국가데이터처에 따르면 11월 취업자 수는 2913만9000명으로 전년",
+          "url": "https://www.thescoop.co.kr/news/articleView.html?idxno=312690",
+          "source": "더스쿠프",
+          "published": "2026-12-19 14:04",
+          "score": 34,
+          "keywords": [
+            "고용률",
+            "청년고용",
+            "일자리 창출",
+            "일자리"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "수출 1조 달러와 3%대 성장에도 청년 취업자 수는 2년 넘게 줄었다.",
+          "ai_why": "경기가 좋아도 청년 자리는 안 늘어나는 구조입니다. 중고신입은 경력을 끊지 말고 재직하면서 환승이직을 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "청년고용도, 파병 연장도 ‘탄핵 국면’에 뒷전으로 밀렸다…본회의 연내 처리 대기 의안 22건",
+          "lead": "조희대 대법원장 탄핵소추 여파로 국회 마비가 이어지면서 올해 종료되는 일몰법안 연장도 난항을 겪고 있다.",
+          "summary": "20일 기준 일몰법을 비롯해 내년 예산집행과 신규 제도 시행을 위해 올해 안에 처리돼야 하는 의안은 22개에 달한다. 예금자보호법, 기업구조조정촉진법, 지방교육재정교부금법, 세종특별시특별법, 청년고용촉진특별법 등 5개 법안은 지난 9일 본회의에 상정됐지만, 국민의힘이 대법원장 탄핵소추를 기점으로 모든 법안에 대한 필리버스터 방침을 밝혀 처리되지 못했다.",
+          "url": "https://www.khan.co.kr/article/202612201722001/amp",
+          "source": "경향신문",
+          "published": "2026-12-20 17:22",
+          "score": 29,
+          "keywords": [
+            "청년고용",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "국회 마비로 청년고용촉진특별법 등 연내 처리가 필요한 의안 22건이 묶여 있다.",
+          "ai_why": "공공기관 청년채용을 노리는 분들은 법안 처리 여부를 지켜보며 기다리세요. 다만 민간 공채 준비는 꼭 병행하셔야 합니다.",
+          "ai_tags": [
+            "인사"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[기획] 해고 없이 닫히는 신입 채용…AI 시대 '첫 일자리'가 먼저 줄었다",
+          "lead": "한국 청년 일자리 4년 새 28만5천 개 감소, 94%가 AI 노출 업종에서 나왔다",
+          "summary": "해고 대신 채용을 줄이는 조정…경력 사다리의 첫 칸부터 비고 있다 미국 노동부와 백악관은 16일(현지시간) 인공지능(AI)이 노동시장에 미치는 영향을 추적하는 'SI 워크포스 허브'를 열고 AI가 일자리",
+          "url": "https://welaunch.kr/post/welaunch/nGuQFDcfh5nXWzFYH9E3",
+          "source": "위런치",
+          "published": "2026-12-20 11:04",
+          "score": 20,
+          "keywords": [
+            "AI 시대",
+            "AI",
+            "해고",
+            "일자리"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "한국 청년 일자리가 4년 새 28만5천 개 줄었고 그중 94%가 AI 노출 업종에서 나왔다.",
+          "ai_why": "해고 대신 신입 문이 닫히고 있습니다. 40대는 AI로 일을 줄인 성과를 증명해 두시고, 신입은 중고신입 경로도 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "\"사람 냄새 나는 문체로 바꿔달라\"...故이진우 저서, AI 사용 확률 '96%'",
+          "lead": "지난 19일 방송된 SBS '그것이 알고 싶다'에서는 이씨의 시험 부정행위 의혹과 저서 '브레인 악셀'의 집필 과정을 둘러싼 의혹을 다뤘다.",
+          "summary": "이씨가 출판 관계자에게 AI 문체를 수정해 달라고 의뢰했다는 증언도 나왔다.",
+          "url": "https://www.mt.co.kr/society/2026/12/21/2026122106480899316",
+          "source": "머니투데이",
+          "published": "2026-12-21 07:02",
+          "score": 18,
+          "keywords": [
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "방송에서 고인의 저서에 AI가 사용됐을 확률이 96%라는 분석과 문체 수정 의뢰 증언이 나왔다.",
+          "ai_why": "자소서도 AI 문체는 결국 티가 납니다. 취준생분들은 AI 초안을 쓰더라도 마지막에는 본인 경험과 말투로 다시 쓰세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "“새로운 기회” “창작물 인증”…‘AI 시대’ 변화하는 게임업계",
+          "lead": "몇사람이 글과 그림, 음악에 코딩까지 도맡다시피 하는 인디 게임업계는 인공지능이 창작 업무 전반에 빠르게 스며든 분야로 꼽힌다.",
+          "summary": "이 대표는 \"페이크북은 SNS 문화를 풍자하는 게임인 만큼 실제 사진보다 AI로 만든 사진이 더 어울린다고 설명하니 이용자들도 수긍했다\"고 말했다. 반면 심 대표는 \"당분간 '셰이프 오브 드림즈'에 AI로 만든 그림이나 음향을 넣을 생각이 없다\"며 \"개발자가 게임에 얼마나 공을 들였는지 중요하게 여기는 이용자들이 많다\"고 했다.",
+          "url": "https://www.khan.co.kr/article/202612202111005/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-20 21:11",
+          "score": 18,
+          "keywords": [
+            "AI 시대",
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "인디 게임업계는 AI를 창작에 적극 쓰는 곳과 배제하는 곳으로 갈리고 있다.",
+          "ai_why": "AI는 보조 도구입니다. 개발·기획 지망생은 AI로 무엇을 줄였고 어디에 공을 들였는지 설명되는 포트폴리오를 준비하세요.",
+          "ai_tags": [
+            "개발",
+            "기획"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "AI 확산으로 신입 평가 기준이 바뀌었고, 기업은 사람을 내보내기보다 첫 일자리 채용을 줄이는 방식으로 조정하고 있습니다.",
+    "대미 통상 압박, 범용 D램에 기댄 반도체 실적, 주류업계 5년차 희망퇴직까지 보면 지원 전에 회사의 실적 체력부터 확인하셔야 합니다.",
+    "3월 공채까지 석 달 남았으니 오늘은 자소서에 AI를 활용해 성과를 낸 경험 한 줄을 본인 사례로 써두세요."
+  ]
+}

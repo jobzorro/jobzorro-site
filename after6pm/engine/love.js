@@ -339,13 +339,13 @@ export function rivalOf(s, id) { if (!lvtOn()) return null; const R = s.lvt?.rv;
 export function crisisOf(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x?.lover || x.spouse) return null; const C = tnOf(x).cr || {}; return { lv: C.lv || 0, kind: C.kind || null }; }
 export function soreOf(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x?.lover || x.spouse) return null; return Math.max(0, s.t - (x.dateT ?? x.last ?? s.t)); }
 const GATES = [["parents", "부모님 첫인사"], ["money", "돈 이야기"], ["life", "서로의 인생"]];
-function gateSt(s, id, k) { const x = s.rel[id], G = tnOf(x).g || {}; if (k === "life" && HL.DEF[id] && s.hl?.[id]) return { st: "ok" }; return G[k] || { st: "todo" }; } // 히로인은 그 사람의 갈림길(인생 사건, 프러포즈 때 먼저 뜬다)이 관문 ③을 대신한다
+function gateSt(s, id, k) { const x = s.rel[id], G = tnOf(x).g || {}; if (k === "life" && HL.DEF[id] && s.hl?.[id]) return { st: "ok" }; if (k === "parents" && [].concat(HL.DEF[id]?.gate?.parents || []).some((b) => s.hl?.[id]?.B?.[b] !== undefined)) return { st: "ok" }; /* 12-21 히로인 장면에서 이미 부모님을 만났으면 첫인사 관문은 통과 */ return G[k] || { st: "todo" }; } // 히로인은 그 사람의 갈림길(인생 사건, 프러포즈 때 먼저 뜬다)이 관문 ③을 대신한다
 export function gatesOf(s, id) {
   if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x?.lover || x.spouse) return null;
   return GATES.map(([k, n]) => { const g = gateSt(s, id, k); return { k, n, st: g.st, at: g.st === "wait" || g.st === "fail" ? (g.t ?? s.t) + LVT.gate.wait : null }; });
 }
 export function gatesOpen(s, id) { const x = s.rel?.[id]; return !!x?.lover && s.t - (x.loverSince ?? s.t) >= LVT.gate.months && x.aff >= LVT.gate.aff; }
-export function canPropose(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x?.lover || x.spouse) return false; return gatesOf(s, id).every((g) => g.st === "ok") && !((tnOf(x).pf ?? -1) > s.t); }
+export function canPropose(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x?.lover || x.spouse) return false; return ((HL.isAway(s, id) && gatesOpen(s, id)) /* 12-21 멀리 있는 연인은 관문 장면이 안 오니 때가 되면 프러포즈할 수 있다 */ || gatesOf(s, id).every((g) => g.st === "ok")) && !((tnOf(x).pf ?? -1) > s.t); }
 export function proposeCool(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; return x ? Math.max(0, (x.tn?.pf ?? 0) - s.t) : 0; }
 export function confessCool(s, id) { if (!lvtOn()) return null; const x = s.rel?.[id]; if (!x) return 0; return Math.max(0, (x.tn?.cool ?? 0) - s.t); }
 // 연애 기질(12-02 대표 "위기도 성격 따라 다 다르게"): patience 서운함 한계 · jealous 질투 속도 · bore 권태기 · forgive 풀리는 속도
@@ -433,6 +433,7 @@ const CR_P = {
     { key: "bad", t: "별일 아니라며 그냥 넘긴다", text: "{n:이} 더 묻지 않았다. 그게 더 마음에 걸렸다." }] },
 };
 function crisisScene(s, id, kind, stage) {
+  if (HL.isAway(s, id)) { const F = (LT().crisisFar || []).filter((q) => q?.text && q.stage === stage); const b = F.length ? F[Math.floor(hmx(s, "crf", id, s.t) * F.length)] : null; if (b) { const sc = mkScene(s, id, b, { fn: "lv_crisis", tag: ["", "위기 · 경고 1", "위기 · 경고 2", "위기 · 마지막"][stage], expr: stage >= 3 ? "sad" : "neutral", eff: EFF_CR, shuffle: true, data: { kind: "misun", stage } }); if (sc) return sc; } } // 12-21 멀리 있는 연인: 통화·까톡으로 생기는 위기만
   const L = LT().crisis?.[kind], P0 = LPd(id)?.crisis?.[kind], P = P0 && FIT.loveOk(s, "crisis", id, kind, P0) ? P0 : null; let base = (arrOk(L) && (L[stage - 1] || L[L.length - 1])) || D_CRISIS[kind];
   // 12-03 반복 줄이기: 같은 단계 글이 여럿이면(1단계 5편) 돌린다. 그 사람 글(P)이 있으면 첫 위기는 P, 그 뒤엔 P와 공통 변형(원래 공통 1편 대신) 가운데 바로 전과 다른 편(저장 칸 rel[id].tn.crL[갈래])
   const SL = arrOk(L) ? L.filter((x) => x && x.stage === stage) : [];
@@ -526,9 +527,12 @@ export function lvStale(s, sc) {
 }
 // 12-14 관문에서 떨어져 다시 열 때 같은 글이 그대로 반복되던 것(한 연인에게 '부모님 첫인사' 23번): 두 번째부터는 다시 찾은 자리라는 한 줄을 앞에 붙이고, 공통 글은 다른 벌을 고른다
 const GATE_AGAIN = { parents: ["두 번째 인사다. 지난번에 못 한 말부터 꺼내기로 했다.", "다시 본가 현관 앞에 섰다. 이번엔 손에 든 과일 상자가 덜 무겁다."], money: ["통장 얘기를 다시 꺼냈다. 지난번보다 숫자를 정리해 왔다.", "또 돈 얘기다. 이번엔 표를 한 장 뽑아 왔다."], life: ["그때 끝내지 못한 얘기를 다시 꺼냈다.", "같은 얘기를 또 꺼냈다. 이번엔 서로 조금 덜 날카롭다."] };
+// 12-21 히로인 장면에 부모님 만남이 있으면(gate.parents) 사귄 지 30달까지는 공통 첫인사 대신 그 장면을 기다린다(그 뒤 공통 관문을 지나면 히로인 쪽 장면은 안 뜬다: heroine.js)
+function parWait(s, id, x) { const P = [].concat(HL.DEF[id]?.gate?.parents || []); return P.length > 0 && !P.some((b) => s.hl?.[id]?.B?.[b] !== undefined) && s.t - (x.loverSince ?? s.t) < 30; }
+const PAR_CALL = ["다시 영상통화를 걸었다. 이번엔 할 말을 종이에 적어 화면 밖에 붙여 뒀다.", "또 화면 앞에 앉았다. 지난번보다 조명이 밝은 자리로 옮겼다."];
 function gateScene(s, id, k) {
   const sc = gateScene0(s, id, k), kk = k === "sideq" ? "parents" : k, n = gateSt(s, id, kk).n || (["wait", "fail"].includes(gateSt(s, id, kk).st) ? 1 : 0);
-  if (sc && n >= 1 && k !== "sideq") { const L = GATE_AGAIN[kk] || GATE_AGAIN.life; sc.text = `${L[(n - 1) % L.length]}\n${sc.text}`; if (sc.title && !/^다시/.test(sc.title)) sc.title = `다시 · ${sc.title}`; }
+  if (sc && n >= 1 && k !== "sideq") { const L = kk === "parents" && /영상통화|화면 너머|화면 속/.test(sc.text || "") ? PAR_CALL : GATE_AGAIN[kk] || GATE_AGAIN.life; sc.text = `${L[(n - 1) % L.length]}\n${sc.text}`; if (sc.title && !/^다시/.test(sc.title)) sc.title = `다시 · ${sc.title}`; }
   return sc;
 }
 function gateScene0(s, id, k) {
@@ -556,13 +560,14 @@ function tensionMonth(s, r, notes, scenes) {
   const G = gbox(s), lovers = Object.entries(s.rel || {}).filter(([id, x]) => x.lover && !x.spouse && CHAR[id]);
   let main = null, extra = null; const busy = () => scenes.some(BIGQ);
   // 경쟁자 기한
-  if (G.rv) { const x = s.rel[G.rv.id]; if (!x || x.lover || x.spouse || s.fam.spouse) { if (x?.lover) notes.push(`${CHAR[G.rv.id]?.name || "그 사람"} 곁의 그 사람 얘기는 쏙 들어갔다`); G.rv = null; } else if (s.t >= G.rv.end) { main = lostScene(s, G.rv.id); G.rv = null; } }
+  if (G.rv) { const x = s.rel[G.rv.id]; if (!x || x.lover || x.spouse || s.fam.spouse) { if (x?.lover) notes.push(`${CHAR[G.rv.id]?.name || "그 사람"} 곁의 그 사람 얘기는 쏙 들어갔다`); G.rv = null; } else if (HL.isAway(s, G.rv.id)) G.rv.end++; /* 12-21 멀리 있는 동안은 기한이 멈춘다 */ else if (s.t >= G.rv.end) { main = lostScene(s, G.rv.id); G.rv = null; } }
   // 연인 전: 늦음 · 거절 확인 · 경쟁자 등장
   const hasLover = lovers.length > 0;
   for (const [id, x] of Object.entries(s.rel || {})) {
     if (!romOk(s, id) || !heartOpen(s, id) || viaDash(s, id)) continue; const T = tnOf(x);
     if (T.rj && s.t >= T.rj.t) { const tp = T.rj.tp; delete T.rj; const L = LT().rejectFake?.[tp]; const g = addAff(s, id, LVT.real); notes.push(`${CHAR[id].name}: ${lvtFill(s, id, hpick(s, L, "rf", id, s.t) || (tp === "late" ? "한 달이 지나도 먼저 오는 연락은 없었다. 그날 그 얼굴은 정말 거절이었다." : "다시 만났을 때 그 사람은 조금 멀어져 있었다. 그날 거절은 진심이었다."))}`); }
     if (isTaken(s, id)) continue;
+    if (HL.isAway(s, id)) { delete T.s50; delete T.s65; delete T.late; continue; } // 12-21 멀리 떠난 썸 상대는 늦음·경쟁자를 세지 않는다(돌아온 뒤 새로 센다)
     if (x.aff >= LVT.rival.aff) { if (T.s50 == null) T.s50 = s.t; } else if (x.aff < LVT.rival.aff - 5) delete T.s50;
     if (x.aff >= LVT.late.aff) { if (T.s65 == null) T.s65 = s.t; } else { delete T.s65; delete T.late; }
     const since = Math.max(T.s65 ?? 999, T.cfT ?? -99);
@@ -583,20 +588,21 @@ function tensionMonth(s, r, notes, scenes) {
     if (main || busy()) continue;
     const gapOk = C.t == null || s.t - C.t >= (C.rest ?? LVT.crisis.gap); // 12-02 잘 넘긴 뒤엔 4~6달(C.rest)
     let kind = null;
-    if (C.force != null && s.t >= C.force) kind = C.kind || "misun";
-    else if (gapOk && dg >= PAT + far) kind = T.boreAt >= 0 && s.t >= T.boreAt - 3 && !T.boreDone ? "bore" : "misun";
-    else if (gapOk && !T.boreDone && T.boreAt >= 0 && s.t >= T.boreAt) kind = "bore";
-    else if (gapOk && m >= Math.min(3, JW[1])) { const exN = Object.entries(s.rel).some(([o, y]) => o !== id && y.exT != null && CHAR[o] && isRomanceable(s, CHAR[o])); const busyJob = (s.sj?.active || []).length > 0 || (!s.co.quit && !s.co.fired); const u = hr(s, "cr", id, s.t); if (u < LVT.crisis.mis && busyJob) kind = "misun"; else if (m >= JW[1] && u > 1 - (exN ? LVT.crisis.jealEx : LVT.crisis.jeal) * JW[0]) kind = "jeal"; }
+    if (C.force != null && s.t >= C.force) kind = far ? "misun" : C.kind || "misun";
+    else if (gapOk && dg >= PAT + far) kind = !far && T.boreAt >= 0 && s.t >= T.boreAt - 3 && !T.boreDone ? "bore" : "misun";
+    else if (!far && gapOk && !T.boreDone && T.boreAt >= 0 && s.t >= T.boreAt) kind = "bore";
+    else if (!far && gapOk && m >= Math.min(3, JW[1])) { const exN = Object.entries(s.rel).some(([o, y]) => o !== id && y.exT != null && CHAR[o] && isRomanceable(s, CHAR[o])); const busyJob = (s.sj?.active || []).length > 0 || (!s.co.quit && !s.co.fired); const u = hr(s, "cr", id, s.t); if (u < LVT.crisis.mis && busyJob) kind = "misun"; else if (m >= JW[1] && u > 1 - (exN ? LVT.crisis.jealEx : LVT.crisis.jeal) * JW[0]) kind = "jeal"; }
     if (kind) { const stage = Math.min(3, (C.lv || 0) + 1); if (kind === "bore") T.boreDone = s.t; const sc = crisisScene(s, id, kind, stage); if (sc) { C.t = s.t; C.kind = kind; main = sc; continue; } }
     // 관문
-    if (gatesOpen(s, id) && (C.lv || 0) < 2 && !((T.gHold ?? -1) > s.t)) { const g = GATES.map(([k]) => [k, gateSt(s, id, k)]).find(([, v]) => v.st !== "ok"); const lastOk = Math.max(-99, ...GATES.map(([k]) => gateSt(s, id, k)).filter((v) => v.st === "ok" && v.t != null).map((v) => v.t)); if (g && s.t - lastOk < LVT.gate.gap && !g[1].sq) { /* 관문 사이 쉬는 달 */ } else if (g && g[1].sq && !(s.sj?.active || []).length) { tnOf(x).g.parents = { st: "ok", t: s.t }; } else if (g && (g[1].st === "todo" ? !g[1].sq || s.t > (g[1].t ?? s.t) : s.t >= (g[1].t ?? s.t) + LVT.gate.wait) && !(g[0] === "life" && HL.DEF[id] && s.hl?.[id])) { const sc = gateScene(s, id, g[1].sq ? "sideq" : g[0]); if (sc) { main = sc; continue; } } }
+    if (far) { if (s.t >= T.clashAt) T.clashAt = s.t + 3; continue; } // 12-21 멀리 있는 연인: 관문·투잡 충돌·이야기·밤 컷은 돌아온 뒤로 미룬다
+    if (gatesOpen(s, id) && (C.lv || 0) < 2 && !((T.gHold ?? -1) > s.t)) { const g = GATES.map(([k]) => [k, gateSt(s, id, k)]).find(([k, v]) => v.st !== "ok" && !(k === "parents" && parWait(s, id, x))); const lastOk = Math.max(-99, ...GATES.map(([k]) => gateSt(s, id, k)).filter((v) => v.st === "ok" && v.t != null).map((v) => v.t)); if (g && s.t - lastOk < LVT.gate.gap && !g[1].sq) { /* 관문 사이 쉬는 달 */ } else if (g && g[1].sq && !(s.sj?.active || []).length) { tnOf(x).g.parents = { st: "ok", t: s.t }; } else if (g && (g[1].st === "todo" ? !g[1].sq || s.t > (g[1].t ?? s.t) : s.t >= (g[1].t ?? s.t) + LVT.gate.wait) && !(g[0] === "life" && HL.DEF[id] && s.hl?.[id])) { const sc = gateScene(s, id, g[1].sq ? "sideq" : g[0]); if (sc) { main = sc; continue; } } }
     // 투잡 충돌
     if (s.t >= T.clashAt) { const jobs = s.sj?.active || [], co = !jobs.length && !s.co.quit && !s.co.fired; T.clashAt = s.t + LVT.clash.gap[0] + Math.floor(hr(s, "cl", id, s.t, 1) * (LVT.clash.gap[1] - LVT.clash.gap[0] + 1)); if (jobs.length || co) { const CL = LT().clash || {}, D0 = co ? CL.company || D_CLASH_CO : CL[jobs[0]] || D_CLASH; const sc = mkScene(s, id, D0, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }) || mkScene(s, id, co ? D_CLASH_CO : D_CLASH, { fn: "lv_clash", tag: "투잡 vs 연애", eff: EFF_CL, shuffle: true, data: { co } }); if (sc) { main = sc; continue; } } }
     // 연애 중 이야기(인물별 4막) · 사귄 지 12개월 밤 컷(셋째 막에서 이미 봤으면 없다)
     if (!extra) extra = storyScene(s, id, m);
     if (m >= 12 && !main && !extra?.lvCut && cutPath(id, "night") && s.lvSeen?.[id + "_night"] == null) { main = nightScene(s, id); if (main) continue; }
   }
-  if (!extra && !main) extra = askScene(s, lovers);
+  if (!extra && !main) { const nearL = lovers.filter(([q]) => !HL.isAway(s, q)); if (nearL.length || !lovers.length) extra = askScene(s, nearL); } // 12-21 멀리 있는 연인은 얼굴 보고 묻는 질문을 안 한다
   if (main) scenes.push(main);
   if (extra && scenes.filter((q) => q.kind === "event").length < 2) scenes.push(extra);
 }

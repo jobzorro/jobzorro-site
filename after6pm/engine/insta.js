@@ -137,7 +137,8 @@ export const IG_CH = {
   k: IGK,
   // 플랫폼 이사: warnT 예고, firstT(+0~firstJit) 첫 이사, 그 뒤 gap±gapJit 달마다. 갈아타면 팔로워의 keepLo~keepHi 만 따라온다(감각·팬심이 높으면 위쪽)
   // 버티면 노출이 해마다 decayY 씩(달마다 나눠서, 최대 decayMax) 빠지고, 1년 늦을 때마다 따라오는 비율 −lateStep(최저 keepMin). 갈아탄 뒤 newM 달은 올리기 ⚡+newAp
-  mv: { warnT: 36, firstT: 60, firstJit: 6, gap: 48, gapJit: 6, keepLo: 0.35, keepHi: 0.5, prep: 0.03, lateStep: 0.05, keepMin: 0.25, newM: 3, newAp: 1, decayY: 0.1, decayMax: 0.6, smallF: 500 },
+  mv: { warnT: 36, firstT: 60, firstJit: 6, gap: 48, gapJit: 6, keepLo: 0.35, keepHi: 0.5, prep: 0.03, lateStep: 0.05, keepMin: 0.25, newM: 3, newAp: 1, decayY: 0.1, decayMax: 0.6, smallF: 500,
+    v2: { first: 48, firstJit: 6, gap: 66, gapJit: 6, warn: 24, sim: { 2: 1 }, band: [0.65, 0.75], spBand: [0.85, 0.95], charm0: 40, charmR: 120 } }, /* 12-20 대표 "바운더리폭을 65~75이냐 85~95냐 이차이만 두고 매력에 기초해서": 보통 이사 65~75% · 비슷한 플랫폼(sim: 쇼릴 → 온에어)과 판 마지막 이사 85~95%, 띠 안의 자리는 매력(40 → 아래, 160 → 위). 이사 준비·트리 보너스는 띠 위를 못 넘고, 늦게 옮기면 띠 아래로 15%p까지 */ /* sim: { 옮겨 갈 대세: 비슷한 곳 } — 쇼릴(짧은 영상) → 온에어(라이브)는 둘 다 영상이라 90%(12-20 대표 "비슷한 플랫폼으로 이사는 90% 따라오는 거 하나") */ /* 12-20 IGMV2_ON: 인별 시작 48~54달 뒤 첫 이사, 그 뒤 60~72달마다, 예고는 첫 이사 24달 전, 판 마지막 이사는 90% */
   // AI 계정 홍수: t0 부터 협찬 단가가 해마다 perY, 최대 max 내려간다. '진짜 사람' 신뢰도 100 이면 하락폭 ×hi, 0 이면 ×lo. 팔로워 이탈은 신뢰도 100 → ×churnHi, 0 → ×churnLo
   ai: { t0: 72, perY: 0.05, max: 0.35, hi: 0.5, lo: 1.2, cap: 0.6, churnHi: 0.8, churnLo: 1.2 },
   // '진짜 사람' 신뢰도(0~100): onT 부터 움직인다. 얼굴·현장이 나온 달은 +(한 달 capM 까지), 올리기만 한 달 idle, 안 올린 달 none
@@ -184,6 +185,8 @@ export function init() {
 // 챌린지 칸(예전 저장에도 채운다). pf: era 지금 대세 번호 · at 내가 있는 곳 · next 다음 이사 달 · holdT 버티기 시작한 달 · newM 갈아탄 뒤 고생 남은 달
 function ensCh(s, I) {
   const M = IG_CH.mv, t = s.t || 0;
+  if (!I.pf && D.IGMV2_ON) I.pf = { era: 0, at: 0, next: null, v2: 1, warn: 0, holdT: null, newM: 0, prep: 0, n: 0 }; /* 12-20 next 는 인별을 시작한 달을 알 때(chScene) 잡는다 */
+  if (D.IGMV2_ON && I.pf && !I.pf.v2 && !I.pf.era) { I.pf.v2 = 1; I.pf.next = null; } /* 예전 저장: 아직 첫 이사 전이면 새 일정으로 다시 잡는다 */
   if (!I.pf) { const first = M.firstT + hashStr((I.seed || 7) + ":pf") % (M.firstJit + 1); I.pf = { era: 0, at: 0, next: Math.max(first, t + 6), warn: t > M.firstT ? 1 : 0, holdT: null, newM: 0, prep: 0, n: 0 }; }
   if (I.real === undefined) I.real = IG_CH.real.init;
   if (I.rmV === undefined) I.rmV = 0;
@@ -227,10 +230,15 @@ export const holdM = (s) => (holding(s) ? Math.max(0, s.t - s.ins.pf.holdT) : 0)
 export function pfReach(s) { const M = IG_CH.mv; return holding(s) ? Math.max(1 - M.decayMax, 1 - M.decayY * (holdM(s) + 1) / 12) : 1; }
 // 지금 갈아타면 따라오는 팔로워 비율
 export function moveKeep(s) {
-  const I = s.ins, M = IG_CH.mv, P = I.pf || {};
+  const I = s.ins, M = IG_CH.mv, P = I.pf || {}, tk = tx(s, "keep"); /* 12-15 묶음 5: 이사 준비성(효과 키는 여기 한 곳에서 읽는다) */
+  if (D.IGMV2_ON) { const V = M.v2, sp = keepWhy(s), [lo, hi] = sp ? V.spBand : V.band, cq = clamp(((s.st?.charm || 0) - V.charm0) / V.charmR, 0, 1);
+    return clamp(lo + (hi - lo) * cq + (P.prep ? M.prep : 0) + tk - M.lateStep * IGK * Math.floor(holdM(s) / 12), lo - 0.15, hi); }
   const q = clamp(0.5 * ((s.st?.sense || 0) - 30) / 60 + 0.5 * ((I.fan || 0) - 40) / 45, 0, 1);
   const keep = Math.max(M.keepMin, M.keepLo + (M.keepHi - M.keepLo) * q + (P.prep ? M.prep : 0) - M.lateStep * Math.floor(holdM(s) / 12));
-  const kp = 1 - clamp((1 - keep) * IGK, 0.05, 0.9), tk = tx(s, "keep"); return tk ? Math.min(0.95, kp + tk) : kp; // 12-15 묶음 5: 이사 준비성
+  const kp = 1 - clamp((1 - keep) * IGK, 0.05, 0.9); return tk ? Math.min(0.95, kp + tk) : kp;
+}
+/* 12-20 IGMV2_ON: 85~95% 띠로 따라오는 이사 — "sim" 비슷한 플랫폼(쇼릴 → 온에어) · "last" 판 마지막 이사 · 아니면 null */
+export function keepWhy(s) { const P = s.ins?.pf, V = IG_CH.mv.v2; if (!D.IGMV2_ON || !P || !(P.era > P.at)) return null; return V.sim[P.era] === P.at ? "sim" : P.last ? "last" : null;
 }
 export const realOn = (s) => s.t >= IG_CH.real.onT;
 // 협찬 단가 하락폭(0~cap). 신뢰도가 방패
@@ -239,7 +247,7 @@ export function aiDrop(s) {
   const raw = Math.min(A.max, A.perY * (s.t - A.t0 + 1) / 12), tf = A.lo - (A.lo - A.hi) * clamp(s.ins?.real ?? IG_CH.real.init, 0, 100) / 100;
   return clamp(raw * tf * IGK * (1 + tx(s, "ai")), 0, A.cap); // 12-15 묶음 5: AI와 다른 얼굴·출처가 있는 사람
 }
-export const mvShow = () => ({ late: +(IG_CH.mv.lateStep * IGK * 100).toFixed(1), min: Math.round((1 - (1 - IG_CH.mv.keepMin) * IGK) * 100) }); // 글에 쓰는 실제 값: 1년 늦을 때마다 줄어드는 %p, 따라오는 비율의 바닥
+export const mvShow = (s) => ({ late: +(IG_CH.mv.lateStep * IGK * 100).toFixed(1), min: D.IGMV2_ON && IG_CH.mv.v2 ? Math.round(((s && keepWhy(s) ? IG_CH.mv.v2.spBand[0] : IG_CH.mv.v2.band[0]) - 0.15) * 100) : Math.round((1 - (1 - IG_CH.mv.keepMin) * IGK) * 100) }); /* QA 12-20: 새 규칙이면 바닥 = 띠 아래 − 15%p(보통 50 · 비슷한 플랫폼·마지막 70) */ // 글에 쓰는 실제 값: 1년 늦을 때마다 줄어드는 %p, 따라오는 비율의 바닥
 export const aiShow = () => ({ perY: +(IG_CH.ai.perY * IGK * 100).toFixed(1), max: Math.round(IG_CH.ai.max * IGK * 100) }); // 글에 쓰는 실제 하락폭(손잡이를 곱한 값, %)
 export const payPct = (s) => Math.round((1 - aiDrop(s)) * 100);
 // 신뢰도 올리기·내리기(한 달에 capM 까지만 오른다). onT 전에는 움직이지 않는다
@@ -959,11 +967,11 @@ export function pfWarnScene(s) {
 }
 // 12-10 이사 장면에 붙는 한 줄: 대세가 된 곳에서 잘 먹히는 것(이미 온 대세만 말한다)
 export function pfLine(i) { const K = PLAT_ON() ? skinAt(i) : null; if (!K?.good?.length) return ""; return ` 거기선 ${K.good.slice(0, 2).join(", ")}${K.bad?.length ? `. 대신 ${K.bad[0]}` : ""}.`; }
-// 이사(5년 차 끝~6년 차, 그 뒤 약 4년마다): 지금 갈아탈까, 버틸까
+// 이사(IGMV2_ON: 인별 시작 4년쯤 뒤, 그 뒤 5~6년마다 · 끄면 5년 차 끝~6년 차, 그 뒤 약 4년마다): 지금 갈아탈까, 버틸까
 export function pfMoveScene(s) {
-  const I = s.ins, P = I.pf, M = IG_CH.mv, nw = platOf(P.era), old = platOf(P.at), keep = Math.round(moveKeep(s) * 100), again = P.era - P.at >= 2;
-  return EV("pf_move", `대세가 바뀌었다 · ${nw.n}`, `${again ? `내가 ${old.n}에서 버티는 사이 대세가 또 바뀌었다. 이번엔 ${nw.n}.` : `탐색 탭이 조용하다. 사람들이 ${jo(nw.n, "으로")} 옮겨 갔다.`} ${nw.d}.${pfLine(P.era)} 브랜드 담당자도 "그쪽 계정은 없으세요?"라고 묻는다. 팔로워 ${fmt(I.f)}명 가운데 지금 옮기면 ${keep}%쯤 따라온다(감각과 팬심이 높을수록 많이).`, [
-    C(`지금 갈아탄다(팔로워 약 ${keep}%만 따라옴 · 석 달은 올리기 ⚡+${M.newAp})`, { mvGo: 1 }, `프로필 맨 위에 "이사 갑니다"를 고정했다. 따라온 사람도, 인사만 남긴 사람도 있다.`),
+  const I = s.ins, P = I.pf, M = IG_CH.mv, nw = platOf(P.era), old = platOf(P.at), keep = Math.round(moveKeep(s) * 100), again = P.era - P.at >= 2, why = keepWhy(s);
+  return EV("pf_move", `대세가 바뀌었다 · ${nw.n}`, `${again ? `내가 ${old.n}에서 버티는 사이 대세가 또 바뀌었다. 이번엔 ${nw.n}.` : `탐색 탭이 조용하다. 사람들이 ${jo(nw.n, "으로")} 옮겨 갔다.`} ${nw.d}.${pfLine(P.era)} 브랜드 담당자도 "그쪽 계정은 없으세요?"라고 묻는다. 팔로워 ${fmt(I.f)}명 가운데 지금 옮기면 ${keep}%쯤 따라온다${why === "sim" ? `(${old.n}에서 보던 영상 그대로라 거의 다 넘어온다)` : why === "last" ? "(오래 봐 온 사람들이라 거의 다 따라온다)" : D.IGMV2_ON ? "(매력이 높을수록 많이)" : "(감각과 팬심이 높을수록 많이)"}.`, [
+    C(`지금 갈아탄다(팔로워 약 ${keep}%${why ? "가" : "만"} 따라옴 · 석 달은 올리기 ⚡+${M.newAp})`, { mvGo: 1 }, `프로필 맨 위에 "이사 갑니다"를 고정했다. 따라온 사람도, 인사만 남긴 사람도 있다.`),
     C(`조금 더 버틴다(노출이 해마다 ${Math.round(M.decayY * 100)}%씩 빠짐 · 늦을수록 따라오는 비율 −${mvShow().late}%p)`, { mvStay: 1 }, "여기 남은 사람들도 있다. 다만 새로 오는 사람이 눈에 띄게 줄었다."),
   ], { rec: IGMV <= 0 ? 0 : 1, ch: "move", ...(IPL.IG_PLAT_ON && IPL.cgHas(IPL.cgMove(P.era)) ? { cine: IPL.cgMove(P.era) } : {}) }); // 12-19 대세가 바뀌는 화보
 }
@@ -978,15 +986,17 @@ export function aiFloodScene(s) {
 // 한 달에 하나: 이사 → 예고 → AI 홍수 순으로 때가 된 것을 낸다(다른 장면과 겹치면 다음 달로)
 function chScene(s, r, notes) {
   const I = s.ins, P = I.pf, M = IG_CH.mv;
+  if (P.next == null) P.next = SJ.backT0(s, "insta") + M.v2.first + hashStr((I.seed || 7) + ":pf") % (M.v2.firstJit + 1); /* 12-20 IGMV2_ON: 인별을 시작한 달부터 센다 */
   if (s.t >= P.next) {
     const h = hashStr(I.seed + ":pf" + (P.era + 1));
-    P.era++; if (P.holdT == null) P.holdT = s.t; P.next = s.t + M.gap - M.gapJit + h % (2 * M.gapJit + 1); P.warn = 1;
+    const G = D.IGMV2_ON ? M.v2 : M; P.era++; if (P.holdT == null) P.holdT = s.t; P.next = s.t + G.gap - G.gapJit + h % (2 * G.gapJit + 1); P.warn = 1;
+    if (D.IGMV2_ON) P.last = P.next >= s.t + Math.round((D.END_AGE - (s.age || 27)) * 12) ? 1 : 0; /* 12-20 다음 이사가 50세 뒤면 이번이 판 마지막 이사 */
     if (I.f < M.smallF) { P.at = P.era; P.holdT = null; P.mvT = s.t; P.mvF = null; IPL.adSkip(s); notes.push(`인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다. 계정이 아직 작아 가볍게 옮겼다`); return null; }
     log(s, `인별: 대세가 ${jo(platOf(P.era).n, "으로")} 바뀌었다`, "work");
     IPL.adStart(s, P.era); // 12-19 새 대세의 적응 과제(버티는 동안 미리 할 수 있다)
     return pfMoveScene(s);
   }
-  if (!P.warn && s.t >= M.warnT && P.era === 0) { P.warn = 1; return I.f >= 100 ? pfWarnScene(s) : null; }
+  if (!P.warn && P.era === 0 && (D.IGMV2_ON ? s.t >= P.next - M.v2.warn : s.t >= M.warnT)) { P.warn = 1; return I.f >= 100 ? pfWarnScene(s) : null; }
   if (!I.aiT && s.t >= IG_CH.ai.t0) { I.aiT = s.t; if (I.f >= 1000) return aiFloodScene(s); notes.push("인별: AI 가상 계정이 협찬을 싸게 받아 간다. 협찬 단가가 해마다 조금씩 내려간다"); }
   return null;
 }

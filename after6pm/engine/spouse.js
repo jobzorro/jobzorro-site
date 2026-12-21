@@ -120,7 +120,7 @@ const BONUS = {
     ["잊고 있던 통장", (n, v) => `${jo(n, "이", "가")} 식탁에 통장 하나를 올려놓았다. 첫 월급부터 매달 조금씩 사 모은 펀드였다. "힘들 때마다 깰까 하다가 그냥 잊어버렸거든." 마지막 줄에 ${v}이 찍혀 있었다.`]],
 };
 export function bonusScene(s, k) {
-  const id = s.fam.spouse, n = N(s), v = Math.round(fullPay(s) * SP.bonus.x[k] / 10) * 10, [t, tx] = BONUS[bonusKind(id)][["c026", "c055", "c056"].includes(id) ? 1 : k] /* 지망생·휴학생은 '붙잡는 돈'이 안 맞는다 */, tr = Math.min(500, Math.round(v * SP.bonus.trip / 10) * 10);
+  const id = s.fam.spouse, n = N(s), v = Math.round(fullPay(s) * SP.bonus.x[k] / 10) * 10, bk = (id === "c031" && s.hl?.c031?.L?.L2 != null) || (id === "c017" && s.hl?.c017?.L?.L4 != null) ? "studio" : bonusKind(id) /* 12-21 1인 출판사를 차린 수빈 · 임대 관리 대행을 하는 유나 */, [t, tx] = BONUS[bk][["c026", "c055", "c056"].includes(id) ? 1 : k] /* 지망생·휴학생은 '붙잡는 돈'이 안 맞는다 */, tr = Math.min(500, Math.round(v * SP.bonus.trip / 10) * 10);
   return { ...sc(s, "bonus", t, tx(n, won(v)), [
     { t: "저축해 두자고 한다", eff: {}, text: `${jo(n, "이", "가")} 고개를 끄덕였다. 그래도 오늘 저녁은 치킨으로 하기로 했다.` },
     { t: "바로 투자 계좌로 옮기자고 한다", eff: {}, text: `둘이 나란히 앉아 이체 버튼을 같이 눌렀다. "떨어져도 서로 탓하기 없기다."` },

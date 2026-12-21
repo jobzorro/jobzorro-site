@@ -328,6 +328,7 @@ export function month(s, r, scenes, notes) {
   }
   if (f.plan === "done") return;
   if (n >= KID.max) { if (D0.doneT != null && s.t >= D0.doneT) { scenes.push(doneScene(s)); D0.doneT = null; } else if (D0.doneT == null) f.plan = "done"; return; }
+  if (spFar(s)) { if (D0.tryT != null) D0.tryT++; if (D0.due != null) D0.due++; return; } // 12-21 배우자가 멀리 있는 동안은 아이 시도·아이 이야기를 멈춘다(돌아오면 이어서)
   // 시도 중
   if (D0.tryT != null) {
     if (s.age >= KID.ageMax) { D0.tryT = null; if (!D0.a44) { D0.a44 = 1; notes.push(n ? `마흔넷. 아이 계획은 여기까지 하기로 했다. 지금 우리 아이들이면 충분하다.` : `마흔넷. 아이 계획은 여기서 내려놓기로 했다. 둘이서도 충분히 가족이다.`); } return; }
