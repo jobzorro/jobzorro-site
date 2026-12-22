@@ -33,9 +33,9 @@ def manifest(root: str) -> dict:
     a = root + "assets/app/"
     return {
         "id": root,
-        "name": "취업이직연구소 — 회사 판단·연봉·직무 사전",
-        "short_name": "취업이직연구소",
-        "description": "감 말고 제대로 된 정보와 자료로. 회사 판단, 연봉 연구소, 직무 사전, 취업뉴스까지 — 취업조로가 만든 취업이직연구소.",
+        "name": "조로의 JOB연구소 — 회사 판단·연봉·직무 사전",
+        "short_name": "조로의 JOB연구소",
+        "description": "감 말고 제대로 된 정보와 자료로. 회사 판단, 연봉 연구소, 직무 사전, 취업뉴스까지 — 취업조로가 만든 조로의 JOB연구소.",
         "lang": "ko",
         "start_url": root + "?source=app",
         "scope": root,
@@ -110,7 +110,7 @@ self.addEventListener('fetch', e => {
 
 OFFLINE_HTML = """<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="{theme}"><meta name="robots" content="noindex"><title>오프라인 — 취업이직연구소</title>
+<meta name="theme-color" content="{theme}"><meta name="robots" content="noindex"><title>오프라인 — 조로의 JOB연구소</title>
 <style>
 body{{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:{theme};color:#f4f5f1;
 font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;text-align:center;padding:24px;box-sizing:border-box}}
@@ -132,7 +132,7 @@ def head_tags(root: str) -> str:
         '<meta name="mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-capable" content="yes">'
         '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
-        '<meta name="apple-mobile-web-app-title" content="취업이직연구소">'
+        '<meta name="apple-mobile-web-app-title" content="조로의 JOB연구소">'
         f'<script data-pwa>if("serviceWorker"in navigator)addEventListener("load",function(){{navigator.serviceWorker.register("{root}sw.js")}});</script>'
     )
 

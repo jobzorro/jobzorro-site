@@ -168,8 +168,8 @@ def transform(html, path, warn=None):
     on = section_of(path)
     html = re.sub(r'<nav class="zn-tabs".*?</nav>', lambda m: tabs(on), html, count=1, flags=re.S)
     html = re.sub(r'<nav class="zb".*?</nav>', lambda m: bottom(on), html, count=1, flags=re.S)
-    html = re.sub(r'(?:\.\./)*assets/lab_logo\.[0-9a-f]+\.png', asset('brand/lab_logo.png'), html)
-    html = re.sub(r'(?:\.\./)*assets/lab_logo_white\.[0-9a-f]+\.png', asset('brand/lab_logo_white.png'), html)
+    html = re.sub(r'(?:\.\./|/)*assets/lab_logo\.[0-9a-f]+\.png', asset('brand/lab_logo.png'), html)
+    html = re.sub(r'(?:\.\./|/)*assets/lab_logo_white\.[0-9a-f]+\.png', asset('brand/lab_logo_white.png'), html)
     html = re.sub(r'(<a class="zn-logo"[^>]*aria-label=")취업이직연구소', r'\1조로의 JOB연구소', html)
     html = re.sub(r'alt="(?:취업이직연구소|조로의 JOB연구소)" width="\d+"', 'alt="조로의 JOB연구소" width="599"', html)   # 빌드가 붙인 로고 이름·폭이 무엇이든 새 로고 폭으로
     html = re.sub(r'(<img class="ld"[^>]*aria-hidden="true") width="\d+"', r'\1 width="599"', html)
@@ -489,6 +489,25 @@ def merge_colist(out_dir):
     return {'judge': nj, 'salary': ns_, 'both': nb, 'total': tot, 'pages': n_pages + 1, 'legal_pairs': len(alias_j)}
 
 
+def list_sitemap(out_dir: Path, base_url: str) -> int:
+    """2026-12-22: 회사 목록(/company/list/)은 빌드 끝에서 만들어져 sitemap 에 없었다 → 따로 한 묶음으로 색인에 더한다"""
+    import urllib.parse
+    idx, L = out_dir / 'sitemap.xml', out_dir / 'company' / 'list'
+    if not (idx.exists() and L.exists()):
+        return 0
+    base = base_url.rstrip('/') + '/'
+    urls = [base + urllib.parse.quote(f.parent.relative_to(out_dir).as_posix() + '/') for f in sorted(L.rglob('index.html'))
+            if not re.search(r'<meta name="robots" content="noindex', f.read_text(encoding='utf-8')[:3000])]
+    if not urls:
+        return 0
+    body = ''.join('<url><loc>%s</loc><changefreq>weekly</changefreq><priority>0.4</priority></url>\n' % u for u in urls)
+    (out_dir / 'sitemap-list.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + '</urlset>\n', encoding='utf-8')
+    t = idx.read_text(encoding='utf-8')
+    if 'sitemap-list.xml' not in t:
+        idx.write_text(t.replace('</sitemapindex>', '<sitemap><loc>%ssitemap-list.xml</loc></sitemap>\n</sitemapindex>' % base), encoding='utf-8')
+    return len(urls)
+
+
 def apply(out_dir: Path, base_url: str) -> dict:
     out_dir = Path(out_dir)
     dst = out_dir / 'assets' / 'dz'
@@ -501,6 +520,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
     for kind in ('twojob', 'community'):
         new_page(out_dir, kind, base_url)
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
+    print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
     warn, n = [], 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)
