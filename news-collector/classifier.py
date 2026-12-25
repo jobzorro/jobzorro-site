@@ -134,6 +134,12 @@ EXCLUDE = [
     "운세", "복권", "맛집", "레시피",
 ]
 
+# 12-26: 제목만 봐도 우리 독자 이야기가 아닌 것 (인사 명단 공지 · 사건 재판 · 가십 · 재테크 · 야구 계약)
+EXCLUDE_RE = re.compile(r"^\s*[\[<(【]\s*(?:\S{1,6}\s)?인사\s*[\]>)】]|징역|실형|벌금형|집행유예|재판부|체포|검거|불륜|벨튀|파이어족|중견수|투수|타자|적금|월 배당")
+# 12-26: 다른 말 속에 숨어 잘못 걸리던 낱말은 먼저 지우고 센다
+TITLE_OK = re.compile(r"취업|채용|인재상|신입|임원|권고사직|희망퇴직|고용|일자리|직장|괴롭힘|이직|퇴사|연봉|면접|공채|승진")   # 제목에 이런 말이 있으면 우리 독자 이야기
+FALSE_WORDS = re.compile(r"대부업|기업\s*구조조정\s*촉진법|기촉법|구조조정촉진법")
+
 # 홍보성·행사성·제품 발표 신호 → 건당 감점
 DEMOTE = [
     "수상", "장관상", "대통령상", "표창", "우수기관", "최우수", "특별상",
@@ -216,6 +222,10 @@ def classify_detail(title, body="", source_bonus=0, today=None):
     for kw in EXCLUDE:
         if kw in title:
             return None, 0, [], {"배제": kw}
+    m = EXCLUDE_RE.search(title)
+    if m:
+        return None, 0, [], {"배제": m.group(0)}
+    t, b = FALSE_WORDS.sub(" ", t), FALSE_WORDS.sub(" ", b)
 
     # core 키워드가 있는 섹션 중에서만 고른다 (회사 이름·'채용' 같은 sub만으로는 못 올라온다)
     best = (None, 0, [])
@@ -225,6 +235,8 @@ def classify_detail(title, body="", source_bonus=0, today=None):
         if not core_t and not core_b:
             continue
         sub_t = _count(t, sec["sub"])[:MAX_HITS]
+        if not core_t and not sub_t and not TITLE_OK.search(title):   # 12-26: 제목에 그 칸 낱말이 하나도 없으면 요약 글만으로는 싣지 않는다
+            continue
         sub_b = _count(b, sec["sub"])[:MAX_HITS]
         score = (3 * TITLE_WEIGHT * len(core_t) + 3 * BODY_WEIGHT * len(core_b)
                  + 1 * TITLE_WEIGHT * len(sub_t) + 1 * BODY_WEIGHT * len(sub_b))

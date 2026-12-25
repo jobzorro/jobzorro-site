@@ -119,7 +119,7 @@ main.c-in { min-height:100vh; }
   }
   function sal(j) {
     var s = j.salary;
-    return '<div class="big">' + rng(s.junior) + '<small>만원 · 신입</small></div>' +
+    return '<div class="big"><span class="bn">' + rng(s.junior) + '</span> <small>만원 · 신입</small></div>' +
       '<div class="brow"><span class="lbl">신입</span>' + bar(s.junior, '') + '<span class="num">' + rng(s.junior) + '</span></div>' +
       '<div class="brow"><span class="lbl">미들</span>' + bar(s.mid, 'mid') + '<span class="num">' + rng(s.mid) + '</span></div>' +
       '<div class="brow"><span class="lbl">시니어</span>' + bar(s.senior, 'sen') + '<span class="num">' + rng(s.senior) + '</span></div>';

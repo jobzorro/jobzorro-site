@@ -238,3 +238,61 @@ header.zn nav .dz-newi, .dz-dr .dz-newi { font-style:normal; margin-left:5px; pa
 header.zn nav .sm .dz-newi { display:none; }
 .dz-zb5 a { position:relative; }
 .dz-zb5 .dz-newb { position:absolute; top:5px; left:50%; margin-left:9px; min-width:14px; height:14px; padding:0 3px; border-radius:99px; background:var(--acc, #c6ff3d); color:#0b0b0b; font:900 9px/14px system-ui, sans-serif; font-style:normal; text-align:center; }
+
+/* ═══ 12-26 대표님: 정밀 점검에서 나온 오류·간격 고치기 ═══ */
+/* 태블릿: 메뉴 6개가 다 보이게 짧은 이름으로 */
+@media (min-width:641px) and (max-width:1023px) {
+  header.zn .zn-tabs .lg { display:none !important; }
+  header.zn .zn-tabs .sm { display:inline !important; }
+}
+/* 폰 게임 중: 위 하위 탭도 접고 게임 막대를 맨 위로 */
+@media (max-width:640px) {
+  html[data-dzp="play"][data-view="game"] nav.dz-sub { display:none !important; }
+  html[data-dzp="play"][data-view="game"] .playbar { top:env(safe-area-inset-top, 0px) !important; }
+}
+/* 직무 비교 연봉·직무 진단 번호가 두 줄로 쪼개지지 않게 */
+.cmp .big .bn { white-space:nowrap; }
+.rank .item .no { white-space:nowrap; }
+@media (max-width:640px) { .cmp .big { font-size:21px; line-height:1.25; } .cmp .big small { display:block; margin:2px 0 0; } .rank .item .no { font-size:30px; } }
+/* 폰 직무 사전: 검색 → 검은 띠 → 단추 줄, 사이를 다른 화면과 같게 */
+@media (max-width:640px) {
+  html[data-dzp="jobs"] form.v2-search { margin-top:16px !important; }
+  html[data-dzp="jobs"] .v2-hero { padding-bottom:19px !important; }
+  html[data-dzp="jobs"] .v2-ticker { margin-top:0 !important; }
+  html[data-dzp="jobs"] .v2-bar { padding-top:16px !important; }
+}
+/* 산업별 지도: 글과 카드 사이 띄우기, 폰 좌우 두 겹 여백 없애기 */
+html[data-dzp="industry"] .jobpage .summary + .indcards { margin-top:24px; }
+main.jobpage .d-body { padding-left:0 !important; padding-right:0 !important; }
+@media (max-width:640px) { html[data-dzp="company"] main.sp, html[data-dzp="salary"] main.sp { padding-left:20px !important; padding-right:20px !important; } }
+/* PC 시작선 두 가지로: 넓은 화면(목록·지도·면접)은 1320, 읽는 화면(회사·연봉·직무 상세)은 840 */
+@media (min-width:641px) {
+  html[data-dzp="industry"] main.jobpage:has(.indcards), html[data-dzp="interview"] main.iqpage { max-width:1320px !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
+  html[data-dzp="jobs"] main.jobpage, html[data-dzp="interview"] main.jobpage:not(.iqpage), html[data-dzp="company"] main.sp:not(:has(> h1.lh)), html[data-dzp="salary"] main.sp { max-width:880px !important; margin-left:auto !important; margin-right:auto !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
+  html[data-dzp="jobs"] main.jobpage h1.name, html[data-dzp="company"] main.sp:not(:has(> h1.lh)) h1, html[data-dzp="salary"] main.sp h1 { font-size:56.5px; line-height:1.08; }   /* dz.js 85% → 48px */
+}
+/* 직무 상세 칸 바로가기 (회사 화면과 같은 모양) */
+.jnav { position:sticky; top:57px; z-index:12; display:flex; gap:4px; margin:20px -20px 0; padding:8px 20px; overflow-x:auto; scrollbar-width:none; background:var(--dz-bg, var(--paper, #fff)); border-bottom:1px solid var(--line, #e6e6e6); }
+.jnav::-webkit-scrollbar { display:none; }
+.jnav a { flex:none; padding:10px 14px; border-radius:999px; font-size:13.5px; font-weight:700; line-height:1.45; color:var(--muted, #666); text-decoration:none; }
+.jnav a:hover { color:var(--ink, #0b0b0b); }
+.jnav a.on { background:var(--ink, #0b0b0b); color:var(--paper, #fff); }
+.jobpage .sec[id^="s-"] { scroll-margin-top:172px; }
+/* 회사 판단 결과 끝: 상담 연결 */
+.askz { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:14px 0 0; padding:14px 18px; border:1.5px solid var(--ink, #0b0b0b); border-radius:16px; color:var(--ink, #0b0b0b); text-decoration:none; }
+.askz span { font-size:13.5px; color:var(--muted, #666); line-height:1.5; } .askz b { display:block; font-size:16px; color:var(--ink, #0b0b0b); }
+.askz i { flex:none; font-style:normal; font-weight:900; font-size:18px; } .askz:hover { background:var(--mist, #f3f3f3); }
+/* 놀이터: 10명 안 되는 칸은 숨긴다 */
+html[data-dzp="play"] dl > [hidden], html[data-dzp="play"] .s2[hidden], html[data-dzp="play"] .s3[hidden] { display:none !important; }
+/* 연봉: 검색창을 검은 띠 위로 올린 뒤의 간격 */
+html[data-dzp="salary"] label.search[for="q"] { margin-top:24px !important; }
+@media (max-width:640px) { html[data-dzp="salary"] label.search[for="q"] { margin-top:16px !important; } }
+/* 연봉 회사 화면: 폰 좌우 20, PC 는 다른 읽는 화면과 같은 폭 */
+html[data-dzp="salary"] div.w:has(> nav.crumb) { padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
+@media (min-width:641px) { html[data-dzp="salary"] div.w:has(> nav.crumb) { max-width:880px !important; margin-left:auto !important; margin-right:auto !important; } html[data-dzp="salary"] div.w:has(> nav.crumb) > h1 { font-size:56.5px; line-height:1.08; } }
+/* 읽는 화면 머리 위 빈 자리를 다른 화면과 같게 */
+html[data-dzp="jobs"] main.jobpage, html[data-dzp="company"] main.sp:not(:has(> h1.lh)), html[data-dzp="salary"] div.w:has(> nav.crumb) { padding-top:20px !important; }
+html[data-dzp="jobs"] main.jobpage .d-body { padding-top:0 !important; }
+/* 직무 상세 본문 칸이 따로 스크롤되는 틀이라 바로가기가 안 붙던 것 */
+main.jobpage .d-body { overflow:visible !important; }
+@media (min-width:641px) and (max-width:700px) { header.zn .zn-tabs a { padding:0 6px; } }

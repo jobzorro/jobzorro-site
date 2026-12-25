@@ -1153,6 +1153,7 @@ function renderBoard(t) {
   var pz = PC.genToday(TODAY, ctx);
   $('stPlay').innerHTML = (t ? man(t.plays.total) : '-') + '<small>판</small>';
   $('stPeople').innerHTML = (t ? man(t.plays.people) : '-') + '<small>명</small>';
+  var few = function (id, v) { $(id).parentNode.hidden = !(v >= FEW); }; few('stPeople', t && t.plays.people); few('stToday', t && t.todayGame.ok);
   $('stTodayL').textContent = '스무고개 퀴즈 #' + pz.no + ' 정답자';
   $('stToday').innerHTML = (t ? man(t.todayGame.ok) : '-') + '<small>명</small>';
   $('stNote').innerHTML = MOCK ? '숫자는 미리보기용 예시예요' : '';
@@ -1161,17 +1162,19 @@ function renderBoard(t) {
 }
 
 var BOSS_OPEN = false;
+var FEW = 10;
 function renderBand(t) {
   var el = $('bandTr'); if (!el) return;
   t = t || TTOP;
   var sun = PC.dow(TODAY) === 0, wk = t && t.weekTop && t.weekTop[0];
   var items = [];
-  if (t) items.push('오늘 ' + man(t.plays.people) + '명 도전');
+  if (t && t.plays.people >= FEW) items.push('오늘 ' + man(t.plays.people) + '명 도전');
 
-  if (wk) items.push('스무고개 퀴즈 주간 1위 ' + wk[0] + ' ' + man(wk[1]) + '점');
-  if (t) items.push('스무고개 퀴즈 #' + PC.genToday(TODAY, ctx).no + ' 정답자 ' + man(t.todayGame.ok) + '명');
+  if (wk && wk[1] > 0) items.push('스무고개 퀴즈 주간 1위 ' + wk[0] + ' ' + man(wk[1]) + '점');
+  if (t && t.todayGame.ok >= FEW) items.push('스무고개 퀴즈 #' + PC.genToday(TODAY, ctx).no + ' 정답자 ' + man(t.todayGame.ok) + '명');
   items.push('매일 0시 새 문제');
   items.push('연봉 연구소 ' + D.ym.replace('-', '.') + ' 자료');
+  while (items.length < 8) items = items.concat(items);
   var row = function (copy) {
     return '<div class="row1"' + (copy ? ' aria-hidden="true"' : '') + ' style="display:flex">' + items.map(function (x) {
       return typeof x === 'string' ? '<span class="bi">' + esc(x) + '</span>'

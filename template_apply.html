@@ -240,6 +240,7 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
 
   // 직무사전 상세의 버튼에서 오면 #직무id 가 붙어 온다 → 지원 직무를 미리 채운다
   var jobId = location.hash.replace('#', '');
+  try { var fromCo = sessionStorage.getItem('jz-apply-co'); if (fromCo) { sessionStorage.removeItem('jz-apply-co'); var rs = document.getElementById('reason'); if (rs && !rs.value) rs.value = fromCo.slice(0, 40) + '에 가도 될지 고민 중이에요. '; } } catch (e) {}   // 12-26 회사 판단 결과에서 넘어온 회사
   if (jobId && JOBS[jobId]) {
     $('job').value = JOBS[jobId];
     $('jobId').value = jobId;

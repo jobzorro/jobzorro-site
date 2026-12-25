@@ -67,6 +67,7 @@ function dzPost(path, body) {
   function sticky() {
     var h = document.querySelector('header.zn'), r = document.documentElement;
     if (h) r.style.setProperty('--dz-hh', h.offsetHeight + 'px');
+    var sb0 = document.querySelector('.dz-sub'); r.style.setProperty('--dz-sh', (sb0 ? sb0.offsetHeight : 0) + 'px');
     var bg = h ? getComputedStyle(h).backgroundColor : '';
     if (!bg || bg === 'rgba(0, 0, 0, 0)' || bg === 'transparent') bg = getComputedStyle(document.body).backgroundColor;
     r.style.setProperty('--dz-bg', bg);
@@ -75,6 +76,8 @@ function dzPost(path, body) {
     document.querySelectorAll('body *').forEach(function (el) {
       if (el === h || el === sub || (h && h.contains(el)) || el.closest('.dz-top, .dz-sub, nav.zb, dialog')) return;
       var c = getComputedStyle(el); if (c.position !== 'sticky') return;
+      for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {   // 12-26 따로 스크롤되는 칸·떠 있는 창 안의 고정 줄은 밀지 않는다 (연봉 결과 창 위 빈 띠)
+        var pc = getComputedStyle(p); if (pc.position === 'fixed' || /auto|scroll/.test(pc.overflowY)) return; }
       var base = el.dataset.dzTop != null ? +el.dataset.dzTop : parseFloat(c.top);
       if (isNaN(base) || base > hh + 12) return;
       el.dataset.dzTop = base; el.style.top = (base + sh) + 'px';
@@ -298,4 +301,26 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPo
       bs.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
     });
   });
+})();
+// 12-26 대표님: 화면별 이용 횟수 (어느 화면을 열었는지만, 그날 같은 사람·같은 화면은 1번. 주소·검색어·회사 이름은 보내지 않는다)
+(function () {
+  if (location.hostname !== 'job.jobzorro.kr') return;
+  var p = location.pathname, k = document.documentElement.getAttribute('data-dzp') || '', s = p.split('/').filter(Boolean);
+  if (k === 'company') k = s[1] === 'list' ? 'company-list' : s[1] === 'c' ? 'company-co' : 'company';
+  else if (k === 'salary') k = s[1] === 'co' ? 'salary-co' : s[1] === 'list' ? 'salary-list' : 'salary' + ((/[?&]tab=(net|pos)\b/.exec(location.search) || [])[1] ? '-' + /tab=(net|pos)/.exec(location.search)[1] : '');
+  else if (k === 'jobs' && s.length > 1) k = 'job';
+  else if ((k === 'news' || k === 'industry' || k === 'interview') && s.length > 1) k += '-sub';
+  window.dzPage = function (n) { dzPost('/ev', { k: 'page', n: n }); };
+  dzPage(k);
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.askz'); if (a) dzPage('ask-company'); });
+})();
+// 12-26 직무 상세: 칸 바로가기에서 지금 보는 칸 표시
+(function () {
+  var nav = document.querySelector('.jnav'); if (!nav || !('IntersectionObserver' in window)) return;
+  var as = [].slice.call(nav.querySelectorAll('a'));
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (x) { if (!x.isIntersecting) return;
+      as.forEach(function (a) { var on = a.getAttribute('href') === '#' + x.target.id; a.classList.toggle('on', on); if (on) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: 'smooth' }); }); });
+  }, { rootMargin: '-30% 0px -60% 0px' });
+  as.forEach(function (a) { var t = document.getElementById(a.getAttribute('href').slice(1)); if (t) io.observe(t); });
 })();

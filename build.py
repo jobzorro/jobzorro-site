@@ -773,10 +773,24 @@ def hub_page(data: dict, hub: dict, base_url: str, og: str, logo: str) -> str:
              .replace("/*__FOOTER__*/", footer_html("", logo, ""))
              .replace("/*__DOORS__*/", doors_html)
              .replace("/*__NEWS__*/", news_html)
+             .replace("/*__CHG__*/", changed_line())
              .replace("/*__TICKER__*/", ticker_spans(TICK["hub"]))
              .replace("/*__JOB_IDS__*/", ",".join(j["id"] for j in data["jobs"]))
              .replace("/*__HUB_JOBS__*/[]", js([[j["id"], j["name"]] for j in data["jobs"]]))
              .replace("/*__HUB_COS__*/[]", js(hub["cos"])))
+
+
+def changed_line() -> str:
+    """홈 한 줄: 이번 주 판정 바뀐 회사 (2026-12-26). 회사 판단이 올린 company/data/changed.json 을 읽는다. 3곳이 안 되면 줄을 안 보인다"""
+    try:
+        d = json.loads((BASE / "company" / "data" / "changed.json").read_text(encoding="utf-8"))
+        r = d.get("r") or []
+    except (OSError, ValueError):
+        return ""
+    if len(r) < 3:
+        return ""
+    names = " · ".join(html_escape(x["d"]) for x in r)
+    return f'<a class="hb-chg" href="company/"><b>{"이번 주" if d.get("days") == 7 else "최근"} 판정 바뀐 회사</b><span>{names}</span><i aria-hidden="true">→</i></a>'
 
 
 def ticker_spans(items: list) -> str:
@@ -1574,6 +1588,8 @@ def build(out_dir: Path, with_news: bool) -> None:
           .replace("/*__FOOTER__*/", footer_html("../../", logo, ""))
           .replace("/*__JOB_LIST__*/", json.dumps(vlist, ensure_ascii=False).replace("</", "<\\/")))
     (out_dir / "jobs" / "voice").mkdir(parents=True, exist_ok=True)
+    # 12-26 대표님 "현직자 글 남기기 화면은 일단 내리자": 틀은 두고 직무 사전으로 넘긴다 (다시 열려면 이 줄을 v 로)
+    v = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=../"><title>직무 사전으로 이동</title></head><body><a href="../">직무 사전으로 이동</a></body></html>'
     (out_dir / "jobs" / "voice" / "index.html").write_text(v, encoding="utf-8")
     # 개인정보처리방침
     pv = (BASE / "template_privacy.html").read_text(encoding="utf-8")
@@ -1636,7 +1652,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     # 2026-11-03: 직무 133쪽·산업 19쪽·면접 쪽마다 박던 같은 CSS(약 62KB)를 assets/site.<해시>.css 하나로
     site_css = _hashed(out_dir / "assets", "site", ".css", css.encode("utf-8"))
     css_link = lambda root: f'<link rel="stylesheet" href="{root}assets/{site_css}">'
-    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ("jobs/voice/", updated, "monthly", "0.4")]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
+    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
     for j in data["jobs"]:
         jid = j["id"]
         if seo.fonts_available():

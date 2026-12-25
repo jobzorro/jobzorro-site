@@ -255,8 +255,10 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
         return f'<ul class="tags {cls}">' + "".join(f"<li>{e(s)}</li>" for s in arr) + "</ul>"
 
     def sec(title, body, hint=""):
-        return f'<section class="sec"><div class="sec-h"><span class="ic"></span><h2>{e(title)}</h2>' + (f'<span class="hint">{e(hint)}</span>' if hint else "") + f"</div>{body}</section>"
+        k = next((a for a, b in JNAV if title.startswith(b) or (a == "s-cover" and title.endswith("자소서 이렇게"))), "")   # 12-26 바로가기 단추가 갈 곳
+        return f'<section class="sec"{f' id="{k}"' if k else ""}><div class="sec-h"><span class="ic"></span><h2>{e(title)}</h2>' + (f'<span class="hint">{e(hint)}</span>' if hint else "") + f"</div>{body}</section>"
 
+    JNAV = [("s-task", "하는 일"), ("s-real", "현직자가 말하는 현실"), ("s-skill", "필요한 역량"), ("s-in", "들어가는 길"), ("s-pay", "연봉대"), ("s-cover", "\0"), ("s-iv", "면접에서 꼭 묻는 것")]
     SAL_MIN = 2500
 
     def pct(v):
@@ -284,6 +286,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
              f'<div><dt>AI 영향</dt><dd>{AI_LABEL.get(j["ai"]["level"], "보통")}</dd></div>'
              f'<div><dt>근거 자료</dt><dd>{str(ev) + "건" if ev else "초안"}</dd></div></dl>')
     h.append('<p class="fit-link"><a href="../../fit/">나에게 맞는지 1분 진단 →</a><span>학력·전공·성향으로 맞는 직무를 골라 드려요</span></p>')
+    h.append("<!--JNAV-->")
     if par:
         h.append(f'<p class="parent-link">{e(par["name"])}의 세부 직무 <a href="../{e(par["id"])}/">전체 개요 보기 →</a></p>')
     kids = [k for k in j.get("children", []) if k in by_id]
@@ -392,10 +395,12 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
         src += "<ul>" + "".join((f'<li><a href="{e(safe_url(w["url"]))}" target="_blank" rel="noopener nofollow">{e(w["title"])}</a></li>' if w.get("url") else f'<li>{e(w["title"])}</li>') for w in ws[:8]) + "</ul>"   # 2026-12-12 회사명이 든 주소는 빼고 제목만
     src += f'<br><span class="upd">작성 취업조로(조현빈) · 최종 수정 {e(updated)}</span></div>'
     h.append(src)
-    h.append(f'<a class="voice-ask{" draft" if j.get("draftOnly") else ""}" href="../voice/#{e(j["id"])}"><b>{"이 직무는 아직 현직자 말이 없어요. 현직자세요?" if j.get("draftOnly") else "이 직무 현직자세요?"}</b><span>3분만 남겨 주세요 · 익명 →</span></a>')   # 2026-11-17 현직자 3분 인터뷰
     h.append('<div class="cta"><h2>이 직무로 취업·이직을 고민 중이라면</h2><p>지금 경력에서 이 직무로 가는 가장 빠른 경로를 취업조로 컨설턴트가 1:1로 정리해 드립니다.</p>'
              f'<div class="cta-row"><a class="btn ghost" href="../#{e(j["id"])}">직무 사전에서 다른 직무 보기</a><a class="btn primary" href="../../apply/#{e(j["id"])}">무료 상담 신청하기 ⚡</a></div></div>')
-    return "\n".join(h)
+    out = "\n".join(h)
+    lab = {"s-task": "하는 일", "s-real": "현실", "s-skill": "역량", "s-in": "들어가는 길", "s-pay": "연봉", "s-cover": "자소서", "s-iv": "면접"}
+    nav = "".join(f'<a href="#{k}">{v}</a>' for k, v in lab.items() if f'id="{k}"' in out)
+    return out.replace("<!--JNAV-->", f'<nav class="jnav" aria-label="칸 바로가기">{nav}</nav>', 1)
 
 
 JOB_PAGE_CSS = """

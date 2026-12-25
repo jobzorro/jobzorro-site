@@ -643,6 +643,7 @@ STATIC_STYLE = """
 .daynav .disabled { padding: 9px 0; }
 .daynav a:hover { color: var(--brass); }
 .daynav .spacer { flex: 1 1 auto; }
+@media (max-width: 640px) { .daynav a[rel="prev"], .daynav a[rel="next"], .daynav .disabled { order: 1; } .daynav a[rel="next"], .daynav .disabled:last-child { margin-left: auto; } .daynav .spacer { display: none; } .daynav a:not([rel]) { order: 2; flex: 0 0 auto; } .daynav:has(a[rel], .disabled)::after { content: ""; order: 1; flex-basis: 100%; height: 0; } }
 .daynav .disabled { color: var(--faint); opacity: .5; }
 .day-brief { padding-top: 32px; }
 .day-brief .brief-box { max-width: 72ch; margin-bottom: 0; }
@@ -1390,7 +1391,7 @@ SCRIPT = r"""
 
   /* ---------- 테마 토글 (자동 → 라이트 → 다크) ---------- */
 
-  var themeBtn = document.getElementById('themebtn');
+  var themeBtn = document.getElementById('themebtn') || document.createElement('button');   // 12-26 단추는 뺐고 화면 색 맞추기만 남긴다
   var THEMES = ['auto', 'light', 'dark'];
   var THEME_LABEL = { auto: '자동', light: '라이트', dark: '다크' };
   var theme = 'auto';
@@ -1553,7 +1554,6 @@ def static_head(title, desc, root="../", noindex=False):
       </div>
     </a>
     <div class="mast-right">
-      <button class="theme-btn" id="themebtn" type="button" aria-label="화면 테마 바꾸기">테마 · 자동</button>
     </div>
   </div>
 </header>
@@ -1876,7 +1876,6 @@ def render(today, archive):
     </a>
     <div class="mast-right">
       <div class="stamp">{e(today.get('generated_at', ''))} 기준 &middot; 아카이브 {archive['available']}일치</div>
-      <button class="theme-btn" id="themebtn" type="button" aria-label="화면 테마 바꾸기">테마 · 자동</button>
     </div>
   </div>
 </header>

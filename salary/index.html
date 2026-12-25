@@ -342,6 +342,10 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
       <div class="kick"><i></i>Salary Lab · 기획인이 만든 연봉연구소</div>
       <h1><span class="thin">회사 이름만 넣으면</span><b>직급별 연봉</b>까지.</h1>
       <p class="lead">국민연금 신고 소득과 사업보고서·공공기관 공시로 회사 평균 연봉을 잡고, 사원부터 부장까지 직급별 연봉을 추정합니다. <span class="opt">취업조로 이직자의 실제 연봉으로 검증했습니다.</span></p>
+      <label class="search" for="q">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="q" type="search" placeholder="회사 이름 (포스코, 카카오…)" autocomplete="off" aria-label="회사 검색">
+        </label>
     </div>
     <dl class="stats" aria-label="연봉 연구소 자료 규모">
       <div><dt>회사</dt><dd id="stCo">54,568<small>곳</small><span class="st-sm" id="stSm">+ 소규모 약 3.2만 곳</span></dd></div>
@@ -369,10 +373,6 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
   <section class="panel" id="p-co" role="tabpanel" aria-labelledby="tab-co">
     <div class="co-split">
       <div class="co-left">
-        <label class="search" for="q">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="q" type="search" placeholder="회사 이름 (포스코, 카카오…)" autocomplete="off" aria-label="회사 검색">
-        </label>
         <p class="hint" id="qHint">불러오는 중…</p>
         <a class="lstlk" href="list/">업종별 · 가나다별 회사 목록 →</a>
         <div class="legend" aria-label="신뢰도 표시">
@@ -812,7 +812,7 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
     var trend = (!r.capped && r.trend && r.trend.length > 1 && D.meta.trendYears) ? '<p class="hint">연도별 평균 연봉(국민연금, 매년 같은 달): ' +
       r.trend.map(function (v, k) { return D.meta.trendYears[k] + '년 ' + man(v) + '만원'; }).join(' → ') + '</p>' : '';
     var RN = V && V.rankN, thin = function (k) { return !!(RN && RN[k] != null && RN[k] < 30); };   // 검증 표본이 적은 직급 (2026-11-12 S2)
-    var thinNote = RN && (thin(3) || thin(4)) ? '<p class="hint">차장·부장 금액은 실제 연봉으로 맞춰 본 사람이 적어(차장 ' + RN[3] + '명 · 부장 ' + RN[4] + '명) 한 숫자 대신 <b>범위</b>로 보여 드려요. 과장 이상 연봉 제보가 모이면 범위를 좁힙니다.</p>' : '';
+    var thinNote = RN && (thin(3) || thin(4)) ? '<p class="hint">차장·부장 금액은 실제 연봉으로 맞춰 본 사람이 적어(차장 ' + RN[3] + '명 · 부장 ' + RN[4] + '명) 오차가 클 수 있어요.</p>' : '';
     var capcal = r.how === 'capcal';   // 상한 보정 회사: 상한에 걸리는 직급만 총보상 추정
     var v2 = String(r.how).indexOf('v2') === 0, holding = String(r.how).indexOf('v2-holding') === 0, ptime = String(r.how).indexOf('v2-parttime') === 0, firm = String(r.how).indexOf('v2-firm') === 0,
       fk = r.fld ? (r.fld[4] || '현장') : '', hq = /^(매장직|급식 현장|극장 단기 근로|호텔 현장|물류 현장|급식·휴게소 현장|파견 인력)$/.test(fk), fpro = fk === '조종사' || fk === '의사' || hq, skew = /-skew$/.test(r.how), ex = (GOV_RE.test(r.name) && !r.dart) ? null : r.ex;   // 공무직·군 사업장은 임원 줄을 빼요 (2026-10-31)
@@ -836,7 +836,7 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
       (r.avgNote ? '<p class="hint">' + esc(r.avgNote) + '</p>' : '') +   // 2026-11-03 평균이 직급표 밖일 때 까닭 한 줄
       (V ? '<p class="vbadge">실제 연봉 ' + (V.total || V.nPeople || V.nMatched).toLocaleString('ko-KR') + '건으로 검증 · 이직자 ' + V.nMatched + '명' + (V.nReports ? ' + 현직자 제보 ' + V.nReports + '건' : '') + (V.nMe ? ' + 회사 판단 입력 ' + V.nMe + '건' : '') + ' + 사업보고서·공시 ' + (V.dartN || 0).toLocaleString('ko-KR') + '개사</p>' : '') +
       (r.cfN ? '<p class="hint">취업조로 경력이직 고객 <b>' + r.cfN + '명</b>의 실제 연봉으로 이 회사 직급별 금액을 보정했습니다(개인 값은 공개하지 않습니다).</p>' : '') +
-      (skew ? '<p class="hint">평균 연봉에는 성과급·주식보상이 크게 들어 있어, 직급별 금액은 <b>통상 연봉(기본 + 일반 성과급)</b> 기준입니다.</p>' : '') +
+      (skew && r.name === '몰로코' ? '<p class="hint">평균 연봉은 감사보고서의 급여·상여로 계산했고 <b>주식보상은 뺐습니다.</b> 직급별 금액은 통상 연봉(기본 + 일반 성과급) 기준입니다.</p>' : skew ? '<p class="hint">평균 연봉에는 성과급·주식보상이 크게 들어 있어, 직급별 금액은 <b>통상 연봉(기본 + 일반 성과급)</b> 기준입니다.</p>' : '') +
       (firm ? '<p class="hint">전문직 펌이라 직급별 금액은 변호사·회계사·컨설턴트 기준에 가깝고, 지원 인력은 이보다 낮습니다.</p>' : '') +
       (GOV_RE.test(r.name) && !r.dart ? '<p class="warnbox">공무직(교육공무직·청사 관리 등)·군 사업장입니다. 국민연금에는 공무원이 아닌 공무직·계약 인력만 잡히므로 공무원 연봉과는 다릅니다.</p>' : '') +
       (holding ? '<p class="warnbox">지주회사라 직원이 적고 임원·고참 비중이 높습니다. 직급별 금액은 참고용이며 실제와 차이가 클 수 있습니다.</p>' : '') +
@@ -856,7 +856,7 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
         '<p class="lockmsg">' + (small ? '가입자 30명 미만 소규모 회사라<br>직급별 연봉과 입사자 연봉은 제공하지 않습니다.' : lockUni ? '교수·교직원은 사학연금·공무원연금에 가입해 국민연금에는 연구원·조교 등 계약 인력만 잡힙니다.<br>정확한 직급별 연봉 추정이 어려운 사업장입니다.' : lockGov ? '공무원은 공무원연금에 가입해 국민연금에는 공무직·교육공무직·기간제 근로자만 잡힙니다.<br>정확한 직급별 연봉 추정이 어려운 사업장입니다.' : '현장직·파트타임·인력파견·경비 등 인원 비율이 높아<br>정확한 직급별 연봉 추정이 어려운 회사입니다.') + '</p></div>' + trend :
       '<div class="ranks">' + (ptime ? [] : main).map(function (v, k) {
         // 2026-11-12 S2: 실제 연봉으로 맞춰 본 사람이 30명 미만인 직급(지금은 차장·부장)은 한 숫자 대신 ±10% 범위(100만원 단위)로 보여 준다
-        var th = thin(k), vv = th ? man(Math.floor(v * 0.9 / 100) * 100) + '~' + man(Math.ceil(v * 1.1 / 100) * 100) : man(v);
+        var th = thin(k), vv = man(v);   // 12-26 대표님: 범위 대신 숫자 하나 ('표본 적음' 표시는 남김)
         return '<div class="rk' + (th ? ' thin' : '') + '"><span class="n">' + RANK_NAMES[k] + (th ? '<small class="yr">표본 적음</small>' : '') + '</span><span class="bar"><i style="width:' + (v / max * 100).toFixed(1) + '%"></i></span><span class="v">' + vv + plus + '만원' +
           (base && base[k] < v - 1 ? '<small class="rb">' + (capcal ? '국민연금 ' + man(base[k]) + (base[k] >= D.meta.cap * 12 ? ' (상한)' : '') : '기본 약 ' + man(base[k]) + '만원') + '</small>' : '') + '</span></div>';
       }).join('') + (ex ? '<div class="rk exrow"><span class="n">임원<small class="yr">' + (ex[2] === '추정' ? '추정' : '공시') + '</small></span><span class="exd">' + (ex[0] ? (ex[2] === '추정' ? '약 ' : '') + ex[0] + '명 · ' : '') + esc(ex[2]) + (ex[3] ? ' <span class="gchip g-est">임원 비중 높음</span>' : '') + '</span><span class="v">' + man(ex[1]) + '만원</span></div>' : '') +
