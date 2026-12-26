@@ -190,6 +190,27 @@ function cupPay(ms) {
   });
   return { ok: ok, n: ms.length, big: big, rows: rows };
 }
+
+var FB_ON = true, fbMapP = null, fbBootP = null;
+function fbTok() { return fetch('https://company-api.jobzorro.workers.dev/fb-token').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.token) || ''; }).catch(function () { return ''; }); }
+function fbBoot() {
+  return fbBootP || (fbBootP = fbTok().then(function (tok) { return new Promise(function (ok) {
+    var s = document.createElement('script'); s.src = 'https://www.finboard.co.kr/embed/v1.js'; s.async = true;
+    s.dataset.partner = 'jobzorro'; if (tok) s.dataset.token = tok;
+    s.onload = function () { ok(true); }; s.onerror = function () { ok(false); }; document.body.appendChild(s);
+    setInterval(function () { fbTok().then(function (t) { if (t && window.FinboardEmbed && window.FinboardEmbed.setToken) window.FinboardEmbed.setToken(t); }); }, 50 * 60 * 1000);
+  }); }));
+}
+function fbKick(box, url, key) {
+  if (!FB_ON || !box) return;
+  fbMapP = fbMapP || fetch(url).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+  fbMapP.then(function (m) {
+    var e = m[key], slot = box.querySelector('.fbslot');
+    if (!e || !slot || slot.getAttribute('data-k') !== key) return;
+    box.querySelectorAll('.fbslot, .fbchip').forEach(function (x) { x.setAttribute(e[0] === 'c' ? 'data-fb-code' : 'data-fb-bizno', e[1]); x.hidden = false; });
+    fbBoot().then(function (okLoad) { try { if (okLoad && window.FinboardEmbed && window.FinboardEmbed.scan) window.FinboardEmbed.scan(); } catch (err) {} });
+  });
+}
 function cupReport(o) {
   var x = o.x || {}, day = o.mode === 'day', all = o.names.map(function (n) { return BYN[n]; }), Sm = PC.simCup(o.names, o.ans || []);
   if (!Sm) { $('cup').innerHTML = themeBar() + '<p class="src">결과를 다시 그리지 못했어요.</p>'; wireTheme(); return; }
@@ -210,7 +231,7 @@ function cupReport(o) {
   var text = '연봉 놀이터 · ' + (day ? '드림 컴퍼니 월드컵 오늘의 16강 ' + mmdd(TODAY) : '드림 컴퍼니 월드컵 연습 (' + PC.THEMES[theme] + ')') + '\n🏆 ' + w.n + ' · ' + man(x.score) + '점\n민심 ' + agree + '/' + M + (und ? ' · 미정 ' + und : '') + ' · 연봉 기준 정답 ' + P.ok + '/' + P.n + '\n' + em.join('\n') + '\n' + SITE_S;
   $('cup').innerHTML = themeBar() + '<div class="rep"><span class="crown">' + lbl + ' · 내 드림 컴퍼니</span>' +
     stage('<div class="pxrow">' + zorro(myRank(), 'happy', 3, 'jump') + '<div class="champ">' + icon('trophy', 4) + bld(w, bS(true), null, 'grow') + '</div></div>' + confetti(), 'resst', '우승 ' + w.n + ' 빌딩 위에 트로피') + (day ? vsScene('cup', x) : '') +
-    logo(w, 'l') + '<span class="nm"><b>' + esc(w.n) + '</b></span>' +
+    logo(w, 'l') + '<span class="nm"><b class="fbslot" data-k="' + esc(w.o) + '">' + esc(w.n) + '</b></span><span class="fbchip" hidden>핀보드 재무카드</span>' +
     '<div class="big">' + man(x.score) + '<small>점 / 1,000' + (day ? '' : ' · 연습') + '</small></div>' +
     '<p class="cupln">민심 일치 <b>' + agree + '/' + M + '</b>' + (und ? ' · 민심 미정 <b>' + und + '</b> <small>(절반 점수)</small>' : '') + ' · 안목 보너스 <b>+' + eye + '</b> <small>(대리 연봉 ' + N + '곳 중 ' + r + '위)</small></p>' +
     '<div class="cupem" aria-label="라운드별 민심 일치">' + em.map(function (e, i) { return '<span><small>' + (CUP_RL[4 - Math.log2(N) + i] || '') + '</small>' + e.replace(/🟩/g, '<i class="cq g"></i>').replace(/🟥/g, '<i class="cq r"></i>').replace(/⬜/g, '<i class="cq w"></i>') + '</span>'; }).join('') + '</div>' +
@@ -230,6 +251,7 @@ function cupReport(o) {
       : '<p class="src">\'가고 싶은 TOP 10\'은 우승 기록이 더 모이면 열려요.</p>') +
     '<details class="brk"><summary>이번 ' + N + '곳 대리 연봉 순위 보기</summary><ol>' + by.map(function (c) { return '<li>' + (c === w ? '<b>' + esc(c.n) + '</b>' : esc(c.n)) + ' · ' + man(c.rk[1]) + '만원</li>'; }).join('') + '</ol></details></details>' +
     (day ? '<details class="more"><summary>오늘 · 이번 주 순위 전체</summary><div id="lbC"></div></details>' : '') + '</div>';
+  fbKick($('cup'), '../salary/data/fb_name.json?v=9c7beafd', w.o);
   wireTheme();
   wireShare('shC', text, { title: day ? '오늘의 16강' : '드림 컴퍼니 월드컵', big: man(x.score) + '점', sub: '🏆 ' + w.n + '\n민심 ' + agree + '/' + M + ' · 연봉 기준 정답 ' + P.ok + '/' + P.n, lines: em, px: { mood: 'happy', co: w, icon: 'trophy' } });
   if ($('cupAgain')) $('cupAgain').onclick = function () { CUP = null; newCup(); };

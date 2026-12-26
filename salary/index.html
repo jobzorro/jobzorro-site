@@ -82,6 +82,10 @@ h1 b { font-weight:900; background:linear-gradient(transparent 62%, var(--mark) 
 .detail .top { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 20px; align-items:end; }
 .detail h2 { font-family:var(--display); font-weight:900; font-size:clamp(22px,2.4vw,30px); letter-spacing:-.045em; line-height:1.1; margin:0; }
 .detail .meta { font-size:12px; color:var(--muted); margin-top:4px; }
+.fbchip { display:inline-block; width:fit-content; justify-self:start; padding:4px 11px; border-radius:999px; background:var(--acc, #C6FF3D); color:#0b0b0b; font-size:12px; font-weight:700; line-height:1.5; letter-spacing:0; cursor:pointer; }
+.fbchip[hidden] { display:none; }
+.fbchip::before { content:"↗"; margin-right:4px; font-weight:900; }
+.detail .fbchip { margin:8px 0 6px; }
 .detail .avg { text-align:right; }
 .detail .avg .v { font-family:var(--display); font-weight:900; font-size:clamp(30px,3.2vw,42px); letter-spacing:-.05em; line-height:1; font-variant-numeric:tabular-nums; }
 .detail .avg .v small { font-size:.36em; font-weight:700; margin-left:4px; letter-spacing:0; }
@@ -831,7 +835,7 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
       (V ? '<li>검증: 취업조로 경력이직 고객 ' + V.nMatched + '명의 실제 연봉(이직 직전)과 비교해 직급별 치우침을 보정했습니다(개인별 오차 중앙값 약 ' + Math.round(V.errAfter) + '%, 같은 회사·직급 안에서도 사람마다 차이가 큽니다). 국민연금 상한 때문에 평균을 올려 잡는 보정(총보상 추정)은 사업보고서·공시 ' + (V.dartN || 0).toLocaleString('ko-KR') + '개사의 실제 평균 급여로 배수를 정했습니다. ' + (CZ && CZ.errPct ? '실제로 보정이 붙는 구간의 공시 회사 ' + CZ.n.toLocaleString('ko-KR') + '곳으로 맞춰 보면 오차 중앙값은 약 ' + CZ.errPct + '%' + (CZ.errSmallPct ? '이고, 직원 100명 미만 회사는 약 ' + CZ.errSmallPct + '%로 더 큽니다.' : '입니다.') : '(오차 중앙값 약 ' + (V.dartErr || '') + '%).') + '</li>' : '') +
       '<li>계열사·지점이 다른 법인으로 등록돼 있으면 따로 나옵니다.</li>';
     $('detail').innerHTML = '<article class="detail" aria-live="polite">' +
-      '<div class="top"><div><h2>' + esc(IDX && IDX[r.i] && IDX[r.i].al || dn(r.name)) + '</h2><div class="meta">' + esc([r.industry, r.sido, '사업자번호 앞자리 ' + r.biz6].filter(Boolean).join(' · ')) + '</div></div>' +
+      '<div class="top"><div><h2><span class="fbslot" data-k="' + esc(r.name + '|' + r.biz6) + '">' + esc(IDX && IDX[r.i] && IDX[r.i].al || dn(r.name)) + '</span></h2><div class="meta">' + esc([r.industry, r.sido, '사업자번호 앞자리 ' + r.biz6].filter(Boolean).join(' · ')) + '</div><span class="fbchip" hidden>핀보드 재무카드</span></div>' +
       '<div class="avg"><div class="v">' + (small ? '<small>약 </small>' : '') + man(r.bAvg) + plus + '<small>만원</small></div><div class="l">평균 연봉' + (/^(국민연금 기준|총보상 추정)$/.test(r.bSrc) ? '' : ' · ' + esc(r.bSrc)) + ' ' + gradeChip(r.dart && !dNps ? 2 : r.calAvg ? 4 : r.capped ? 1 : 0) + '</div></div></div>' +
       (r.avgNote ? '<p class="hint">' + esc(r.avgNote) + '</p>' : '') +   // 2026-11-03 평균이 직급표 밖일 때 까닭 한 줄
       (V ? '<p class="vbadge">실제 연봉 ' + (V.total || V.nPeople || V.nMatched).toLocaleString('ko-KR') + '건으로 검증 · 이직자 ' + V.nMatched + '명' + (V.nReports ? ' + 현직자 제보 ' + V.nReports + '건' : '') + (V.nMe ? ' + 회사 판단 입력 ' + V.nMe + '건' : '') + ' + 사업보고서·공시 ' + (V.dartN || 0).toLocaleString('ko-KR') + '개사</p>' : '') +
@@ -869,6 +873,7 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
       cmpHtml(r) +
       (small ? '' : repHtml(r)) +   // 시안: 소규모 회사는 제보 칸도 닫는다 (몇 명 안 되는 회사의 제보는 누구인지 드러나기 쉽다)   // 2026-10-29 '이 숫자는 어떻게 계산했나요?' 펼침은 뺌 (Simple is Best)
       '</article>';
+    fbKick($('detail'), 'data/fb.json?v=9c7beafd', r.name + '|' + r.biz6);
     var sh = $('sheet'); sh.scrollTop = 0;
     if (isPhone()) {
       if (!sh.classList.contains('open')) {
@@ -877,6 +882,28 @@ table.ded tr.sum td { border-top:1.5px solid var(--ink); font-weight:900; }
       } else { try { history.replaceState({ sheet: 1 }, '', '#@' + r.i + '/' + encodeURIComponent(r.name)); } catch (e) {} }
       $('sheetClose').focus();
     } else { try { history.replaceState(null, '', '#@' + r.i + '/' + encodeURIComponent(r.name)); } catch (e) {} }
+  }
+
+  // 2026-12-26 핀보드 재무 카드: 사업자번호·종목코드로 확인된 회사만(이름만으로는 안 붙임). 카드가 있는 회사를 처음 열 때만 핀보드 스크립트를 부른다. 끄려면 FB_ON = false
+  var FB_ON = true, fbMapP = null, fbBootP = null;
+  function fbTok() { return fetch('https://company-api.jobzorro.workers.dev/fb-token').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return (j && j.token) || ''; }).catch(function () { return ''; }); }
+  function fbBoot() {
+    return fbBootP || (fbBootP = fbTok().then(function (tok) { return new Promise(function (ok) {
+      var s = document.createElement('script'); s.src = 'https://www.finboard.co.kr/embed/v1.js'; s.async = true;
+      s.dataset.partner = 'jobzorro'; if (tok) s.dataset.token = tok;
+      s.onload = function () { ok(true); }; s.onerror = function () { ok(false); }; document.body.appendChild(s);
+      setInterval(function () { fbTok().then(function (t) { if (t && window.FinboardEmbed && window.FinboardEmbed.setToken) window.FinboardEmbed.setToken(t); }); }, 50 * 60 * 1000);
+    }); }));
+  }
+  function fbKick(box, url, key) {
+    if (!FB_ON || !box) return;
+    fbMapP = fbMapP || fetch(url).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; });
+    fbMapP.then(function (m) {
+      var e = m[key], slot = box.querySelector('.fbslot');
+      if (!e || !slot || slot.getAttribute('data-k') !== key) return;   // 카드가 없거나, 그사이 다른 회사로 바뀜
+      box.querySelectorAll('.fbslot, .fbchip').forEach(function (x) { x.setAttribute(e[0] === 'c' ? 'data-fb-code' : 'data-fb-bizno', e[1]); x.hidden = false; });
+      fbBoot().then(function (okLoad) { try { if (okLoad && window.FinboardEmbed && window.FinboardEmbed.scan) window.FinboardEmbed.scan(); } catch (err) {} });
+    });
   }
 
   // ── 연봉 제보: 같은 회사·직급 제보가 5건 이상이면 범위 공개, 아니면 건수만

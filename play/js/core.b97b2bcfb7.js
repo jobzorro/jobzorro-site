@@ -1371,7 +1371,7 @@ function ac(inp, box, list, onPick) {
 
 
 
-var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.d574feef78.js","cup":"js/cup.37a5d0b472.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
+var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.d574feef78.js","cup":"js/cup.e3d7acd65e.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
 var LAZY_ST = {}, LAZY_CB = {};
 function lazyReady(k) { return !LAZY[k] || LAZY_ST[k] === 2; }
 function lazyLoad(k, cb) {

@@ -8,7 +8,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="취업조로"><meta property="og:title" content="연봉 놀이터 · 오늘의 도전"><meta property="og:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당."><meta property="og:url" content="https://job.jobzorro.kr/play/">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="연봉 놀이터 · 오늘의 도전"><meta name="twitter:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당.">
 <script>window.__playD = fetch('data/play.json', { cache: 'no-cache' }).then(function (r) { return r.json(); });</script>
-<link rel="modulepreload" href="./play_core.js?v=d5138de1c0"><link rel="preload" as="script" href="js/core.ef65921f36.js">
+<link rel="modulepreload" href="./play_core.js?v=d5138de1c0"><link rel="preload" as="script" href="js/core.b97b2bcfb7.js">
 <title>연봉 놀이터</title>
 <style>
 :root { --bg:#ffffff; --ink:#0b0b0b; --soft:#45483f; --muted:#6f7268; --line:#e4e6df; --line2:#cfd2c8; --fill:#f4f5f1; --acc:#c6ff3d; --acc-ink:#0b0b0b; --mark:#c6ff3d; --warn:#b4453a; --good:#3f7d00; --card:#ffffff;
@@ -271,6 +271,9 @@ button.cand:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 4px 
 .rep .crown { font-family:var(--display); font-weight:700; font-size:13px; letter-spacing:.1em; color:var(--muted); }
 .rep .nm { font-family:var(--display); font-weight:900; font-size:clamp(30px,5vw,54px); letter-spacing:-.05em; line-height:1; overflow-wrap:anywhere; }
 .rep .nm b { background:linear-gradient(transparent 60%, var(--mark) 60%); }
+.fbchip { display:inline-block; width:fit-content; justify-self:start; padding:4px 11px; border-radius:999px; background:var(--acc, #C6FF3D); color:#0b0b0b; font-size:12px; font-weight:700; line-height:1.5; letter-spacing:0; cursor:pointer; }
+.fbchip[hidden] { display:none; }
+.fbchip::before { content:"↗"; margin-right:4px; font-weight:900; }
 .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
 .stats div { border-top:2px solid var(--ink); padding-top:8px; min-width:0; }
 .stats small { display:block; font-size:12px; color:var(--muted); font-weight:700; }
@@ -1709,7 +1712,7 @@ button:not(:disabled):active, a.btn:active { transform:translateY(1px) scale(.97
 <script type="module">
 import * as PC from './play_core.js?v=d5138de1c0';
 window.PC = PC; window.D = await window.__playD;
-const s = document.createElement('script'); s.src = 'js/core.ef65921f36.js'; document.head.appendChild(s);
+const s = document.createElement('script'); s.src = 'js/core.b97b2bcfb7.js'; document.head.appendChild(s);
 </script>
 
 </body>
