@@ -396,7 +396,11 @@ function genSniper(day, ctx) {
   return { game: 'sniper', day, qs };
 }
 function sniperErr(truth, v) { return Math.round((v - truth) / truth * 1000) / 10; }
-function sniperPts(e) { e = Math.abs(e); return e <= 3 ? 100 : Math.max(0, 100 - 4 * Math.ceil(e - 3 - 1e-9)); }
+
+
+const SN2_FROM = '2026-12-28';
+function sniperRule(day) { return String(day || '') >= SN2_FROM ? { ok: 5, cut: 3 } : { ok: 3, cut: 4 }; }
+function sniperPts(e, day) { const R = sniperRule(day); e = Math.abs(e); return e <= R.ok ? 100 : Math.max(0, 100 - R.cut * Math.ceil(e - R.ok - 1e-9)); }
 function sniperVal(v) { v = Number(v); return isFinite(v) && v > 0 ? Math.max(SN_LO, Math.min(SN_HI, Math.round(v / SN_STEP) * SN_STEP)) : null; }
 
 function scoreSniper(pz, ans, ctx) {
@@ -404,7 +408,7 @@ function scoreSniper(pz, ans, ctx) {
   let score = 0; const per = [], errs = [];
   pz.qs.forEach((q, i) => {
     const v = sniperVal(ans[i]), truth = ctx.by[q.n].rk[q.ri];
-    const e = v == null ? null : sniperErr(truth, v), pts = e == null ? 0 : sniperPts(e);
+    const e = v == null ? null : sniperErr(truth, v), pts = e == null ? 0 : sniperPts(e, pz.day);
     score += pts; per.push(pts); errs.push(e);
   });
   return { score, aux: errs.filter(e => e != null).length, perfect: score >= 450, per, errs };
@@ -1184,6 +1188,24 @@ function scoreCupAll(all, ans, ctx, rates, six) {
   const by = all.map(n => ctx.by[n]).sort((x, y) => y.rk[1] - x.rk[1]), eyeR = by.findIndex(c => c.n === S.champ) + 1, eye = (all.length - eyeR) * CUP_EYE;
   return { score: score + eye, aux: agree, agree, eye, eyeR, champ: S.champ, per, ms: S.ms, perfect: agree === S.ms.length, seq: ans.join('') };
 }
+
+function cupMax(all, ctx, rates) {
+  let L = all.map(n => ({ [n]: 0 })), r = 0;
+  while (L.length > 1) {
+    const nx = [], w = CUP_W[r] || 100;
+    for (let i = 0; i < L.length; i += 2) {
+      const o = {};
+      for (const a in L[i]) for (const b in L[i + 1]) {
+        const M = cupMaj6(rates, a, b), s = L[i][a] + L[i + 1][b];
+        for (const c of [a, b]) o[c] = Math.max(o[c] == null ? -1 : o[c], s + (M.und ? Math.round(w / 2) : M.maj === c ? w : 0));
+      }
+      nx.push(o);
+    }
+    L = nx; r++;
+  }
+  const by = all.map(n => ctx.by[n]).sort((x, y) => y.rk[1] - x.rk[1]);
+  return Math.max(...by.map((c, i) => L[0][c.n] + (all.length - 1 - i) * CUP_EYE));
+}
 function scoreCup(pz, ans, ctx, rates) { return scoreCupAll(pz.all, ans, ctx, rates, v6(pz.day)); }
 
 function cupCheck(ctx, theme, picks) {
@@ -1302,4 +1324,4 @@ function gen(game, day, ctx) { return game === 'higher' ? genHigher(day, ctx) : 
 
 function score(game, pz, ans, ctx, rates) { return game === 'higher' ? scoreHigher(pz, ans, ctx) : game === 'today' ? scoreToday(pz, ans, ctx) : game === 'sniper' ? scoreSniper(pz, ans, ctx) : game === 'road' ? scoreRoad(pz, ans, ctx) : game === 'run' ? scoreRun(pz, ans) : game === 'cup' ? scoreCup(pz, ans, ctx, rates) : game === 'line' ? scoreLine(pz, ans) : null; }
 
-export { R2_NG, r2NegoOn, r2Nego, r2NegoHint, RULES, V6_FROM, v6, EPOCH, RK, DAILY, GAMES, hash32, rng, pickR, shuffleR, kstDay, addDays, dayIndex, dow, isoWeek, weekDays, msToMidnight, load, STATS, HIGHER_N, HIGHER_MS, higherWin, higherBonus, genHigher, endlessQ, scoreHigher, TODAY_N, TODAY_PICKS, TODAY_CLUES, TODAY_BASE, TODAY_CLUE, TODAY_MISS, TODAY_FLOOR, genToday, todayCands, sizeBand, ageBand, todayClues, simToday, todayPts, scoreToday, todayEmoji, firstChar, SNIPER_N, SN_LO, SN_HI, SN_STEP, genSniper, sniperErr, sniperPts, sniperVal, scoreSniper, curve, negoMul, ROAD_SC, ROAD_WEEK, ROAD_SC_FROM, roadScen, ROAD2_FROM, roadV, WEEK_OFF, weekOff, R2_SLOTS, R2_N, R2_W, R2_EV, ROAD3_FROM, R3_GRAD, R3_SU, r2Score, simRoad2, roadEnding2, ENDINGS1, ENDINGS2, devCo, genRoad, roadOffer, roadRisk, roadRiskSc, roadStart, simRoad, scoreRoad, ENDINGS, roadTotals, roadEnding, RUN_MONEY_MAX, RUN_BONUS_MAX, RUN_EL_MIN, genRun, scoreRun, THEMES, cupPool, cupSize, cupCheck, CUP_W, CUP_EYE, genCup, simCup, cupShare, cupMaj, cupMaj6, CUP_MIN, scoreCupAll, scoreCup, T3_N, T3_MAXQ, T3_FREE, T3_Q, T3_PRE, T3_PRE2, T3_PRE2_FROM, t3Premise, T3_EARLY, T3_EARLY_MAX, T3_FLOOR, t3Ask, t3Final, simToday3, today3Pts, t3Questions, T3_PRE3, T3_FIN, T3_PICK, t3Seed, t3Used, t3CanFin, T4_N, T4_TRIES, T4_STEP, simToday4, today4Pts, TODAY2_FROM, TODAY2_TRIES, TODAY2_STEP, TODAY2_COLS, today2Cell, today2Row, simToday2, today2Pts, today2Emoji, LINE_N, LINE_PT, LINE_PERF, lineRounds, genLine, lineCheck, scoreLine, LINE_GAP6, linePairs, lineMarks, linePts, bossOf, makeNick, nickCheck, NICK_A, NICK_B, gen, score };
+export { sniperRule, cupMax, R2_NG, r2NegoOn, r2Nego, r2NegoHint, RULES, V6_FROM, v6, EPOCH, RK, DAILY, GAMES, hash32, rng, pickR, shuffleR, kstDay, addDays, dayIndex, dow, isoWeek, weekDays, msToMidnight, load, STATS, HIGHER_N, HIGHER_MS, higherWin, higherBonus, genHigher, endlessQ, scoreHigher, TODAY_N, TODAY_PICKS, TODAY_CLUES, TODAY_BASE, TODAY_CLUE, TODAY_MISS, TODAY_FLOOR, genToday, todayCands, sizeBand, ageBand, todayClues, simToday, todayPts, scoreToday, todayEmoji, firstChar, SNIPER_N, SN_LO, SN_HI, SN_STEP, genSniper, sniperErr, sniperPts, sniperVal, scoreSniper, curve, negoMul, ROAD_SC, ROAD_WEEK, ROAD_SC_FROM, roadScen, ROAD2_FROM, roadV, WEEK_OFF, weekOff, R2_SLOTS, R2_N, R2_W, R2_EV, ROAD3_FROM, R3_GRAD, R3_SU, r2Score, simRoad2, roadEnding2, ENDINGS1, ENDINGS2, devCo, genRoad, roadOffer, roadRisk, roadRiskSc, roadStart, simRoad, scoreRoad, ENDINGS, roadTotals, roadEnding, RUN_MONEY_MAX, RUN_BONUS_MAX, RUN_EL_MIN, genRun, scoreRun, THEMES, cupPool, cupSize, cupCheck, CUP_W, CUP_EYE, genCup, simCup, cupShare, cupMaj, cupMaj6, CUP_MIN, scoreCupAll, scoreCup, T3_N, T3_MAXQ, T3_FREE, T3_Q, T3_PRE, T3_PRE2, T3_PRE2_FROM, t3Premise, T3_EARLY, T3_EARLY_MAX, T3_FLOOR, t3Ask, t3Final, simToday3, today3Pts, t3Questions, T3_PRE3, T3_FIN, T3_PICK, t3Seed, t3Used, t3CanFin, T4_N, T4_TRIES, T4_STEP, simToday4, today4Pts, TODAY2_FROM, TODAY2_TRIES, TODAY2_STEP, TODAY2_COLS, today2Cell, today2Row, simToday2, today2Pts, today2Emoji, LINE_N, LINE_PT, LINE_PERF, lineRounds, genLine, lineCheck, scoreLine, LINE_GAP6, linePairs, lineMarks, linePts, bossOf, makeNick, nickCheck, NICK_A, NICK_B, gen, score };

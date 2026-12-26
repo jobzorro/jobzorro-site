@@ -1,7 +1,7 @@
 'use strict';
 
 
-var SPZ = null;
+var SNR = PC.sniperRule(TODAY), SPZ = null;
 function snEmo(p) { return p >= 90 ? '🎯' : p >= 60 ? '🟩' : p >= 30 ? '🟨' : '🟥'; }
 
 
@@ -137,10 +137,10 @@ function renderSniper() {
   if (!p) {
     var best = +(store.get('slp-sn-best') || 0);
     $('sniper').innerHTML = '<div class="intro"><h3>오늘의 스나이퍼 · ' + mmdd(TODAY) + '</h3>' +
-      '<p class="sum">회사와 직급을 보고 막대를 밀어 연봉을 찍어요. 모두 같은 5문제예요.<br>오차 3% 이내면 100점, 멀어질수록 점수가 줄어요.' + (SN_T ? ' 문제마다 <b>' + SN_T + '초</b>!' : '') + '</p>' +
+      '<p class="sum">회사와 직급을 보고 막대를 밀어 연봉을 찍어요. 모두 같은 5문제예요.<br>오차 ' + SNR.ok + '% 이내면 100점, 멀어질수록 점수가 줄어요.' + (SN_T ? ' 문제마다 <b>' + SN_T + '초</b>!' : '') + '</p>' +
       '<button class="btn big" id="sGo" type="button">시작하기 ▶</button><details class="rules"><summary>규칙 보기</summary><ul>' +
       '<li>회사 로고와 직급이 나오면 막대를 밀어 그 직급 연봉(기본급 + 일반 성과급, 만원)을 찍어요.</li>' +
-      '<li>오차 3% 이내 100점, 그 뒤로 1%마다 4점씩 깎여 약 28%부터 0점. 5문제 합계 최대 500점.</li>' +
+      '<li>오차 ' + SNR.ok + '% 이내 100점, 그 뒤로 1%마다 ' + SNR.cut + '점씩 깎여 약 ' + (SNR.ok + Math.ceil(100 / SNR.cut)) + '%부터 0점. 5문제 합계 최대 500점.</li>' +
       (SN_T ? '<li>문제마다 ' + SN_T + '초. 시간이 다 되면 막대가 있는 자리로 자동 발사돼요. 빨리 쏜다고 점수가 더 붙지는 않아요.</li>' : '') +
       '<li>5문제 중 1문제는 이름보다 연봉이 훨씬 높거나 낮은 \'반전 회사\'예요.</li></ul></details>' +
       '<p class="src">연습 판은 순위 없이 몇 번이든 돼요' + (best ? ' · 연습 최고 ' + best + '점' : '') + '. <button class="btn ghost sm" type="button" id="sPrac">연습 한 판 ▶</button></p></div>';
@@ -169,7 +169,7 @@ function drawSniper(p) {
     '<input type="range" id="snR" min="' + SNLO + '" max="' + SNHI + '" step="' + PC.SN_STEP + '" value="' + cur + '" aria-label="' + RK[q.ri] + ' 연봉 (만원)"' + (done ? ' disabled' : '') + '></div>' +
     '<div class="snax"><span>' + man(SNLO) + '</span><span>' + man((SNLO + SNHI) / 2) + '</span><span>' + man(SNHI) + '</span></div>';
   if (done) {
-    var e = PC.sniperErr(truth, p.v[i]), pts = PC.sniperPts(e);
+    var e = PC.sniperErr(truth, p.v[i]), pts = PC.sniperPts(e, SPZ.day);
     var hsn = 0; for (var hj = i; hj >= 0 && Math.abs(PC.sniperErr(BYN[SPZ.qs[hj].n].rk[SPZ.qs[hj].ri], p.v[hj])) <= 3; hj--) hsn++;
     if (hsn >= 2) award('dhs');
     h += '<div class="res">' + (hsn && PX.ok ? '<span class="hs">' + ['', '', 'DOUBLE ', 'TRIPLE ', 'QUADRA ', 'PENTA '][Math.min(5, hsn)] + 'HEADSHOT!</span>' : '') + '<p class="msg"><b class="' + (pts >= 60 ? 'ok' : 'no') + '">' + pts + '점</b> 정답 ' + man(truth) + '만원 · 오차 ' + (e > 0 ? '+' : '') + e + '%' +
@@ -198,7 +198,7 @@ function drawSniper(p) {
     clearInterval(SNTM); p.v[i] = SST.v; p.sh = i; delete p.qt0; snSave(p); SST.done = true; drawSniper(p);
     var q2 = document.querySelector('#sniper .snq'); if (q2 && !REDUCE) { q2.classList.remove('snkick'); void q2.offsetWidth; q2.classList.add('snkick'); }
     try { if (navigator.vibrate && !REDUCE) navigator.vibrate(25); } catch (e) {}
-    var e = PC.sniperErr(truth, p.v[i]); sfx(Math.abs(e) <= 3 ? 'combo' : PC.sniperPts(e) >= 60 ? 'coin' : 'wrong');
+    var e = PC.sniperErr(truth, p.v[i]); sfx(Math.abs(e) <= 3 ? 'combo' : PC.sniperPts(e, SPZ.day) >= 60 ? 'coin' : 'wrong');
   };
   $('sShot').onclick = shoot;
   if (SN_T) {

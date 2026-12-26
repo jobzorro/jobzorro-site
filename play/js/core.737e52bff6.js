@@ -962,7 +962,7 @@ function mockDay(day, game) {
     else if (game === 'today' && PC.genToday(day, ctx).v === 4) { var g2 = r() < .08 ? 0 : 1 + Math.floor(r() * PC.T4_TRIES); row.aux = g2; row.score = g2 ? PC.today4Pts(g2 - 1) : 0; }
     else if (game === 'cup') { row.aux = 5 + Math.floor(r() * 11); row.score = Math.round(row.aux / 15 * 820 / 20) * 20 + Math.floor(r() * 16) * PC.CUP_EYE; }
     else if (game === 'today') { var op = r() < .18 ? 0 : 1 + Math.floor(r() * PC.TODAY_CLUES), ms = op ? Math.floor(r() * Math.min(PC.TODAY_PICKS, op)) : 0; row.aux = op; row.score = op ? PC.todayPts(op, ms) : 0; }
-    else if (game === 'sniper') { var s = 0, errs = []; for (var q = 0; q < 5; q++) { var e = Math.round((r() - .42) * 40 * 10) / 10; errs.push(e); s += PC.sniperPts(e); } row.score = s; row.aux = 5; row.errs = errs; }
+    else if (game === 'sniper') { var s = 0, errs = []; for (var q = 0; q < 5; q++) { var e = Math.round((r() - .42) * 40 * 10) / 10; errs.push(e); s += PC.sniperPts(e, TODAY); } row.score = s; row.aux = 5; row.errs = errs; }
     else if (game === 'line') { var lp = 0, ls = 0; PC.LINE_N.forEach(function (n) { var c = r() < .3 ? n : Math.floor(r() * (n - 1)); if (c === n - 1) c = n - 2; ls += c * PC.LINE_PT + (c === n ? PC.LINE_PERF : 0); if (c === n) lp++; }); row.aux = lp; row.score = ls; }
     else if (game === 'run') { row.aux = r() < .7 ? 1 : 0; row.score = Math.round((4000 + r() * 9000) / 10) * 10 + (row.aux ? 1000 + Math.floor(r() * 10) * 50 : 0); }
     else { var picks = (pz.v === 2 ? [Math.floor(r() * 2)].concat(PC.R2_SLOTS.map(function () { return Math.floor(r() * 3); })) : [0, 1, 2, 3, 4].map(function () { return Math.floor(r() * 3); })), R = PC.simRoad(pz, ctx, picks); row.score = pz.v === 2 ? R.score : R.total; row.aux = R.eok; row.picks = R.picks; }
@@ -1371,7 +1371,7 @@ function ac(inp, box, list, onPick) {
 
 
 
-var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.32405265cb.js","road":"js/road.d574feef78.js","cup":"js/cup.e3d7acd65e.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
+var LAZY = {"today":"js/today.05fb3ee64b.js","sniper":"js/sniper.83a1e1a998.js","road":"js/road.d574feef78.js","cup":"js/cup.7b771ae7b6.js","run":"js/run.3d2ae2199f.js","line":"js/line.4943cb5886.js"};
 var LAZY_ST = {}, LAZY_CB = {};
 function lazyReady(k) { return !LAZY[k] || LAZY_ST[k] === 2; }
 function lazyLoad(k, cb) {

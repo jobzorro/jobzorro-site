@@ -105,7 +105,7 @@ function cupRules() {
     (SIX ? '<li>민심 = 오늘의 16강에서 전국 사람들이 그 회사를 고른 비율로 만든 인기 지수예요. 오늘 하루는 0시에 정한 값으로 모두 똑같이 채점하고, 다 고른 뒤에 공개해요.</li>' +
       '<li>두 회사 중 하나라도 기록이 ' + PC.CUP_MIN + '번이 안 되거나 인기 지수가 같으면 \'민심 미정\'이에요. 어느 쪽을 골라도 절반 점수를 받아요.</li>'
       : '<li>민심 = 지금까지 전국 사람들이 그 회사를 고른 비율(선택률)이 더 높은 쪽이에요. 기록이 적은 회사는 50%에 가깝게 쳐요.</li>') +
-    '<li>만점 1,000점 · 하루 첫 판만 순위에 올라요. 위 테마 버튼(연습)은 무작위 대진으로 몇 번이든 할 수 있고 순위에는 안 올라가요. 후보가 32곳이 안 되는 테마는 8강이에요.</li></ul></details>';
+    '<li>' + (SIX ? '모든 대결의 민심이 정해지면 만점은 1,000점이에요. 미정이 많은 날은 최고점이 더 낮고, 다 고르면 오늘 받을 수 있던 최고점을 알려 드려요.</li><li>' : '만점 1,000점 · ') + '하루 첫 판만 순위에 올라요. 위 테마 버튼(연습)은 무작위 대진으로 몇 번이든 할 수 있고 순위에는 안 올라가요. 후보가 32곳이 안 되는 테마는 8강이에요.</li></ul></details>';
 }
 
 function cupBkt(all, picks) {
@@ -220,6 +220,7 @@ function cupReport(o) {
   var pool = PC.cupPool(ctx, theme), wins = function (c) { var s = CSTAT && CSTAT[c.n]; return s ? s[2] : 0; };
   var want = pool.slice().sort(function (p, q) { return wins(q) - wins(p) || (rate(q.n) || 0) - (rate(p.n) || 0); }).slice(0, 10), wantOk = pool.filter(function (c) { return wins(c) > 0; }).length >= 10;
   var pay = pool.slice().sort(function (p, q) { return q.rk[2] - p.rk[2]; }).slice(0, 10), payN = pay.map(function (c) { return c.n; });
+  var mx = day && SIX && x.snap ? PC.cupMax(o.names, ctx, x.snap) : 0;
   var em = cupEmoji(per), lbl = day ? '오늘의 16강 · ' + mmdd(TODAY) : '연습 · ' + PC.THEMES[theme], P = cupPay(Sm.ms);
   var tw = r === 1 ? '우승 회사가 대리 연봉도 ' + N + '곳 중 1등! 안목 만점이에요.'
     : r <= 4 ? '우승 회사 대리 연봉은 ' + N + '곳 중 ' + r + '위, 상위권이에요. 마음과 지갑이 같은 방향이네요.'
@@ -232,7 +233,7 @@ function cupReport(o) {
   $('cup').innerHTML = themeBar() + '<div class="rep"><span class="crown">' + lbl + ' · 내 드림 컴퍼니</span>' +
     stage('<div class="pxrow">' + zorro(myRank(), 'happy', 3, 'jump') + '<div class="champ">' + icon('trophy', 4) + bld(w, bS(true), null, 'grow') + '</div></div>' + confetti(), 'resst', '우승 ' + w.n + ' 빌딩 위에 트로피') + (day ? vsScene('cup', x) : '') +
     logo(w, 'l') + '<span class="nm"><b class="fbslot" data-k="' + esc(w.o) + '">' + esc(w.n) + '</b></span><span class="fbchip" hidden>핀보드 재무카드</span>' +
-    '<div class="big">' + man(x.score) + '<small>점 / 1,000' + (day ? '' : ' · 연습') + '</small></div>' +
+    '<div class="big">' + man(x.score) + '<small>점' + (mx ? ' / 오늘 최고 ' + man(mx) : day && SIX ? '' : ' / 1,000') + (day ? '' : ' · 연습') + '</small></div>' +
     '<p class="cupln">민심 일치 <b>' + agree + '/' + M + '</b>' + (und ? ' · 민심 미정 <b>' + und + '</b> <small>(절반 점수)</small>' : '') + ' · 안목 보너스 <b>+' + eye + '</b> <small>(대리 연봉 ' + N + '곳 중 ' + r + '위)</small></p>' +
     '<div class="cupem" aria-label="라운드별 민심 일치">' + em.map(function (e, i) { return '<span><small>' + (CUP_RL[4 - Math.log2(N) + i] || '') + '</small>' + e.replace(/🟩/g, '<i class="cq g"></i>').replace(/🟥/g, '<i class="cq r"></i>').replace(/⬜/g, '<i class="cq w"></i>') + '</span>'; }).join('') + '</div>' +
     (day && SIX && !x.snap && !x.sent ? '<p class="src">판마다의 민심은 점수를 보낸 뒤에 받아 와요. 연결이 되면 다시 열어 주세요.</p>' : '') +
