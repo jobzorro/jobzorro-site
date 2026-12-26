@@ -1347,7 +1347,7 @@ def check_jobs(data: dict) -> None:
             raise SystemExit(f"[{job['id']}] 존재하지 않는 전환 직무 id: {bad}")
 
 
-def build(out_dir: Path, with_news: bool) -> None:
+def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> None:
     data = json.loads((BASE / "data" / "jobs.json").read_text(encoding="utf-8"))
     global TICK
     TICK = ticker_items(data)   # 검은 띠 (홈·뉴스·함께하기 공용, 매 빌드 새로 계산)
@@ -2026,6 +2026,20 @@ def build(out_dir: Path, with_news: bool) -> None:
         print(f"After 6PM: /after6pm/ (파일 {sum(1 for f in dst.rglob('*') if f.is_file())}개)")
     if lm_seen:
         save_lastmod(lm_state, lm_seen)
+    # 정식 오픈 전에는 미리보기에서만 도감을 연결한다.
+    guide_search = None
+    if twojob_guides or (out_dir / "twojob" / ".guides").exists():
+        import twojob
+        twojob.clean_generated(out_dir)
+        if twojob_guides:
+            def guide_page(path, title, description, body, includes):
+                head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og_main)
+                return ('<!doctype html>\n<html lang="ko">\n<head>\n<meta charset="utf-8">\n'
+                        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+                        + head + fonts + css_link("/") + includes + "</head>\n<body>\n"
+                        + nav_html("twojob/", "/", logo_nav) + body + footer_html("/", logo, "")
+                        + "</body>\n</html>\n")
+            guide_search = twojob.generate(out_dir, guide_page, _hashed, entries)
     sm_idx = seo.write_sitemap(out_dir, base_url, entries)
     # 26) 이번 빌드에서 안 쓴 옛 해시 공유 이미지 지우기 (assets/og/*, assets/og-*.<해시>.png)
     n_og = 0
@@ -2038,7 +2052,7 @@ def build(out_dir: Path, with_news: bool) -> None:
         (out_dir / name).unlink(missing_ok=True)
     audit_links(data, BASE / "assets" / "share")
     fin = finish_pages(out_dir, base_url)   # 2026-11-17: 아래 7가지를 쪽마다 한 번 읽고 한 번 쓰기로 (전엔 1.27만 쪽을 7번 훑어 2시간 넘게 걸림)
-    uni = unify.apply(out_dir, base_url)   # 2026-12-20 대표 '지금 시안대로 홈페이지 전부 바꿔줘': 조로의 JOB연구소 통합 화면 (unify.py · unify/)
+    uni = unify.apply(out_dir, base_url, guides=guide_search)   # 2026-12-20 대표 '지금 시안대로 홈페이지 전부 바꿔줘': 조로의 JOB연구소 통합 화면 (unify.py · unify/)
     print(f"통합 화면(조로의 JOB연구소): {uni['pages']}개 페이지" + (" · 경고: " + " / ".join(uni['warn']) if uni['warn'] else ""))
     print(f"인앱 브라우저 → 기본 브라우저 전환: {fin['inapp']}개 페이지")
     print(f"다크모드 지원 표시(color-scheme): {fin['color']}개 페이지")
@@ -2186,8 +2200,11 @@ def finish_pages(out_dir: Path, base_url: str) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=BASE / "site", type=Path)
+    ap.add_argument("--twojob-guides", action="store_true", help="투잡 도감 시안 생성 (--preview 전용)")
     ap.add_argument("--no-news", action="store_true")
     ap.add_argument("--preview", action="store_true", help="미리보기용: 연봉·회사·놀이터 폴더 복사를 건너뛴다 (배포 빌드에는 쓰지 않음)")
     a = ap.parse_args()
     PREVIEW = a.preview
-    build(a.out, not a.no_news)
+    if a.twojob_guides and not a.preview:
+        ap.error("--twojob-guides 는 --preview 와 함께 사용하세요")
+    build(a.out, not a.no_news, twojob_guides=a.twojob_guides)

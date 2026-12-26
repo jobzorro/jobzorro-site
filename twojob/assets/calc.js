@@ -1,0 +1,361 @@
+(() => {
+  'use strict';
+  // Keep the cent-denominated price, two-decimal exchange rate and both
+  // percentage fees exact through the ceiling division for a monthly goal.
+  function monthlyPlan(id, cfg, goal, volume = null) {
+    const scale = 100000000n;
+    const principal = id === 'notion'
+      ? (BigInt(Math.round(cfg.price * 100)) * 92n - 4000n) * BigInt(Math.round(cfg.rate * 100)) * 99n
+      : BigInt(cfg.pay) * scale;
+    const margin = principal - BigInt(cfg.cost) * scale;
+    const fixed = BigInt(cfg.fixed) * scale;
+    const target = BigInt(goal ?? 0) * scale + fixed;
+    const required = goal !== null && margin > 0n ? (target + margin - 1n) / margin : null;
+    const n = volume === null ? required : BigInt(volume);
+    if (n === null) return null;
+
+    const durationPerUnit = cfg.prep + cfg.job + cfg.extra;
+    const minutes = cfg.base * 60 + Number(n) * durationPerUnit;
+    const total = margin * n - fixed;
+    const unscale = v => Number(v) / Number(scale);
+    const net = unscale(total);
+    const gap = BigInt(goal ?? 0) * scale - total;
+    const shortage = v => v > 0n ? (v + scale - 1n) / scale : 0n;
+    return { n, required, minutes, durationPerUnit, net, afterFees: unscale(principal * n),
+      unitPay: unscale(principal), margin: unscale(margin), hourly: minutes > 0 ? net * 60 / minutes : null,
+      remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
+  }
+
+  if (typeof document === 'undefined') {
+    module.exports = monthlyPlan;
+    return;
+  }
+  const calculator = document.querySelector('#read #calculator');
+  if (!calculator) return;
+  const find = selector => calculator.querySelector(selector);
+  const all = selector => Array.from(calculator.querySelectorAll(selector));
+  const articles = JSON.parse(document.getElementById('tj-data').textContent);
+  const slug = document.querySelector('#read').dataset.slug;
+  const current = articles.find(meta => meta.slug === slug);
+  const unit = current.calc.unit;
+  const fields = all('#monthSettings input');
+  const quantity = find('#monthlyCount');
+  const custom = find('#monthlyGoal');
+  const goalStore = 'jz:jobs:monthGoal.v1';
+  const viewStore = 'jz:jobs:view.v2';
+  const termsStore = id => 'jz:jobs:inputs.v2:' + id;
+  const format = n => n.toLocaleString('ko-KR');
+  const won = n => format(Math.round(n) || 0) + '원';
+  const exactWon = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 8 }) + '원';
+  const shortMoney = n => n % 10000 ? won(n) : format(n / 10000) + '만 원';
+  const isGoal = n => Number.isInteger(n) && n > 0 && n <= 100000000;
+  const pressed = (button, flag) => button.setAttribute('aria-pressed', String(flag));
+  const output = (id, text) => { find('#' + id).textContent = text; };
+  const duration = minutes => {
+    if (minutes > 0 && minutes < 1) return '1분 미만';
+    const total = Math.round(minutes);
+    const hours = Math.floor(total / 60), mins = total % 60;
+    return [hours ? format(hours) + '시간' : '', (mins || !hours) ? mins + '분' : ''].filter(Boolean).join(' ');
+  };
+
+  const warnings = new Set();
+  function warn(message) {
+    warnings.add(message);
+    find('#storageNote').hidden = false;
+    output('storageNote', [...warnings].join(' '));
+  }
+  function read(space, key) {
+    try { return window[space].getItem(key); } catch { return null; }
+  }
+  function write(space, key, value) {
+    try {
+      if (value === null) window[space].removeItem(key);
+      else window[space].setItem(key, value);
+      return true;
+    } catch { return false; }
+  }
+  function storeTab(key, value) {
+    if (!write('sessionStorage', key, value)) {
+      warn('탭 저장이 제한되어 글을 옮기면 물량과 작업 조건이 초기화될 수 있어요.');
+    }
+  }
+  function savedGoal() {
+    const fallback = read('sessionStorage', goalStore);
+    const raw = fallback ?? read('localStorage', goalStore);
+    if (fallback !== null) warn('브라우저 저장이 제한되어 목표 변경은 이 탭에만 적용돼요.');
+    return isGoal(Number(raw)) ? Number(raw) : null;
+  }
+  let goal = savedGoal();
+  let transientGoal = false;
+  function saveGoal(value) {
+    goal = value;
+    const raw = value === null ? null : String(value);
+    if (write('localStorage', goalStore, raw)) {
+      write('sessionStorage', goalStore, null);
+    } else if (write('sessionStorage', goalStore, raw ?? '')) {
+      warn('브라우저 저장이 제한되어 목표 변경은 이 탭에만 적용돼요.');
+    } else {
+      transientGoal = true;
+      warn('목표 변경은 현재 화면에서만 유지돼요. 다른 글에는 반영되지 않을 수 있어요.');
+    }
+  }
+  const defaults = meta => {
+    const c = meta.calc;
+    const prep = c.prep ?? 0, extra = c.extra ?? 0;
+    const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
+      job: c.minutes - prep - extra, prep, extra };
+    if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
+    return { ...cfg, pay: c.pay };
+  };
+  // Compare using each article's own inputs, never the current article's rates.
+  function load(meta) {
+    const cfg = defaults(meta);
+    let saved;
+    try { saved = JSON.parse(read('sessionStorage', termsStore(meta.slug))); } catch { return cfg; }
+    if (!saved) return cfg;
+    for (const key of Object.keys(cfg)) {
+      const value = saved[key];
+      const decimal = ['base', 'rate', 'price'].includes(key);
+      const max = { base: 744, rate: 100000, price: 9999, job: 10080, prep: 10080,
+        extra: 10080, quantity: 1000000 }[key] ?? 100000000;
+      const min = { price: .99, rate: 1 }[key] ?? 0;
+      if (!Number.isFinite(value) || value < min || value > max) return defaults(meta);
+      if (decimal ? Math.abs(value * 100 - Math.round(value * 100)) > 1e-6 : !Number.isInteger(value)) {
+        return defaults(meta);
+      }
+      cfg[key] = value;
+    }
+    return cfg;
+  }
+  const changed = (meta, cfg) => Object.entries(defaults(meta)).some(([key, value]) => cfg[key] !== value);
+  const source = (meta, cfg) => changed(meta, cfg) ? '직접 입력' : '예시';
+  function loadFields(cfg) {
+    quantity.value = cfg.quantity;
+    for (const field of fields) field.value = cfg[field.name];
+  }
+  let mode = 'volume';
+  let manual = false;
+  const parseGoal = () => /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(custom.value.trim())
+    ? Number(custom.value.replaceAll(',', '')) : NaN;
+  function goalControls() {
+    find('#customRow').hidden = !manual;
+    pressed(find('#customButton'), manual);
+    find('#customButton').setAttribute('aria-expanded', String(manual));
+    for (const b of all('[data-goal]')) pressed(b, !manual && Number(b.dataset.goal) === goal);
+    output('remembered', goal === null ? '직접 입력 가능' : '목표 ' + shortMoney(goal));
+    find('#clearGoal').hidden = goal === null;
+  }
+  function chooseMode(value, remember = true) {
+    mode = value;
+    if (remember && (mode === 'volume' || goal !== null)) storeTab(viewStore, mode);
+    find('#volumeBox').hidden = mode !== 'volume';
+    find('#goalBox').hidden = mode !== 'goal';
+    for (const b of all('[data-method]')) pressed(b, b.dataset.method === mode);
+    manual = goal !== null && !all('[data-goal]').some(b => Number(b.dataset.goal) === goal);
+    custom.value = goal === null ? '' : format(goal);
+    update();
+  }
+
+  function comparison(cfg, valid, waiting) {
+    const root = find('#compareRows');
+    root.replaceChildren();
+    output('compareMode', waiting ? '목표 월수입을 정하면 같은 목표로 비교할 수 있어요.'
+      : mode === 'goal' ? '목표 ' + shortMoney(goal) + '에 필요한 최소 물량과 그때의 세전 월수입이에요.'
+      : '글마다 입력한 물량과 조건으로 계산한 세전 월수입이에요. 예시 물량은 평균 실적이 아니에요.');
+    if (waiting) return;
+    for (const meta of [current, ...articles.filter(a => a !== current)]) {
+      const here = meta === current;
+      const values = here ? cfg : load(meta);
+      const row = document.createElement(here ? 'div' : 'a');
+      if (!here) row.href = '/twojob/' + encodeURIComponent(meta.slug) + '/#calculator';
+      const name = document.createElement('b');
+      name.textContent = meta.title + (here ? ' · 지금 읽는 글' : ' ↗');
+      const result = document.createElement('span');
+      if (here && !valid) result.textContent = '입력값을 확인해 주세요.';
+      else {
+        const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
+        result.textContent = source(meta, values) + ' · ' + (plan
+          ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net) + ' · ' + duration(plan.minutes)
+            + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
+          : '남는 돈이 없어 목표를 채울 수 없어요.');
+      }
+      row.append(name, result);
+      root.append(row);
+    }
+  }
+  function breakdown(cfg, plan) {
+    const root = find('#breakdown');
+    const entries = [];
+    if (slug === 'notion') {
+      const usd = Number(plan.n) * cfg.price;
+      entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
+    }
+    entries.push(['건당 정산액', exactWon(plan.unitPay)], ['건별 비용을 뺀 금액', exactWon(plan.margin)],
+      ['수수료 차감 후 월 정산액', won(plan.afterFees)],
+      ['건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
+      ['세전 월수입', won(plan.net)], ['물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
+      ['월 추가 시간', duration(cfg.base * 60)]);
+    for (const [title, value] of entries) {
+      const row = document.createElement('div');
+      const label = document.createElement('span'), amount = document.createElement('b');
+      label.textContent = title;
+      amount.textContent = value;
+      row.append(label, amount);
+      root.append(row);
+    }
+    if (slug === 'notion') {
+      const note = document.createElement('p');
+      note.className = 'fine';
+      note.textContent = '기존 잔액이 없고 14일 보류 기간이 지났을 때 한국의 최소 지급액 4만 원을 '
+        + (plan.reached ? '충족해요.' : '채우지 못해요.');
+      root.append(note);
+    }
+  }
+  function update() {
+    goalControls();
+    const volume = mode === 'volume';
+    const invalidGoal = !volume && manual && !isGoal(parseGoal());
+    const waiting = !volume && (invalidGoal || goal === null);
+    const invalidCount = !quantity.validity.valid || !Number.isInteger(quantity.valueAsNumber);
+    const cfg = defaults(current);
+    let error = '';
+    if (invalidGoal && custom.value.trim()) error = '목표 월수입을 1원부터 1억 원까지 정수로 입력해 주세요.';
+    custom.setAttribute('aria-invalid', String(Boolean(error)));
+    quantity.setAttribute('aria-invalid', String(volume && invalidCount));
+    if (volume && invalidCount) error = '이번 달 물량에 0부터 1,000,000까지 정수를 입력해 주세요.';
+    cfg.quantity = invalidCount ? load(current).quantity : quantity.valueAsNumber;
+    for (const b of all('[data-volume]')) pressed(b, !invalidCount && Number(b.dataset.volume) === cfg.quantity);
+    for (const field of fields) {
+      const invalid = !field.validity.valid || !Number.isFinite(field.valueAsNumber);
+      field.setAttribute('aria-invalid', String(invalid));
+      if (!error && invalid) error = field.dataset.title + ' 항목은 ' + format(+field.min) + '부터 '
+        + format(+field.max) + '까지 ' + (field.step === '1' ? '정수를 입력해 주세요.' : '소수 둘째 자리까지 입력해 주세요.');
+      cfg[field.name] = field.valueAsNumber;
+    }
+    if (!error && slug === 'shorts' && cfg.job + cfg.prep + cfg.extra === 0) {
+      error = '한 편에 걸리는 시간을 합쳐서 1분 이상 입력해 주세요.';
+    }
+    for (const b of all('[data-pet-fee]')) {
+      pressed(b, cfg.pay === Number(b.dataset.petFee) && cfg.job === Number(b.dataset.petTime));
+    }
+    if (!error) {
+      const serialized = changed(current, cfg) ? JSON.stringify(cfg) : null;
+      if (serialized !== read('sessionStorage', termsStore(slug))) storeTab(termsStore(slug), serialized);
+    }
+    if (find('#monthCompare').open) comparison(cfg, !error, waiting);
+    const plan = (error || waiting) ? null : monthlyPlan(slug, cfg, goal, volume ? cfg.quantity : null);
+    find('#monthValues').hidden = !plan;
+    find('#monthError').hidden = !!plan;
+    find('#breakdown').replaceChildren();
+    if (!plan) {
+      output('monthError', error || (waiting
+        ? '원하는 월수입을 고르거나 직접 입력하면 필요한 물량과 시간을 보여 드려요.'
+        : '한 건에 드는 비용이 정산액 이상이에요. 지금 조건으로는 더 일해도 목표를 채울 수 없어요.'));
+      return;
+    }
+    const count = n => format(n) + unit;
+    // A fractional won below the target must not look like an exact match.
+    const justShort = goal !== null && plan.remaining > 0n && Math.round(plan.net) === goal;
+    output('monthlyNet', justShort ? exactWon(plan.net) : won(plan.net));
+    output('qtyLabel', (volume ? '입력한 ' : '최소 ') + calculator.dataset.measure);
+    output('monthlyUnits', count(plan.n));
+    output('monthlyHours', duration(plan.minutes));
+    output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
+    find('#timeAlert').hidden = plan.minutes <= 744 * 60;
+    let gap = '';
+    if (goal !== null) {
+      const target = shortMoney(goal);
+      if (!volume) gap = count(plan.n - 1n) + '이면 목표 ' + target + '까지 ' + format(plan.fewer) + '원 부족해요.';
+      else if (plan.remaining > 0n) {
+        gap = '목표까지 ' + format(plan.remaining) + '원 부족해요. ' + (plan.required === null
+          ? '건당 남는 돈이 없어 물량을 늘려도 목표를 채울 수 없어요.'
+          : count(plan.required - plan.n) + ' 더 필요해요.');
+      } else {
+        const extra = Math.floor(plan.net - goal);
+        gap = extra > 0 ? '목표보다 ' + won(extra) + ' 더 남아요.' : '월 목표를 달성해요.';
+      }
+    }
+    output('gap', gap);
+    find('#gap').hidden = !gap;
+    const terms = [source(current, cfg), '1' + unit + ' 정산 ' + exactWon(plan.unitPay),
+      '건별 비용 ' + won(cfg.cost), '월 고정비 ' + won(cfg.fixed)];
+    if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
+    if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
+    if (cfg.base) terms.push('월 추가 ' + duration(cfg.base * 60));
+    output('basis', terms.join(' · '));
+    breakdown(cfg, plan);
+  }
+
+  for (const b of all('[data-method]')) b.onclick = () => chooseMode(b.dataset.method);
+  for (const b of all('[data-goal]')) b.onclick = () => {
+    saveGoal(Number(b.dataset.goal));
+    chooseMode('goal');
+  };
+  for (const b of all('[data-volume]')) b.onclick = () => {
+    quantity.value = b.dataset.volume;
+    update();
+  };
+  find('#customButton').onclick = () => {
+    manual = true;
+    update();
+    custom.focus();
+    custom.select();
+  };
+  custom.addEventListener('input', () => {
+    const value = parseGoal();
+    if (isGoal(value)) {
+      saveGoal(value);
+      storeTab(viewStore, 'goal');
+    }
+    update();
+  });
+  custom.addEventListener('blur', () => {
+    if (goal !== null && (isGoal(parseGoal()) || !custom.value.trim())) {
+      custom.value = format(goal);
+      update();
+    }
+  });
+  custom.addEventListener('keydown', event => { if (event.key === 'Enter') custom.blur(); });
+  find('#clearGoal').onclick = () => {
+    saveGoal(null);
+    chooseMode('volume');
+  };
+  for (const field of [quantity, ...fields]) field.addEventListener('input', update);
+  for (const b of all('[data-pet-fee]')) b.onclick = () => {
+    find('#m-pay').value = b.dataset.petFee;
+    find('#m-job').value = b.dataset.petTime;
+    update();
+  };
+  find('#resetJob').onclick = () => {
+    loadFields(defaults(current));
+    update();
+  };
+  find('#monthCompare').addEventListener('toggle', event => {
+    if (event.target.open) update();
+  });
+  find('#openMonthlyCompare').onclick = () => {
+    const details = find('#monthCompare');
+    details.open = true;
+    details.querySelector('summary').focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'start' });
+  };
+  document.getElementById('dRecalc')?.addEventListener('click', () => {
+    chooseMode('volume');
+    quantity.focus({ preventScroll: true });
+    quantity.select();
+    calculator.scrollIntoView({ block: 'start' });
+  });
+  function restore() {
+    if (!transientGoal) goal = savedGoal();
+    loadFields(load(current));
+    chooseMode(goal && read('sessionStorage', viewStore) !== 'volume' ? 'goal' : 'volume', false);
+  }
+  window.addEventListener('storage', event => {
+    if ((event.key === goalStore || event.key === null) && !transientGoal) {
+      goal = savedGoal();
+      chooseMode(goal === null ? 'volume' : mode, false);
+    }
+  });
+  window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
+  restore();
+})();

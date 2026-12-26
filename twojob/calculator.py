@@ -1,0 +1,116 @@
+"""Monthly after-fee income calculator embedded in each two-job story."""
+from html import escape
+
+# The amounts and time budgets come from each article's metadata.
+OPTIONS = {
+    "shorts": ("편수", (0, 4, 8, 12, 20), "편집·검수", "편집비",
+               '편당 정산액이 같은 일만 넣어 주세요. 쇼핑 쇼츠 공고는 <a href="#al-mix">두 단가로 나눠 계산</a>할 수 있어요.'),
+    "pet": ("방문 횟수", (0, 4, 8, 16, 24), "돌봄", "방문료",
+            "한 번 다녀올 때마다 드는 교통비와 주차비를 더해 주세요. 첫 교육이나 사전 만남은 월 추가 시간에 넣어요."),
+    "notion": ("판매량", (0, 1, 2, 5, 10), "구매 후 응대", "판매가·환율",
+               "환불 없이 노션에서 직접 판매한 경우예요. 다음 달부터는 그달에 쓴 홍보와 수정 시간만 넣어요."),
+    "stock": ("판매량", (0, 1, 5, 10, 13), "판매 후 응대", "로열티",
+              "팔린 건마다 따로 일하지 않았다면 건당 시간은 0분으로 두세요. 촬영과 등록 시간은 월 추가 시간에 넣어요."),
+    "excel": ("주문 건수", (0, 1, 4, 8, 16), "상담·작업·검수", "작업비",
+              "수식 여러 개를 묶어 주문받았다면 묶음 전체를 한 건으로 보고 정산액과 작업 시간을 함께 바꿔 주세요."),
+    "cleaning": ("방문 횟수", (0, 1, 3, 4, 8), "청소·이동·준비", "방문료",
+                 "예약이 취소된 날은 빼고 끝낸 방문만 세세요. 첫 방문과 다음 방문의 정산액이 다르면 해당 월의 평균을 넣어요."),
+}
+
+DEFAULT_OPTIONS = ("완료 건수", (0, 1, 5, 10, 20), "작업 시간", "정산액",
+                   "수수료를 뺀 금액을 넣어 주세요. 매번 드는 시간과 월 추가 시간을 나눠 적어요.")
+
+
+def _settings(meta):
+    slug, cfg = meta["slug"], meta["calc"]
+    unit = escape(cfg["unit"])
+    duration_label = OPTIONS.get(slug, DEFAULT_OPTIONS)[2]
+    job_minutes = cfg["minutes"] - cfg.get("prep", 0) - cfg.get("extra", 0)
+
+    def field(key, caption, suffix, low=0, high=100000000, step=1):
+        mode = "numeric" if step == 1 else "decimal"
+        value = job_minutes if key == "job" else cfg[key]
+        return (f'<label>{caption} <small>{suffix}</small>'
+                f'<input type="number" name="{key}" id="m-{key}" data-title="{caption}" '
+                f'inputmode="{mode}" step="{step}" min="{low}" max="{high}" '
+                f'value="{value}" required autocomplete="off"></label>')
+
+    inputs = []
+    if slug == "notion":
+        inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
+                       field("rate", "환율", "원/달러", 1, 100000, .01)])
+    else:
+        inputs.append(field("pay", "수수료 뺀 정산액", "원/" + unit))
+    inputs.extend([field("cost", "건별 비용", "원/" + unit),
+                   field("fixed", "월 고정비", "원"),
+                   field("base", "월 추가 시간", "시간", 0, 744, .01)])
+    if "prep" in cfg:
+        inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel"}), 10080))
+    if "extra" in cfg:
+        inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
+    return "".join(inputs)
+
+
+def _pet_rates():
+    buttons = "".join(
+        f'<button type="button" data-pet-fee="{fee}" data-pet-time="{duration}">{duration}분 · {cats}마리</button>'
+        for duration, cats, fee in ((30, 1, 12000), (30, 2, 16000), (60, 1, 17600), (60, 2, 23200)))
+    return f'<div class="m-pets" role="group" aria-label="펫봄 고양이 돌봄 예시">{buttons}</div>'
+
+
+def render(meta):
+    slug = meta["slug"]
+    cfg = meta["calc"]
+    unit = escape(cfg["unit"])
+    measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
+    volumes = "".join(f'<button type="button" data-volume="{v}">{v}{unit}</button>' for v in presets)
+    goals = "".join(f'<button type="button" data-goal="{g*10000}">{g}만</button>' for g in (10, 30, 50, 100))
+    return f"""<div id="calculator" role="region" aria-labelledby="monthTitle" data-measure="{measure}">
+<div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
+<p class="fine"><strong>첫 설정</strong> · {escape(cfg["note"])}</p>
+<div class="m-modes" role="group" aria-label="계산 방식">
+  <button type="button" data-method="volume" aria-pressed="true">{measure}{"으로" if measure == "판매량" else "로"} 계산</button>
+  <button type="button" data-method="goal" aria-pressed="false">목표 월수입</button>
+</div>
+<div id="volumeBox">
+  <div class="m-label"><label for="monthlyCount">이번 달 {measure}</label><span id="remembered"></span></div>
+  <div class="m-field"><input type="number" id="monthlyCount" inputmode="numeric" min="0" max="1000000" step="1" value="{cfg['quantity']}" required autocomplete="off"><span>{unit}</span></div>
+  <div class="m-buttons" role="group" aria-label="월 {measure} 예시">{volumes}</div>
+</div>
+<div id="goalBox" hidden>
+  <div class="m-label"><span>얼마를 남기고 싶나요?</span><span>모든 글에 적용</span></div>
+  <div class="m-buttons" role="group" aria-label="목표 월수입 선택">{goals}<button type="button" aria-controls="customRow" aria-expanded="false" id="customButton">직접 입력</button></div>
+  <div id="customRow" class="m-field" hidden><input type="text" id="monthlyGoal" inputmode="numeric" autocomplete="off" aria-label="목표 월수입 원" maxlength="14" placeholder="금액 입력"><span>원</span></div>
+</div>
+<div id="monthlyOutput" role="status" aria-live="polite" aria-atomic="true">
+  <p class="m-message" id="monthError" hidden></p>
+  <div id="monthValues" hidden>
+    <div class="m-headline"><div><span>월수입 · 세전</span><b id="monthlyNet"></b></div><div><span id="qtyLabel"></span><b id="monthlyUnits"></b></div></div>
+    <p class="m-message" id="gap" hidden></p>
+    <p class="fine" id="basis"></p>
+    <div class="m-time"><span>총시간 <b id="monthlyHours"></b></span><span>시간당 <b id="monthlyHourly"></b></span></div>
+    <p class="m-message" hidden id="timeAlert">한 달이 31일이어도 744시간을 넘길 수 없어요. 단가와 작업 시간을 확인해 주세요.</p>
+  </div>
+  <noscript>계산기를 쓰려면 자바스크립트를 켜 주세요.</noscript>
+</div>
+<button type="button" id="clearGoal" hidden>모든 글의 목표 금액 지우기</button>
+<p id="storageNote" class="fine" hidden></p>
+<details id="monthSettings"><summary>{fees}·비용·시간 바꾸기</summary><div class="inside">
+  <p class="fine">{hint}</p>
+  {_pet_rates() if slug == 'pet' else ''}
+  <div class="m-inputs">{_settings(meta)}</div>
+  <button type="button" id="resetJob">이 글의 예시 조건으로 초기화</button>
+  <p class="fine">목표는 이 브라우저에 저장해요. 물량과 작업 조건은 이 탭에서 글마다 따로 기억해요. 초기화해도 공통 목표는 유지돼요.</p>
+</div></details>
+<details id="monthNotes"><summary>계산 내역과 가정 보기</summary><div class="inside">
+  <div id="breakdown"></div>
+  <p class="fine">한 건의 정산액에서 건별 비용을 빼고 완료 수량을 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요.</p>
+  <p class="fine">목표를 정하면 월 고정비를 더해 건당 남는 돈으로 나누고 수량은 올림해요. 원화는 합산한 뒤 반올림하고, 부족액은 원 단위로 올려요.</p>
+</div></details>
+<details id="monthCompare"><summary>다른 투잡의 월수입과 비교</summary><div class="inside">
+  <p class="fine" id="compareMode"></p><div id="compareRows"></div>
+</div></details>
+<p class="fine">입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요.</p>
+<nav class="m-links" aria-label="계산 근거"><a href="#demand">수입과 수요</a><a href="#pay">정산 조건</a><a href="#evidence">자료 출처</a></nav>
+</div>"""

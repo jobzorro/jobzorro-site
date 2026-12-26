@@ -1,0 +1,69 @@
+"""Run with python3 -m unittest twojob.test_guides from the repository root."""
+from collections import Counter
+from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from urllib.parse import urlsplit
+
+from build import _hashed
+from . import clean_generated, generate, load_articles
+
+
+class Page(HTMLParser):
+    def __init__(self, text):
+        super().__init__()
+        self.ids = Counter()
+        self.links = []
+        self.assets = []
+        self.feed(text)
+        self.close()
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if 'id' in attrs:
+            self.ids[attrs['id']] += 1
+        if tag in ('a', 'use') and 'href' in attrs:
+            self.links.append(urlsplit(attrs['href']))
+        if tag in ('link', 'script'):
+            src = attrs.get('src') or attrs.get('href')
+            if src:
+                self.assets.append(src)
+
+
+class GuideTest(unittest.TestCase):
+    def test_preview(self):
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            entries = []
+            search = generate(out, lambda path, title, desc, body, includes: includes + body, _hashed, entries)
+            guides = load_articles()
+            self.assertEqual({r['slug'] for r in search}, guides.keys())
+            paths = {'/twojob/'} | {f'/twojob/{slug}/' for slug in guides}
+            self.assertEqual(paths, {'/' + e[0] for e in entries})
+            pages = {}
+            for path in paths:
+                text = (out / path[1:] / 'index.html').read_text(encoding='utf-8')
+                self.assertNotIn('<!--CALCULATOR-->', text)
+                page = pages[path] = Page(text)
+                if path != '/twojob/':
+                    self.assertEqual(page.ids['calculator'], 1)
+                    self.assertEqual(page.ids['tj-data'], 1)
+                self.assertFalse([i for i, count in page.ids.items() if count > 1], path)
+                for src in page.assets:
+                    self.assertTrue((out / src.lstrip('/')).is_file(), src)
+            for path, page in pages.items():
+                for link in page.links:
+                    if link.netloc:
+                        self.assertEqual(link.scheme, 'https')
+                        continue
+                    target = link.path or path
+                    self.assertIn(target, pages, (path, link))
+                    if link.fragment:
+                        self.assertIn(link.fragment, pages[target].ids, (path, link))
+            other = out / 'twojob' / 'other.html'
+            other.write_text('preserve')
+            clean_generated(out)
+            self.assertTrue(other.exists())
+            self.assertFalse(list((out / 'twojob').glob('*/index.html')))
+            self.assertFalse(list((out / 'assets').glob('tjguide-*')))

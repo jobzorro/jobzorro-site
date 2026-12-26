@@ -11,6 +11,7 @@
 """
 import datetime
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -126,11 +127,16 @@ def bottom(on):
         '<a href="%s"%s>%s<span>%s</span>%s</a>' % (href, ' class="on" aria-current="page"' if k == on else '', I(ICON[k]), lab, '<i class="dz-newb">N</i>' if k in MENU_NEW else '') for k, href, lab in BOTTOM) + '</nav>'
 
 
-def subnav(path):
+def subnav(path, guide_count=0):
     k = section_of(path)
     if k not in SUB:
         return ''
     items = SUB[k]
+    if guide_count and k == 'twojob':
+        items = [('/twojob/', '투잡 도감', ('/twojob/',)), ('/twojob/#catalog', '유형별 투잡', ()),
+                 ('/twojob/?saved=1#catalog', '저장한 글', ())]
+        if path != '/twojob/':
+            items += [('#calculator', '월수입 계산기', ()), ('#evidence', '출처', ())]
     best, bl = None, -1
     for n, (h, t, pres) in enumerate(items):
         for pre in pres:
@@ -164,7 +170,7 @@ def add_shell(html):
     return re.sub(r'(<link rel="stylesheet" href="(?:(?:\.\./)+|/company/)c/static\.css[^"]*">)', r'\1\n<link rel="stylesheet" href="/company/c/site.css">', html, count=1)
 
 
-def transform(html, path, warn=None):
+def transform(html, path, warn=None, *, guide_count=0):
     """시안 serve.py 의 transform 과 같은 순서 (운영용: 막기·빼기 없음)"""
     if re.search(r'<html[^>]*\sdata-dzp=', html[:3000]):
         return html
@@ -188,6 +194,11 @@ def transform(html, path, warn=None):
             if old not in html and warn is not None:
                 warn.append('첫 화면 검색 줄 못 찾음: ' + old.strip()[:50])
             html = html.replace(old, new, 1)
+        if guide_count:
+            html = html.replace('>150<small>개</small>', f'>{guide_count}<small>개</small>')
+            html = html.replace('투잡 150개', f'투잡 {guide_count}개')
+            html = html.replace("['twojob/', t.title", "['twojob/' + encodeURIComponent(t.slug) + '/', t.title")
+            html = html.replace("['twojob/', '‘'", "['twojob/?q=' + encodeURIComponent(v.trim()) + '#catalog', '‘'")
         html = html.replace('</head>', '<script src="%s"></script>\n</head>' % asset('tj.search.js'), 1)
     p0 = path if path.endswith('/') else path.rsplit('/', 1)[0] + '/'
     if path in LEADS:
@@ -202,7 +213,7 @@ def transform(html, path, warn=None):
     if path == '/news/' or (p0.startswith('/news/') and '<p class="hero-sub">' in html):
         html = re.sub(r'(<p class="hero-sub">)(.*?)(</p>)', lambda m: m.group(1) + re.sub(r'(\d[\d,]*(?:개|건))|(다섯 갈래)', lambda x: '<b>' + x.group(0) + '</b>', m.group(2)) + m.group(3),
                       html, count=1, flags=re.S)
-    sub = subnav(path)
+    sub = subnav(path, guide_count)
     if sub:
         m = re.search(r'<nav class="zb dz-zb5".*?</nav>(\s*<script>.*?</script>)?', html, re.S)
         if m:
@@ -511,17 +522,21 @@ def list_sitemap(out_dir: Path, base_url: str) -> int:
     return len(urls)
 
 
-def apply(out_dir: Path, base_url: str) -> dict:
+def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
     out_dir = Path(out_dir)
     dst = out_dir / 'assets' / 'dz'
     if dst.exists():
         shutil.rmtree(dst)
     shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns('*.html'))
+    if guides:
+        search = 'window.REF_DATA = ' + json.dumps({'jobs': guides}, ensure_ascii=False) + ';\n'
+        (dst / 'tj.search.js').write_text(search, encoding='utf-8')
     for f in dst.rglob('*'):
         if f.is_file():
             _V[f.relative_to(dst).as_posix()] = hashlib.md5(f.read_bytes()).hexdigest()[:8]
     for kind in ('twojob', 'community'):
-        new_page(out_dir, kind, base_url)
+        if kind != 'twojob' or not guides:
+            new_page(out_dir, kind, base_url)
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
     print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
     warn, n = [], 0
@@ -536,7 +551,8 @@ def apply(out_dir: Path, base_url: str) -> dict:
             continue
         r = rel.as_posix()
         path = '/' + (r[:-len('index.html')] if r.endswith('index.html') else r)
-        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html') else None)
+        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html') else None,
+                       guide_count=len(guides or []))
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1
     return {'pages': n, 'warn': warn, 'colist': cm}

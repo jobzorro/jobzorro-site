@@ -1,0 +1,119 @@
+/* The calculator shares color tokens with the surrounding story. */
+#read #calculator {
+  container: calculator / inline-size;
+  background: var(--soft);
+  color: var(--ink);
+  padding: clamp(13px, 4vw, 25px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  line-height: 1.52;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 92px;
+
+  & [hidden] { display: none !important }
+  & :is(button, input, a, summary) { min-height: 44px; scroll-margin-top: 92px; }
+  & :is(button, input) { min-width: 0; box-sizing: border-box; }
+  & button { font-size: 14px; font-weight: 680; line-height: 1.4; }
+  & :is(.m-header, .m-label, .m-time, #breakdown > div) {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 3px 12px; flex-wrap: wrap;
+  }
+  & .m-header { align-items: center; margin-top: -6px; }
+  & #monthTitle { font-size: clamp(20px, 5cqi, 24px); font-weight: 840; letter-spacing: -.045em; }
+  & #openMonthlyCompare { color: var(--hl); }
+  & .fine { line-height: 1.65; color: var(--muted); font-size: 14px; }
+  & .m-header + .fine { margin-top: 5px; }
+  & .m-modes {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+    padding: 4px; margin: 18px 0 15px; background: var(--deeper); border-radius: 12px;
+  }
+  & .m-modes button { border-radius: 9px; font-size: 15px; color: var(--text); }
+  & .m-modes button[aria-pressed=true] { background: var(--lime); color: #141610; font-weight: 790; }
+  & .m-label { font-size: 15px; font-weight: 680; }
+  & .m-label span:last-child { color: var(--muted); font-size: 13px; font-weight: 520; }
+  & .m-field {
+    display: flex; align-items: center; gap: 7px; margin-top: 8px;
+    border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 0 12px;
+  }
+  & .m-field:focus-within { border-color: var(--hl); }
+  & input {
+    width: 100%; font: inherit; font-size: 17px; color: var(--ink); font-weight: 690;
+    background: var(--surface); border: 1px solid var(--line); padding: 8px 10px;
+    border-radius: 8px; appearance: textfield; -moz-appearance: textfield;
+  }
+  & input::-webkit-outer-spin-button, & input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  & .m-field input { border: 0; font-size: 21px; padding-inline: 0; min-height: 50px; outline-offset: 0; }
+  & input[aria-invalid=true] { text-decoration: underline wavy; text-underline-offset: 4px; }
+  & :is(.m-buttons, .m-pets) {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 9px;
+  }
+  & .m-pets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  & :is(.m-buttons, .m-pets) button {
+    padding: 6px 1px; border: 1px solid var(--line); border-radius: 9px;
+    color: var(--text); background: var(--surface); font-size: 14px;
+  }
+  & :is(.m-buttons, .m-pets) button[aria-pressed=true] {
+    color: var(--hl); border-color: var(--hl); background: var(--shade);
+  }
+  & #monthlyOutput {
+    background: var(--surface); border-radius: 13px; padding: clamp(14px, 4cqi, 22px); margin-top: 16px;
+  }
+  & .m-headline { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  & .m-headline span { font-size: 14px; font-weight: 600; color: var(--muted); }
+  & .m-headline b {
+    display: block; font-size: clamp(21px, 6.5cqi, 30px); line-height: 1.32;
+    letter-spacing: -.043em; font-weight: 850; margin-top: 3px; overflow-wrap: anywhere;
+  }
+  & #monthlyNet { color: var(--hl); font-size: clamp(23px, 7cqi, 35px); }
+  & .m-message { font-size: 15px; font-weight: 630; margin-top: 11px; color: var(--ink); }
+  & #monthError { margin-top: 0; }
+  & #basis { margin-top: 10px; }
+  & .m-time {
+    border-top: 1px solid var(--line); padding-top: 11px; margin-top: 14px;
+    font-size: 14px; color: var(--muted); gap: 6px 10px;
+  }
+  & .m-time b { margin-left: 5px; font-size: 16px; color: var(--ink); }
+  & :is(#clearGoal, #resetJob) {
+    text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--muted);
+    margin-top: 4px; font-size: 14px;
+  }
+  & details { margin: 14px 0 0; border-block: 1px solid var(--line); scroll-margin-top: 95px; }
+  & details + details { margin-top: -1px; }
+  & summary { font-size: 16px; padding: 14px 1px; }
+  & .inside { font-size: 15px; padding: 0 1px 18px; }
+  & .m-inputs {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 10px; margin-top: 15px;
+  }
+  & .m-inputs label { font-size: 14px; font-weight: 640; align-content: end; }
+  & .m-inputs small { font-size: 13px; color: var(--muted); font-weight: 520; }
+  & .m-inputs input { display: block; margin-top: 5px; }
+  & #breakdown > div { padding: 5px 0; }
+  & #compareRows { margin-top: 12px; }
+  & #compareRows > * {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px;
+    flex-wrap: wrap; padding: 12px 0; border-top: 1px solid var(--line);
+  }
+  & #compareRows > div { color: var(--hl); }
+  & #compareRows span { color: var(--text); font-size: 14px; }
+  & .m-links { display: flex; gap: 0 15px; flex-wrap: wrap; margin: 5px 0 -7px; }
+  & .m-links a {
+    display: inline-flex; align-items: center; font-size: 14px; font-weight: 640; color: var(--hl);
+    text-decoration: underline; text-underline-offset: 4px;
+  }
+  @container calculator (max-width: 400px) {
+    & .m-pets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & #goalBox .m-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    & #customButton { grid-column: 1 / -1; }
+    & .m-buttons { gap: 4px; }
+    & .m-modes button { font-size: 14px; }
+    & .m-links { gap: 0 10px; }
+  }
+  @container calculator (max-width: 275px) {
+    & .m-label span:last-child { width: 100%; }
+    & .m-buttons button { font-size: 13px; }
+    & .m-header { gap: 0; }
+    & .m-inputs { grid-template-columns: minmax(0, 1fr); }
+    & .m-time span { width: 100%; }
+  }
+}

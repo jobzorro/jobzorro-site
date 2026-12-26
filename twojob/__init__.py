@@ -1,0 +1,179 @@
+"""정적 투잡 도감. 원고와 검색 목록·계산기·사이트맵은 한 자료를 공유한다."""
+from datetime import date
+from html import escape as esc, unescape
+import json
+from pathlib import Path
+import re
+
+ROOT = Path(__file__).parent
+MARK = '<!--CALCULATOR-->'
+SLUG = re.compile('[a-z][a-z0-9-]*')
+HEADINGS = re.compile(r'<section id="([a-z0-9-]+)">(?:(?!</section>).)*?<h2>(.*?)</h2>|' + MARK, re.S)
+
+
+def load_articles():
+    guides = {}
+    for folder in sorted((ROOT / 'articles').iterdir()):
+        if not folder.is_dir() or folder.name.startswith('.'):
+            continue
+        meta = json.loads((folder / 'meta.json').read_text(encoding='utf-8'))
+        article = (folder / 'article.html').read_text(encoding='utf-8')
+        slug = folder.name
+        if not SLUG.fullmatch(slug) or meta['slug'] != slug:
+            raise ValueError(f'{folder}: 주소와 폴더 이름을 확인하세요')
+        date.fromisoformat(meta['checked'])
+        for field in ('title', 'category', 'lead', 'question', 'summary', 'tags', 'calc'):
+            if not meta[field]:
+                raise ValueError(f'{slug}: {field} 누락')
+        calc = meta['calc']
+        keys = ['quantity','cost','fixed','minutes','base']
+        keys += ['price','rate'] if slug == 'notion' else ['pay']
+        if (not all(isinstance(calc[k], (float, int)) and calc[k] >= 0 for k in keys)
+                or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
+                or not calc['unit'] or not calc['note']):
+            raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
+        if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
+            raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
+        sections = {i for i, _ in HEADINGS.findall(article)}
+        if article.count(MARK) != 1 or not {'work','demand','pay','start','evidence'} <= sections:
+            raise ValueError(f'{slug}: 필수 섹션과 계산기 위치를 확인하세요')
+        if '<script' in article or 'href="https://' not in article:
+            raise ValueError(f'{slug}: 원문 링크와 스크립트 위치를 확인하세요')
+        guides[slug] = (meta, article)
+    if not guides:
+        raise ValueError('원고가 없습니다')
+    return guides
+
+
+def save_button(meta):
+    return f'''<button type="button" data-save="{meta['slug']}" aria-pressed="false" aria-label="{esc(meta['title'])} 저장">
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5Z"/></svg><span>저장</span></button>'''
+
+
+def card(meta):
+    slug = meta['slug']
+    tokens = esc(' '.join([meta['title'], meta['category'], *meta['tags']]))
+    return f'''<li class="tj-card" data-topic="{esc(meta['category'])}" data-tokens="{tokens}" data-id="{slug}">
+      <div><small>{esc(meta['category'])}</small>{save_button(meta)}</div>
+      <a href="/twojob/{slug}/"><b>{esc(meta['title'])} <span>↗</span></b><p>{esc(meta['summary'])}</p></a>
+      <a class="tj-calc-link" href="/twojob/{slug}/#calculator">월수입 계산하기 →</a></li>'''
+
+
+def catalog(guides, all_meta):
+    tags = dict.fromkeys(m['category'] for m in all_meta)
+    filters = ''.join(f'<button data-filter="{esc(t)}" aria-pressed="false">{esc(t)}</button>' for t in tags)
+    # 도감 첫 화면은 실제 원고의 작업 장면과 취재 기록을 편집해 보여 준다.
+    scenes = re.findall(r'<svg .*?</svg>', guides['shorts'][1], re.S)[:4]
+    stories = [
+        ('cleaning', 'work', '가사 청소 매니저', '두 시간 일하고 3만 3,600원을 받은 기자가 다시 앱을 켠 이유'),
+        ('notion', 'experience', '노션 템플릿 판매', '생방송을 보던 구독자가 화면 속 표를 사고 싶다고 했어요'),
+        ('pet', 'experience', '방문 펫시터', '두 시간 예약인데 10분 만에 할 일이 끝났어요'),
+    ]
+    links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{name}</small><b>{text}</b><span>↗</span></a>'
+                    for k, part, name, text in stories)
+    return f'''<main class="tj tj-home">
+      <div class="tj-top"><h1>투잡 도감</h1><a href="#catalog">전체 {len(all_meta)}편 보기 ↓</a></div>
+      <a class="tj-feature" href="/twojob/shorts/#demand">
+        <div><small>쇼츠 편집 외주 <i>·</i> 국내 모집 공고</small>
+          <h2>편당 5천 원 더 받으려고<br>영상까지 직접 찾을까?</h2>
+          <span>한 달 40시간으로 비교하기 →</span></div>
+        <div class="tj-reel" aria-hidden="true">{scenes[0]}<div>{''.join(scenes[1:])}</div>
+          <div class="tj-timeline"><i></i><i></i><i></i></div>
+          <div class="tj-stamp"><span>00:00</span><span>00:30</span></div></div>
+      </a>
+      <nav class="tj-topics" aria-label="주제별 모음">
+        <a href="?q=재택#catalog">집에서 하는 일 <span>↘</span></a>
+        <a href="?q=주말#catalog">주말에 할 수 있는 일 <span>↘</span></a>
+        <a href="?q=판매#catalog">한 번 만들어 여러 번 팔기 <span>↘</span></a>
+      </nav>
+      <section class="tj-voices"><h2>해 본 사람들의 이야기</h2>{links}</section>
+      <section id="catalog">
+        <div class="tj-top"><h2>전체 도감 <span id="tj-count" aria-live="polite">{len(all_meta)}편</span></h2>
+        <button type="button" id="tj-surprise">뜻밖의 투잡 보기 ↗</button></div>
+        <form action="/twojob/#catalog" role="search"><input name="q" id="tj-query" type="search" autocomplete="off" aria-label="투잡 검색" placeholder="투잡 이름이나 키워드로 검색"><button>검색</button></form>
+        <div class="tj-filters"><button data-filter="" aria-pressed="true">전체</button>{filters}<button data-filter="saved" aria-pressed="false">저장한 글</button></div>
+        <p role="status" class="tj-status"></p>
+        <ul class="tj-grid">{''.join(map(card, all_meta))}</ul>
+        <div id="tj-empty" hidden><p></p><a href="/twojob/#catalog">전체 목록 보기</a></div>
+      </section></main>'''
+
+
+def story(meta, article, all_meta):
+    from .calculator import render
+    slug = meta['slug']
+    headings = [(i or 'calculator', esc(unescape(re.sub('<[^>]+>', '', t))) or '월수입 계산기')
+                for i, t in HEADINGS.findall(article)]
+    options = ''.join(f'<option value="{i}">{t}</option>' for i, t in headings)
+    toc = ''.join(f'<a href="#{i}">{t}</a>' for i, t in headings)
+    related = [m for m in all_meta if m['category'] == meta['category'] and m != meta][:2]
+    next_links = ''.join(f'''<a href="/twojob/{m['slug']}/"><b>{esc(m['title'])} ↗</b>
+                            <span>{esc(m['question'])}</span></a>''' for m in related)
+    more = '<h2>같은 방식으로 돈을 버는 다른 일</h2>' + next_links if related else ''
+    return f'''<main class="tj tj-story">
+      <aside class="tj-toc"><a href="/twojob/">← 투잡 도감</a><nav aria-label="이 글의 목차">{toc}</nav></aside>
+      <article id="read" data-slug="{slug}">
+        <div class="tj-byline"><a href="/twojob/">투잡 도감</a> / {esc(meta['category'])}{save_button(meta)}</div>
+        <h1>{esc(meta['title'])}</h1>
+        <p class="dek">{esc(meta['lead'])}</p>
+        <p class="hook13"><a href="#demand">{esc(meta['question'])}</a></p>
+        <div class="tj-byline"><time datetime="{meta['checked']}">{meta['checked'].replace('-', '. ')} 자료 확인</time>
+        <a href="#evidence">출처 보기</a></div>
+        <p role="status" class="tj-status"></p>
+        <div class="tj-quick"><select aria-label="이 글의 목차" id="tj-jump"><option value="">목차</option>{options}</select>
+          <a href="#calculator">월수입 계산기 ↓</a></div>
+        {article.replace(MARK, render(meta))}
+        <div class="tj-more">{more}<a href="/twojob/#catalog">투잡 전체 보기 →</a></div>
+      </article>
+    </main>'''
+
+
+def clean_generated(out):
+    # 같은 출력 폴더에서 일반 빌드로 전환해도 미리보기 원고가 남지 않게 한다.
+    root = out / 'twojob'
+    marker = root / '.guides'
+    if not marker.exists():
+        return
+    for slug in marker.read_text().splitlines():
+        if SLUG.fullmatch(slug):
+            (root / slug / 'index.html').unlink(missing_ok=True)
+    for f in (out / 'assets').glob('tjguide-*'):
+        if re.fullmatch(r'tjguide-[a-z0-9-]+\.[0-9a-f]{8}\.(css|js)', f.name):
+            f.unlink()
+    marker.unlink()
+
+
+def generate(out, shell, hashed, entries):
+    guides = load_articles()
+    all_meta = sorted((m for m, _ in guides.values()), key=lambda m: m['checked'], reverse=True)
+    root = out / 'twojob'
+    root.mkdir(exist_ok=True)
+    (root / '.guides').write_text('\n'.join(guides))
+
+    def asset(file, stem):
+        name = hashed(out / 'assets', 'tjguide-' + stem, file.suffix, file.read_bytes())
+        if file.suffix == '.css':
+            return f'<link href="/assets/{name}" rel="stylesheet">\n'
+        return f'<script src="/assets/{name}" defer></script>\n'
+
+    def write(path, title, description, body, includes, updated, priority):
+        page = shell(path, title, description, body, includes)
+        (out / path).mkdir(exist_ok=True)
+        (out / path / 'index.html').write_text(page, encoding='utf-8')
+        entries.append((path, updated, 'weekly', priority))
+
+    assets = ROOT / 'assets'
+    shared = asset(assets / 'guide.css', 'guide') + asset(assets / 'guide.js', 'guide')
+    write('twojob/', '투잡 도감', '실제 일감과 판매 기록을 읽고 한 달에 남는 돈과 시간을 비교해 보세요.',
+          catalog(guides, all_meta), shared, all_meta[0]['checked'], '0.8')
+    includes = shared + asset(assets / 'story.css', 'story') + asset(assets / 'calc.css', 'calc') + asset(assets / 'calc.js', 'calc')
+    # 비교에 필요한 항목만 전달한다. 다른 원고의 본문과 소개는 복제하지 않는다.
+    terms = [dict(slug=m['slug'], title=m['title'], calc={k: v for k, v in m['calc'].items() if k != 'note'})
+             for m in all_meta]
+    data = json.dumps(terms, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
+    info = f'<script type="application/json" id="tj-data">{data}</script>'
+    for slug, (meta, article) in guides.items():
+        tools = ROOT / 'articles' / slug / 'tools.js'
+        extras = asset(tools, slug + '-tools') if tools.exists() else ''
+        write(f'twojob/{slug}/', meta['title'] + ' — 투잡 도감', meta['summary'],
+              story(meta, article, all_meta) + info, includes + extras, meta['checked'], '0.7')
+    return [dict(slug=m['slug'], title=m['title'], cat=m['category'], tags=m['tags']) for m in all_meta]
