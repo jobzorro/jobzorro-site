@@ -681,7 +681,7 @@ const BASIS = BOOT.BASIS || {};   // 판정 근거별 회사 수 (build.py, 2026
 const VDIST = BOOT.VDIST || {};   // 판정별 회사 수 (build.py, 2026-10-29 첫 화면 판정 분포 카드)
 const SERIES = BOOT.SERIES || [];  // 첫 화면 시리즈 4개 (build.py series, 주마다 바뀜) — 맨 앞 '많이 본 TOP 10'은 /top 으로
 const TS_KEY = "0x4AAAAAAFpHJtrOG8cQcwBZ";   // Cloudflare Turnstile 사이트 키 (공개값, config turnstile_sitekey). 하루 많이 본 사람에게만 봇 확인 (2026-10-28)
-const FB = {"on": true, "partner": "jobzorro", "token_url": "https://company-api.jobzorro.workers.dev/fb-token", "v": "c5249244"};   // 2026-12-21 핀보드 재무 카드 (config.json finboard.on 으로 켜고 끔, 연결 표는 data/fb.json)
+const FB = {"on": true, "partner": "jobzorro", "token_url": "https://company-api.jobzorro.workers.dev/fb-token", "v": "7e9f64c8"};   // 2026-12-21 핀보드 재무 카드 (config.json finboard.on 으로 켜고 끔, 연결 표는 data/fb.json)
 const API = "https://company-api.jobzorro.workers.dev";  // 비어 있지 않으면 회사 상세는 API에서 한 곳씩 (조각 파일은 사이트에 안 올림)
 let IDX_S = new Map();   // 2026-11-04 이름 → 시도 (등록 주소, 없으면 국민연금 가장 큰 사업장)
 const SIDO_L = ["", "서울", "경기", "인천", "부산", "대구", "광주", "대전", "울산", "세종", "강원", "충북", "충남", "전북", "전남", "경북", "경남", "제주"];
@@ -713,6 +713,14 @@ const hearted = { get: n => { try { return JSON.parse(localStorage.getItem("cc-h
   add: n => { try { const a = JSON.parse(localStorage.getItem("cc-hearts") || "[]"); a.push(n); localStorage.setItem("cc-hearts", JSON.stringify(a.slice(-500))); } catch (e) {} } };
 function toast(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; el.setAttribute("role", "status"); document.body.append(el); setTimeout(() => el.remove(), 2200); }
 let CUR = null;  // 지금 보고 있는 회사
+// 12-26 위에 붙어 있는 줄(머리 + 하위 탭) 높이: 그 아래로 내려야 이름이 안 가려진다
+const topPad = () => { let h = 0; for (const e of document.querySelectorAll("header.zn, nav.dz-sub")) h += e.offsetHeight; return h || 54; };
+function toHead(sel) {   // 폰은 늘, PC 는 결과가 화면 아래쪽에 있거나 위로 지나갔을 때만 결과 머리로 내린다
+  const h = document.querySelector(sel); if (!h) return;
+  const y = h.getBoundingClientRect().top, ph = matchMedia("(max-width:640px)").matches;
+  if (!ph && y > topPad() && y < innerHeight * .4) return;
+  scrollTo({ top: y + scrollY - topPad() - (ph ? 12 : 20), behavior: ph || matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+}
 let DRAW = 0;    // 12-02 화면 순번표: 회사·VS·첫 화면을 그릴 때마다 1씩 올리고, 늦게 도착한 예전 요청은 그리지 않는다 (빨리 바꿔 누를 때 앞 회사가 덮어쓰던 문제)
 
 // 카드 PICK: 7단계 판정을 한 단어로. 가운데(중립기어·스펙 보고 결정하세요)는 억지로 가르지 않고 '고민해 보세요'
@@ -747,7 +755,7 @@ function coDock(c, my) {
   board.insertAdjacentHTML("afterend", `<nav class="secnav" aria-label="칸 바로가기">${secs.map(([id, t]) => `<a href="#${id}" data-s="${id}">${t}</a>`).join("")}</nav>`);
   const nav = out.querySelector(".secnav");
   nav.onclick = e => { const a = e.target.closest("a"); if (!a) return; e.preventDefault(); const t = document.getElementById(a.dataset.s);
-    scrollTo({ top: t.getBoundingClientRect().top + scrollY - 54 - nav.offsetHeight - 8, behavior: "smooth" }); };
+    scrollTo({ top: t.getBoundingClientRect().top + scrollY - topPad() - nav.offsetHeight - 8, behavior: "smooth" }); };
   if ("IntersectionObserver" in window) { const io = ioNew(es => es.forEach(x => { if (x.isIntersecting) nav.querySelectorAll("a").forEach(a => a.classList.toggle("on", a.dataset.s === x.target.id || (x.target.id === "s4" || x.target.id === "s5") && a.dataset.s === "s3")); }), { rootMargin: "-45% 0px -50% 0px" });
     ["s1", "s2", "s3", "s4", "s5", "s6", "s7"].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); }); }
   let d = document.getElementById("codock");
@@ -989,7 +997,7 @@ function salarySec(c) {
 
 // 막대 차트(SVG): 음수는 축 아래로
 function bars(years, vals, opts = {}) {
-  const W = 560, H = 210, pad = 26, bw = 54, n = vals.length;
+  const ph = matchMedia("(max-width:640px)").matches, W = ph ? 340 : 560, H = 210, pad = 26, bw = ph ? 42 : 54, n = vals.length;   // 12-26 폰은 좁은 그림으로: 숫자가 7px 로 줄던 것
   const vmax = Math.max(0, ...vals.map(v => v ?? 0)), vmin = Math.min(0, ...vals.map(v => v ?? 0));
   const span = (vmax - vmin) || 1, y0 = pad + (H - 2*pad) * vmax / span;
   const gap = (W - n*bw) / (n + 1);
@@ -999,7 +1007,8 @@ function bars(years, vals, opts = {}) {
     const last = i === n - 1, col = v < 0 ? "var(--bad)" : last ? "var(--ink)" : "var(--hairline-2)";
     g += `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(h,1)}" rx="5" fill="${col}"/>`;
     // 2026-10-28 사용자: 제목이 '억원'이니 막대 숫자도 조로 줄이지 않고 억 단위 그대로 (긴 숫자는 글자를 조금 줄임)
-    const lab = opts.fmt ? opts.fmt(v, i) : v == null ? "-" : Math.round(v).toLocaleString("ko-KR") + "억";
+    let lab = opts.fmt ? opts.fmt(v, i) : v == null ? "-" : Math.round(v).toLocaleString("ko-KR") + "억";
+    if (ph && lab.length > 8) lab = lab.replace(/억$/, "");   // 제목에 억원이 있다
     g += `<text x="${x + bw/2}" y="${v >= 0 ? y - 7 : y + h + 15}" text-anchor="middle" font-size="${lab.length > 8 ? 12 : 13}" font-weight="800">${lab}</text>`;
     if (opts.sub) g += `<text x="${x + bw/2}" y="${H + 8}" text-anchor="middle" font-size="12" fill="var(--muted)" style="fill:var(--muted)">${opts.sub[i]}</text>`;
     g += `<text x="${x + bw/2}" y="${H + (opts.sub ? 26 : 12)}" text-anchor="middle" font-size="12" style="fill:var(--muted)">${years[i]}</text>`;
@@ -1276,7 +1285,7 @@ async function render(name, alt = false) {   // alt = 주소 이름을 등록명
     <div class="head"><div><p class="kicker"><i></i>${esc(grpName(s, c.name))}</p><h2><span class="fbslot" data-n="${esc(c.name)}">${esc(dn(c.name))}</span></h2>
       <div class="chips">${c.type ? `<span class="chip" title="회사 성격이 아니라 평점을 얼마나 엄하게 볼지 정한 기준이에요">평점 기준: ${esc(c.type)}</span>` : ""}${c.age != null ? `<span class="chip">업력 ${c.age}년</span>` : ""}${c.ai ? `<span class="chip ai-${c.ai.level}">AI 영향 ${c.ai.level}</span>` : ""}${FB.on && !c.inst ? `<span class="chip fbchip" role="button" hidden title="누르면 핀보드 재무 카드가 열려요">핀보드 재무카드</span>` : ""}</div>
       <div class="meta">${s ? `<span>직원 <b>${won(s.members)}명</b></span>` : ""}${f ? `<span>재무 <b>${f.years[0]}~${f.years.at(-1)}</b> ${esc(f.source)}</span>` : ""}${date ? `<span>평점 <b>${esc(mdOf(date))}</b></span>` : ""}${c.news?.date ? `<span>뉴스 <b>${esc(mdOf(c.news.date))}</b></span>` : ""}</div></div>
-      <p class="disc1">회사에 대한 일반적인 평가예요. 내 스펙·상황에 따라 달라요.</p><div class="verdict ${vcls}"><small>${my ? "내 상황 기준 · " : ""}Zorro's Verdict</small><strong>${esc(VL)}</strong>${inst ? `<span class="nofin" title="회사가 아니라 기관이라 가세요·가지 마세요로 판정하지 않아요">${esc(inst)}</span>` : ""}${!my && (V === "중립기어" || V === "스펙 보고 결정하세요") ? `<span class="tier" title="중립기어와 스펙 보고 결정하세요는 같은 급이에요. 회사가 보수적이라 성향에 따라 갈리면 중립기어, 내 스펙·다른 카드에 따라 갈리면 스펙 보고예요.">가운데 급 · 중립기어 = 스펙 보고</span>` : ""}${!my && c.basis === "nps" ? `<span class="nofin" title="평점·재무가 없어 국민연금 숫자(업계 연봉·퇴사율·근속)로만 낸 판정이에요">국민연금 기준</span>` : !my && !c.fin && V !== "판단자료 부족" ? `<span class="nofin" title="재무 자료 없이 평점·연봉으로만 낸 판정이에요">재무 미반영</span>` : ""}${!my && (c.tags || []).length ? `<div class="vtags">${c.tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}${my?.chips?.length ? `<div class="vtags mchips" title="이 판정이 나온 근거">${my.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}</div></div>
+      <p class="disc1">${my ? "내 상황을 넣어 본 판정이에요. 제시 조건을 넣을수록 정확해져요." : "회사에 대한 일반적인 평가예요. 내 스펙·상황에 따라 달라요."}</p><div class="verdict ${vcls}"><small>${my ? "내 상황 기준 · " : ""}Zorro's Verdict</small><strong>${esc(VL)}</strong>${inst ? `<span class="nofin" title="회사가 아니라 기관이라 가세요·가지 마세요로 판정하지 않아요">${esc(inst)}</span>` : ""}${!my && (V === "중립기어" || V === "스펙 보고 결정하세요") ? `<span class="tier" title="중립기어와 스펙 보고 결정하세요는 같은 급이에요. 회사가 보수적이라 성향에 따라 갈리면 중립기어, 내 스펙·다른 카드에 따라 갈리면 스펙 보고예요.">가운데 급 · 중립기어 = 스펙 보고</span>` : ""}${!my && c.basis === "nps" ? `<span class="nofin" title="평점·재무가 없어 국민연금 숫자(업계 연봉·퇴사율·근속)로만 낸 판정이에요">국민연금 기준</span>` : !my && !c.fin && V !== "판단자료 부족" ? `<span class="nofin" title="재무 자료 없이 평점·연봉으로만 낸 판정이에요">재무 미반영</span>` : ""}${!my && (c.tags || []).length ? `<div class="vtags">${c.tags.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}${my?.chips?.length ? `<div class="vtags mchips" title="이 판정이 나온 근거">${my.chips.map(x => `<span>${esc(x)}</span>`).join("")}</div>` : ""}</div></div>
     ${API ? `<div class="acts"><button class="act heart${hearted.get(c.name) ? " on" : ""}" type="button" id="b-heart" aria-label="이 회사 하트">♥ <b>${(c._s?.hearts || 0).toLocaleString("ko-KR")}</b></button>
       <details class="sharebox"><summary class="act">공유</summary><div class="sharemenu"><button type="button" id="b-share">링크 공유</button><button type="button" id="b-card">결과 카드 저장</button></div></details>
       ${(c._s?.views7 || 0) >= 10 ? `<span class="seen">최근 7일 ${c._s.views7.toLocaleString("ko-KR")}명이 확인했어요</span>` : ""}</div>` : ""}
@@ -1287,6 +1296,7 @@ async function render(name, alt = false) {   // alt = 주소 이름을 등록명
     ${vsEntry(c)}
     <div class="zorro"><div class="who">Z</div><div><p class="lbl">${my ? "내 상황에 맞춘 " : ""}Zorro의 한마디</p><p class="first">${esc(zEta(z[0]))}</p>
       ${zList(z, my)}</div></div>
+    ${inst ? "" : `<a class="askz" href="/apply/" data-co="${esc(dn(c.name))}"><span><b>이 회사, 내 조건으로 상담받기</b>취업조로 컨설턴트가 1:1로 봐 드려요. 첫 상담은 무료예요</span><i>→</i></a>`}
     ${my ? meFb(c, my) : ""}
     ${c.divisions ? `<p class="divh">부문마다 달라요${c.divSrc ? ` <small>${esc(c.divSrc)}</small>` : ""}</p><div class="divs">${c.divisions.map(d => `<div class="div"><h4>${esc(d.name)}<span class="${(/가세요$/.test(d.verdict) && d.verdict !== "조건 보고 가세요") || d.verdict === "처우 위쪽" ? "go" : ""}">${esc(d.verdict)}</span></h4>${d.lines.map(l => `<p>${esc(l)}</p>`).join("")}</div>`).join("")}</div>` : ""}
     ${inst ? "" : `<div class="board">${board}</div>
@@ -1317,7 +1327,7 @@ async function render(name, alt = false) {   // alt = 주소 이름을 등록명
   if (API) { $("#b-heart").onclick = e => heart(e.currentTarget); $("#b-card").onclick = e => { e.target.closest("details").open = false; saveCard(); }; $("#b-share").onclick = e => { e.target.closest("details").open = false; shareLink(); }; }
   // 2026-10-28 모바일: 회사 화면에선 검은 띠·위 안내 상자를 숨기고(판정 밑 한 줄로), 결과 머리(회사 이름·판정)로 바로 내려 준다
   document.body.classList.add("has-co");
-  if (matchMedia("(max-width:640px)").matches) { const h = document.querySelector("#out .head"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 66); }
+  toHead("#out .head");
   coDock(c, my);
 }
 
@@ -1450,7 +1460,7 @@ async function renderVS(a, b, now, alt = false) {
   drawVS();
   document.getElementById("codock")?.classList.remove("on");   // 회사 화면의 아래 버튼은 VS 에선 안 씀
   document.body.classList.add("has-co");   // 2026-10-29 모바일: VS 도 회사 화면처럼 띠·안내 상자 숨기고 비교 머리로 바로
-  if (matchMedia("(max-width:640px)").matches) { const h = document.querySelector("#out .vs-head"); if (h) scrollTo(0, h.getBoundingClientRect().top + scrollY - 66); }
+  toHead("#out .vs-head");
 }
 function drawVS() {
   const { A, B, now, prio } = VS, j = vsJudge(A, B, prio, now), reasons = vsReasons(A, B, j);
@@ -1548,7 +1558,7 @@ const shk = c => c.mergedTo || SHX.has(c.name) ? c.name : dn(c.name);   // 주�
 const vsHash = (A, B, now) => "#" + encodeURIComponent(shk(A)) + "~" + encodeURIComponent(shk(B)) + (now ? "~now" : "");
 function secJump(id) {
   const el = document.getElementById(id), nav = document.querySelector("#out .secnav");
-  if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 54 - (nav?.offsetHeight || 0) - 8, behavior: "smooth" });
+  if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - topPad() - (nav?.offsetHeight || 0) - 8, behavior: "smooth" });
   if (el && CUR) history.replaceState(null, "", "#" + encodeURIComponent(shk(CUR)));
   else if (VS && document.querySelector("#out .vs-head")) history.replaceState(null, "", vsHash(VS.A, VS.B, VS.now));
   else { history.replaceState(null, "", location.pathname + location.search); intro(); }
@@ -1847,8 +1857,15 @@ function sugVs(vs, top) {
   }
   return out.length ? `<small class="mu-s">이런 대결도 붙여 보세요</small><ol>${out.map(([a, b]) => `<li><button type="button" data-a="${esc(a)}" data-b="${esc(b)}"><span>${esc(serName(a))} vs ${esc(serName(b))}</span><span>비교 →</span></button></li>`).join("")}</ol>` : "";
 }
+// 2026-12-26 이번 주 판정 바뀐 회사: 빌드 때 넣어 둔 5곳 (tools/verdict_week_261226.py 가 고른다)
+const chgHtml = () => { const c = BOOT.CHG; if (!c || !c.r || c.r.length < 3) return "";
+  const md = s => `${+s.slice(5, 7)}월 ${+s.slice(8, 10)}일`, k = v => /^(무조건 )?가세요$/.test(v) ? "up" : /다시 생각|비추/.test(v) ? "dn" : "";
+  return `<section class="chg" aria-labelledby="chgT"><div class="chg-h"><h2 id="chgT">${c.days === 7 ? "이번 주" : "최근"} 판정 바뀐 회사</h2><small>${c.from === c.to ? md(c.to) : md(c.from) + " ~ " + md(c.to)}</small></div>
+    <ol>${c.r.map(x => `<li><button type="button" data-n="${esc(x.n)}"><span><b>${esc(x.d)}</b><small>${esc(x.why)}</small></span><span class="chg-v"><em class="${k(x.from)}">${esc(x.from)}</em><i aria-label="에서">→</i><em class="${k(x.to)}">${esc(x.to)}</em></span></button></li>`).join("")}</ol>
+    <p>평점·재무·연봉 자료가 새로 들어와 판정이 바뀐 직원 100명 이상 회사예요.</p></section>`; };
 // 첫 화면은 비워 두고 검색을 유도한다 (주소에 #회사명 이 있을 때만 바로 보여 줌)
-const intro = () => { ++DRAW; ioOff(); document.body.classList.remove("has-co"); document.getElementById("codock")?.classList.remove("on"); $("#out").innerHTML = `<div class="intro"><div class="pulse" id="pulse"></div></div>`;
+const intro = () => { ++DRAW; ioOff(); document.body.classList.remove("has-co"); document.getElementById("codock")?.classList.remove("on"); $("#out").innerHTML = `<div class="intro">${chgHtml()}<div class="pulse" id="pulse"></div></div>`;
+  document.querySelectorAll(".chg button[data-n]").forEach(b => b.onclick = () => pick(b.dataset.n));
   if (!API) { const el = $("#pulse"); if (el) { el.innerHTML = seriesHtml([]); seriesWire(el); el.querySelectorAll("button[data-n]").forEach(b => b.onclick = () => pick(b.dataset.n)); } return; }
   topP.then(d => { const el = $("#pulse"); if (!d || !el) return;
     const vs = d.vs || [], go = (a, b) => { location.hash = encodeURIComponent(a) + "~" + encodeURIComponent(b); };
@@ -2525,6 +2542,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "mePlace") { (meOver[meCo.name] ||= {}).place = e.target.value; meRefresh(); }
 });
 document.addEventListener("click", e => {
+  const ask = e.target.closest(".askz"); if (ask) try { sessionStorage.setItem("jz-apply-co", ask.dataset.co); } catch (x) {}   // 12-26 상담 신청서에 회사 이름을 미리 적어 준다 (주소에는 안 싣는다)
   if (e.target.closest("[data-me-open]")) meOpen();
   if (e.target.closest("[data-me-general]")) { meGeneral = true; meRefresh(); }
   if (e.target.closest("[data-me-mine]")) { meGeneral = false; meRefresh(); }
@@ -2659,7 +2677,7 @@ meEl("meSave").onclick = () => {
   }
   meSend({ t: "p", co: m.kind === "new" ? "" : (m.co || "") });
   meGeneral = false; meClose(); meRefresh();
-  toast(meCo ? "내 상황이 입력됐어요 · 판정을 내 기준으로 바꿨어요" : "내 상황이 입력됐어요 · 이제 회사를 검색해 보세요");
+  toast(meCo && !meCo.salary ? "내 상황이 입력됐어요 · 제시 연봉을 넣으면 내 기준으로 판정해요" : meCo ? "내 상황이 입력됐어요 · 판정을 내 기준으로 바꿨어요" : "내 상황이 입력됐어요 · 이제 회사를 검색해 보세요");
   if (!meCo) setTimeout(() => $("#q").focus(), 300);
 };
 // 검색창 아래: 두 가지 보는 법
