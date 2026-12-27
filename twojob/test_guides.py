@@ -45,7 +45,7 @@ class GuideTest(unittest.TestCase):
         posts = features.read_cases()
         for post in posts.values():
             self.assertTrue(post['lead'])
-            self.assertTrue(post['manual'] and post['assisted'])
+            self.assertTrue(post.get('intro') or (post['manual'] and post['assisted']))
             self.assertIn(post['lead'], post['body'])
             self.assertNotIn('<!--RESULT-->', post['body'])
             demos = re.findall(r'<figure [^>]*data-case-demo[^>]*>(.*?)</figure>', post['body'], re.S)
@@ -120,11 +120,16 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertFalse(re.search(r'<code data-copy>', excel.split('<details', 1)[0]))
 
-        applications = rows('notion', 'applications.csv')
-        self.assertEqual(applications, [['여름책방','01/08/2027','자소서 검토'],
-                         ['달맞이','01/08/2027',''], ['소금상점','01/08/2027','과제 첨부']])
-        self.assertEqual(posts['notion']['body'].count('data-application'), 2)
-        self.assertEqual(posts['notion']['body'].count('data-done'), 2)
+        notion = posts['notion']['body']
+        self.assertEqual(notion.count('data-application'), 3)
+        self.assertEqual(notion.count('data-done'), 3)
+        self.assertEqual(notion.count(' checked>'), 1)
+        self.assertLess(notion.index('data-copy='), notion.index('data-application'))
+        self.assertIn('data-case="todo"', notion)
+        self.assertIn('data-plan-reset', notion)
+        self.assertIn('잡조로에서 재현', notion)
+        self.assertIn('notion.com/ko/help/guides/', notion)
+        self.assertNotIn('applications.csv', notion)
         self.assertEqual(posts['pet']['body'].count('<mark>'), 2)
 
         options = rows('products', 'options.csv')
@@ -166,7 +171,13 @@ class GuideTest(unittest.TestCase):
                 self.assertNotIn('<!--DEMO-->', text)
                 if path in reports:
                     self.assertIn('data-case-demo', text)
-                    self.assertIn('class="comparison"', text)
+                    if reports[path].get('intro'):
+                        self.assertIn('class="case-start"', text)
+                        self.assertIn(reports[path]['intro'], text)
+                        self.assertIn(reports[path]['tool_label'], text)
+                        self.assertNotIn('실습에 사용한 도구 · Codex', text)
+                    else:
+                        self.assertIn('class="comparison"', text)
                     for media in reports[path]['media']:
                         self.assertIn('/twojob/' + media, text)
                         self.assertEqual((out / 'twojob' / media).read_bytes(),

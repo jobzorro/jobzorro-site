@@ -1,30 +1,20 @@
 <figure class="ai-demo plan-demo" data-case-demo>
-<figcaption><!--RESULT--><span>목요일 밤 10시예요. 두 곳 다 내일 마감인데 어느 지원서부터 마쳐야 할까요?</span></figcaption>
-<div class="ai-actions" role="group" aria-label="구매자가 사용법 첫 줄을 따라 입력한 결과">
-<button type="button" data-case="draft" aria-pressed="true">AI가 쓴 사용법</button>
-<button type="button" data-case="edited" aria-pressed="false">첫 줄을 고치면</button>
+<figcaption><!--RESULT--></figcaption>
+<blockquote data-copy="노션에 보낼 문장 복사">이 페이지에 회사명, 마감일, 다음 할 일, 지원 완료 체크박스가 있는 이직 준비표를 만들어 줘. 가상 회사 세 곳 중 한 곳만 체크해 줘. ‘전체’에는 세 곳을 다 보여 주고 ‘지원 전’에는 체크하지 않은 곳만 마감순으로 보여 줘.</blockquote>
+<div class="plan-caption"><b>이직 준비표</b><small>동작 예시 · 가상 데이터</small></div>
+<div class="ai-actions" role="group" aria-label="이직 준비표 보기">
+<button type="button" data-case="all" aria-pressed="true">전체 <span>3</span></button>
+<button type="button" data-case="todo" aria-pressed="false">지원 전 <span data-count>2</span></button>
 </div>
-<div class="ai-feedback" aria-live="polite">
-<div data-case-show="draft">
-<p class="sample-instruction">한 회사에 한 줄씩 회사명과 마감일을 입력하세요.</p>
+<div class="ai-feedback">
+<p data-case-show="all">‘소금상점’에 체크하고 ‘지원 전’을 눌러 보세요.</p>
+<p data-case-show="todo" hidden>아직 지원하지 않은 회사만 마감순으로 보입니다.</p>
+</div>
 <div class="plan-table">
-<div><b>여름책방</b><span>금요일</span><span>자소서 검토</span></div>
-<div><b>소금상점</b><span>금요일</span><span>과제 첨부</span></div>
+<div class="plan-cols" aria-hidden="true"><span>지원 완료</span><span>회사명</span><span>마감일</span><span>다음 할 일</span></div>
+<label data-application><input type="checkbox" data-done aria-label="소금상점 지원 완료"><b>소금상점</b><span>1월 8일</span><span>과제 첨부</span></label>
+<label data-application><input type="checkbox" data-done aria-label="달맞이 지원 완료" checked><b>달맞이</b><span>1월 9일</span><span>제출 끝</span></label>
+<label data-application><input type="checkbox" data-done aria-label="여름책방 지원 완료"><b>여름책방</b><span>1월 10일</span><span>자소서 검토</span></label>
 </div>
-<p>날짜만 넣고 시각을 빠뜨려도 수식은 알려 주지 않습니다. ‘첫 줄을 고치면’을 눌러 보세요.</p>
-</div>
-<div data-case-show="edited" hidden>
-<p class="sample-instruction">한 회사에 한 줄씩 회사명을 적고, 마감일에서 <mark>‘시간 포함’을 켠 뒤 마감 시각까지</mark> 입력하세요.</p>
-<div class="plan-table">
-<div data-application><b>소금상점</b><time datetime="2027-01-08T09:00:00+09:00">오전 9시</time><span>과제 첨부</span></div>
-<div data-application><b>여름책방</b><time datetime="2027-01-08T18:00:00+09:00">오후 6시</time><span>자소서 검토</span></div>
-</div>
-<p data-plan-status>소금상점이 9시간 먼저 마감됩니다. 지원을 마쳤다면 아래에 체크해 보세요.</p>
-<div class="plan-check">
-<label><input type="checkbox" data-done>소금상점 지원 완료</label>
-<label><input type="checkbox" data-done>여름책방 지원 완료</label>
-</div>
-</div>
-</div>
-<small>가상 지원 현황을 이 페이지에서 재현했습니다. 이미 지원한 달맞이는 두 화면에서 모두 숨겼습니다.</small>
+<div class="plan-bottom"><span data-plan-status role="status">아직 지원하지 않은 회사 2곳</span><button type="button" data-plan-reset>처음으로</button></div>
 </figure>

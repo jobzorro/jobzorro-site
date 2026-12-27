@@ -18,20 +18,37 @@
   const plan = section.querySelector('.plan-demo');
   if (plan) {
     const rows = [...plan.querySelectorAll('[data-application]')];
-    const done = plan.querySelectorAll('[data-done]');
+    const pending = plan.querySelector('[data-case="todo"]');
+    const all = plan.querySelector('[data-case="all"]');
     const status = plan.querySelector('[data-plan-status]');
-    const instruction = status.textContent;
     const refresh = () => {
-      rows.forEach((row, i) => { row.hidden = done[i].checked; });
-      const remaining = rows.filter(row => !row.hidden);
-      status.textContent = remaining.length === 0
-        ? '두 곳 모두 지원했습니다. 체크를 풀면 목록에 다시 나타납니다.'
-        : remaining.length === 1
-          ? remaining[0].querySelector('b').textContent + ' 한 곳만 남았습니다.'
-          : instruction;
+      const onlyPending = pending.getAttribute('aria-pressed') === 'true';
+      let remaining = 0;
+      for (const row of rows) {
+        const done = row.querySelector('[data-done]').checked;
+        row.hidden = onlyPending && done;
+        if (!done) remaining++;
+      }
+      plan.querySelector('[data-count]').textContent = remaining;
+      status.textContent = remaining === 0 ? '모두 지원했어요.' : '아직 지원하지 않은 회사 ' + remaining + '곳';
+      plan.querySelector('[data-case-show="all"]').textContent = rows[0].querySelector('input').checked
+        ? '‘지원 전’을 눌러 남은 회사를 확인하세요.'
+        : '‘소금상점’에 체크하고 ‘지원 전’을 눌러 보세요.';
+      plan.querySelector('[data-case-show="todo"]').textContent = remaining
+        ? '아직 지원하지 않은 회사만 마감순으로 보입니다.'
+        : '‘전체’에서 체크를 풀면 여기에 다시 나타납니다.';
     };
-    done.forEach(input => input.addEventListener('change', refresh));
+    plan.addEventListener('change', refresh);
+    plan.addEventListener('click', event => {
+      if (event.target.closest('[data-plan-reset]')) {
+        for (const input of plan.querySelectorAll('[data-done]')) input.checked = input.defaultChecked;
+        all.click();
+      } else if (event.target.closest('[data-case]')) {
+        refresh();
+      }
+    });
     window.addEventListener('pageshow', refresh);
+    refresh();
   }
 
   for (const source of section.querySelectorAll('[data-copy]')) {
