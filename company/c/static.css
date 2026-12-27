@@ -12,7 +12,7 @@ a { color:inherit; }
 .crumb::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--acc); }
 .crumb a { text-decoration:none; display:inline-flex; align-items:center; min-height:40px; }
 .grp { margin:18px 0 2px; font-size:14px; font-weight:700; color:var(--soft); }
-h1 { font-family:var(--display); font-weight:900; font-size:clamp(34px, 7vw, 64px); line-height:1.02; letter-spacing:-.05em; margin:0 0 10px; word-break:keep-all; }
+h1 { font-family:var(--display); font-weight:900; font-size:clamp(34px, 7vw, 64px); line-height:1.02; letter-spacing:-.05em; margin:0 0 10px; word-break:keep-all; overflow-wrap:anywhere; }
 .meta { font-size:13px; color:var(--muted); margin:0 0 22px; }
 .vk { font-family:var(--display); font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--muted); margin:0 0 8px; }
 .verdict { display:inline-block; font-family:var(--display); font-weight:900; font-size:clamp(24px, 4vw, 34px); letter-spacing:-.04em; padding:10px 22px; border-radius:999px; border:1.5px solid var(--ink); }
