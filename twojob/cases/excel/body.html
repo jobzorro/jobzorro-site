@@ -1,5 +1,5 @@
 <!--DEMO-->
-<p>월을 바꾸면 세 판매처의 실적이 한꺼번에 바뀝니다. 이 표를 만드는 데 AI로 작성한 집계식은 <strong>건수를 세는 식과 금액을 더하는 식, 두 개</strong>입니다. 첫 판매처에 넣은 식을 아래 두 줄에 복사했습니다.</p>
+<p>이렇게 계산하려면 주문일과 판매처, 결제 상태를 한꺼번에 확인해야 합니다. AI에 맡긴 일은 <strong>세 조건을 엑셀 수식으로 옮기는 작업</strong>입니다. 수식을 넣은 뒤 월을 바꿀 때마다 새로 계산하는 일은 엑셀이 합니다.</p>
 <section id="input">
 <h2>주문 내역을 보내지 않고 수식 받기</h2>
 <p>판매처가 세 곳인 쇼핑몰에서 매달 쓸 매출표를 의뢰했다고 가정해 보겠습니다. 주문표에는 고객 정보가 들어 있을 수 있습니다. 이번 작업에 필요한 정보는 어느 열에 날짜와 금액이 있는지, 어떤 주문을 매출에 넣는지입니다.</p>
@@ -9,25 +9,55 @@
 <p>주문표가 다르면 열 위치와 상태 이름을 바꾸세요. 예를 들어 실제 표에 ‘배송 완료’라고 적힌 주문까지 매출로 잡아야 한다면 그 조건도 함께 알려 줍니다.</p>
 </section>
 <section id="formula">
-<h2>수식은 두 칸에 넣고 아래로 복사합니다</h2>
-<p>실습 파일에는 이미 식이 들어 있습니다. C5에서 10월을 고르면 <strong>112건, 3,399,500원</strong>으로 바뀝니다. 다시 11월을 고르면 <strong>117건, 3,482,000원</strong>입니다. 모바일 미리보기에서 월 선택이 안 되면 위의 표로 결과를 비교할 수 있습니다.</p>
-<details><summary>파일에 사용한 엑셀 수식 두 개 복사하기</summary>
-<p><b>C9 · 주문 건수</b></p>
-<code data-copy>=COUNTIFS($C$18:$C$317,"&gt;="&amp;$C$5,$C$18:$C$317,"&lt;"&amp;EDATE($C$5,1),$D$18:$D$317,$B9,$E$18:$E$317,"결제 완료")</code>
-<p><b>D9 · 결제 금액</b></p>
-<code data-copy>=SUMIFS($F$18:$F$317,$C$18:$C$317,"&gt;="&amp;$C$5,$C$18:$C$317,"&lt;"&amp;EDATE($C$5,1),$D$18:$D$317,$B9,$E$18:$E$317,"결제 완료")</code>
-<p>집계 월을 적은 $C$5는 복사해도 그대로입니다. 판매처를 가리키는 $B9는 아래로 복사하면 $B10, $B11로 바뀝니다. 원본 데이터는 18행부터 317행까지입니다.</p>
+<h2>한 판매처에 쓴 식을 두 곳에 더 적용하기</h2>
+<p>위쪽의 ‘주문 건수’를 누르면 C9에 넣은 식이, ‘결제 금액’을 누르면 D9에 넣은 식이 나옵니다. AI가 써 준 두 식을 그대로 넣고 11행까지 복사했습니다.</p>
+<p>내려받을 파일에는 가상 주문 300건이 있습니다. 처음에는 11월 자사몰에 40건, 1,213,000원이 잡힙니다. 아래에서 <strong>‘11월 1건 취소’</strong>를 눌러 다른 판매처의 매출도 바뀌는지 확인해 보세요.</p>
+<figure class="ai-demo receipt" data-case-demo>
+<figcaption>판매처별 결제 완료 내역 <small>가상 주문 300건</small></figcaption>
+<div class="ai-actions three" role="group" aria-label="월과 취소 조건 선택">
+<button type="button" data-case="oct" aria-pressed="false">10월</button>
+<button type="button" data-case="nov" aria-pressed="true">11월</button>
+<button type="button" data-case="cancel" aria-pressed="false">11월 1건 취소</button>
+</div>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="oct" hidden><table class="ai-orders" aria-label="10월 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
+<tr><th scope="row">자사몰</th><td>37건</td><td>1,054,500원</td></tr>
+<tr><th scope="row">오픈마켓</th><td>36건</td><td>1,078,000원</td></tr>
+<tr><th scope="row">공동구매</th><td>39건</td><td>1,267,000원</td></tr>
+<tr><th scope="row">합계</th><td>112건</td><td>3,399,500원</td></tr>
+</tbody></table>
+<p>10월 주문 142건 중 112건이 결제 완료입니다. 11월 1일 0시 주문은 다음 달에 들어갑니다.</p></div>
+<div data-case-show="nov"><table class="ai-orders" aria-label="11월 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
+<tr><th scope="row">자사몰</th><td>40건</td><td>1,213,000원</td></tr>
+<tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
+<tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
+<tr><th scope="row">합계</th><td>117건</td><td>3,482,000원</td></tr>
+</tbody></table>
+<p>자사몰 매출에 11월 30일 밤 11시 59분 주문 32,000원이 포함돼 있습니다.</p></div>
+<div data-case-show="cancel" hidden><table class="ai-orders" aria-label="11월 주문 한 건 취소 후 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
+<tr><th scope="row">자사몰</th><td>39건</td><td>1,181,000원</td></tr>
+<tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
+<tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
+<tr><th scope="row">합계</th><td>116건</td><td>3,450,000원</td></tr>
+</tbody></table>
+<p>자사몰에서 1건과 32,000원이 빠졌습니다. 다른 판매처의 매출은 그대로입니다.</p></div>
+</div>
+<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">주문 300건과 수식이 든 파일 받기 <small>XLSX</small></a>
+</figure>
+<details><summary>아래로 복사하면 판매처만 바뀌는 이유</summary>
+<p>수식에서 집계 월을 가리키는 $C$5는 아래로 복사해도 그대로입니다. 반면 판매처 이름을 가리키는 $B9의 숫자는 $B10, $B11로 바뀝니다. 그래서 자사몰, 오픈마켓, 공동구매 순으로 각 판매처의 주문만 집계합니다.</p>
+<p>두 식은 판매처별 집계에 썼습니다. 맨 아래의 총합과 월을 고르지 않았을 때 뜨는 안내에는 별도 수식을 넣었습니다.</p>
 </details>
-<p>AI가 수식 작성을 도왔고, 월을 바꿀 때마다 다시 계산하는 일은 엑셀이 합니다. 의뢰인은 파일을 받은 뒤 같은 작업을 할 때 AI를 다시 열 필요가 없습니다.</p>
+<p>파일에서 C5를 10월로 바꾸면 결제 완료 주문은 <strong>112건, 3,399,500원</strong>입니다. 11월은 <strong>117건, 3,482,000원</strong>입니다. 화면의 실습은 같은 파일로 계산해 확인한 값입니다.</p>
 </section>
 <section id="check">
 <h2>월말 주문 한 건으로 수식 확인하기</h2>
 <p>‘11월 30일까지’라는 조건은 날짜와 시간이 함께 저장된 표에서 문제가 될 수 있습니다. 종료 시각을 30일 0시로 잡으면 그날 밤 주문이 빠집니다. 이 파일은 <strong>11월 1일 0시부터 12월 1일 0시 직전까지</strong>로 계산합니다.</p>
 <ol>
 <li>파일 사본에서 C5를 11월로 둡니다. 11월 30일 23시 59분 주문의 결제 상태(E316)를 ‘취소’로 바꿉니다. 전체가 116건, 3,450,000원이면 이 주문이 원래 포함됐다는 뜻입니다.</li>
-<li>바로 아래의 12월 1일 0시 주문 금액(F317)을 999,999원으로 바꿉니다. 11월 합계는 그대로여야 합니다.</li>
+<li>E316을 다시 ‘결제 완료’로 돌려놓습니다. 12월 1일 0시 주문의 금액(F317)만 999,999원으로 바꿔 보세요. 11월 합계는 117건, 3,482,000원 그대로여야 합니다.</li>
 </ol>
-<p>월 선택과 날짜 경계, 취소, 판매처 변경 등 12가지 조건을 리브레오피스에서 다시 계산해 별도로 집계한 결과와 대조했습니다. 납품 전에는 의뢰인이 쓰는 엑셀에서도 이 두 주문을 바꿔 보세요.</p>
+<p>리브레오피스에서 월 선택, 주문 취소, 판매처 변경 등 11가지 조건의 건수와 금액을 별도로 계산한 값과 대조했습니다. 월을 비우면 안내가 뜨는지도 확인했습니다. 납품 전에는 의뢰인이 쓰는 엑셀에서도 이 두 주문을 바꿔 보세요.</p>
 </section>
 <section id="scope">
 <h2>주문이 301건으로 늘면 어떻게 될까?</h2>

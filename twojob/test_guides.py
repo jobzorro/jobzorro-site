@@ -4,6 +4,7 @@ import csv
 import re
 from xml.etree import ElementTree
 from zipfile import ZipFile
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -45,10 +46,15 @@ class GuideTest(unittest.TestCase):
         for post in posts.values():
             self.assertTrue(post['lead'])
             self.assertTrue(post['manual'] and post['assisted'])
-            buttons = re.findall(r'data-case="([^"]+)"', post['body'])
-            panels = re.findall(r'data-case-show="([^"]+)"', post['body'])
-            self.assertEqual(set(buttons), set(panels))
-            self.assertEqual(post['body'].count('aria-pressed="true"'), 1)
+            self.assertIn(post['lead'], post['body'])
+            self.assertNotIn('<!--RESULT-->', post['body'])
+            demos = re.findall(r'<figure [^>]*data-case-demo[^>]*>(.*?)</figure>', post['body'], re.S)
+            self.assertTrue(demos)
+            for demo in demos:
+                buttons = re.findall(r'data-case="([^"]+)"', demo)
+                panels = re.findall(r'data-case-show="([^"]+)"', demo)
+                self.assertEqual(set(buttons), set(panels))
+                self.assertEqual(demo.count('aria-pressed="true"'), 1)
 
         def rows(section, filename):
             with (features.SOURCE / section / 'media' / filename).open(encoding='utf-8-sig') as f:
@@ -69,15 +75,41 @@ class GuideTest(unittest.TestCase):
 
         photos = rows('stock', 'keywords.csv')
         self.assertEqual(len(photos), 6)
+        reused = renamed = changed = 0
+        stock = posts['stock']['body']
         for name, title, tags, revised, edited, _, source, author, _ in photos:
             self.assertIn(f'ai/stock/media/{name}', posts['stock']['media'])
-            self.assertEqual(len(tags.split(', ')), 6)
-            for item in [title, revised, edited, source, author, *tags.split(', ')]:
-                self.assertIn(item, posts['stock']['body'])
+            original, final = tags.split(', '), edited.split(', ')
+            self.assertEqual((len(original), len(final)), (6, 6))
+            reused += sum((Counter(original) & Counter(final)).values())
+            renamed += title != revised
+            changed += title != revised or tags != edited
+            panel = stock.split(f'data-case-show="{Path(name).stem}"', 1)[1].split('data-case-show=',1)[0]
+            for item in [title, revised, *original, *final]:
+                self.assertIn(item, panel)
+            for item in [source, author]:
+                self.assertIn(item, stock)
+            for deleted in Counter(original) - Counter(final):
+                self.assertIn(f'<del>{deleted}</del>', panel)
+            for added in Counter(final) - Counter(original):
+                self.assertIn(f'<ins>{added}</ins>', panel)
+        self.assertEqual((reused, renamed, changed), (33, 4, 5))
+        self.assertIn(f'36개 중 {reused}개 유지', posts['stock']['lead'])
+        self.assertEqual(stock.count('class="was-changed"'), 36-reused)
+        self.assertIn('자막 추가', posts['shorts']['body'])
+        self.assertIn('단독 사용', posts['shorts']['body'])
+        self.assertIn('길이 조정', posts['shorts']['body'])
 
         with ZipFile(features.SOURCE.parent / 'articles/excel/orders.xlsx') as workbook:
             doc = ElementTree.fromstring(workbook.read('xl/worksheets/sheet1.xml'))
             cells = {c.get('r'): c.findtext('{*}v') for c in doc.iter() if c.tag.endswith('}c')}
+        formulas = {c.get('r'): c.findtext('{*}f') for c in doc.iter() if c.tag.endswith('}c')}
+        displayed = re.findall(r'<code data-copy>(.*?)</code>', posts['excel']['body'])
+        self.assertEqual([unescape(f.replace('<wbr>', '')) for f in displayed],
+                         ['=' + formulas[c] for c in ('C9', 'D9')])
+        for col in ('C','D'):
+            for row in (10, 11):
+                self.assertEqual(formulas[col+str(row)], formulas[col+'9'].replace('$B9', '$B'+str(row)))
         self.assertEqual(cells['B317'], 'ORD-300')
         self.assertEqual(cells['C12'], '117')
         self.assertEqual(cells['D12'], '3482000')

@@ -22,6 +22,9 @@ def read_cases():
         folder = SOURCE / slug
         body = (folder / 'body.html').read_text(encoding='utf-8')
         demo = (folder / 'demo.html').read_text(encoding='utf-8')
+        if demo.count('<!--RESULT-->') != 1:
+            raise ValueError(f'{slug}: 실습 결과를 표시할 위치를 한 번 지정하세요')
+        demo = demo.replace('<!--RESULT-->', f'<strong class="field-lead">{escape(row["lead"])}</strong>')
         if row.get('image'):
             art = f'<img class="case-art" src="{INDEX}{slug}/media/{row["image"]}" alt="">'
         else:
@@ -61,15 +64,15 @@ def collection(posts, guides):
           <a class="field-preview" href="{post['url']}">
             <div><span>{title} · {escape(post['tag'])}</span>
               <h2>{escape(post['title'])}</h2>
-              <p>{escape(post['benefit'])}</p>
-              <b>{escape(post['action'])} <span aria-hidden="true">›</span></b></div>
+              <b>{escape(post['lead'])}</b></div>
             {post['art']}
+            <p>{escape(post['benefit'])}</p>
           </a>
           <a class="field-guide" href="/twojob/{guide}/#ai-case">{title} 도감에서 보기</a>
         </div>""")
     return f"""<main class="tj field field-index">
-      <h1>AI 활용 사례</h1>
-      <p>세 가지 투잡에서 AI에 맡길 수 있는 일과 직접 확인할 일을 비교해 보세요.</p>
+      <h1>투잡에 AI 활용하기</h1>
+      <p>AI가 만든 초안과 사람이 고친 부분을 비교해 보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
@@ -88,7 +91,6 @@ def article(post, posts, guides):
       </nav>
       <article id="field-body" data-report="{guide}">
         <h1>{escape(post['title'])}</h1>
-        <p class="field-lead">{escape(post['lead'])}</p>
         <dl class="comparison" aria-label="작업 방식 비교">
           <div><dt>직접 하면</dt><dd>{escape(post['manual'])}</dd></div>
           <div><dt>AI를 쓰면</dt><dd>{escape(post['assisted'])}</dd></div>
