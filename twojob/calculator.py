@@ -13,6 +13,8 @@ OPTIONS = {
               "팔린 건마다 따로 일하지 않았다면 건당 시간은 0분으로 두세요. 촬영과 등록 시간은 월 추가 시간에 넣어요."),
     "excel": ("주문 건수", (0, 1, 4, 8, 16), "상담·작업·검수", "작업비",
               "수식 여러 개를 묶어 주문받았다면 묶음 전체를 한 건으로 보고 정산액과 작업 시간을 함께 바꿔 주세요."),
+    "products": ("등록 건수", (0, 100, 120, 140, 200), "자료 확인·등록·수정", "등록비",
+                 "같은 단가로 일을 마친 건만 세세요. 의류 예시를 보려면 건당 1,500원으로 바꾸고, 실제 사진 작업 시간까지 포함하세요."),
     "cleaning": ("방문 횟수", (0, 1, 3, 4, 8), "청소·이동·준비", "방문료",
                  "예약이 취소된 날은 빼고 끝낸 방문만 세세요. 첫 방문과 다음 방문의 정산액이 다르면 해당 월의 평균을 넣어요."),
 }
@@ -46,7 +48,7 @@ def _settings(meta):
                    field("base", "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
         inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel"}), 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)

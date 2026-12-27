@@ -493,3 +493,11 @@ h2,h3,.dek{text-wrap:pretty}
 .tj-story #read .pet-letter .ai-actions {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
 .tj-story #read .pet-text [data-case-show="log"] p+p {border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
 .tj-story #read .pet-text [data-case-show="log"] b {color:var(--hl)}
+
+/* 상품 등록 두 의뢰의 저녁 작업량 비교 */
+.tj-story #evenings .upload-time{margin-top:6px;background:var(--paper);padding:15px;border-radius:12px;font-size:16px;line-height:1.5}
+.tj-story #evenings label,.tj-story #evenings .upload-scale{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tj-story #evenings label b{white-space:nowrap;color:var(--hl)}
+.tj-story #evenings input{display:block;width:100%;height:44px;margin:0;accent-color:var(--hl);touch-action:pan-y}
+.tj-story #evenings .upload-scale{margin-top:-8px;font-size:14px;color:var(--muted)}
+.tj-story #evenings output{display:block;margin-top:12px;font-weight:650;word-break:keep-all}

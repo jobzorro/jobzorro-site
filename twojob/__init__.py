@@ -71,12 +71,12 @@ def catalog(guides, all_meta):
     # 도감 첫 화면은 실제 원고의 작업 장면과 취재 기록을 편집해 보여 준다.
     scenes = re.findall(r'<svg .*?</svg>', guides['shorts'][1], re.S)[:4]
     stories = [
-        ('cleaning', 'work', '가사 청소 매니저', '두 시간 일하고 3만 3,600원을 받은 기자가 다시 앱을 켠 이유'),
-        ('notion', 'experience', '노션 템플릿 판매', '생방송을 보던 구독자가 화면 속 표를 사고 싶다고 했어요'),
-        ('pet', 'experience', '방문 펫시터', '두 시간 예약인데 10분 만에 할 일이 끝났어요'),
+        ('cleaning', 'work', '두 시간 일하고 3만 3,600원을 받은 기자가 다시 앱을 켠 이유'),
+        ('notion', 'experience', '생방송을 보던 구독자가 화면 속 표를 사고 싶다고 했어요'),
+        ('pet', 'experience', '두 시간 예약인데 10분 만에 할 일이 끝났어요'),
     ]
-    links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{name}</small><b>{text}</b><span>↗</span></a>'
-                    for k, part, name, text in stories)
+    links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{esc(guides[k][0]["title"])}</small><b>{text}</b><span>↗</span></a>'
+                    for k, part, text in stories)
     return f'''<main class="tj tj-home">
       <div class="tj-top"><h1>투잡 도감</h1><a href="#catalog">전체 {len(all_meta)}편 보기 ↓</a></div>
       <a class="tj-feature" href="/twojob/shorts/#demand">

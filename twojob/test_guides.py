@@ -41,6 +41,17 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_products_and_cleaning(self):
+        guides = load_articles()
+        cleaning = guides['cleaning'][0]
+        self.assertEqual(cleaning['title'], '가정집 청소 알바')
+        self.assertIn('가사 청소', cleaning['tags'])
+        product, article = guides['products']
+        self.assertEqual(product['title'], '쇼핑몰 상품 등록 외주')
+        self.assertIn('href="/twojob/ai/products/"', article)
+        for item in ('14306', '14666', '14944', '193,400원', '23,499원', 'id="outfit-time"'):
+            self.assertIn(item, article)
+
     def test_ai_examples(self):
         posts = features.read_cases()
         for post in posts.values():
@@ -107,7 +118,7 @@ class GuideTest(unittest.TestCase):
         self.assertIn(f'36개 중 {reused}개 유지', posts['stock']['lead'])
         self.assertEqual(stock.count('class="was-changed"'), 36-reused)
         self.assertIn('자막 추가', posts['shorts']['body'])
-        self.assertIn('단독 사용', posts['shorts']['body'])
+        self.assertIn('질문 생략', posts['shorts']['body'])
         self.assertIn('길이 조정', posts['shorts']['body'])
 
         with ZipFile(features.SOURCE.parent / 'articles/excel/orders.xlsx') as workbook:
@@ -270,7 +281,7 @@ class GuideTest(unittest.TestCase):
                 elif path != '/twojob/':
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
-                    with_ai = path.split('/')[2] in ('shorts', 'excel', 'stock', 'notion', 'pet')
+                    with_ai = path.split('/')[2] in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products')
                     inline = path == '/twojob/pet/'
                     self.assertEqual(page.ids['ai-case'], int(with_ai))
                     self.assertEqual('data-case-demo' in text, inline)

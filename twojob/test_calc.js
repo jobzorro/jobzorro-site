@@ -12,7 +12,7 @@ function config(id) {
 }
 const cases = {
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
-  cleaning:[120000,600], excel:[62664,420], stock:[7860,360]
+  cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -47,4 +47,14 @@ test('정산 기준을 충족하는 최소 정수 물량과 한 건 부족액', 
       assert.equal(monthlyPlan(slug,c,goal,p.n-1n).remaining, p.fewer);
     }
   }
+});
+
+test('상품 등록은 수주가 없으면 상담 시간만 남고, 실제 완료 건수로 계산한다', () => {
+  const c = config('products');
+  for (const [quantity, income, minutes] of [[0,0,120], [100,100000,1320], [200,200000,2520]]) {
+    const result = monthlyPlan('products', c, null, quantity);
+    assert.deepEqual([result.net, result.minutes], [income, minutes]);
+  }
+  assert.equal(monthlyPlan('products', {...c, cost:1000}, 1), null);
+  assert.equal(monthlyPlan('products', {...c, cost:1200}, 1), null);
 });
