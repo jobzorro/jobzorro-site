@@ -1,0 +1,30 @@
+<figure class="ai-demo plan-demo" data-case-demo>
+<figcaption><!--RESULT--><span>목요일 밤 10시예요. 두 곳 다 내일 마감인데 어느 지원서부터 마쳐야 할까요?</span></figcaption>
+<div class="ai-actions" role="group" aria-label="구매자가 사용법 첫 줄을 따라 입력한 결과">
+<button type="button" data-case="draft" aria-pressed="true">AI가 쓴 사용법</button>
+<button type="button" data-case="edited" aria-pressed="false">첫 줄을 고치면</button>
+</div>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="draft">
+<p class="sample-instruction">한 회사에 한 줄씩 회사명과 마감일을 입력하세요.</p>
+<div class="plan-table">
+<div><b>여름책방</b><span>금요일</span><span>자소서 검토</span></div>
+<div><b>소금상점</b><span>금요일</span><span>과제 첨부</span></div>
+</div>
+<p>날짜만 넣고 시각을 빠뜨려도 수식은 알려 주지 않습니다. ‘첫 줄을 고치면’을 눌러 보세요.</p>
+</div>
+<div data-case-show="edited" hidden>
+<p class="sample-instruction">한 회사에 한 줄씩 회사명을 적고, 마감일에서 <mark>‘시간 포함’을 켠 뒤 마감 시각까지</mark> 입력하세요.</p>
+<div class="plan-table">
+<div data-application><b>소금상점</b><time datetime="2027-01-08T09:00:00+09:00">오전 9시</time><span>과제 첨부</span></div>
+<div data-application><b>여름책방</b><time datetime="2027-01-08T18:00:00+09:00">오후 6시</time><span>자소서 검토</span></div>
+</div>
+<p data-plan-status>소금상점이 9시간 먼저 마감됩니다. 지원을 마쳤다면 아래에 체크해 보세요.</p>
+<div class="plan-check">
+<label><input type="checkbox" data-done>소금상점 지원 완료</label>
+<label><input type="checkbox" data-done>여름책방 지원 완료</label>
+</div>
+</div>
+</div>
+<small>가상 지원 현황을 이 페이지에서 재현했습니다. 이미 지원한 달맞이는 두 화면에서 모두 숨겼습니다.</small>
+</figure>

@@ -36,13 +36,22 @@ def read_cases():
         if (body.count(DEMO) != 1 or '<script' in body + demo + art
                 or 'href="https://' not in body or 'data-case-demo' not in demo):
             raise ValueError(f'{slug}: 실습과 원문 링크를 확인하세요')
-        posts[slug] = dict(row, url=INDEX + slug + '/', art=art, media=sorted(files), body=body.replace(DEMO, demo))
+        if row.get('inline') and not row['guide']:
+            raise ValueError(f'{slug}: 본문 실습을 넣을 도감이 없습니다')
+        url = f"/twojob/{row['guide']}/#ai-case" if row.get('inline') else INDEX + slug + '/'
+        posts[slug] = dict(row, url=url, art=art, media=sorted(files), body=body.replace(DEMO, demo))
     return posts
 
 
 def teaser(post, guide):
     if post['guide'] != guide:
         raise ValueError(f'{guide}: 연결된 사례를 확인하세요')
+    if post.get('inline'):
+        return f"""<section id="ai-case" class="inline-report" data-inline-case>
+          <h2>{escape(post['title'])}</h2>
+          {post['body']}
+          <p class="case-source">Codex 실습 · {post['date'].replace('-', '. ')} · <a href="{INDEX}">다른 AI 활용 사례</a></p>
+        </section>"""
     return f"""<section id="ai-case" class="case-teaser">
     <div class="case-intro"><span>AI 활용 사례</span><span>{escape(post['tag'])}</span></div>
     <a href="{post['url']}">
@@ -55,11 +64,18 @@ def teaser(post, guide):
     </a></section>"""
 
 
+def job_title(post, guides):
+    return escape(guides[post['guide']][0]['title'] if post['guide'] else post['job'])
+
+
 def collection(posts, guides):
     group = []
     for post in posts.values():
         guide = post['guide']
-        title = escape(guides[guide][0]['title'])
+        title = job_title(post, guides)
+        link = ''
+        if guide and not post.get('inline'):
+            link = f'<a class="field-guide" href="/twojob/{guide}/#ai-case">{title} 도감에서 보기</a>'
         group.append(f"""<div class="field-choice">
           <a class="field-preview" href="{post['url']}">
             <div><span>{title} · {escape(post['tag'])}</span>
@@ -68,11 +84,11 @@ def collection(posts, guides):
             {post['art']}
             <p>{escape(post['benefit'])}</p>
           </a>
-          <a class="field-guide" href="/twojob/{guide}/#ai-case">{title} 도감에서 보기</a>
+          {link}
         </div>""")
     return f"""<main class="tj field field-index">
       <h1>투잡에 AI 활용하기</h1>
-      <p>AI가 만든 초안과 사람이 고친 부분을 비교해 보세요.</p>
+      <p>어떤 일을 AI에 맡겼고, 어디까지 직접 확인했을까요? 실제로 받은 결과를 열어 보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
@@ -80,16 +96,20 @@ def collection(posts, guides):
 
 def article(post, posts, guides):
     guide = post['guide']
-    guide_title = escape(guides[guide][0]['title'])
+    guide_title = job_title(post, guides)
+    back = f'/twojob/{guide}/#ai-case' if guide else '/twojob/#catalog'
+    label = guide_title + ' 도감' if guide else '투잡 도감'
+    action = (f'<a class="field-calc" href="/twojob/{guide}/#calculator">내 조건으로 월수입 계산하기</a>'
+              if guide else f'<a class="field-calc" href="{INDEX}">AI 활용 사례 전체 보기</a>')
     date_iso = post['date']
-    others = ''.join(f"""<a href="{p['url']}"><small>{escape(guides[p['guide']][0]['title'])}</small>
+    others = ''.join(f"""<a href="{p['url']}"><small>{job_title(p, guides)}</small>
                          <b>{escape(p['title'])}</b></a>""" for p in posts.values() if p != post)
     return f"""<main class="tj field field-report">
       <nav class="field-nav" aria-label="이 글과 연결된 페이지">
-        <a href="/twojob/{guide}/#ai-case">‹ {guide_title} 도감</a>
+        <a href="{back}">‹ {label}</a>
         <a href="{INDEX}">AI 사례 전체</a>
       </nav>
-      <article id="field-body" data-report="{guide}">
+      <article id="field-body" data-report="{post['slug']}">
         <h1>{escape(post['title'])}</h1>
         <dl class="comparison" aria-label="작업 방식 비교">
           <div><dt>직접 하면</dt><dd>{escape(post['manual'])}</dd></div>
@@ -100,8 +120,8 @@ def article(post, posts, guides):
           <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 확인</time></div>
       </article>
       <div class="field-return">
-        <a class="field-back" href="/twojob/{guide}/#ai-case">{guide_title} 도감으로 돌아가기</a>
-        <a class="field-calc" href="/twojob/{guide}/#calculator">내 조건으로 월수입 계산하기</a>
+        <a class="field-back" href="{back}">{label}{'으로 돌아가기' if guide else ' 보기'}</a>
+        {action}
       </div>
       <nav class="field-more" aria-label="다른 AI 활용 사례">
         <h2>다른 AI 활용 사례</h2>{others}

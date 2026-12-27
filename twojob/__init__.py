@@ -157,14 +157,16 @@ def clean_generated(out):
 def generate(out, shell, hashed, entries):
     posts = features.read_cases()
     guides = load_articles(posts)
+    standalone = [p for p in posts.values() if not p.get('inline')]
     for post in posts.values():
-        if post['url'] not in guides[post['guide']][1]:
+        marker = 'data-inline-case' if post.get('inline') else post['url']
+        if post['guide'] and marker not in guides[post['guide']][1]:
             raise ValueError(f"{post['slug']}: 도감의 사례 링크가 없습니다")
     all_meta = sorted((m for m, _ in guides.values()), key=lambda m: m['checked'], reverse=True)
     root = out / 'twojob'
     root.mkdir(exist_ok=True)
     media = [item for post in posts.values() for item in post['media']]
-    (root / '.guides').write_text('\n'.join([*guides, 'ai', *(f'ai/{slug}' for slug in posts), *media]))
+    (root / '.guides').write_text('\n'.join([*guides, 'ai', *(f"ai/{p['slug']}" for p in standalone), *media]))
     for item in media:
         (root / item).parent.mkdir(parents=True, exist_ok=True)
         copyfile(features.SOURCE / item[3:], root / item)
@@ -193,15 +195,18 @@ def generate(out, shell, hashed, entries):
     data = json.dumps(terms, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     info = f'<script type="application/json" id="tj-data">{data}</script>'
     collection_assets = base + asset(assets / 'cases.css', 'cases')
-    report_assets = collection_assets + asset(assets / 'cases.js', 'cases')
-    write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '인터뷰에서 쇼츠 구간 찾기, 엑셀 집계 수식 만들기, 사진별 검색어 작성을 실제 결과물로 확인하세요.',
+    case_script = asset(assets / 'cases.js', 'cases')
+    report_assets = collection_assets + case_script
+    write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '상품 등록과 노션 템플릿 제작, 방문 일지 작성 등 투잡에서 AI에 맡긴 일과 직접 확인한 결과를 비교해 보세요.',
           features.collection(posts, guides), collection_assets, max(p['date'] for p in posts.values()), '0.7')
-    for post in posts.values():
+    for post in standalone:
         write(post['url'].lstrip('/'), post['title'] + ' — AI 활용 사례', post['summary'],
               features.article(post, posts, guides), report_assets, post['date'], '0.7')
     for slug, (meta, article) in guides.items():
         tools = ROOT / 'articles' / slug / 'tools.js'
         extras = asset(tools, slug + '-tools') if tools.exists() else ''
+        if 'data-inline-case' in article:
+            extras += case_script
         write(f'twojob/{slug}/', meta['title'] + ' — 투잡 도감', meta['summary'],
               story(meta, article, all_meta) + info, includes + extras, meta['checked'], '0.7')
         workbook = tools.with_name('orders.xlsx')

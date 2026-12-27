@@ -114,6 +114,35 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(cells['C12'], '117')
         self.assertEqual(cells['D12'], '3482000')
         self.assertIn('3,482,000원', posts['excel']['body'])
+        excel = posts['excel']['body']
+        positions = [excel.index(item) for item in ('요청한 계산 조건', posts['excel']['lead'],
+                     'data-case="cancel"', '<details class="formula-fold">', '=COUNTIFS(', '=SUMIFS(')]
+        self.assertEqual(positions, sorted(positions))
+        self.assertFalse(re.search(r'<code data-copy>', excel.split('<details', 1)[0]))
+
+        applications = rows('notion', 'applications.csv')
+        self.assertEqual(applications, [['여름책방','01/08/2027','자소서 검토'],
+                         ['달맞이','01/08/2027',''], ['소금상점','01/08/2027','과제 첨부']])
+        self.assertEqual(posts['notion']['body'].count('data-application'), 2)
+        self.assertEqual(posts['notion']['body'].count('data-done'), 2)
+        self.assertEqual(posts['pet']['body'].count('<mark>'), 2)
+
+        options = rows('products', 'options.csv')
+        reviewed = rows('products', 'review.csv')
+        self.assertEqual(len(options), 12)
+        self.assertEqual([r[:6] for r in reviewed], options)
+        self.assertEqual(len({r[0] for r in options}), 12)
+        self.assertEqual([r[0] for r in reviewed if r[7]], ['P04', 'T02'])
+        self.assertEqual([r[0] for r in options if r[4] == '0'], ['M02', 'C03'])
+        self.assertEqual([(r[0],r[3],r[4]) for r in options if not r[3] or not r[4]],
+                         [('P04','11500',''), ('T02','','2')])
+        self.assertEqual(next(r[4] for r in options if r[0]=='C01'), '12')
+        panel = posts['products']['body'].split('data-case-show="all"', 1)[1].split('</table>')[0]
+        for code, name, option, price, stock, _ in options:
+            qty = stock + ('세트' if code.startswith('C') else '개') if stock else '확인 중'
+            amount = f'{int(price):,}원' if price else '미정'
+            row = panel.split(f'{code} · ', 1)[1].split('</tr>', 1)[0]
+            self.assertEqual(re.sub('<[^>]+>', '', row), name + option + amount + qty)
 
     def test_preview(self):
         with TemporaryDirectory() as tmp:
@@ -124,7 +153,7 @@ class GuideTest(unittest.TestCase):
             self.assertEqual({r['slug'] for r in search}, guides.keys())
             paths = {'/twojob/'} | {f'/twojob/{slug}/' for slug in guides}
             posts = features.read_cases()
-            reports = {p['url']:p for p in posts.values()}
+            reports = {p['url']:p for p in posts.values() if not p.get('inline')}
             paths.update(reports)
             paths.add(features.INDEX)
             self.assertEqual(paths, {'/' + e[0] for e in entries})
@@ -144,20 +173,30 @@ class GuideTest(unittest.TestCase):
                                          (features.SOURCE / media[3:]).read_bytes())
                     self.assertIn('data-copy', text)
                     self.assertTrue(any('tjguide-cases.' in u and u.endswith('.js') for u in page.assets))
-                    self.assertIn(f'/twojob/{reports[path]["guide"]}/#ai-case', text)
+                    guide = reports[path]['guide']
+                    if guide:
+                        self.assertIn(f'/twojob/{guide}/#ai-case', text)
+                    else:
+                        self.assertIn('/twojob/#catalog', text)
+                        self.assertNotIn('/#calculator', text)
                     self.assertEqual(page.ids['calculator'], 0)
                 elif path == features.INDEX:
-                    for route in reports:
-                        self.assertIn(route, text)
+                    for post in posts.values():
+                        self.assertIn(post['url'], text)
                 elif path != '/twojob/':
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
-                    with_ai = path in ('/twojob/shorts/', '/twojob/excel/', '/twojob/stock/')
+                    with_ai = path.split('/')[2] in ('shorts', 'excel', 'stock', 'notion', 'pet')
+                    inline = path == '/twojob/pet/'
                     self.assertEqual(page.ids['ai-case'], int(with_ai))
-                    self.assertNotIn('data-case-demo', text)
-                    self.assertFalse(any('tjguide-cases.' in url for url in page.assets))
+                    self.assertEqual('data-case-demo' in text, inline)
+                    self.assertEqual(any('tjguide-cases.' in url for url in page.assets), inline)
                     if with_ai:
                         self.assertIn('value="ai-case"', text)
+                    if inline:
+                        self.assertIn('data-inline-case', text)
+                        self.assertNotIn('/twojob/ai/pet/', text)
+                    elif with_ai:
                         self.assertIn(f'href="/twojob/ai/{path.split("/")[2]}/"', text)
                 self.assertFalse([i for i, count in page.ids.items() if count > 1], path)
                 for src in page.assets:

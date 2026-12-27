@@ -10,40 +10,8 @@
 </section>
 <section id="formula">
 <h2>한 판매처에 쓴 식을 두 곳에 더 적용하기</h2>
-<p>위쪽의 ‘주문 건수’를 누르면 C9에 넣은 식이, ‘결제 금액’을 누르면 D9에 넣은 식이 나옵니다. AI가 써 준 두 식을 그대로 넣고 11행까지 복사했습니다.</p>
-<p>내려받을 파일에는 가상 주문 300건이 있습니다. 처음에는 11월 자사몰에 40건, 1,213,000원이 잡힙니다. 아래에서 <strong>‘11월 1건 취소’</strong>를 눌러 다른 판매처의 매출도 바뀌는지 확인해 보세요.</p>
-<figure class="ai-demo receipt" data-case-demo>
-<figcaption>판매처별 결제 완료 내역 <small>가상 주문 300건</small></figcaption>
-<div class="ai-actions three" role="group" aria-label="월과 취소 조건 선택">
-<button type="button" data-case="oct" aria-pressed="false">10월</button>
-<button type="button" data-case="nov" aria-pressed="true">11월</button>
-<button type="button" data-case="cancel" aria-pressed="false">11월 1건 취소</button>
-</div>
-<div class="ai-feedback" aria-live="polite">
-<div data-case-show="oct" hidden><table class="ai-orders" aria-label="10월 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
-<tr><th scope="row">자사몰</th><td>37건</td><td>1,054,500원</td></tr>
-<tr><th scope="row">오픈마켓</th><td>36건</td><td>1,078,000원</td></tr>
-<tr><th scope="row">공동구매</th><td>39건</td><td>1,267,000원</td></tr>
-<tr><th scope="row">합계</th><td>112건</td><td>3,399,500원</td></tr>
-</tbody></table>
-<p>10월 주문 142건 중 112건이 결제 완료입니다. 11월 1일 0시 주문은 다음 달에 들어갑니다.</p></div>
-<div data-case-show="nov"><table class="ai-orders" aria-label="11월 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
-<tr><th scope="row">자사몰</th><td>40건</td><td>1,213,000원</td></tr>
-<tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
-<tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
-<tr><th scope="row">합계</th><td>117건</td><td>3,482,000원</td></tr>
-</tbody></table>
-<p>자사몰 매출에 11월 30일 밤 11시 59분 주문 32,000원이 포함돼 있습니다.</p></div>
-<div data-case-show="cancel" hidden><table class="ai-orders" aria-label="11월 주문 한 건 취소 후 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
-<tr><th scope="row">자사몰</th><td>39건</td><td>1,181,000원</td></tr>
-<tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
-<tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
-<tr><th scope="row">합계</th><td>116건</td><td>3,450,000원</td></tr>
-</tbody></table>
-<p>자사몰에서 1건과 32,000원이 빠졌습니다. 다른 판매처의 매출은 그대로입니다.</p></div>
-</div>
-<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">주문 300건과 수식이 든 파일 받기 <small>XLSX</small></a>
-</figure>
+<p>위에서 수식을 펼치면 ‘주문 건수’에서 C9에 넣은 식을, ‘결제 금액’에서 D9에 넣은 식을 볼 수 있습니다. AI가 써 준 두 식을 그대로 넣고 11행까지 복사했습니다.</p>
+<p>내려받을 파일에는 가상 주문 300건이 있습니다. 처음에는 11월 자사몰에 40건, 1,213,000원이 잡힙니다. 위 표에서 <strong>‘11월 1건 취소’</strong>를 눌러 다른 판매처의 매출도 바뀌는지 확인해 보세요.</p>
 <details><summary>아래로 복사하면 판매처만 바뀌는 이유</summary>
 <p>수식에서 집계 월을 가리키는 $C$5는 아래로 복사해도 그대로입니다. 반면 판매처 이름을 가리키는 $B9의 숫자는 $B10, $B11로 바뀝니다. 그래서 자사몰, 오픈마켓, 공동구매 순으로 각 판매처의 주문만 집계합니다.</p>
 <p>두 식은 판매처별 집계에 썼습니다. 맨 아래의 총합과 월을 고르지 않았을 때 뜨는 안내에는 별도 수식을 넣었습니다.</p>

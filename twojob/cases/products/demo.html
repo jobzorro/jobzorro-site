@@ -1,0 +1,44 @@
+<figure class="ai-demo option-demo" data-case-demo>
+<figcaption><!--RESULT--><span>가상 상품 4종을 적은 메모를 AI에 건넸습니다. 가격과 재고 24칸 중 22칸을 채우고, 값이 불분명한 두 칸은 비워 뒀습니다.</span></figcaption>
+<div class="ai-actions three" role="group" aria-label="옵션별 검수 결과 보기">
+<button type="button" data-case="hold" aria-pressed="true">확인할 2줄</button>
+<button type="button" data-case="zero" aria-pressed="false">재고 0인 2줄</button>
+<button type="button" data-case="all" aria-pressed="false">전체 12줄</button>
+</div>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="hold">
+<table class="option-list" aria-label="확인이 필요한 두 옵션"><thead><tr><th scope="col">상품과 옵션</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
+</tbody></table>
+<p><b>P04</b> 수량을 확인 중이라고만 적혀 있습니다. 재고가 몇 개인지는 아직 모릅니다.</p>
+<p><b>T02</b> 한쪽에는 24,000원, 다른 쪽에는 25,000원으로 적혀 있습니다.</p>
+</div>
+<div data-case-show="zero" hidden>
+<table class="option-list" aria-label="수량이 0으로 명시된 두 옵션"><thead><tr><th scope="col">상품과 옵션</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
+<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
+</tbody></table>
+<p>머그와 컵받침 모두 자료에 0으로 적혀 있습니다. 수량을 모르는 파우치와 구분해 그대로 적었습니다.</p>
+</div>
+<div data-case-show="all" hidden>
+<table class="option-list" aria-label="공급처 메모에서 정리한 모든 옵션"><thead><tr><th scope="col">상품과 옵션</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>M01 · 도자기 머그 350mL</small>아이보리</th><td>12,000원</td><td>8개</td></tr>
+<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
+<tr><th scope="row"><small>M03 · 도자기 머그 350mL</small>코발트</th><td>12,000원</td><td>5개</td></tr>
+<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
+<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
+<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+<tr><th scope="row"><small>T01 · 원목 트레이</small>내추럴 소</th><td>18,000원</td><td>6개</td></tr>
+<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
+<tr><th scope="row"><small>C01 · 면 컵받침 2장 세트</small>줄무늬</th><td>6,000원</td><td>12세트</td></tr>
+<tr><th scope="row"><small>C02 · 면 컵받침 2장 세트</small>체크</th><td>6,000원</td><td>4세트</td></tr>
+<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
+</tbody></table>
+<p>가격이 정해지고 재고도 있는 8줄, 재고가 0인 2줄, 가격 또는 수량을 확인할 2줄입니다.</p>
+</div>
+</div>
+<a class="ai-download" href="/twojob/ai/products/media/options.csv" download="options.csv">AI가 정리한 표 받기 <small>CSV · 12줄</small></a>
+<small>표에서 색을 칠한 두 칸은 파일에서 비어 있습니다. 이유는 ‘확인사항’ 열에 있습니다.</small>
+</figure>

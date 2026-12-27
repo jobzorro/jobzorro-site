@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const section = document.getElementById('field-body');
+  const section = document.querySelector('#field-body, [data-inline-case]');
   if (!section) return;
   for (const demo of section.querySelectorAll('[data-case-demo]')) {
     const choices = demo.querySelectorAll('button[data-case]');
@@ -15,11 +15,30 @@
     }
   }
 
+  const plan = section.querySelector('.plan-demo');
+  if (plan) {
+    const rows = [...plan.querySelectorAll('[data-application]')];
+    const done = plan.querySelectorAll('[data-done]');
+    const status = plan.querySelector('[data-plan-status]');
+    const instruction = status.textContent;
+    const refresh = () => {
+      rows.forEach((row, i) => { row.hidden = done[i].checked; });
+      const remaining = rows.filter(row => !row.hidden);
+      status.textContent = remaining.length === 0
+        ? '두 곳 모두 지원했습니다. 체크를 풀면 목록에 다시 나타납니다.'
+        : remaining.length === 1
+          ? remaining[0].querySelector('b').textContent + ' 한 곳만 남았습니다.'
+          : instruction;
+    };
+    done.forEach(input => input.addEventListener('change', refresh));
+    window.addEventListener('pageshow', refresh);
+  }
+
   for (const source of section.querySelectorAll('[data-copy]')) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ai-copy';
-    button.textContent = source.tagName === 'CODE' ? '수식 복사' : '문장 복사';
+    button.textContent = source.dataset.copy || (source.tagName === 'CODE' ? '수식 복사' : '문장 복사');
     source.after(button);
     const status = document.createElement('span');
     status.className = 'ai-status';

@@ -476,3 +476,17 @@ h2,h3,.dek{text-wrap:pretty}
 }
 .outSequence{display:flex;margin-top:15px;gap:3px}.outSequence div{position:relative;min-width:0;flex:5;height:48px;overflow:hidden;border-radius:5px}.outSequence div:nth-child(2){flex:18}.outSequence div:last-child{flex:7}.outSequence svg{width:100%;height:100%;opacity:.51}.outSequence span{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#fff;white-space:nowrap;font-weight:700;letter-spacing:-.04em;background:#18131366}.board .clipOrder{font-size:14px;margin-top:0;padding-top:8px}.film button span{bottom:5px;left:4px;padding:4px 6px}#mast .logo{max-width:41vw}@media(max-width:365px){.outSequence span{font-size:11px}.board .clipOrder{font-size:13px}}
 }
+
+/* Inline AI example in the visit log */
+.tj-story #read .inline-report .pet-letter {padding:clamp(13px,4vw,23px);background:var(--soft);border-radius:14px}
+.tj-story #read .pet-letter figcaption {font-size:19px;line-height:1.42}
+.tj-story #read .pet-letter small {font-size:14px;font-weight:700;color:var(--hl)}
+.tj-story #read .pet-letter .jot {font-size:16px;line-height:1.62;margin:2px 0 15px}
+.tj-story #read .pet-letter .ai-actions {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tj-story #read .pet-letter button,.tj-story #read .inline-report .ai-copy {border-radius:9px;font-size:16px;line-height:1.45;min-height:46px;background:var(--paper);color:var(--ink);border:1px solid var(--line);font-weight:700;padding:8px 5px}
+.tj-story #read .pet-letter button[aria-pressed="true"],.tj-story #read .inline-report .ai-copy {color:#122000;background:var(--lime);border-color:transparent}
+.tj-story #read .pet-text {margin-top:12px;background:var(--paper);padding:15px;border-radius:3px 15px 15px}
+.tj-story #read .pet-text p {margin:0;line-height:1.72;font-size:16.5px;color:var(--ink)}
+.tj-story #read .pet-text mark {color:var(--hl);background:var(--shade);font-weight:715}
+.tj-story #read .inline-report .ai-copy {padding-inline:15px;margin:12px 9px 0 0}
+.tj-story #read .inline-report :is(.case-source,.ai-status) {color:var(--muted);font-size:14px}

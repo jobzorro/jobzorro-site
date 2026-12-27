@@ -115,7 +115,6 @@
 .tj.field .formula-demo .ai-copy {border-color:var(--line);background:var(--paper);color:var(--ink);min-height:44px;padding:6px 13px;margin:0 0 10px;font-size:14px}
 .tj.field .cell-proof {border-top:1px solid var(--line);padding:10px 0 0;font-size:14px}
 .tj.field #field-body .cell-proof strong {font-size:21px;color:var(--hl);font-variant-numeric:tabular-nums}
-.tj.field #field-body #formula .receipt {margin:18px 0 10px}
 /* Each small bar maps to one original keyword. */
 .tj.field .photo-key {justify-content:flex-start}
 .tj.field .photo-key b {margin-right:auto}
@@ -167,4 +166,49 @@
   .tj.field .ai-orders :is(td,th) {font-size:14px}
   .tj.field .photo-pair button span {font-size:13px}
   .tj.field #field-body .comparison>div {grid-template-columns:4.2em minmax(0,1fr);gap:6px}
+}
+
+/* Show the request and the sales table before the optional formula detail. */
+.tj.field #field-body .receipt .brief {padding-bottom:6px}
+.tj.field #field-body .receipt .proof-name {border-top:1px solid var(--line);padding-top:11px}
+.tj.field #field-body .receipt+.formula-fold {margin:-12px 0 24px}
+.tj.field #field-body .formula-fold .formula-demo {padding:0;margin:0}
+.tj.field #field-body .copy-lines {white-space:pre-line}
+.tj.field #field-body mark {background:var(--edit-fill);color:var(--edit);font-weight:700;border-radius:3px}
+.tj.field #field-body .plan-demo .sample-instruction {border-left:3px solid var(--hl);padding-left:11px;font-size:17px;color:var(--ink)}
+.tj.field .plan-table {margin:14px 0;overflow:hidden;border-radius:10px}
+.tj.field .plan-table>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.2fr);gap:4px;background:var(--paper);padding:13px 10px;align-items:center;font-size:16px;letter-spacing:-.04em}
+.tj.field .plan-table>div+div {border-top:1px solid var(--line)}
+.tj.field .plan-table time {color:var(--hl);font-weight:725}
+.tj.field .plan-check {padding-top:8px}
+.tj.field .plan-check label {display:flex;align-items:center;gap:10px;cursor:pointer;min-height:46px;font-size:16px}
+.tj.field .plan-check input {margin:0;width:22px;height:22px;accent-color:var(--hl)}
+.tj.field .plan-demo>small,.tj.field .option-demo>small {display:block;font-size:14px;line-height:1.56;margin-top:13px}
+.tj.field .plan-fields {padding:0;margin:20px 0;background:var(--soft);border-radius:12px;overflow:hidden}
+.tj.field .plan-fields>div {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;padding:11px 16px;font-size:16px}
+.tj.field .plan-fields>div+div {border-top:1px solid var(--line)}
+.tj.field .plan-fields dt {font-weight:720}
+.tj.field .plan-fields small {display:inline-block;color:var(--muted);font-weight:500;font-size:14px}
+.tj.field .plan-fields dd {margin:0;text-align:right}
+.tj.field .plan-fields div:last-child {background:var(--shade);color:var(--hl);font-weight:710}
+.tj.field .option-list {border-spacing:0;overflow:hidden;border-radius:10px;width:100%;background:var(--paper);margin:0 0 14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.tj.field .option-list :is(th,td) {text-align:right;font-weight:600;font-size:16px;border:0;padding:10px 5px;vertical-align:middle;letter-spacing:-.035em}
+.tj.field .option-list tr>:first-child {text-align:left;padding-left:12px}
+.tj.field .option-list tr>:last-child {padding-right:12px}
+.tj.field .option-list thead th {color:var(--muted);font-size:14px;font-weight:530;padding-block:8px}
+.tj.field .option-list tbody :is(th,td) {border-top:1px solid var(--line)}
+.tj.field .option-list td {white-space:nowrap}
+.tj.field .option-list small {display:block;margin-bottom:1px;text-wrap:pretty}
+.tj.field #field-body .option-demo .ai-feedback b {color:var(--edit);font-weight:750}
+.tj.field .supplier {padding:16px;background:var(--soft);border-radius:12px 12px 0 0}
+.tj.field .supplier small,.tj.field .price-sum small {display:block;color:var(--muted);font-weight:670;font-size:14px;margin-bottom:5px}
+.tj.field #field-body .supplier p {font-size:16px;margin:0;line-height:1.64}
+.tj.field .price-sum {background:var(--shade);padding:14px 16px;border-radius:0 0 12px 12px;margin-bottom:16px}
+.tj.field .price-sum b {font-size:clamp(16px,4.6vw,22px);font-variant-numeric:tabular-nums}
+.tj.field .price-sum em {font-style:normal;color:var(--hl)}
+@media (max-width:380px){
+  .tj.field .plan-table>div {padding:12px 7px;gap:3px;font-size:14px}
+  .tj.field .option-list :is(th,td) {font-size:14px;padding-inline:4px}
+  .tj.field .option-list tr>:first-child {padding-left:8px}
+  .tj.field .option-list tr>:last-child {padding-right:8px}
 }
