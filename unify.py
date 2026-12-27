@@ -11,6 +11,7 @@
 """
 import datetime
 import hashlib
+import json
 import re
 import shutil
 from pathlib import Path
@@ -217,7 +218,54 @@ def transform(html, path, warn=None):
     html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('dz.js'), 1)
     html = footer_fix(html)
     html = html.replace('<h2>취업조로는<br><b>누구인가요?</b></h2>', '<h2>취업조로는 <b>누구인가요?</b></h2>')
+    if on == 'home' and HZ_ON:
+        html = home_scene(html, warn)
     return html
+
+
+# 홈 스크롤 장면 (2026-12-27 대표님 "그거 하고나서 바로 배포해"). 장면은 unify/hz/, 모양은 unify/hz.css.
+# 움직임 줄이기를 켠 기기와 3D 가 안 되는 기기는 hz-on 이 안 붙어 원래 홈 그대로 보인다.
+HZ_ON = True   # False 로 바꾸고 배포하면 원래 홈으로 돌아간다
+HZ_TWO = ['AI 영상', '웹소설', '파티룸', '타로 상담', '굿즈 제작', '무인카페', '화상과외', '취업컨설팅', '팝업스토어', '바이브코딩', '에어비앤비', '사주 상담', '인스타', '커피 창업', '논문교정', '웨딩부케', '블로그', '공간임대', '치킨집', '보도자료', '주거 컨설팅']
+
+
+def home_scene(html, warn=None):
+    def num(key):
+        m = re.search(r'<a class="door[^"]*" href="%s/">.*?<b class="num">([\d,]+)' % key, html, re.S)
+        return m.group(1) if m else ''
+    co, jobs, two = num('company'), num('jobs'), num('twojob')
+    hero = re.search(r'<section class="hb hb-hero">.*?</section>', html, re.S)
+    if not (hero and co and jobs and two and html.count('<main>') == 1):
+        if warn is not None:
+            warn.append('홈 스크롤 장면을 못 넣음 (제목 칸이나 숫자를 못 찾음)')
+        return html
+    today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
+    twop = '투잡 %s개, 2027년 1월에 문 열어요' % two if today < OPEN_DAY else '투잡 %s개를 비교해 보세요' % two
+    t = lambda n, h, p='': '<div class="hz-x hz-t" id="hzT%d" aria-hidden="true"><h2>%s</h2>%s</div>' % (n, h, '<p>%s</p>' % p if p else '')
+    chip = lambda a, b, c='': '<div class="hz-x hz-chip%s" aria-hidden="true"><span>%s</span><b>%s</b></div>' % (c, a, b)
+    box = ('<div class="hz" id="hz"><div class="hz-stage" id="hzStage"><canvas class="hz-x hz-c" id="hzC" aria-hidden="true"></canvas><div class="hz-x hz-shade" id="hzShade"></div>'
+           + hero.group(0).replace('class="hb hb-hero"', 'class="hb hb-hero hz-t0" id="hzT0"', 1)
+           + '<div class="hz-x hz-cue" id="hzCue"><i></i><span>스크롤해서 들어가기</span><a href="#hzGo">바로 메뉴 보기</a></div>'
+           + t(1, '회사도, 직무도, 투잡도', '간판만 보고 고르기엔 너무 많죠') + t(2, '겉은 다 번듯해요', '채용 공고만 봐서는 알 수 없어요') + t(3, '조로는 속을 봅니다')
+           + t(4, '그 직무, 진짜 무슨 일 할까요?', '직무 %s개, 하는 일부터 면접 질문까지' % jobs)
+           + '<div class="hz-x hz-t" id="hzT5" aria-hidden="true"><b id="hzClock">17:52</b></div>' + t(6, '퇴근하면, 두 번째 직업', twop)
+           + chip('과장 평균 연봉', '6,120만원') + chip('직원 평점', '2.4점') + chip('1년 퇴사율', '31%') + chip('조로의 판정', '다시 생각해요', ' v')
+           + '<div class="hz-x hz-note" id="hzNote" aria-hidden="true">숫자는 보여 주기 위한 예시예요</div>'
+           + '<div class="hz-x hz-under" id="hzUnder"><h2>회사도 일도,<br>속 보고 고르세요</h2><p>회사 %s곳의 판정부터 볼까요?</p>' % co
+           + '<form id="hzForm" role="search" action="company/"><input aria-label="회사 이름" placeholder="가려는 회사 이름" autocomplete="off" enterkeyhint="search"><button type="submit">판정 보기</button></form></div>'
+           + '<a class="hz-x hz-skip" id="hzSkip" href="#hzGo">건너뛰기</a></div></div><div class="hz-go" id="hzGo"></div>')
+    html = html.replace(hero.group(0), box, 1)
+    on = ("<script>(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var c=document.createElement('canvas').getContext('webgl2');if(!c)return;"
+          "var x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext();document.documentElement.classList.add('hz-on','hz-in')}catch(e){}})()</script>")
+    html = html.replace('</head>', '<link rel="stylesheet" href="%s">\n%s\n</head>' % (asset('hz.css'), on), 1)
+    js = json.dumps([asset('hz/' + n) for n in ('three.min.js', 'people.js', 'cars.js', 'scene.js')])
+    run = ("<script>(function(){var R=document.documentElement,off=function(){R.classList.remove('hz-on','hz-in','hz-hide')};if(!R.classList.contains('hz-on'))return;"
+           "var h=document.querySelector('header.zn');if(h)R.style.setProperty('--hz-h',h.offsetHeight+'px');window.ZORRO_TWO=" + json.dumps(HZ_TWO, ensure_ascii=False) + ";"
+           "document.querySelectorAll('#hzCue a,#hzSkip').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById('hzGo');scrollTo({top:g.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0),behavior:'instant'})})});"
+           "document.getElementById('hzForm').addEventListener('submit',function(e){e.preventDefault();var v=this.querySelector('input').value.trim();location.href='company/'+(v?'#'+encodeURIComponent(v):'')});"
+           + js + ".forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;s.onerror=off;document.body.appendChild(s)})})()</script>")
+    return html.replace('</body>', run + '\n</body>', 1)
+
 
 
 SOON = {
