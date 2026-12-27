@@ -1,7 +1,7 @@
 <figure class="ai-demo receipt" data-case-demo>
-<figcaption><div class="brief"><b>요청한 계산 조건</b><p>“선택한 달에 접수한 주문 중 결제가 끝난 것만 골라 판매처별 건수와 매출을 구해 줘. 말일 밤 주문도 포함해 줘.”</p><small>가상 주문표의 열 위치도 함께 제공</small></div>
+<figcaption><div class="brief"><b>요청한 계산 조건</b><p>“선택한 달에 들어온 주문 중 결제가 끝난 것만 골라 판매처별 건수와 금액을 보여 줘. 마지막 날 밤 주문도 포함해 줘.”</p><small>주문 내역은 빼고 각 항목의 위치만 함께 알려 줬어요.</small></div>
 <!--RESULT--></figcaption>
-<div class="proof-name"><b>판매처별 결제 완료 내역</b><span>가상 주문 300건</span></div>
+<div class="proof-name"><b>판매처별 매출</b><span>가상 주문 300건</span><small>자사몰은 직접 운영하는 쇼핑몰, 오픈마켓은 여러 판매자가 입점한 쇼핑몰이에요.</small></div>
 <div class="ai-actions three" role="group" aria-label="월과 취소 조건 선택">
 <button type="button" data-case="oct" aria-pressed="false">10월</button>
 <button type="button" data-case="nov" aria-pressed="true">11월</button>
@@ -14,25 +14,25 @@
 <tr><th scope="row">공동구매</th><td>39건</td><td>1,267,000원</td></tr>
 <tr><th scope="row">합계</th><td>112건</td><td>3,399,500원</td></tr>
 </tbody></table>
-<p>10월 주문 142건 중 112건이 결제 완료입니다. 11월 1일 0시 주문은 다음 달에 들어갑니다.</p></div>
+<p>10월 주문 142건 중 112건이 결제까지 끝났어요. 11월 1일 0시 주문은 11월에 들어가요.</p></div>
 <div data-case-show="nov"><table class="ai-orders" aria-label="11월 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
 <tr><th scope="row">자사몰</th><td>40건</td><td>1,213,000원</td></tr>
 <tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
 <tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
 <tr><th scope="row">합계</th><td>117건</td><td>3,482,000원</td></tr>
 </tbody></table>
-<p>‘11월 1건 취소’를 눌러 보세요. 말일 밤 주문 32,000원이 자사몰에서만 빠져야 합니다.</p></div>
+<p>‘11월 1건 취소’를 눌러 말일 밤 주문을 취소해 보세요. 자사몰 매출에서만 32,000원이 빠져야 해요.</p></div>
 <div data-case-show="cancel" hidden><table class="ai-orders" aria-label="11월 주문 한 건 취소 후 결제 완료"><thead><tr><th scope="col">판매처</th><th scope="col">건수</th><th scope="col">결제 금액</th></tr></thead><tbody>
 <tr><th scope="row">자사몰</th><td>39건</td><td>1,181,000원</td></tr>
 <tr><th scope="row">오픈마켓</th><td>35건</td><td>951,000원</td></tr>
 <tr><th scope="row">공동구매</th><td>42건</td><td>1,318,000원</td></tr>
 <tr><th scope="row">합계</th><td>116건</td><td>3,450,000원</td></tr>
 </tbody></table>
-<p>자사몰에서 1건과 32,000원이 빠졌습니다. 다른 판매처의 매출은 그대로입니다.</p></div>
+<p>자사몰 주문이 40건에서 39건으로 줄고 매출도 32,000원 줄었어요. 다른 두 곳의 매출은 그대로예요.</p></div>
 </div>
-<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">주문 300건과 수식이 든 파일 받기 <small>XLSX</small></a>
+<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">주문 300건과 수식이 든 엑셀 파일 받기 <small>XLSX</small></a>
 </figure>
-<details class="formula-fold"><summary>실제 수식 펼쳐보기 및 복사</summary>
+<details class="formula-fold"><summary>AI가 쓴 수식 확인하고 복사하기</summary>
 <figure class="ai-demo formula-demo" data-case-demo>
 <div class="ai-actions" role="group" aria-label="엑셀에 사용한 수식 보기">
 <button type="button" data-case="count" aria-pressed="false">주문 건수</button>
@@ -42,12 +42,12 @@
 <div data-case-show="count" hidden>
 <div class="formula-label"><b>AI가 쓴 수식</b><span>C9 · 건수</span></div>
 <code data-copy>=COUNTIFS(<wbr>$C$18:$C$317,"&gt;="&amp;$C$5,<wbr>$C$18:$C$317,"&lt;"&amp;<wbr>EDATE($C$5,1),<wbr>$D$18:$D$317,<wbr>$B9,<wbr>$E$18:$E$317,"결제 완료")</code>
-<div class="cell-proof"><span>검산 결과 · 11월 자사몰</span><strong>40건</strong></div>
+<div class="cell-proof"><span>11월 자사몰 계산 결과</span><strong>40건</strong></div>
 </div>
 <div data-case-show="amount">
 <div class="formula-label"><b>AI가 쓴 수식</b><span>D9 · 금액</span></div>
 <code data-copy>=SUMIFS(<wbr>$F$18:$F$317,<wbr>$C$18:$C$317,"&gt;="&amp;$C$5,<wbr>$C$18:$C$317,"&lt;"&amp;<wbr>EDATE($C$5,1),<wbr>$D$18:$D$317,<wbr>$B9,<wbr>$E$18:$E$317,"결제 완료")</code>
-<div class="cell-proof"><span>검산 결과 · 11월 자사몰</span><strong>1,213,000원</strong></div>
+<div class="cell-proof"><span>11월 자사몰 계산 결과</span><strong>1,213,000원</strong></div>
 </div>
 </div>
 </figure>

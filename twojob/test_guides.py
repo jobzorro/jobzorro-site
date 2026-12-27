@@ -64,6 +64,16 @@ class GuideTest(unittest.TestCase):
             h, m, s = map(int, clock.split(':'))
             return 3600*h + 60*m + s
 
+        # 카드에서 예고한 사진과 실제로 열리는 사진의 검색어가 맞는지 대조한다.
+        photo = posts['stock']
+        key = Path(photo['image']).stem
+        self.assertIn(f'data-case="{key}" aria-pressed="true"', photo['body'])
+        self.assertIn(f'data-case-show="{key}">', photo['body'])
+        active_row = next(r for r in rows('stock', 'keywords.csv') if r[0] == photo['image'])
+        named_terms = re.findall(r'‘([^’]+)’', photo['summary'])
+        self.assertTrue(named_terms)
+        self.assertTrue(set(named_terms).issubset(active_row[4].split(', ')))
+
         clips = rows('shorts', 'cuts.csv')
         self.assertEqual(len(clips), 3)
         self.assertEqual(sum(int(r[3]) for r in clips), 123)
@@ -167,6 +177,12 @@ class GuideTest(unittest.TestCase):
         reviewed = rows('products', 'review.csv')
         self.assertEqual(len(options), 12)
         self.assertEqual(sum(bool(v) for r in options for v in r[3:5]), 22)
+        available = sum(bool(r[3] and r[4]) and int(r[4]) > 0 for r in options)
+        stockout = sum(r[4] == '0' for r in options)
+        missing = len(options) - available - stockout
+        breakdown = posts['products']['body'].split('data-case-show="all"', 1)[1].split('</table>')[1].split('</p>')[0]
+        self.assertEqual(re.findall(r'(\d+)줄', breakdown),
+                         list(map(str, (len(options), available, stockout, missing))))
         pouch = posts['products']['body'].split('data-case-show="pouch">')[1].split('</table>')[0]
         self.assertEqual(pouch.count('<th scope="row">'), 4)
         self.assertEqual(pouch.count('11,500원'), 2)

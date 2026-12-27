@@ -93,7 +93,7 @@ def collection(posts, guides):
         </article>""")
     return f"""<main class="tj field field-index">
       <h1>투잡에 AI 활용하기</h1>
-      <p>AI에 맡긴 일과 직접 손본 결과를 비교해 보세요.</p>
+      <p>AI에 어떤 일을 맡길 수 있는지, 결과를 받고 나면 내가 뭘 확인해야 하는지 살펴보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
