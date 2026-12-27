@@ -1,5 +1,9 @@
 """Run with python3 -m unittest twojob.test_guides from the repository root."""
 from collections import Counter
+import csv
+import re
+from xml.etree import ElementTree
+from zipfile import ZipFile
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -36,6 +40,49 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_ai_examples(self):
+        posts = features.read_cases()
+        for post in posts.values():
+            self.assertTrue(post['lead'])
+            self.assertTrue(post['manual'] and post['assisted'])
+            buttons = re.findall(r'data-case="([^"]+)"', post['body'])
+            panels = re.findall(r'data-case-show="([^"]+)"', post['body'])
+            self.assertEqual(set(buttons), set(panels))
+            self.assertEqual(post['body'].count('aria-pressed="true"'), 1)
+
+        def rows(section, filename):
+            with (features.SOURCE / section / 'media' / filename).open(encoding='utf-8-sig') as f:
+                return list(csv.reader(f))[1:]
+
+        def seconds(clock):
+            h, m, s = map(int, clock.split(':'))
+            return 3600*h + 60*m + s
+
+        clips = rows('shorts', 'cuts.csv')
+        self.assertEqual(len(clips), 3)
+        self.assertEqual(sum(int(r[3]) for r in clips), 123)
+        for _, start, end, length, _, link, _ in clips:
+            self.assertEqual(seconds(end) - seconds(start), int(length))
+            self.assertTrue(link.endswith('&t=' + str(seconds(start)) + 's'))
+            self.assertIn(link.replace('&', '&amp;'), posts['shorts']['body'])
+            self.assertIn(start + ' – ' + end, posts['shorts']['body'])
+
+        photos = rows('stock', 'keywords.csv')
+        self.assertEqual(len(photos), 6)
+        for name, title, tags, revised, edited, _, source, author, _ in photos:
+            self.assertIn(f'ai/stock/media/{name}', posts['stock']['media'])
+            self.assertEqual(len(tags.split(', ')), 6)
+            for item in [title, revised, edited, source, author, *tags.split(', ')]:
+                self.assertIn(item, posts['stock']['body'])
+
+        with ZipFile(features.SOURCE.parent / 'articles/excel/orders.xlsx') as workbook:
+            doc = ElementTree.fromstring(workbook.read('xl/worksheets/sheet1.xml'))
+            cells = {c.get('r'): c.findtext('{*}v') for c in doc.iter() if c.tag.endswith('}c')}
+        self.assertEqual(cells['B317'], 'ORD-300')
+        self.assertEqual(cells['C12'], '117')
+        self.assertEqual(cells['D12'], '3482000')
+        self.assertIn('3,482,000원', posts['excel']['body'])
+
     def test_preview(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp)

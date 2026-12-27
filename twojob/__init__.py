@@ -194,7 +194,7 @@ def generate(out, shell, hashed, entries):
     info = f'<script type="application/json" id="tj-data">{data}</script>'
     collection_assets = base + asset(assets / 'cases.css', 'cases')
     report_assets = collection_assets + asset(assets / 'cases.js', 'cases')
-    write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '실제 작업 기록을 읽고 편집, 검산, 사진 분류를 직접 해 보세요.',
+    write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '인터뷰에서 쇼츠 구간 찾기, 엑셀 집계 수식 만들기, 사진별 검색어 작성을 실제 결과물로 확인하세요.',
           features.collection(posts, guides), collection_assets, max(p['date'] for p in posts.values()), '0.7')
     for post in posts.values():
         write(post['url'].lstrip('/'), post['title'] + ' — AI 활용 사례', post['summary'],

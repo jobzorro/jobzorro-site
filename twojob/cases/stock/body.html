@@ -1,34 +1,32 @@
 <!--DEMO-->
-<p>토요일에 장화 사진을 찍고 두 장을 골랐다고 해 볼게요. 둘 다 ‘비 오는 날의 노란 장화’라고 쓰면 금방 끝나요. 그런데 사진을 사려는 사람은 이 둘을 어떻게 구별할까요?</p>
-<p>한 장은 물방울 모양까지 보일 만큼 장화가 크게 나왔고 다른 한 장은 젖은 바닥이 화면의 절반을 넘게 차지해요. 공지 문구를 얹을 사람이라면 두 번째 사진을 고르겠죠. <strong>‘왼쪽 여백’</strong> 두 단어면 이 차이를 알려 줄 수 있어요.</p>
-<section id="first-pass">
-<h2>사진마다 쓸 말을 먼저 뽑아 줘요</h2>
-<p>직접 적을 때 시간을 잡아먹는 건 ‘장화’ 한 단어가 아니에요. 한 장을 끝내고 다음 사진을 열었을 때, 아까와 뭐가 다른지 다시 살피고 제목을 고치는 일이에요.</p>
-<p>잡조로에서는 위의 두 이미지를 같은 대화에 첨부하고 Codex에 이 문장을 한 번 보냈어요. 구도와 물방울, 바닥을 설명하는 단어는 미리 알려 주지 않았어요.</p>
-<blockquote data-copy>스톡 사진 두 장이야. 사진별로 한국어 제목 한 줄, 설명 한 문장, 검색어 다섯 개를 중요한 순서대로 적어 줘. 두 장을 구별해 주는 특징을 한 가지 이상 꼭 넣어 줘. 보이는 것만 쓰고 장소 이름이나 누구 물건인지는 추측하지 마.</blockquote>
-<p>위에서 사진을 누르면 보이는 제목 두 줄, 설명 두 문장, 검색어 열 개가 실제로 받은 답이에요. 검색어를 비교해 보니 똑같이 들어간 건 ‘노란 장화’ 하나였어요. 첫 장에는 ‘물방울’과 ‘클로즈업’이, 두 번째에는 ‘왼쪽 여백’이 따로 나왔어요.</p>
-<p>이제 빈칸에서 단어를 하나씩 떠올리는 대신, 후보를 읽으면서 두 가지를 정하면 돼요. 이 사진을 찾는 사람이 실제로 쓸 말인지, 그 말이 사진에서 얼마나 중요한지예요.</p>
+<p>여섯 장 중 <strong>제목을 고친 사진은 네 장, 검색어를 고치거나 순서를 바꾼 사진도 네 장</strong>입니다. 커피나무 사진은 받은 문구를 그대로 쓸 수 있었습니다.</p>
+<section id="photo-batch">
+<h2>사진 파일과 제목이 섞이지 않게 요청하기</h2>
+<p>판매 사이트에 사진을 등록할 때 구매자가 검색할 만한 단어를 함께 적습니다. 생두를 가까이 찍은 사진과 흰 바탕에 볶은 원두를 놓고 찍은 사진은 둘 다 커피 사진이지만, 구매자가 찾는 용도는 다를 수 있습니다. 한 장은 화면을 채울 배경으로, 다른 한 장은 옆에 문구를 넣을 메뉴판에 쓸 수 있습니다.</p>
+<p>사진에 01부터 06까지 번호를 붙이고 같은 폴더에 넣었습니다. Codex에 이 여섯 파일만 보여 주고 이렇게 요청했습니다. 촬영지나 원래 사진 제목은 알려 주지 않았습니다.</p>
+<blockquote data-copy>커피를 주제로 찍은 사진 6장이야. 파일명 순서대로 사진마다 한국어 제목 하나와 검색어 6개를 적어 줘. 가장 중요한 검색어부터 쓰고 비슷한 사진을 구별해 주는 특징을 넣어 줘. 사진에 보이지 않는 장소, 브랜드, 품종은 추측하지 마.</blockquote>
+<p>휴대폰에서 해 볼 때는 사진을 고른 순서와 답변 순서가 같은지 먼저 봅니다. 파일명이 보이지 않으면 ‘무당벌레 무늬 잔’처럼 사진마다 쉽게 알아볼 수 있는 특징을 제목 옆에 적어 달라고 요청하세요.</p>
 </section>
-<section id="edits">
-<h2>열 개를 받아서 두 군데를 손봤어요</h2>
-<p>첫 장은 AI가 붙인 제목과 다섯 단어를 그대로 뒀어요. 두 번째 장에서는 두 군데가 눈에 걸렸어요.</p>
-<h3>‘왼쪽 여백’을 앞으로</h3>
-<p>물방울까지 보이는 사진을 크게 잘라서 왼쪽에 공지 문구를 넣는 건 어려워요. 두 번째 장은 처음부터 그 자리가 비어 있죠. 그래서 네 번째에 있던 ‘왼쪽 여백’을 ‘노란 장화’ 바로 다음으로 옮겼어요.</p>
-<h3>‘반영’을 ‘물에 비친 장화’로</h3>
-<p>AI가 쓴 ‘반영’은 바닥에 비친 모습이라는 뜻으로 읽혀요. 그래도 이 단어 하나만 보면 무슨 장면인지 바로 떠오르지 않아서, 사진에서 실제로 보이는 모습으로 풀어 썼어요.</p>
-<div class="proof-lines">
-<div><b>AI 초안</b><span>노란 장화, 젖은 돌바닥, 반영, 왼쪽 여백, 장화 한 켤레</span></div>
-<div><b>수정본</b><span>노란 장화, <strong>왼쪽 여백</strong>, 젖은 돌바닥, <strong>물에 비친 장화</strong>, 장화 한 켤레</span></div>
-</div>
-<p>이 순서는 글을 얹을 사진을 찾는 사람을 생각해 고른 편집 예시예요. 판매가 늘었는지는 알 수 없어요. <a href="https://helpx.adobe.com/kr/stock/contributor/content-policies-guidelines/metadata/tips-effective-titles-keywords.html" target="_blank" rel="noopener noreferrer">어도비 스톡은 앞쪽 열 개의 검색어</a>가 검색 순위에 가장 큰 영향을 준다고 안내해요. 단어 수를 채우려고 사진에 없는 ‘어린이집’까지 넣을 이유는 없어요.</p>
+<section id="review">
+<h2>AI가 쓴 검색어를 고르는 기준</h2>
+<h3>사진만 보고 확신할 수 있나?</h3>
+<p>다섯 번째 사진을 보면 잔에 거품이 떠 있습니다. AI는 에스프레소 위에 생기는 거품을 뜻하는 ‘크레마’를 썼습니다. 촬영자가 어떤 커피인지 안다면 쓸 수 있습니다. 여기서는 사진으로 확인되는 ‘황금빛 거품’을 남기고, 잔과 받침이 한 세트라는 점을 추가했습니다.</p>
+<h3>구매자가 이 사진을 고를 이유가 앞에 있나?</h3>
+<p>세 번째 사진은 ‘여백’이 맨 뒤에 있었습니다. 원두가 흩어져 있다는 설명보다 배경에 글을 넣을 수 있다는 점이 중요하다고 보고 순서를 앞당겼습니다. <a href="https://helpx.adobe.com/kr/stock/contributor/content-policies-guidelines/metadata/tips-effective-titles-keywords.html" target="_blank" rel="noopener noreferrer">어도비 스톡의 공식 안내</a>에 따르면 앞쪽 10개 검색어가 검색 순위에 가장 큰 영향을 줍니다. 실습에서 고른 여섯 개는 비교용이고, 판매처에서 요구하는 개수는 따로 확인하세요.</p>
+<p>어도비 스톡에서는 참여자 계정의 언어 설정을 먼저 확인하세요. 한국어를 선택했다면 제목과 검색어를 모두 한국어로 적습니다. 내려받은 비교표에는 수정 이유와 출처도 들어 있으니 실제 등록할 때는 판매처의 <a href="https://helpx.adobe.com/kr/stock/contributor/manage-your-portfolio/benefits-organizing-content-using-csv.html" target="_blank" rel="noopener noreferrer">등록 양식</a>에 맞게 필요한 항목만 옮기세요.</p>
 </section>
-<section id="batch">
-<h2>사진이 쌓이면 어디에서 손이 덜 갈까요?</h2>
-<p>스톡 사진을 판매하는 스티븐 힙은 <a href="https://backyardsilver.com/earnings-from-online-photography-sales-september-2026/" target="_blank" rel="noopener noreferrer">2026년 10월에 공개한 기록</a>에서 일주일 동안 사진 500여 장에 검색어를 붙였다고 했어요. 그가 예로 든 해변 사진은 촬영자가 장소 이름만 알려 주면 ArtushVision AI에서 선택한 Gemini 3.8 Flash가 나머지 설명과 검색어를 채워 줬어요.</p>
-<p>그 한 장의 설명에 약 1분과 0.003달러가 들었다고 적었어요. 앱 구매비는 별도이고 원문엔 제휴 링크가 있어요. 500장 전체의 평균이나 직접 쓸 때보다 절약한 시간은 공개하지 않았어요.</p>
-<p>그의 <a href="https://backyardsilver.com/edit-keyword-upload-stock-photos-workflow/" target="_blank" rel="noopener noreferrer">실제 작업 순서</a>를 보면, 비슷한 사진에는 앞에서 쓴 말을 복사해요. 대신 내보낸 파일을 열어 중요한 단어가 여전히 앞에 있는지 확인해요. 보정 프로그램을 거치면서 알파벳순으로 바뀐 적이 있거든요.</p>
-<p>이번 주말에 사진 다섯 장을 올린다면, 먼저 판매처가 추천한 검색어만으로 충분한지 보세요. 매번 비슷한 단어만 나와 사진마다 제목을 새로 쓰고 있다면 그때 두 장을 묶어 요청해 보세요. 마지막 단어까지 고치고 제출할 준비가 된 시각을 적어 두면 다음번에 따로 도구를 열 만한지 알 수 있어요.</p>
+<section id="tools">
+<h2>사진이 몇 장 없을 때도 유료 도구가 필요할까?</h2>
+<p>먼저 <a href="https://helpx.adobe.com/kr/stock/contributor/submit-your-content/submit-photos/submit-photos.html" target="_blank" rel="noopener noreferrer">어도비 스톡에서 제공하는 AI 검색어 추천</a>를 확인하세요. 제안이 충분하다면 같은 사진을 다른 곳에 올릴 이유가 적습니다. 여러 판매처에 쓸 문구를 미리 정리하고 싶을 때는 <a href="https://help.openai.com/en/articles/8400551-chatgpt-image-inputs-faq" target="_blank" rel="noopener noreferrer">ChatGPT 무료 플랜의 이미지 첨부</a>로도 시험할 수 있습니다. 요금제와 계정에 따라 이용 한도가 다릅니다.</p>
+<p>스톡 작가 스티븐 힙은 <a href="https://backyardsilver.com/earnings-from-online-photography-sales-september-2026/" target="_blank" rel="noopener noreferrer">일주일 동안 사진 500여 장에 검색어를 붙인 기록</a>을 공개했습니다. 해변 사진 한 장에 촬영지를 직접 적고 ArtushVision AI에서 Gemini 3.8 Flash로 나머지 문구를 만들었습니다. 그 한 장에 약 1분과 0.003달러가 들었다고 설명합니다. 앱 구입비는 별도이고 글에 제휴 링크가 있습니다.</p>
+<p>내 사진으로 비교할 때는 AI 답변을 받은 뒤 잘못 붙은 단어를 고치고 파일별로 옮겨 적는 시간까지 재 보세요. 이번 실습에서 확인한 건 등록 문구를 만드는 과정입니다. 사진이 더 많이 팔렸는지는 알 수 없습니다.</p>
 </section>
-<details><summary>이번 예시의 이미지와 파일에 대해</summary>
-<p>비교에 쓴 두 이미지는 잡조로가 AI로 만든 연습용 장면이에요. 판매처에 제출하지 않았어요. CSV에는 두 이미지의 원래 답변과 편집한 문구를 나란히 담았어요. 직접 촬영한 사진에 맞게 다시 작성하고 판매처가 요구하는 양식으로 옮겨 주세요.</p>
-</details>
+<details><summary>실습 사진 6장의 작가와 원본</summary>
+<p>위키미디어 공용에서 <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>로 공개한 사진을 연습에 사용했습니다. 판매 사이트에는 제출하지 않았습니다.</p>
+<ul><li><a href="https://commons.wikimedia.org/wiki/File:Ripe_coffee_cherries.jpg" target="_blank" rel="noopener noreferrer">01 · 커피 열매</a>　Musimbi gerald</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Green_arabica_coffee_beans.jpg" target="_blank" rel="noopener noreferrer">02 · 생두</a>　Roger Burger</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:CoffeeBeansWhiteBackground.jpg" target="_blank" rel="noopener noreferrer">03 · 볶은 원두</a>　Raysonho @ Open Grid Scheduler / Grid Engine</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Espresso_Coffee_Gear.jpg" target="_blank" rel="noopener noreferrer">04 · 추출 도구</a>　TheHolyCessna553</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Coffee,_expresso.jpg" target="_blank" rel="noopener noreferrer">05 · 커피잔</a>　Kurt Kaiser</li>
+<li><a href="https://commons.wikimedia.org/wiki/File:Caffe_Latte_at_Pulse_Cafe.jpg" target="_blank" rel="noopener noreferrer">06 · 라테 아트</a>　B adger1</li>
+</ul></details>

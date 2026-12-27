@@ -69,7 +69,7 @@ def collection(posts, guides):
         </div>""")
     return f"""<main class="tj field field-index">
       <h1>AI 활용 사례</h1>
-      <p>어떤 일을 AI에 맡길 수 있을까요? 영상과 주문표, 사진 두 장으로 직접 확인했어요.</p>
+      <p>세 가지 투잡에서 AI에 맡길 수 있는 일과 직접 확인할 일을 비교해 보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
@@ -88,13 +88,14 @@ def article(post, posts, guides):
       </nav>
       <article id="field-body" data-report="{guide}">
         <h1>{escape(post['title'])}</h1>
-        <div class="field-date"><b>Codex · {escape(post['tag'])}</b>
-          <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 시험</time></div>
+        <p class="field-lead">{escape(post['lead'])}</p>
         <dl class="comparison" aria-label="작업 방식 비교">
           <div><dt>직접 하면</dt><dd>{escape(post['manual'])}</dd></div>
           <div><dt>AI를 쓰면</dt><dd>{escape(post['assisted'])}</dd></div>
         </dl>
         {post['body']}
+        <div class="field-date"><b>실습에 사용한 도구 · Codex</b>
+          <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 확인</time></div>
       </article>
       <div class="field-return">
         <a class="field-back" href="/twojob/{guide}/#ai-case">{guide_title} 도감으로 돌아가기</a>
