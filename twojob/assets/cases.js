@@ -1,12 +1,21 @@
 (() => {
   'use strict';
-  const section = document.getElementById('ai-case');
+  const section = document.getElementById('field-body');
   if (!section) return;
   for (const demo of section.querySelectorAll('[data-case-demo]')) {
     const choices = demo.querySelectorAll('button[data-case]');
     const examples = demo.querySelectorAll('[data-case-show]');
+    const words = demo.querySelectorAll('button[data-word]');
+    const answers = demo.querySelectorAll('[data-answer]');
+    function pick(word) {
+      for (const btn of words) btn.setAttribute('aria-pressed', String(btn.dataset.word === word));
+      for (const answer of answers) answer.hidden = answer.dataset.answer !== word;
+    }
+    pick(null);
+    for (const btn of words) btn.addEventListener('click', () => pick(btn.dataset.word));
     for (const choice of choices) {
       choice.addEventListener('click', () => {
+        pick(null);
         for (const button of choices) {
           button.setAttribute('aria-pressed', String(choice === button));
         }
@@ -18,9 +27,12 @@
     }
   }
 
-  for (const button of section.querySelectorAll('.ai-copy')) {
-    const source = button.previousElementSibling;
-    if (!source?.hasAttribute('data-example-text')) continue;
+  for (const source of section.querySelectorAll('[data-copy]')) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ai-copy';
+    button.textContent = source.tagName === 'CODE' ? '수식 복사' : '문장 복사';
+    source.after(button);
     const status = document.createElement('span');
     status.className = 'ai-status';
     status.setAttribute('role', 'status');

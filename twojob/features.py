@@ -1,0 +1,93 @@
+"""AI 사례는 도감의 수입 자료와 별도로 발행·검토한다."""
+from datetime import date
+from html import escape
+import json
+from pathlib import Path
+import re
+
+SOURCE = Path(__file__).parent / 'cases'
+INDEX = '/twojob/ai/'
+INSERT = re.compile(r'<!--AI-CASE:([a-z0-9-]+)-->')
+DEMO = '<!--DEMO-->'
+
+
+def read_cases():
+    posts = {}
+    for row in json.loads((SOURCE / 'index.json').read_text(encoding='utf-8')):
+        slug = row['slug']
+        if not re.fullmatch('[a-z][a-z0-9-]*', slug) or slug in posts:
+            raise ValueError(f'{slug}: 사례 주소를 확인하세요')
+        date.fromisoformat(row['date'])
+        folder = SOURCE / slug
+        body = (folder / 'body.html').read_text(encoding='utf-8')
+        demo = (folder / 'demo.html').read_text(encoding='utf-8')
+        art = (folder / 'cover.svg').read_text(encoding='utf-8')
+        if (body.count(DEMO) != 1 or '<script' in body + demo + art
+                or 'href="https://' not in body or 'data-case-demo' not in demo):
+            raise ValueError(f'{slug}: 실습과 원문 링크를 확인하세요')
+        posts[slug] = dict(row, url=INDEX + slug + '/', art=art, body=body.replace(DEMO, demo))
+    return posts
+
+
+def teaser(post, guide):
+    if post['guide'] != guide:
+        raise ValueError(f'{guide}: 연결된 사례를 확인하세요')
+    return f"""<section id="ai-case" class="case-teaser">
+    <div class="case-intro"><span>AI 활용 사례</span><span>{escape(post['tag'])}</span></div>
+    <a href="{post['url']}">
+      <div class="case-teaser-row">
+        <h2>{escape(post['headline'])}</h2>
+        {post['art']}
+      </div>
+      <p>{escape(post['summary'])}</p>
+      <span class="case-action">{escape(post['action'])}<span aria-hidden="true">›</span></span>
+    </a></section>"""
+
+
+def collection(posts, guides):
+    group = []
+    for post in posts.values():
+        guide = post['guide']
+        title = escape(guides[guide][0]['title'])
+        group.append(f"""<div class="field-choice">
+          <a class="field-preview" href="{post['url']}">
+            <div><span>{title} · {escape(post['tag'])}</span>
+              <h2>{escape(post['title'])}</h2>
+              <b>{escape(post['action'])} <span aria-hidden="true">›</span></b></div>
+            {post['art']}
+          </a>
+          <a class="field-guide" href="/twojob/{guide}/#ai-case">{title} 도감에서 보기</a>
+        </div>""")
+    return f"""<main class="tj field field-index">
+      <h1>AI 활용 사례</h1>
+      <p>작업자가 공개한 기록을 읽고, 같은 상황에서 어떻게 할지 직접 골라 보세요.</p>
+      {''.join(group)}
+      <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
+    </main>"""
+
+
+def article(post, posts, guides):
+    guide = post['guide']
+    guide_title = escape(guides[guide][0]['title'])
+    date_iso = post['date']
+    others = ''.join(f"""<a href="{p['url']}"><small>{escape(guides[p['guide']][0]['title'])}</small>
+                         <b>{escape(p['title'])}</b></a>""" for p in posts.values() if p != post)
+    return f"""<main class="tj field field-report">
+      <nav class="field-nav" aria-label="이 글과 연결된 페이지">
+        <a href="/twojob/{guide}/#ai-case">‹ {guide_title} 도감</a>
+        <a href="{INDEX}">AI 사례 전체</a>
+      </nav>
+      <article id="field-body">
+        <h1>{escape(post['title'])}</h1>
+        <div class="field-date"><b>{escape(post['tag'])}</b>
+          <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 자료 확인</time></div>
+        {post['body']}
+      </article>
+      <div class="field-return">
+        <a class="field-back" href="/twojob/{guide}/#ai-case">{guide_title} 도감으로 돌아가기</a>
+        <a class="field-calc" href="/twojob/{guide}/#calculator">내 조건으로 월수입 계산하기</a>
+      </div>
+      <nav class="field-more" aria-label="다른 AI 활용 사례">
+        <h2>다른 AI 활용 사례</h2>{others}
+      </nav>
+    </main>"""

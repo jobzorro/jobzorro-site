@@ -133,48 +133,7 @@
 <p>한 번 더 해 볼까요? 사장님이 내일 첫 주문으로 12,000원을 받았어요. 어제 주문 아래에 붙이면 방금 본 42,000원이 또 나와요. <strong>이 수식에는 날짜 조건이 없거든요.</strong> 사장님은 오늘 매출 12,000원을 보고 싶었을 텐데요.</p>
 <p>그래서 이 파일을 보낼 때는 ‘하루치 전용’이라고 이름에 적고, 새날엔 빈 양식에 그날 주문만 넣는 법을 보여 주세요. 며칠 치를 쌓아 두고 쓰려면 날짜가 적힌 열과 조회할 날짜를 먼저 정하고 수식에 조건을 하나 더 넣어야 해요.</p>
 </section>
-<section id="ai-case">
-<div class="ai-source"><b>AI 활용 · 엑셀 수식 외주</b><time datetime="2026-12-27">2026. 12. 27. 확인</time></div>
-<h2>1만 8천 원이 빠졌는데 수식엔 오류가 없어요</h2>
-<p>“어제까지 잘 됐는데 오늘은 합계가 안 맞아요.” 사장님이 보낸 주문표를 다시 보니 수식은 그대로예요. 바뀐 건 04번 주문의 띄어쓰기 한 칸이에요.</p>
-<p>이럴 때 AI에 먼저 보여 줄 건 합계보다 <strong>같은 뜻으로 보이는데 다르게 적힌 값들</strong>이에요. 실제로 어떤 답이 나오는지 공개한 실험이 있어요.</p>
-<p>엑셀 강사 자일스 메일과 페이 보드바는 <a href="https://www.icaew.com/technical/technology/excel-community/excel-community-articles/2026/tackling-excel-challenges-with-and-without-ai-with-excel-on-the-road" target="_blank" rel="noopener noreferrer">잉글랜드·웨일스 공인회계사협회(ICAEW)에 공개한 실습</a>에서 여행 경비를 가정한 연습용 자료 22줄에 같은 도시를 다르게 적어 뒀어요. Excel의 Copilot에 도시별 지출을 물으니 어느 표기를 같은 도시로 묶었는지 표까지 만들어 줬어요.</p>
-<p>새 파일에서 도시별·항목별 합계를 내기 전에 도시 이름의 표기 차이부터 찾아 달라고 하자, 방콕을 <b>BKK</b>라고 줄여 쓴 한 줄과 <b>Phnom Penh</b>를 <b>Phnom Phen</b>으로 잘못 쓴 한 줄을 짚었어요. 두 사람이 일부러 섞은 두 줄이었어요. 도시별로 묶은 뒤에도 전체 금액이 원본과 맞는지 확인해 줬고요.</p>
-<h3>같은 방식으로 주문표를 점검해 봐요</h3>
-<figure class="ai-demo" data-case-demo>
-<figcaption>사장님이 다시 보낸 네 줄 <small>도감 실습 · 04번만 바꿨어요</small></figcaption>
-<table class="ai-orders">
-<thead><tr><th scope="col">주문</th><th scope="col">결제 상태</th><th scope="col">금액</th></tr></thead>
-<tbody>
-<tr><th scope="row">01</th><td>결제 완료</td><td>12,000원</td></tr>
-<tr><th scope="row">02</th><td>취소</td><td>8,000원</td></tr>
-<tr><th scope="row">03</th><td>입금 대기</td><td>6,000원</td></tr>
-<tr><th scope="row">04</th><td><strong data-case-show="raw">결제완료</strong><strong data-case-show="fixed" hidden>결제 완료</strong></td><td>18,000원</td></tr>
-</tbody>
-</table>
-<div class="ai-actions" role="group" aria-label="04번 상태 바꾸기">
-<button type="button" data-case="raw" aria-pressed="true">받은 그대로</button>
-<button type="button" data-case="fixed" aria-pressed="false">04번 띄어쓰기 수정</button>
-</div>
-<div class="ai-feedback" aria-live="polite">
-<div data-case-show="raw"><div class="ai-result"><span>결제 완료 합계</span><strong>12,000원</strong></div><p>확인할 상태가 1개예요. 04번은 ‘결제 완료’와 정확히 일치하지 않아 합계에서 빠졌어요.</p></div>
-<div data-case-show="fixed" hidden><div class="ai-result"><span>결제 완료 합계</span><strong>30,000원</strong></div><p>확인할 상태가 0개예요. 04번도 합산됐어요. 네 줄의 금액을 모두 더한 값은 수정 전후 똑같이 44,000원이에요.</p></div>
-</div>
-<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">주문표 실습 파일 받기 <small>XLSX</small></a>
-</figure>
-<p>고객에게 “04번의 ‘결제완료’도 입금이 끝난 주문인가요?”라고 확인한 뒤, 실습 파일의 <b>B12</b>를 ‘결제 완료’로 바꿔 보세요. 원본은 그대로 두고 사본으로 연습해요.</p>
-<details class="ai-recipe"><summary>Copilot에 보낼 요청과 다음 달에도 쓸 검사식</summary>
-<div class="inside">
-<p>연습 파일로 <a href="https://support.microsoft.com/ko-kr/excel/copilot/get-started-with-copilot-in-excel" target="_blank" rel="noopener noreferrer">Excel의 Copilot 채팅 전용 모드</a>를 열어요. 구독이나 회사 설정에 따라 메뉴가 없을 수도 있어요. 고객 자료를 외부로 보낼 필요는 없어요.</p>
-<blockquote data-example-text>주문검산 시트 B9:B12에서 ‘결제 완료’, ‘취소’, ‘입금 대기’와 정확히 일치하지 않는 셀을 찾아 줘. 셀 주소, 적힌 그대로의 값, C열 금액, 같은 뜻일 가능성이 있는 상태를 보여 줘. 원본은 고치지 말고, 후보를 합쳤을 때와 그대로 뒀을 때의 결제 완료 합계를 각각 계산해 줘.</blockquote>
-<button class="ai-copy" type="button">요청 문장 복사</button>
-<p>답에 <b>B12 · 결제완료 · 18,000원</b>이 있어야 해요. 처음부터 3만 원만 보여 준다면, 붙여 쓴 상태까지 임의로 합친 건지 물어보세요.</p>
-<p>실습 파일은 D열에 ‘확인 필요’를 표시하고 C15에서 그 개수를 세요. 결제 상태의 표기만 따로 점검하고 싶다면 빈 셀에 다음 <a href="https://support.microsoft.com/ko-kr/excel/functions/countifs-function" target="_blank" rel="noopener noreferrer">COUNTIFS 검사식</a>을 붙여 보세요. 세 상태 어디에도 맞지 않는 행 수를 세요.</p>
-<code data-example-text>=COUNTIFS(B9:B12,"&lt;&gt;결제 완료",B9:B12,"&lt;&gt;취소",B9:B12,"&lt;&gt;입금 대기")</code>
-<button class="ai-copy" type="button">검사식 복사</button>
-<p>실제 주문이 계속 쌓이면 B9:B12 대신 앞에서 만든 표의 열 이름인 <b>주문표[결제 상태]</b>를 세 곳에 모두 넣어 주세요. ‘부분 환불’처럼 처음 보는 상태도 걸려요. 환불액을 어느 날 매출에서 뺄지부터 정해야 해요.</p>
-</div></details>
-</section>
+<!--AI-CASE:excel-->
 <section id="start">
 <h2>첫 주문을 받기 전에 보낼 답장</h2>
 <p>연습한 주문표를 빈 양식과 입력 예시로 나눠 저장하세요. 거래처 이름과 실제 주문 기록이 없어도, 03번을 바꾸자 합계가 달라지는 두 화면이면 맡길 사람이 결과를 알아볼 수 있어요.</p>

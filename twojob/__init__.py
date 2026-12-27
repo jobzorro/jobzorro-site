@@ -6,13 +6,17 @@ from pathlib import Path
 from shutil import copyfile
 import re
 
+from . import features
+
 ROOT = Path(__file__).parent
 MARK = '<!--CALCULATOR-->'
 SLUG = re.compile('[a-z][a-z0-9-]*')
-HEADINGS = re.compile(r'<section id="([a-z0-9-]+)">(?:(?!</section>).)*?<h2>(.*?)</h2>|' + MARK, re.S)
+HEADINGS = re.compile(r'<section id="([a-z0-9-]+)"[^>]*>(?:(?!</section>).)*?<h2>(.*?)</h2>|' + MARK, re.S)
 
 
-def load_articles():
+def load_articles(posts=None):
+    if posts is None:
+        posts = features.read_cases()
     guides = {}
     for folder in sorted((ROOT / 'articles').iterdir()):
         if not folder.is_dir() or folder.name.startswith('.'):
@@ -35,6 +39,7 @@ def load_articles():
             raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
         if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
             raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
+        article = features.INSERT.sub(lambda m: features.teaser(posts[m[1]], slug), article)
         sections = {i for i, _ in HEADINGS.findall(article)}
         if article.count(MARK) != 1 or not {'work','demand','pay','start','evidence'} <= sections:
             raise ValueError(f'{slug}: 필수 섹션과 계산기 위치를 확인하세요')
@@ -88,6 +93,7 @@ def catalog(guides, all_meta):
         <a href="?q=판매#catalog">한 번 만들어 여러 번 팔기 <span>↘</span></a>
       </nav>
       <section class="tj-voices"><h2>해 본 사람들의 이야기</h2>{links}</section>
+      <a class="tj-case-collection" href="/twojob/ai/">AI 활용 사례 모아 보기 <span aria-hidden="true">›</span></a>
       <section id="catalog">
         <div class="tj-top"><h2>전체 도감 <span id="tj-count" aria-live="polite">{len(all_meta)}편</span></h2>
         <button type="button" id="tj-surprise">뜻밖의 투잡 보기 ↗</button></div>
@@ -136,7 +142,7 @@ def clean_generated(out):
     if not marker.exists():
         return
     for slug in marker.read_text().splitlines():
-        if SLUG.fullmatch(slug):
+        if SLUG.fullmatch(slug) or re.fullmatch('ai/[a-z][a-z0-9-]*', slug):
             (root / slug / 'index.html').unlink(missing_ok=True)
             if slug == 'excel':
                 (root / slug / 'orders.xlsx').unlink(missing_ok=True)
@@ -147,11 +153,15 @@ def clean_generated(out):
 
 
 def generate(out, shell, hashed, entries):
-    guides = load_articles()
+    posts = features.read_cases()
+    guides = load_articles(posts)
+    for post in posts.values():
+        if post['url'] not in guides[post['guide']][1]:
+            raise ValueError(f"{post['slug']}: 도감의 사례 링크가 없습니다")
     all_meta = sorted((m for m, _ in guides.values()), key=lambda m: m['checked'], reverse=True)
     root = out / 'twojob'
     root.mkdir(exist_ok=True)
-    (root / '.guides').write_text('\n'.join(guides))
+    (root / '.guides').write_text('\n'.join([*guides, 'ai', *(f'ai/{slug}' for slug in posts)]))
 
     def asset(file, stem):
         name = hashed(out / 'assets', 'tjguide-' + stem, file.suffix, file.read_bytes())
@@ -166,7 +176,8 @@ def generate(out, shell, hashed, entries):
         entries.append((path, updated, 'weekly', priority))
 
     assets = ROOT / 'assets'
-    shared = asset(assets / 'guide.css', 'guide') + asset(assets / 'guide.js', 'guide')
+    base = asset(assets / 'guide.css', 'guide')
+    shared = base + asset(assets / 'guide.js', 'guide')
     write('twojob/', '투잡 도감', '실제 일감과 판매 기록을 읽고 한 달에 남는 돈과 시간을 비교해 보세요.',
           catalog(guides, all_meta), shared, all_meta[0]['checked'], '0.8')
     includes = shared + asset(assets / 'story.css', 'story') + asset(assets / 'calc.css', 'calc') + asset(assets / 'calc.js', 'calc')
@@ -175,14 +186,19 @@ def generate(out, shell, hashed, entries):
              for m in all_meta]
     data = json.dumps(terms, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     info = f'<script type="application/json" id="tj-data">{data}</script>'
-    cases = asset(assets / 'cases.css', 'cases') + asset(assets / 'cases.js', 'cases')
+    collection_assets = base + asset(assets / 'cases.css', 'cases')
+    report_assets = collection_assets + asset(assets / 'cases.js', 'cases')
+    write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '실제 작업 기록을 읽고 편집, 검산, 사진 분류를 직접 해 보세요.',
+          features.collection(posts, guides), collection_assets, max(p['date'] for p in posts.values()), '0.7')
+    for post in posts.values():
+        write(post['url'].lstrip('/'), post['title'] + ' — AI 활용 사례', post['summary'],
+              features.article(post, posts, guides), report_assets, post['date'], '0.7')
     for slug, (meta, article) in guides.items():
         tools = ROOT / 'articles' / slug / 'tools.js'
         extras = asset(tools, slug + '-tools') if tools.exists() else ''
-        if '<section id="ai-case">' in article:
-            extras += cases
         write(f'twojob/{slug}/', meta['title'] + ' — 투잡 도감', meta['summary'],
               story(meta, article, all_meta) + info, includes + extras, meta['checked'], '0.7')
-        if slug == 'excel' and 'href="/twojob/excel/orders.xlsx"' in article:
-            copyfile(tools.with_name('orders.xlsx'), root / slug / 'orders.xlsx')
+        workbook = tools.with_name('orders.xlsx')
+        if slug == 'excel' and workbook.is_file():
+            copyfile(workbook, root / slug / 'orders.xlsx')
     return [dict(slug=m['slug'], title=m['title'], cat=m['category'], tags=m['tags']) for m in all_meta]

@@ -1,0 +1,23 @@
+<figure class="ai-demo" data-case-demo>
+<figcaption>04번의 결제 상태를 바꿔 보세요 <small>연습용 주문표 · 하루치</small></figcaption>
+<table class="ai-orders">
+<thead><tr><th scope="col">주문</th><th scope="col">결제 상태</th><th scope="col">금액</th></tr></thead>
+<tbody>
+<tr><th scope="row">01</th><td>결제 완료</td><td>12,000원</td></tr>
+<tr><th scope="row">02</th><td>취소</td><td>8,000원</td></tr>
+<tr><th scope="row">03</th><td>입금 대기</td><td>6,000원</td></tr>
+<tr><th scope="row">04</th><td><strong data-case-show="cancel">취소</strong><strong data-case-show="raw" hidden>결제완료</strong><strong data-case-show="fixed" hidden>결제 완료</strong></td><td>18,000원</td></tr>
+</tbody>
+</table>
+<div class="ai-actions three" role="group" aria-label="04번 주문 상태 변경">
+<button type="button" data-case="cancel" aria-pressed="true">취소</button>
+<button type="button" data-case="raw" aria-pressed="false">결제완료</button>
+<button type="button" data-case="fixed" aria-pressed="false">결제 완료</button>
+</div>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="cancel"><div class="ai-result"><span>결제 완료 합계</span><strong>12,000원</strong></div><p><b>확인 필요 0건</b>　04번이 취소돼서 01번만 남았어요. 이번엔 가운데 ‘결제완료’를 눌러 보세요.</p></div>
+<div data-case-show="raw" hidden><div class="ai-result"><span>결제 완료 합계</span><strong>12,000원</strong></div><p><b>확인 필요 1건</b>　합계는 그대로인데 04번은 취소 목록에도 없어요. ‘결제 완료’에서 공백 한 칸이 빠졌거든요.</p></div>
+<div data-case-show="fixed" hidden><div class="ai-result"><span>결제 완료 합계</span><strong>30,000원</strong></div><p><b>확인 필요 0건</b>　실제 결제된 주문임을 확인하고 띄어쓰기를 맞췄어요. 빠졌던 18,000원이 더해졌죠.</p></div>
+</div>
+<a class="ai-download" href="/twojob/excel/orders.xlsx" download="orders.xlsx">수식이 든 주문표 받기 <small>XLSX · 5 KB</small></a>
+</figure>
