@@ -2,17 +2,17 @@
 .tj.field {max-width:780px;padding-top:clamp(20px,4vw,42px);letter-spacing:-.027em}
 .tj.field * {box-sizing:border-box}
 .tj.field h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:820;letter-spacing:-.046em;line-height:1.36}
-.tj.field h1 {font-size:clamp(31px,7.5vw,49px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:880;text-wrap:balance}
+.tj.field h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:880;text-wrap:balance}
 .tj.field h2 {font-size:clamp(24px,5vw,31px);margin:0 0 18px}
 .tj.field h3 {font-size:clamp(19px,4vw,22px);margin:34px 0 12px;font-weight:760}
 .tj.field p {color:var(--text);font-size:clamp(17px,3.8vw,18px);line-height:1.82;letter-spacing:-.025em}
 .tj.field :is(b,strong){color:var(--ink);font-weight:740}
 .tj.field :is(button,summary){touch-action:manipulation;cursor:pointer}
 .tj.field .field-nav,.tj.field .field-date {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-.tj.field .field-nav {font-weight:680;margin:-8px 0 18px;letter-spacing:-.035em;font-size:15px;color:var(--ink)}
+.tj.field .field-nav {font-weight:680;margin:-10px 0 9px;letter-spacing:-.035em;font-size:15px;color:var(--ink)}
 .tj.field .field-nav a {display:inline-flex;align-items:center;min-height:44px}
 .tj.field .field-nav a+a,.tj.field .field-date b {color:var(--hl)}
-.tj.field .field-date {margin:17px 0 21px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+.tj.field .field-date {margin:13px 0 14px}
 .tj.field #field-body section {padding:0;border:none;margin:42px 0 0}
 .tj.field #field-body :is(p,ol,ul,blockquote)+p {margin-top:16px}
 .tj.field #field-body :is(p,li) a {text-decoration-line:underline;text-underline-offset:4px;text-decoration-color:var(--hl);text-decoration-thickness:1.5px;color:var(--ink)}
@@ -51,47 +51,73 @@
   .tj.field .field-nav {font-size:14px}
   .tj.field h1 {font-size:29px}
 }
-/* Controls share button states across the three exercises. */
-.tj.field #field-body {
-  .ai-demo {margin:23px 0;padding:clamp(13px,4vw,24px);border-radius:14px;background:var(--soft)}
-  .ai-demo small,.ai-wide span,.ai-status {color:var(--muted);font-size:13px;font-weight:550;line-height:1.48}
-  .ai-actions.three {grid-template-columns:repeat(3,minmax(0,1fr))}
-  .ai-actions.three button {padding-inline:2px;white-space:nowrap;font-size:clamp(14px,3.8vw,16px)}
-  .keyword-test {border-top:1px solid var(--line);margin-top:17px;padding-top:13px;font-size:16px}
-  .picks {display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
-  .picks button {min-height:44px;padding:7px 14px;border:1px solid var(--line);border-radius:24px;background:var(--paper);font-size:15px;font-weight:660;line-height:1.4}
-  .picks button[aria-pressed=true] {color:var(--paper);background:var(--ink)}
-  .keyword-test .ai-feedback {margin-top:0}
-  .keyword-test .ai-feedback p {margin-top:13px}
-  .ai-demo figcaption {font-size:17px;font-weight:760;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;line-height:1.45;justify-content:space-between;margin:0 0 15px}
-  .ai-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:14px 0 0}
-  .ai-actions button,.ai-copy,.ai-download {min-height:46px;border-radius:9px;font-size:15px;line-height:1.45;font-weight:710;padding:10px 7px;background:var(--paper);color:var(--ink);border:1px solid var(--line);letter-spacing:-.035em}
-  .ai-actions button[aria-pressed=true],.ai-copy {background:var(--lime);color:#142109;border-color:transparent}
-  .ai-feedback {color:var(--text);margin-top:16px;line-height:1.5}
-  .ai-feedback p {margin:5px 0 0;font-size:15.5px;line-height:1.62}
-  .ai-feedback .ai-words {color:var(--hl);font-size:15px;font-weight:650}
-  .ai-feedback strong {display:block;line-height:1.48}
-  .ai-cuts {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:clamp(10px,3vw,26px);max-width:495px;margin:auto}
-  .ai-cuts svg,.ai-boots {display:block;width:100%;height:auto;border-radius:9px;overflow:hidden}
-  .ai-wide span {display:block;text-align:center;margin:7px auto 0}
-  .ai-phone {width:100%;max-width:165px;position:relative;margin:auto}
-  .ai-price {position:absolute;bottom:9%;left:4%;right:4%;line-height:1.4;text-align:center;background:#281514;color:#fff5cd;padding:5px 0;border-radius:5px;font-size:clamp(11px,3.25vw,17px);letter-spacing:-.05em;font-weight:800}
-  .ai-boots {max-width:465px;margin:auto}
-  .ai-orders {border-collapse:collapse;width:100%;table-layout:fixed;text-align:right;font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
-  .ai-orders th,.ai-orders td {padding:9px 0;border:0;border-bottom:1px solid var(--line);text-align:right;width:38%;font-size:inherit}
-  .ai-orders tr>:first-child {text-align:left;width:22%;font-weight:550}
-  .ai-orders tr>:nth-child(2) {text-align:center;width:40%}
-  .ai-orders thead th {color:var(--muted);font-size:14px;font-weight:600}
-  .ai-orders tbody tr:last-child {color:var(--hl)}
-  .ai-result,.ai-download {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
-  .ai-result strong {font-size:24px;font-weight:820;font-variant-numeric:tabular-nums}
-  .ai-download {margin-top:18px;padding:12px 15px}
-  [data-copy] {display:block;margin:18px 0 9px;padding:16px;border-radius:10px;background:var(--shade);color:var(--ink);font:inherit;font-size:16px;line-height:1.65;overflow-wrap:anywhere;border:none;user-select:text}
-  code[data-copy] {font-family:ui-monospace,monospace;font-size:15px;white-space:normal;word-break:break-all}
-  .ai-copy {padding:10px 16px;margin-bottom:18px}
-  .ai-status {margin-left:9px}
+.tj.field .field-preview p {margin:0 0 10px;font-size:15px;line-height:1.54;letter-spacing:-.03em}
+.tj.field .field-preview img.case-art,.tj-story #read .case-teaser img.case-art {object-fit:cover}
+.tj.field .field-preview img.case-art {aspect-ratio:1.04}
+.tj.field #field-body .comparison {display:grid;gap:7px;margin:0 0 17px;padding:14px 0;border-block:1px solid var(--line);font-size:16px;line-height:1.52}
+.tj.field .comparison>div {display:grid;align-items:baseline;grid-template-columns:4.48em minmax(0,1fr);gap:7px;color:var(--text)}
+.tj.field .comparison dt {font-size:14px;font-weight:670;color:var(--muted)}
+.tj.field .comparison dd {margin:0;letter-spacing:-.035em}
+.tj.field .comparison div+div dt {color:var(--hl)}
+.tj.field .comparison div+div dd {font-weight:710;color:var(--ink)}
+.tj.field #field-body .ai-demo {background:var(--soft);margin:0 0 24px;padding:clamp(12px,3.85vw,24px);border-radius:15px;overflow:hidden}
+.tj.field #field-body .ai-demo figcaption {font-weight:760;font-size:16px;line-height:1.45;letter-spacing:-.032em;display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin-bottom:11px}
+.tj.field .ai-demo small,.tj.field .ai-status {font-size:13px;font-weight:530;line-height:1.45;color:var(--muted)}
+.tj.field .ai-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tj.field .ai-actions.three {grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.tj.field .ai-actions button,.tj.field .ai-copy,.tj.field .ai-download {border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:15px;letter-spacing:-.04em;min-height:46px;padding:9px 5px;font-weight:700;line-height:1.4}
+.tj.field .ai-actions button[aria-pressed=true],.tj.field .ai-copy {color:#112006;background:var(--lime);border-color:transparent}
+.tj.field .ai-download {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:14px;padding:12px;flex-wrap:wrap}
+.tj.field .ai-download:hover {color:var(--hl)}
+.tj.field #field-body .ai-feedback {margin-top:14px;color:var(--ink)}
+.tj.field #field-body .ai-feedback strong {display:block;font-size:17px;line-height:1.46;letter-spacing:-.035em}
+.tj.field #field-body .ai-feedback p {margin:5px 0 0;color:var(--text);font-size:15.5px;line-height:1.61}
+.tj.field #field-body [data-copy] {display:block;margin:18px 0 10px;padding:16px;border:none;border-radius:10px;background:var(--shade);color:var(--ink);font:inherit;font-size:16px;line-height:1.7;overflow-wrap:anywhere;user-select:text}
+.tj.field #field-body code[data-copy] {font-family:ui-monospace,monospace;font-size:15px;white-space:normal;word-break:break-all}
+.tj.field .ai-copy {padding:10px 16px;margin-bottom:18px}
+.tj.field .ai-status {margin-left:9px}
+.tj.field .reply,.tj.field .proof-lines {margin:20px 0;padding:16px 18px;background:var(--soft);border-radius:11px}
+.tj.field .proof-lines>div {display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:10px;align-items:baseline;line-height:1.6;color:var(--text);font-size:16px}
+.tj.field .proof-lines>div+div {border-top:1px solid var(--line);margin-top:13px;padding-top:13px}
+.tj.field .proof-lines b,.tj.field .reply b {font-weight:720;font-size:14px;color:var(--hl)}
+.tj.field .reply p {margin-top:6px}
+.tj.field .photo-pair button {overflow:hidden;padding:0;border:1px solid var(--line)}
+.tj.field .photo-pair button[aria-pressed=true] {border-color:var(--hl)}
+.tj.field .photo-pair span {display:block;padding:8px 2px;font-size:14px}
+.tj.field .photo-pair button[aria-pressed=true] span::before {content:"✓ ";font-weight:800}
+.tj.field .photo-pair img {width:100%;aspect-ratio:3/2;display:block;height:auto;object-fit:cover}
+.tj.field .terms {display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+.tj.field .terms span {color:var(--hl);background:var(--paper);padding:5px 10px;border-radius:8px;font-size:14px;line-height:1.5;font-weight:650}
+.tj.field .ai-orders {border-collapse:collapse;table-layout:fixed;font-size:15px;text-align:right;width:100%;font-variant-numeric:tabular-nums;line-height:1.46;letter-spacing:-.04em}
+.tj.field .ai-orders :is(td,th) {padding:9px 1px;border:0;border-bottom:1px solid var(--line);font-size:inherit;color:var(--ink);text-align:right;font-weight:500}
+.tj.field .ai-orders :is(th,td):first-child {width:14%;text-align:left}
+.tj.field .ai-orders tr>:nth-child(2) {width:29%;text-align:center}
+.tj.field .ai-orders tr>:nth-child(3) {width:30%}
+.tj.field .ai-orders tr>:nth-child(4) {width:27%}
+.tj.field .ai-orders tr:last-child :is(strong,b) {color:var(--hl)}
+.tj.field .ai-orders thead th {font-size:14px;color:var(--muted);font-weight:650}
+.tj.field .ai-result {display:flex;align-items:center;justify-content:space-between;gap:7px;font-weight:680}
+.tj.field #field-body .ai-result strong {font-size:24px;font-weight:820}
+.tj.field .receipt .ai-actions {margin-top:14px}
+.tj.field .reel-stage {display:flex;justify-content:center;margin:11px 0 0;border-radius:10px;overflow:hidden;background:#111;aspect-ratio:16/9}
+.tj.field .reel-stage video {width:100%;height:100%;min-width:0;display:block;object-fit:contain}
+.tj.field .reel-stage:has(video[data-case-show="final"]:not([hidden])) {aspect-ratio:unset;height:clamp(284px,77vw,440px)}
+.tj.field .track {height:9px;border-radius:3px;overflow:hidden;margin-top:11px;background:var(--line)}
+.tj.field .track i {display:block;height:100%;width:100%;background:var(--hl)}
+.tj.field .track i[data-case-show="pick"] {margin-left:39.2857%;width:21.4286%}
+.tj.field .track i[data-case-show="final"] {margin-left:35.7143%;width:21.4286%}
+.tj.field .ticks {display:flex;gap:3px;justify-content:space-between;margin-top:4px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.tj.field .frame-sheet {display:block;color:var(--hl);text-decoration:underline;text-underline-offset:3px;margin-bottom:13px;font-size:15px}
+.tj.field .frame-sheet img {width:100%;height:auto;display:block;margin-bottom:8px}
+@media (max-width:410px){
+  .tj.field .ai-actions.three button {font-size:14px;padding:10px 2px}
+  .tj.field .comparison dd {font-size:15px}
+  .tj.field #field-body .comparison {gap:6px}
+  .tj.field .ai-orders {font-size:14px}
+  .tj.field .photo-pair span {font-size:13px}
 }
-@media(max-width:375px){
-  .tj.field #field-body .ai-actions button {font-size:14px;padding:9px 4px}
-  .tj.field #field-body .ai-orders {font-size:15px}
+@media (max-width:355px) {
+  .tj.field .ai-actions.three button,.tj.field .ai-orders thead th {font-size:13px}
+  .tj.field .photo-pair span {font-size:12px}
+  .tj.field .ai-orders {font-size:13px}
 }

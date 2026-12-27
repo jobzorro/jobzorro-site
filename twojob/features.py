@@ -9,6 +9,7 @@ SOURCE = Path(__file__).parent / 'cases'
 INDEX = '/twojob/ai/'
 INSERT = re.compile(r'<!--AI-CASE:([a-z0-9-]+)-->')
 DEMO = '<!--DEMO-->'
+MEDIA = re.compile(r'ai/[a-z][a-z0-9-]*/media/[a-z0-9-]+\.(?:jpg|mp4|csv)')
 
 
 def read_cases():
@@ -21,11 +22,18 @@ def read_cases():
         folder = SOURCE / slug
         body = (folder / 'body.html').read_text(encoding='utf-8')
         demo = (folder / 'demo.html').read_text(encoding='utf-8')
-        art = (folder / 'cover.svg').read_text(encoding='utf-8')
+        if row.get('image'):
+            art = f'<img class="case-art" src="{INDEX}{slug}/media/{row["image"]}" alt="">'
+        else:
+            art = (folder / 'cover.svg').read_text(encoding='utf-8')
+        files = set(re.findall(r'(?:src|poster|href)="/twojob/(ai/[^"]+/media/[^"]+)"', art + demo + body))
+        for file in files:
+            if not MEDIA.fullmatch(file) or not file.startswith(f'ai/{slug}/') or not (SOURCE / file[3:]).is_file():
+                raise ValueError(f'{file}: 사례의 미디어 파일을 확인하세요')
         if (body.count(DEMO) != 1 or '<script' in body + demo + art
                 or 'href="https://' not in body or 'data-case-demo' not in demo):
             raise ValueError(f'{slug}: 실습과 원문 링크를 확인하세요')
-        posts[slug] = dict(row, url=INDEX + slug + '/', art=art, body=body.replace(DEMO, demo))
+        posts[slug] = dict(row, url=INDEX + slug + '/', art=art, media=sorted(files), body=body.replace(DEMO, demo))
     return posts
 
 
@@ -53,6 +61,7 @@ def collection(posts, guides):
           <a class="field-preview" href="{post['url']}">
             <div><span>{title} · {escape(post['tag'])}</span>
               <h2>{escape(post['title'])}</h2>
+              <p>{escape(post['benefit'])}</p>
               <b>{escape(post['action'])} <span aria-hidden="true">›</span></b></div>
             {post['art']}
           </a>
@@ -60,7 +69,7 @@ def collection(posts, guides):
         </div>""")
     return f"""<main class="tj field field-index">
       <h1>AI 활용 사례</h1>
-      <p>작업자가 공개한 기록을 읽고, 같은 상황에서 어떻게 할지 직접 골라 보세요.</p>
+      <p>어떤 일을 AI에 맡길 수 있을까요? 영상과 주문표, 사진 두 장으로 직접 확인했어요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
@@ -77,10 +86,14 @@ def article(post, posts, guides):
         <a href="/twojob/{guide}/#ai-case">‹ {guide_title} 도감</a>
         <a href="{INDEX}">AI 사례 전체</a>
       </nav>
-      <article id="field-body">
+      <article id="field-body" data-report="{guide}">
         <h1>{escape(post['title'])}</h1>
-        <div class="field-date"><b>{escape(post['tag'])}</b>
-          <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 자료 확인</time></div>
+        <div class="field-date"><b>Codex · {escape(post['tag'])}</b>
+          <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 시험</time></div>
+        <dl class="comparison" aria-label="작업 방식 비교">
+          <div><dt>직접 하면</dt><dd>{escape(post['manual'])}</dd></div>
+          <div><dt>AI를 쓰면</dt><dd>{escape(post['assisted'])}</dd></div>
+        </dl>
         {post['body']}
       </article>
       <div class="field-return">

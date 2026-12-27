@@ -25,6 +25,10 @@ class Page(HTMLParser):
             self.ids[attrs['id']] += 1
         if tag in ('a', 'use') and 'href' in attrs:
             self.links.append(urlsplit(attrs['href']))
+        if tag in ('img','video'):
+            for name in ('src','poster'):
+                if name in attrs and '/media/' in attrs[name]:
+                    self.assets.append(attrs[name])
         if tag in ('link', 'script'):
             src = attrs.get('src') or attrs.get('href')
             if src:
@@ -54,6 +58,11 @@ class GuideTest(unittest.TestCase):
                 self.assertNotIn('<!--DEMO-->', text)
                 if path in reports:
                     self.assertIn('data-case-demo', text)
+                    self.assertIn('class="comparison"', text)
+                    for media in reports[path]['media']:
+                        self.assertIn('/twojob/' + media, text)
+                        self.assertEqual((out / 'twojob' / media).read_bytes(),
+                                         (features.SOURCE / media[3:]).read_bytes())
                     self.assertIn('data-copy', text)
                     self.assertTrue(any('tjguide-cases.' in u and u.endswith('.js') for u in page.assets))
                     self.assertIn(f'/twojob/{reports[path]["guide"]}/#ai-case', text)
@@ -84,6 +93,10 @@ class GuideTest(unittest.TestCase):
                         self.assertEqual(path, '/twojob/ai/excel/')
                         self.assertTrue((out / target[1:]).read_bytes().startswith(b'PK'))
                         continue
+                    if '/media/' in target:
+                        self.assertTrue(target.startswith(path + 'media/'))
+                        self.assertTrue((out / target[1:]).is_file())
+                        continue
                     self.assertIn(target, pages, (path, link))
                     if link.fragment:
                         self.assertIn(link.fragment, pages[target].ids, (path, link))
@@ -91,6 +104,7 @@ class GuideTest(unittest.TestCase):
             other.write_text('preserve')
             clean_generated(out)
             self.assertTrue(other.exists())
+            self.assertFalse(list((out / 'twojob').glob('ai/*/media/*')))
             self.assertFalse((out / 'twojob/excel/orders.xlsx').exists())
             self.assertFalse(list((out / 'twojob').glob('*/**/index.html')))
             self.assertFalse(list((out / 'assets').glob('tjguide-*')))

@@ -146,6 +146,8 @@ def clean_generated(out):
             (root / slug / 'index.html').unlink(missing_ok=True)
             if slug == 'excel':
                 (root / slug / 'orders.xlsx').unlink(missing_ok=True)
+        elif features.MEDIA.fullmatch(slug):
+            (root / slug).unlink(missing_ok=True)
     for f in (out / 'assets').glob('tjguide-*'):
         if re.fullmatch(r'tjguide-[a-z0-9-]+\.[0-9a-f]{8}\.(css|js)', f.name):
             f.unlink()
@@ -161,7 +163,11 @@ def generate(out, shell, hashed, entries):
     all_meta = sorted((m for m, _ in guides.values()), key=lambda m: m['checked'], reverse=True)
     root = out / 'twojob'
     root.mkdir(exist_ok=True)
-    (root / '.guides').write_text('\n'.join([*guides, 'ai', *(f'ai/{slug}' for slug in posts)]))
+    media = [item for post in posts.values() for item in post['media']]
+    (root / '.guides').write_text('\n'.join([*guides, 'ai', *(f'ai/{slug}' for slug in posts), *media]))
+    for item in media:
+        (root / item).parent.mkdir(parents=True, exist_ok=True)
+        copyfile(features.SOURCE / item[3:], root / item)
 
     def asset(file, stem):
         name = hashed(out / 'assets', 'tjguide-' + stem, file.suffix, file.read_bytes())

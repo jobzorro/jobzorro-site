@@ -128,3 +128,4 @@
   .tj-story #read .tj-quick select{width:70px}
   .tj-story #read .case-intro,.tj-story #read .case-intro span+span{font-size:13px}
 }
+.tj-story #read .case-teaser img.case-art {object-fit:cover}

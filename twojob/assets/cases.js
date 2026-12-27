@@ -5,23 +5,21 @@
   for (const demo of section.querySelectorAll('[data-case-demo]')) {
     const choices = demo.querySelectorAll('button[data-case]');
     const examples = demo.querySelectorAll('[data-case-show]');
-    const words = demo.querySelectorAll('button[data-word]');
-    const answers = demo.querySelectorAll('[data-answer]');
-    function pick(word) {
-      for (const btn of words) btn.setAttribute('aria-pressed', String(btn.dataset.word === word));
-      for (const answer of answers) answer.hidden = answer.dataset.answer !== word;
-    }
-    pick(null);
-    for (const btn of words) btn.addEventListener('click', () => pick(btn.dataset.word));
+    const videos = demo.querySelectorAll('video');
     for (const choice of choices) {
       choice.addEventListener('click', () => {
-        pick(null);
         for (const button of choices) {
           button.setAttribute('aria-pressed', String(choice === button));
         }
-        for (const item of examples) {
-          // Includes SVG groups, where the HTML hidden property is not reflected.
-          item.toggleAttribute('hidden', item.dataset.caseShow !== choice.dataset.case);
+        for (const panel of examples) panel.hidden = panel.dataset.caseShow !== choice.dataset.case;
+        for (const video of videos) {
+          if (video.hidden) {
+            video.pause();
+          } else {
+            video.currentTime = 0;
+            // Keep the native controls available when an in-app browser blocks playback.
+            video.play()?.catch(() => {});
+          }
         }
       });
     }

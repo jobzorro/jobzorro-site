@@ -1,54 +1,20 @@
-<figure class="ai-demo" data-case-demo>
-<figcaption>구도를 바꾸면 어떤 단어가 빠질까요? <small>직접 그린 두 구도와 연습용 검색어</small></figcaption>
-<svg class="ai-boots" viewBox="0 0 320 162" aria-hidden="true">
- <defs>
-  <linearGradient id="wet-pavers" x2="0.3" y2="1"><stop stop-color="#778e9c"/><stop offset="1" stop-color="#304653"/></linearGradient>
-  <linearGradient id="boot-shade"><stop stop-color="#e89513"/><stop offset=".45" stop-color="#ffdf50"/><stop offset="1" stop-color="#ffc12a"/></linearGradient>
-  <g id="wet-drop"><ellipse rx="2.5" ry="3.4" fill="#a96708" opacity=".5"/><ellipse cy="-.8" rx="2.3" ry="2.7" fill="#ffea95"/><circle cx="-.7" cy="-2" r="1.1" fill="#fff"/></g>
-  <g id="rain-boot">
-   <path d="M1 4H48L46 55Q47 64 69 67Q88 70 87 89L83 94H6L3 85 7 64Z" fill="url(#boot-shade)"/>
-   <path d="M2 3Q23 -5 47 3V11Q26 16 2 11Z" fill="#f79224"/>
-   <ellipse cx="25" cy="4" rx="23" ry="4" fill="#a75b1a"/><path d="M0 84Q49 89 88 84L87 94Q71 100 36 95L28 93V97H2Z" fill="#1c3943"/>
-   <path d="M12 19L16 54M52 72Q68 71 76 78" stroke="#fff7b0" stroke-width="4" fill="none" stroke-linecap="round"/>
-   <use href="#wet-drop" x="26" y="23"/><use href="#wet-drop" x="38" y="33"/><use href="#wet-drop" x="32" y="46"/><use href="#wet-drop" x="20" y="61"/><use href="#wet-drop" x="27" y="65"/><use href="#wet-drop" x="53" y="80"/>
-  </g>
- </defs>
- <rect width="320" height="162" fill="url(#wet-pavers)"/>
- <path d="M0 22L320 62M0 75L320 130M182 0L0 106M320 18L95 162M320 90L250 162" stroke="#253941" stroke-width="2" opacity=".55"/>
- <path d="M0 129Q55 106 119 131T240 131T320 128V162H0Z" fill="#b2d5df" opacity=".55"/>
- <g fill="none" stroke="#b6dee5" opacity=".6"><ellipse cx="33" cy="120" rx="19" ry="3"/><ellipse cx="33" cy="120" rx="8" ry="1.5"/><ellipse cx="148" cy="30" rx="12" ry="2"/><ellipse cx="105" cy="146" rx="21" ry="4"/></g>
- <g data-case-show="wide" hidden>
-  <ellipse cx="244" cy="125" rx="67" ry="10" fill="#243d49" opacity=".7"/>
-  <use href="#rain-boot" transform="translate(228 43)scale(.78)"/><use href="#rain-boot" transform="translate(186 46)scale(.86)"/>
- </g>
- <g data-case-show="close">
-  <use href="#rain-boot" transform="translate(168 -25)scale(1.75)"/><use href="#rain-boot" transform="translate(43 -23)scale(1.88)"/>
- </g>
-</svg>
-<div class="ai-actions" role="group" aria-label="장화 사진 구도 선택">
-<button type="button" data-case="close" aria-pressed="true">물방울을 가까이</button>
-<button type="button" data-case="wide" aria-pressed="false">왼쪽에 여백</button>
-</div>
-<div class="keyword-test">
-<strong>이 사진에서 검색어 하나를 뺀다면?</strong>
-<div class="picks" role="group" aria-label="제외할 검색어">
-<button type="button" data-word="boot">장화</button>
-<button type="button" data-word="wide">여백</button>
-<button type="button" data-word="close">클로즈업</button>
+<figure class="ai-demo photo-demo" data-case-demo>
+<figcaption>두 장을 한 번에 올려 받은 초안 <small>AI로 만든 연습용 이미지</small></figcaption>
+<div class="ai-actions photo-pair" role="group" aria-label="이미지별 결과 보기">
+<button type="button" data-case="close" aria-pressed="true"><img src="/twojob/ai/stock/media/rain-boots-a.jpg" width="840" height="560" alt="표면에 물방울이 맺힌 노란 장화 앞코"><span>가까이 찍은 구도</span></button>
+<button type="button" data-case="wide" aria-pressed="false"><img src="/twojob/ai/stock/media/rain-boots-b.jpg" width="840" height="560" alt="젖은 바닥 오른쪽의 노란 장화 한 켤레"><span>왼쪽을 비운 구도</span></button>
 </div>
 <div class="ai-feedback" aria-live="polite">
-<p data-answer="boot" hidden>주인공인 장화는 두 사진에 모두 남겨 두세요. 화면에서 장화가 차지한 크기를 살펴볼까요?</p>
 <div data-case-show="close">
-<p data-answer="wide" hidden><b>‘여백’을 빼면 돼요.</b> 물방울까지 잘 보이지만 글자를 놓으면 장화를 가려요.</p>
-<p data-answer="close" hidden>가까이 찍어서 고무 표면까지 보여요. ‘클로즈업’을 남기고, 글씨를 놓을 자리가 있는지 살펴보세요.</p>
-<p class="ai-words" data-answer="wide" hidden>장화 · 물방울 · 노란색 · 고무 · 클로즈업</p>
+<strong>물방울이 맺힌 노란 장화 앞코 클로즈업</strong>
+<p>노란 장화의 앞코에 크고 작은 물방울이 맺혀 있고 검은 밑창 옆 물웅덩이에 동그란 물결이 번진다.</p>
+<div class="terms"><span>노란 장화</span><span>물방울</span><span>클로즈업</span><span>장화 앞코</span><span>물웅덩이</span></div>
 </div>
 <div data-case-show="wide" hidden>
-<p data-answer="close" hidden><b>‘클로즈업’을 빼면 돼요.</b> 왼쪽에 공지 두 줄이 들어갈 만큼 공간이 있어 ‘여백’이 잘 맞아요.</p>
-<p data-answer="wide" hidden>왼쪽 바닥에 문구를 놓아도 장화가 그대로 보여요. 이 구도에서 ‘여백’은 유용한 단서예요.</p>
-<p class="ai-words" data-answer="close" hidden>장화 · 여백 · 노란색 · 보도블록 · 비 온 뒤</p>
+<strong>젖은 돌바닥에 비친 노란 장화 한 켤레</strong>
+<p>화면 오른쪽에 노란 장화 한 켤레와 바닥에 비친 모습이 보이고 왼쪽에는 짙은 회색 돌바닥이 넓게 펼쳐져 있다.</p>
+<div class="terms"><span>노란 장화</span><span>젖은 돌바닥</span><span>반영</span><span>왼쪽 여백</span><span>장화 한 켤레</span></div>
 </div>
 </div>
-</div>
-<noscript>물방울을 가까이 찍은 사진에는 ‘클로즈업’을, 장화를 오른쪽에 두고 왼쪽을 비운 사진에는 ‘여백’을 붙여요.</noscript>
+<a class="ai-download" href="/twojob/ai/stock/media/keywords.csv" download="keywords.csv">두 장의 초안과 수정본 받기 <small>CSV</small></a>
 </figure>
