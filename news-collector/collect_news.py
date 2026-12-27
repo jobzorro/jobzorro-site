@@ -36,7 +36,7 @@ from dotenv import load_dotenv
 
 import ai_brief
 import gnews
-from classifier import SECTIONS, classify, slots as section_slots, is_season
+from classifier import SECTIONS, classify, slots as section_slots, is_season, POLITICS
 from sources import all_feeds, source_bonus
 
 # Windows 콘솔에서 한글이 깨지지 않도록
@@ -373,6 +373,9 @@ def bucketize(articles):
                     key=lambda x: (x["score"], x["published"]), reverse=True)
     # 상위권만 비교하면 충분하다 (어차피 그 아래는 지면에 안 나간다)
     ranked = cluster_near_duplicates(ranked[:180]) + ranked[180:]
+    pol = [a for a in ranked if POLITICS.search(a["title"])]   # 정치 공방 기사는 점수 높은 1건만
+    drop = {id(a) for a in pol[1:]}
+    ranked = [a for a in ranked if id(a) not in drop]
 
     buckets = {s["key"]: [] for s in SECTIONS}
     for a in ranked:

@@ -705,6 +705,10 @@ def ticker_items(data: dict) -> dict:
 html_escape = _html.escape
 
 
+# 2026-12-28 홈 취업뉴스에 걸지 않는 정치 공방 기사 (news-collector/classifier.py POLITICS 낱말 + 국회·정치권)
+NEWS_POLITICS = re.compile(r"국힘|국민의힘|민주당|혁신당|與|(?<![가-힣])野|(?<![가-힣])여야(?![가-힣])|필리버스터|필버|탄핵|李|이재명|대통령|당대표|원내대표|국회|정치권")
+
+
 def hub_numbers(data: dict) -> dict:
     """연구소 입구의 문 네 개·공유 그림에 쓰는 지금 숫자 (검은 띠 ticker_items 와 같은 자료에서, 빌드할 때마다 새로 센다).
     회사 판단 = 판정이 있는 회사 수, 연봉 = 연봉 연구소 회사 수, 직무 = 직무 수·현직자 자료 건수, 뉴스 = 가장 최근 지면의 기사 수와 점수 높은 제목 3개.
@@ -726,10 +730,13 @@ def hub_numbers(data: dict) -> dict:
     if arch:
         try:
             d = json.loads(Path(arch[-1]).read_text(encoding="utf-8"))
-            arts = [a for s in d.get("sections", []) for a in s.get("articles", []) if a.get("title")]
+            arts = [dict(a, _sec=s.get("key")) for s in d.get("sections", []) for a in s.get("articles", []) if a.get("title")]
             out["newsDate"], out["newsN"] = d.get("date", Path(arch[-1]).stem), len(arts)
             seen = set()
-            for a in sorted(arts, key=lambda a: a.get("score", 0), reverse=True):
+            # 2026-12-28 대표: 정치 공방 기사는 홈에 걸지 않고, 3건 중 1건은 채용 칸 기사로
+            top = [a for a in sorted(arts, key=lambda a: a.get("score", 0), reverse=True) if not NEWS_POLITICS.search(a["title"])]
+            hire = next((a for a in top if a["_sec"] == "hiring"), None)
+            for a in ([hire] if hire else []) + top:
                 ttl = re.sub(r"\s+", " ", a["title"]).strip()
                 if ttl not in seen:
                     seen.add(ttl); out["news"].append({"title": ttl, "source": a.get("source", "")})

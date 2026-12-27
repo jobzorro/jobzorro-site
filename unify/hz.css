@@ -66,3 +66,13 @@ html.hz-hide header.zn { transform:translateY(-110%); }
   .hz-note { text-align:left; }
 }
 @media (max-width:640px) { html.hz-on { --hz-b:calc(58px + env(safe-area-inset-bottom,0px)); } }
+/* 2026-12-28 점검: 예시 안내가 그림에 묻힘 · 가로로 눕힌 폰 제목 가림 · 아주 좁은 폰 칩 줄바꿈 */
+html.hz-on .hz-note { width:max-content; max-width:calc(100vw - 150px); margin:0 auto; padding:6px 14px; border-radius:99px; background:rgba(11,11,11,.82); color:#f3f3f3; }
+@media (max-width:820px) { html.hz-on .hz-note { left:16px; right:auto; margin:0; } }
+@media (max-width:340px) { .hz-chip { padding:8px 11px; } .hz-chip b { font-size:21px; } .hz-chip.v b { font-size:18px; } html.hz-on .hz-note { font-size:12px; border-radius:14px; } }
+@media (max-height:520px) and (min-width:560px) {
+  html.hz-on[data-dzp="home"] section.hz-t0 { top:calc(var(--hz-h) + 10px); bottom:auto; margin:0 auto; }
+  html.hz-on[data-dzp="home"] section.hz-t0 h1 { font-size:38px !important; }
+  html.hz-on .hz-cue { bottom:calc(var(--hz-b) + 8px); }
+  html.hz-on .hz-t0 .hb-sug { top:58px; bottom:auto; max-height:130px; }
+}

@@ -151,9 +151,9 @@ async function start() {
   note.style.opacity = seg(p, .44, .455) * (1 - seg(p, .475, .49)); under.style.pointerEvents = 'auto'; under.inert = p < .985; skip.classList.toggle('on', p > .05 && p < .925); const s = seg(p, .945, 1); under.firstElementChild.style.transform = `scale(${.72 + .28 * out(s)})`; };
 
  // ── 돌리기
- let p = 0, goal = 0, last = 0, pz = 0, zoom = 0, slow = 0, seen = true; const o = [0, 0, 0, 0, 0, 0], wrap = $('#hz');
+ let p = 0, goal = 0, last = 0, pz = 0, zoom = 0, slow = 0, seen = true, endN = -1; const ms = [], tell = n => { try { window.dzPage && window.dzPage(n); } catch (e) {} }; const o = [0, 0, 0, 0, 0, 0], wrap = $('#hz');
  const read = () => { const r = wrap.getBoundingClientRect(); goal = clamp(-r.top / Math.max(1, r.height - vh)); seen = r.bottom > 0; root.classList.toggle('hz-in', r.bottom > 90); root.classList.toggle('hz-hide', goal > .925 && r.bottom > 90 && !(drawer && !drawer.hidden)); };
- const frame = now => { requestAnimationFrame(frame); if (document.hidden || !root.classList.contains('hz-on')) return; read(); if (!seen) { last = now; return; } const dt = Math.min(.05, (now - last) / 1000 || .016); last = now;
+ const frame = now => { requestAnimationFrame(frame); if (document.hidden || !root.classList.contains('hz-on')) return; read(); if (!seen) { last = now; return; } const raw = now - last, dt = Math.min(.05, raw / 1000 || .016); last = now;
   p += (goal - p) * (1 - Math.exp(-dt * 7.5)); if (Math.abs(goal - p) < 1e-5) p = goal;
   path(p, o); const br = Math.sin(now / 2600) * .25; cam.position.set(o[0], o[1] + (p < .9 ? br : br * .1), o[2]); cam.lookAt(o[3], o[4], o[5]);
   const v = Math.abs(o[2] - pz) / dt; pz = o[2]; zoom += (clamp((v - 14) / 900, 0, .13) * (p < .92 ? 1 : 0) - zoom) * .18;
@@ -165,6 +165,8 @@ async function start() {
   const u = comp.uniforms; u.zoom.value = zoom; u.tm.value = now % 1000; u.draw.value = io(seg(p, .926, .952)); u.cut.value = seg(p, .954, .996);
   R.setRenderTarget(rt); R.render(scene, cam); blur.uniforms.t.value = rt.texture; blur.uniforms.k.value = 1; blur.uniforms.d.value.set(1.4 / b1.width, 0); pass(blur, b2); blur.uniforms.t.value = b2.texture; blur.uniforms.k.value = 0; blur.uniforms.d.value.set(0, 1.4 / b1.height); pass(blur, b1); blur.uniforms.t.value = b1.texture; blur.uniforms.d.value.set(3.2 / b1.width, 0); pass(blur, b2); blur.uniforms.t.value = b2.texture; blur.uniforms.d.value.set(0, 3.2 / b1.height); pass(blur, b1); pass(comp, null);
   texts(p);
+  if (endN < 0) endN = goal > .5 ? 1 : 0; if (!endN && p > .985) { endN = 1; if (!window.hzSkipped) tell('home-end'); }   // 끝까지 내려 본 사람 (건너뛴 사람은 빼고, 한 번만)
+  if (ms.length < 16 && raw < 3000) { ms.push(raw); if (ms.length === 16 && p < .03 && ms.slice(4).sort((a, b) => a - b)[6] > 90) { tell('home-lite'); return still(); } }   // 처음 16장면의 가운데 값이 초당 11장면도 안 되면 원래 홈으로
   slow = dt > .03 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && dpr > .8) { dpr = Math.max(.75, dpr * .75); slow = 0; layout(); } };   // 느린 기기는 해상도를 스스로 낮춘다
  $('#hzC').addEventListener('webglcontextlost', still); layout(); read(); p = goal; requestAnimationFrame(frame);
  window.zorroScene = { get p() { return p; }, jump: x => { p = goal = x; }, near: () => traffic.near(cam) };

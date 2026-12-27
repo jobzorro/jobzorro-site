@@ -261,7 +261,7 @@ def home_scene(html, warn=None):
     js = json.dumps([asset('hz/' + n) for n in ('three.min.js', 'people.js', 'cars.js', 'scene.js')])
     run = ("<script>(function(){var R=document.documentElement,off=function(){R.classList.remove('hz-on','hz-in','hz-hide')};if(!R.classList.contains('hz-on'))return;"
            "var h=document.querySelector('header.zn');if(h)R.style.setProperty('--hz-h',h.offsetHeight+'px');window.ZORRO_TWO=" + json.dumps(HZ_TWO, ensure_ascii=False) + ";"
-           "document.querySelectorAll('#hzCue a,#hzSkip').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();var g=document.getElementById('hzGo');scrollTo({top:g.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0),behavior:'instant'})})});"
+           "document.querySelectorAll('#hzCue a,#hzSkip').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();if(!window.hzSkipped){window.hzSkipped=1;window.dzPage&&dzPage('home-skip')}var g=document.getElementById('hzGo');scrollTo({top:g.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0),behavior:'instant'})})});"
            "document.getElementById('hzForm').addEventListener('submit',function(e){e.preventDefault();var v=this.querySelector('input').value.trim();location.href='company/'+(v?'#'+encodeURIComponent(v):'')});"
            + js + ".forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;s.onerror=off;document.body.appendChild(s)})})()</script>")
     return html.replace('</body>', run + '\n</body>', 1)
