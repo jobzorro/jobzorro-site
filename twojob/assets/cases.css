@@ -1,0 +1,46 @@
+.tj-story #read .tj-quick a {display:inline-flex;align-items:center;min-height:44px}
+.tj-story #read .tj-quick select {min-width:0;width:82px}
+.tj-story #read #ai-case {
+  border-top:2px solid var(--hl);padding-top:22px;
+  .ai-source {display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;margin:0 0 18px;color:var(--hl);font-size:15px}
+  time,.ai-demo small,.ai-wide span,.ai-status {color:var(--muted);font-size:13px;font-weight:540;line-height:1.5}
+  .ai-demo {padding:clamp(13px,4vw,24px);background:var(--soft);border-radius:16px;margin:24px 0}
+  .ai-demo figcaption {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;line-height:1.45;justify-content:space-between;margin:0 0 15px}
+  .ai-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:14px 0 0}
+  .ai-actions button,.ai-copy,.ai-download {min-height:46px;border-radius:9px;font-size:15px;line-height:1.45;font-weight:710;padding:10px 7px;background:var(--paper);color:var(--ink);border:1px solid var(--line);letter-spacing:-.035em}
+  .ai-actions button[aria-pressed=true],.ai-copy {background:var(--lime);color:#142109;border-color:transparent}
+  .ai-feedback {margin-top:16px;line-height:1.5}
+  .ai-feedback p {margin:5px 0 0;font-size:15.5px;line-height:1.62}
+  .ai-feedback .ai-words {color:var(--hl);font-size:15px;font-weight:650}
+  .ai-feedback strong {display:block;line-height:1.48}
+  .ai-cuts {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:clamp(10px,3vw,26px);max-width:495px;margin:auto}
+  .ai-cuts svg,.ai-boots {display:block;width:100%;height:auto;border-radius:9px;overflow:hidden}
+  .ai-wide span {display:block;text-align:center;margin:7px auto 0}
+  .ai-phone {width:100%;max-width:165px;position:relative;margin:auto}
+  .ai-price {position:absolute;bottom:9%;left:4%;right:4%;line-height:1.4;text-align:center;background:#281514;color:#fff5cd;padding:5px 0;border-radius:5px;font-size:clamp(11px,3.25vw,17px);letter-spacing:-.05em;font-weight:800}
+  .ai-send {font-size:16px;line-height:1.72}
+  .ai-send strong {display:block;font-size:14px;color:var(--hl);margin-bottom:6px}
+  .ai-boots {max-width:465px;margin:auto}
+  .ai-orders {border-collapse:collapse;width:100%;table-layout:fixed;text-align:right;font-size:16px;line-height:1.55;font-variant-numeric:tabular-nums}
+  .ai-orders th,.ai-orders td {padding:9px 0;border:0;border-bottom:1px solid var(--line);text-align:right;width:38%;font-size:inherit}
+  .ai-orders tr>:first-child {text-align:left;width:22%;font-weight:550}
+  .ai-orders tr>:nth-child(2) {text-align:center;width:40%}
+  .ai-orders thead th {color:var(--muted);font-size:14px;font-weight:600}
+  .ai-orders tbody tr:last-child {color:var(--hl)}
+  .ai-result,.ai-download {display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+  .ai-result strong {font-size:24px;font-weight:820;font-variant-numeric:tabular-nums}
+  .ai-download {margin-top:18px;padding:12px 15px}
+  .ai-recipe summary {color:var(--hl)}
+  .ai-recipe p {font-size:16px;line-height:1.75}
+  [data-example-text] {display:block;margin:18px 0 9px;padding:16px;border-radius:10px;background:var(--shade);color:var(--ink);font:inherit;font-size:16px;line-height:1.65;overflow-wrap:anywhere;border:none;user-select:text}
+  code[data-example-text] {font-family:ui-monospace,monospace;font-size:15px;white-space:normal;word-break:break-all}
+  .ai-copy {padding:10px 16px;margin-bottom:18px}
+  .ai-status {margin-left:9px}
+}
+@media(max-width:375px){
+  .tj-story #read .tj-quick{gap:6px;font-size:14px}
+  .tj-story #read .tj-quick select{width:70px}
+  .tj-story #read #ai-case .ai-actions button {font-size:14px;padding:9px 4px}
+  .tj-story #read #ai-case .ai-orders {font-size:15px}
+  .tj-story #read #ai-case .ai-source {font-size:14px}
+}

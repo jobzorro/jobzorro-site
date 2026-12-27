@@ -49,6 +49,12 @@ class GuideTest(unittest.TestCase):
                 if path != '/twojob/':
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
+                    with_ai = path in ('/twojob/shorts/', '/twojob/excel/', '/twojob/stock/')
+                    self.assertEqual(page.ids['ai-case'], int(with_ai))
+                    self.assertEqual(any('tjguide-cases.' in url for url in page.assets), with_ai)
+                    if with_ai:
+                        self.assertIn('value="ai-case"', text)
+                        self.assertIn('data-case-demo', text)
                 self.assertFalse([i for i, count in page.ids.items() if count > 1], path)
                 for src in page.assets:
                     self.assertTrue((out / src.lstrip('/')).is_file(), src)
@@ -58,6 +64,10 @@ class GuideTest(unittest.TestCase):
                         self.assertEqual(link.scheme, 'https')
                         continue
                     target = link.path or path
+                    if target == '/twojob/excel/orders.xlsx':
+                        self.assertEqual(path, '/twojob/excel/')
+                        self.assertTrue((out / target[1:]).read_bytes().startswith(b'PK'))
+                        continue
                     self.assertIn(target, pages, (path, link))
                     if link.fragment:
                         self.assertIn(link.fragment, pages[target].ids, (path, link))
@@ -65,5 +75,6 @@ class GuideTest(unittest.TestCase):
             other.write_text('preserve')
             clean_generated(out)
             self.assertTrue(other.exists())
+            self.assertFalse((out / 'twojob/excel/orders.xlsx').exists())
             self.assertFalse(list((out / 'twojob').glob('*/index.html')))
             self.assertFalse(list((out / 'assets').glob('tjguide-*')))

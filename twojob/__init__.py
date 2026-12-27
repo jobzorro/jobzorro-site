@@ -3,6 +3,7 @@ from datetime import date
 from html import escape as esc, unescape
 import json
 from pathlib import Path
+from shutil import copyfile
 import re
 
 ROOT = Path(__file__).parent
@@ -103,6 +104,7 @@ def story(meta, article, all_meta):
     slug = meta['slug']
     headings = [(i or 'calculator', esc(unescape(re.sub('<[^>]+>', '', t))) or '월수입 계산기')
                 for i, t in HEADINGS.findall(article)]
+    ai_link = '<a href="#ai-case">AI 활용</a>' if any(i == 'ai-case' for i, _ in headings) else ''
     options = ''.join(f'<option value="{i}">{t}</option>' for i, t in headings)
     toc = ''.join(f'<a href="#{i}">{t}</a>' for i, t in headings)
     related = [m for m in all_meta if m['category'] == meta['category'] and m != meta][:2]
@@ -120,7 +122,7 @@ def story(meta, article, all_meta):
         <a href="#evidence">출처 보기</a></div>
         <p role="status" class="tj-status"></p>
         <div class="tj-quick"><select aria-label="이 글의 목차" id="tj-jump"><option value="">목차</option>{options}</select>
-          <a href="#calculator">월수입 계산기 ↓</a></div>
+          {ai_link}<a href="#calculator">월수입 계산기 ↓</a></div>
         {article.replace(MARK, render(meta))}
         <div class="tj-more">{more}<a href="/twojob/#catalog">투잡 전체 보기 →</a></div>
       </article>
@@ -136,6 +138,8 @@ def clean_generated(out):
     for slug in marker.read_text().splitlines():
         if SLUG.fullmatch(slug):
             (root / slug / 'index.html').unlink(missing_ok=True)
+            if slug == 'excel':
+                (root / slug / 'orders.xlsx').unlink(missing_ok=True)
     for f in (out / 'assets').glob('tjguide-*'):
         if re.fullmatch(r'tjguide-[a-z0-9-]+\.[0-9a-f]{8}\.(css|js)', f.name):
             f.unlink()
@@ -171,9 +175,14 @@ def generate(out, shell, hashed, entries):
              for m in all_meta]
     data = json.dumps(terms, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     info = f'<script type="application/json" id="tj-data">{data}</script>'
+    cases = asset(assets / 'cases.css', 'cases') + asset(assets / 'cases.js', 'cases')
     for slug, (meta, article) in guides.items():
         tools = ROOT / 'articles' / slug / 'tools.js'
         extras = asset(tools, slug + '-tools') if tools.exists() else ''
+        if '<section id="ai-case">' in article:
+            extras += cases
         write(f'twojob/{slug}/', meta['title'] + ' — 투잡 도감', meta['summary'],
               story(meta, article, all_meta) + info, includes + extras, meta['checked'], '0.7')
+        if slug == 'excel' and 'href="/twojob/excel/orders.xlsx"' in article:
+            copyfile(tools.with_name('orders.xlsx'), root / slug / 'orders.xlsx')
     return [dict(slug=m['slug'], title=m['title'], cat=m['category'], tags=m['tags']) for m in all_meta]
