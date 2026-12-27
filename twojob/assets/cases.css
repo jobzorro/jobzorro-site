@@ -64,12 +64,6 @@
 .tj.field .field-preview p {grid-column:1/-1;margin:0;font-size:16px;line-height:1.54;letter-spacing:-.03em}
 .tj.field .field-preview img.case-art,.tj-story #read .case-teaser img.case-art {object-fit:cover}
 .tj.field .field-preview img.case-art {aspect-ratio:1.04}
-.tj.field #field-body .comparison {display:grid;gap:5px;margin:15px 0 20px;padding:0;font-size:16px;line-height:1.52}
-.tj.field .comparison>div {display:grid;align-items:baseline;grid-template-columns:4.15em minmax(0,1fr);gap:7px;color:var(--text)}
-.tj.field .comparison dt {font-size:14px;white-space:nowrap;font-weight:670;color:var(--muted)}
-.tj.field .comparison dd {margin:0;letter-spacing:-.035em}
-.tj.field .comparison div+div dt {color:var(--hl)}
-.tj.field .comparison div+div dd {font-weight:710;color:var(--ink)}
 .tj.field #field-body .ai-demo {background:var(--soft);margin:0 0 24px;padding:clamp(12px,3.85vw,24px);border-radius:15px;overflow:hidden}
 .tj.field #field-body .ai-demo figcaption {font-weight:760;font-size:16px;line-height:1.45;letter-spacing:-.032em;display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin-bottom:11px}
 .tj.field .ai-demo small,.tj.field .ai-status {font-size:13px;font-weight:530;line-height:1.45;color:var(--muted)}
@@ -156,8 +150,6 @@
   .tj.field .cut-list :is(time,b,em) {font-size:13px}
   .tj.field .ai-actions.three:not(.photo-pair) button {font-size:14px;padding:10px 2px}
   .tj.field .receipt .ai-actions {grid-template-columns:1fr 1fr 1.6fr}
-  .tj.field .comparison dd {font-size:16px}
-  .tj.field #field-body .comparison {gap:5px}
   .tj.field .ai-orders tbody :is(td,th) {font-size:15px}
 }
 @media (max-width:370px){
@@ -165,7 +157,6 @@
   .tj.field .cut-list em::before {display:none}
   .tj.field .ai-orders :is(td,th) {font-size:14px}
   .tj.field .photo-pair button span {font-size:13px}
-  .tj.field #field-body .comparison>div {grid-template-columns:4.2em minmax(0,1fr);gap:6px}
 }
 
 /* Show the request and the sales table before the optional formula detail. */
@@ -203,12 +194,8 @@
 .tj.field .option-list td {white-space:nowrap}
 .tj.field .option-list small {display:block;margin-bottom:1px;text-wrap:pretty}
 .tj.field #field-body .option-demo .ai-feedback b {color:var(--edit);font-weight:750}
-.tj.field .supplier {padding:16px;background:var(--soft);border-radius:12px 12px 0 0}
-.tj.field .supplier small,.tj.field .price-sum small {display:block;color:var(--muted);font-weight:670;font-size:14px;margin-bottom:5px}
+.tj.field .supplier {padding:12px 14px;margin-bottom:9px;background:var(--paper);border-radius:10px}
 .tj.field #field-body .supplier p {font-size:16px;margin:0;line-height:1.64}
-.tj.field .price-sum {background:var(--shade);padding:14px 16px;border-radius:0 0 12px 12px;margin-bottom:16px}
-.tj.field .price-sum b {font-size:clamp(16px,4.6vw,22px);font-variant-numeric:tabular-nums}
-.tj.field .price-sum em {font-style:normal;color:var(--hl)}
 @media (max-width:380px){
   .tj.field .plan-table label {font-size:14px}
   .tj.field .plan-cols {font-size:12px}
@@ -216,3 +203,26 @@
   .tj.field .option-list tr>:first-child {padding-left:8px}
   .tj.field .option-list tr>:last-child {padding-right:8px}
 }
+
+/* Options as written by the supplier and the corresponding rows */
+.tj.field .supplier small {display:block;font-size:14px;font-weight:720;color:var(--hl)}
+.tj.field #field-body .supplier p+p {margin-top:5px}
+.tj.field .interview>small {display:block;margin-top:12px;line-height:1.5;font-size:14px}
+.tj.field #field-body p+.ai-demo {margin-top:18px}
+
+/* Two views of the same applications share one set of checkboxes. */
+.tj.field .stage-board {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.tj.field .stage-board>div {border-top:3px solid var(--line);padding:9px 0 0}
+.tj.field .stage-board>div:last-child {border-color:var(--hl)}
+.tj.field .stage-board>div>b {display:block;font-size:15px;padding-left:3px}
+.tj.field .stage-board [data-stage] {font-size:14px;color:var(--muted);margin-top:8px}
+.tj.field .stage-board [data-stage]>div {padding:12px 10px;background:var(--paper);border-radius:9px;margin:7px 0 0}
+.tj.field .stage-board small {font-size:14px;display:block;margin-top:4px}
+.tj.field .plan-days {display:flex;align-items:center;gap:9px;font-size:15px;min-height:48px;font-weight:660;cursor:pointer;margin-top:6px}
+.tj.field .plan-days input {width:20px;height:20px;accent-color:var(--hl);margin:0}
+.tj.field .plan-bottom {border-top:1px solid var(--line)}
+.tj.field .notion-uses {margin:0 0 20px}
+.tj.field .notion-uses>div {padding:16px 0;border-top:1px solid var(--line)}
+.tj.field .notion-uses dt {font-size:18px;font-weight:775;line-height:1.5;letter-spacing:-.035em}
+.tj.field .notion-uses dd {margin:5px 0 0;font-size:17px;line-height:1.7;color:var(--text)}
+.tj.field .notion-uses a {color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hl)}

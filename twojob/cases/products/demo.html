@@ -1,12 +1,23 @@
 <figure class="ai-demo option-demo" data-case-demo>
-<figcaption><!--RESULT--><span>가상 상품 4종의 가격과 재고 24칸 중 22칸을 채웠습니다. 두 칸은 판매자에게 물어봐야 합니다.</span></figcaption>
-<div class="ai-actions three" role="group" aria-label="옵션별 검수 결과 보기">
-<button type="button" data-case="hold" aria-pressed="true">확인할 2줄</button>
+<figcaption><!--RESULT--><span>가상 상품의 가격과 재고를 정리한 결과입니다. 두 칸은 자료만으로 값을 정할 수 없었습니다.</span></figcaption>
+<div class="ai-actions" role="group" aria-label="옵션별 검수 결과 보기">
+<button type="button" data-case="pouch" aria-pressed="true">파우치 메모 → 표</button>
+<button type="button" data-case="hold" aria-pressed="false">확인할 2줄</button>
 <button type="button" data-case="zero" aria-pressed="false">재고 0인 2줄</button>
 <button type="button" data-case="all" aria-pressed="false">전체 12줄</button>
 </div>
 <div class="ai-feedback" aria-live="polite">
-<div data-case-show="hold">
+<div data-case-show="pouch">
+<div class="supplier"><small>공급처 메모 중 일부</small><p>캔버스 파우치. S 판매가 9,500원, L은 S보다 2,000원 추가.</p><p>P01 내추럴 S 4개 / P02 내추럴 L 3개 / P03 네이비 S 7개 / P04 네이비 L 재고 확인 중</p></div>
+<table class="option-list" aria-label="파우치 네 옵션"><thead><tr><th scope="col">상품과 옵션</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
+<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
+<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+</tbody></table>
+<p>L 두 줄에 각각 2,000원을 더해 11,500원을 적고, 아직 모르는 네이비 L 수량은 비웠습니다.</p>
+</div>
+<div data-case-show="hold" hidden>
 <table class="option-list" aria-label="확인이 필요한 두 옵션"><thead><tr><th scope="col">상품과 옵션</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
 <tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
 <tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
@@ -40,5 +51,5 @@
 </div>
 </div>
 <a class="ai-download" href="/twojob/ai/products/media/options.csv" download="options.csv">AI가 정리한 표 받기 <small>CSV · 12줄</small></a>
-<small>표에서 색을 칠한 두 칸은 파일에서 비어 있습니다. 이유는 ‘확인사항’ 열에 있습니다.</small>
+<small>‘확인할 2줄’의 색칠한 칸은 파일에서 비어 있습니다. 이유는 ‘확인사항’ 열에 있습니다.</small>
 </figure>

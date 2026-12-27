@@ -49,6 +49,7 @@ def teaser(post, guide):
     if post.get('inline'):
         return f"""<section id="ai-case" class="inline-report" data-inline-case>
           <h2>{escape(post['title'])}</h2>
+          <p>{escape(post['intro'])}</p>
           {post['body']}
           <p class="case-source">Codex 실습 · {post['date'].replace('-', '. ')} · <a href="{INDEX}">다른 AI 활용 사례</a></p>
         </section>"""
@@ -88,7 +89,7 @@ def collection(posts, guides):
         </div>""")
     return f"""<main class="tj field field-index">
       <h1>투잡에 AI 활용하기</h1>
-      <p>AI에 보낼 문장과 작업 결과를 함께 살펴보세요.</p>
+      <p>어떤 일을 AI에 맡기면 손이 덜 갈까요? 작업 결과와 직접 확인할 부분을 함께 살펴보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
@@ -102,13 +103,6 @@ def article(post, posts, guides):
     action = (f'<a class="field-calc" href="/twojob/{guide}/#calculator">내 조건으로 월수입 계산하기</a>'
               if guide else f'<a class="field-calc" href="{INDEX}">AI 활용 사례 전체 보기</a>')
     date_iso = post['date']
-    if post.get('intro'):
-        intro = f'<p class="case-start">{escape(post["intro"])}</p>'
-    else:
-        intro = f"""<dl class="comparison" aria-label="작업 방식 비교">
-          <div><dt>직접 하면</dt><dd>{escape(post['manual'])}</dd></div>
-          <div><dt>AI를 쓰면</dt><dd>{escape(post['assisted'])}</dd></div>
-        </dl>"""
     tool_label = escape(post.get('tool_label', '실습에 사용한 도구 · Codex'))
     others = ''.join(f"""<a href="{p['url']}"><small>{job_title(p, guides)}</small>
                          <b>{escape(p['title'])}</b></a>""" for p in posts.values() if p != post)
@@ -119,7 +113,7 @@ def article(post, posts, guides):
       </nav>
       <article id="field-body" data-report="{post['slug']}">
         <h1>{escape(post['title'])}</h1>
-        {intro}
+        <p class="case-start">{escape(post['intro'])}</p>
         {post['body']}
         <div class="field-date"><b>{tool_label}</b>
           <time datetime="{date_iso}">{date_iso.replace('-', '. ')} 확인</time></div>

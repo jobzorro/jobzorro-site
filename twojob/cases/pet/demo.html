@@ -1,13 +1,17 @@
 <figure class="pet-letter" data-case-demo>
 <figcaption><!--RESULT--></figcaption>
-<small>AI에 보낸 가상 메모</small>
-<p class="jot">두부 / 19:00~19:30 / 도착 때 사료가 그릇 높이 절반 남음 / 물 교체, 화장실 청소 / 방문 내내 소파 밑 / 퇴실 때 문 잠김 확인</p>
-<div class="ai-actions" role="group" aria-label="두부의 방문 문자 비교">
-<button type="button" data-case="draft" aria-pressed="true">AI 초안</button>
-<button type="button" data-case="edited" aria-pressed="false">내가 보낼 문자</button>
+<small>돌봄 후 적은 가상 메모</small>
+<p class="jot">두부 / 19:00~19:30 / 도착 때 사료가 그릇 높이 절반 남음 / 보호자가 알려 준 양만큼 새 사료를 담음 / 물 교체, 화장실 청소 / 방문 내내 소파 밑 / 장난감을 흔들어도 나오지 않아 놀이 생략 / 퇴실 때 문 잠김 확인</p>
+<div class="ai-actions" role="group" aria-label="같은 메모로 만든 AI 초안 두 가지">
+<button type="button" data-case="message" aria-pressed="true">보호자 문자</button>
+<button type="button" data-case="log" aria-pressed="false">방문 일지</button>
 </div>
 <div class="pet-text" aria-live="polite">
-<p data-case-show="draft">19시부터 19시 30분까지 방문했고, 두부는 방문 내내 소파 밑에 있었습니다. 도착했을 때 사료는 그릇 높이의 절반까지 남아 있었습니다. 물을 갈아 주고 화장실을 청소한 뒤, 나올 때 문이 잠긴 것을 확인했습니다.</p>
-<p data-case-show="edited" hidden>저녁 7시부터 30분 동안 두부는 소파 밑에 있었고, <mark>장난감을 흔들어도 나오지 않아 놀이는 건너뛰었습니다.</mark> 도착했을 때 사료는 그릇 높이의 절반까지 남아 있었고, <mark>알려 주신 양만큼 새 사료를 담았습니다.</mark> 물을 갈아 주고 화장실을 청소한 뒤, 나올 때 문이 잠긴 것을 확인했습니다.</p>
+<p data-case-show="message">19시에 도착했을 때 사료가 그릇 높이의 절반까지 남아 있었고, 알려 주신 양만큼 새 사료를 담았습니다. 두부는 방문 내내 소파 밑에 있었고 장난감을 흔들어도 나오지 않아 놀이는 생략했습니다. 물을 갈고 화장실을 청소했으며, 19시 30분에 퇴실하면서 문이 잠긴 것을 확인했습니다.</p>
+<div data-case-show="log" hidden>
+<p><b>도착</b> / 19:00, 사료가 그릇 높이의 절반까지 남아 있었음</p>
+<p><b>돌봄</b> / 보호자가 알려 준 양만큼 새 사료를 담고 물 교체, 화장실 청소. 두부는 방문 내내 소파 밑에 있었으며 장난감을 흔들어도 나오지 않아 놀이 생략</p>
+<p><b>퇴실</b> / 19:30, 문 잠김 확인</p>
+</div>
 </div>
 </figure>

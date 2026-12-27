@@ -490,3 +490,6 @@ h2,h3,.dek{text-wrap:pretty}
 .tj-story #read .pet-text mark {color:var(--hl);background:var(--shade);font-weight:715}
 .tj-story #read .inline-report .ai-copy {padding-inline:15px;margin:12px 9px 0 0}
 .tj-story #read .inline-report :is(.case-source,.ai-status) {color:var(--muted);font-size:14px}
+.tj-story #read .pet-letter .ai-actions {grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
+.tj-story #read .pet-text [data-case-show="log"] p+p {border-top:1px solid var(--line);padding-top:9px;margin-top:9px}
+.tj-story #read .pet-text [data-case-show="log"] b {color:var(--hl)}

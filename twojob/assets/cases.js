@@ -18,22 +18,40 @@
   const plan = section.querySelector('.plan-demo');
   if (plan) {
     const rows = [...plan.querySelectorAll('[data-application]')];
-    const pending = plan.querySelector('[data-case="todo"]');
     const all = plan.querySelector('[data-case="all"]');
     const status = plan.querySelector('[data-plan-status]');
+    const switchDays = plan.querySelector('[data-switch-days]');
+    const stages = Object.fromEntries([...plan.querySelectorAll('[data-stage]')].map(e => [e.dataset.stage, e]));
     const refresh = () => {
-      const onlyPending = pending.getAttribute('aria-pressed') === 'true';
-      let remaining = 0;
+      const view = plan.querySelector('[data-case][aria-pressed="true"]').dataset.case;
+      plan.querySelector('.plan-table').hidden = view === 'board';
+      plan.querySelector('[data-deadline-label]').textContent = switchDays.checked ? '남은 날' : '마감일';
+      for (const column of Object.values(stages)) column.replaceChildren();
       for (const row of rows) {
         const done = row.querySelector('[data-done]').checked;
-        row.hidden = onlyPending && done;
-        if (!done) remaining++;
+        row.hidden = view === 'todo' && done;
+        const date = row.querySelector('[data-january-day]');
+        const day = Number(date.dataset.januaryDay);
+        // The article uses the same fictional January 7 throughout.
+        date.textContent = switchDays.checked ? 'D-' + (day - 7) : '1월 ' + day + '일';
+        const card = document.createElement('div');
+        const name = document.createElement('strong');
+        name.textContent = row.querySelector('b').textContent;
+        const due = document.createElement('small');
+        due.textContent = '마감 ' + date.textContent;
+        card.append(name, due);
+        stages[done ? 'done' : 'todo'].append(card);
+      }
+      const remaining = stages.todo.childElementCount;
+      for (const [stage, column] of Object.entries(stages)) {
+        plan.querySelector('[data-stage-total="' + stage + '"]').textContent = column.childElementCount;
+        if (!column.childElementCount) column.textContent = '없음';
       }
       plan.querySelector('[data-count]').textContent = remaining;
       status.textContent = remaining === 0 ? '모두 지원했어요.' : '아직 지원하지 않은 회사 ' + remaining + '곳';
       plan.querySelector('[data-case-show="all"]').textContent = rows[0].querySelector('input').checked
-        ? '‘지원 전’을 눌러 남은 회사를 확인하세요.'
-        : '‘소금상점’에 체크하고 ‘지원 전’을 눌러 보세요.';
+        ? '‘지원 전’과 ‘진행 보드’에서도 결과를 확인해 보세요.'
+        : '‘소금상점’에 체크한 뒤 ‘진행 보드’를 열어 보세요.';
       plan.querySelector('[data-case-show="todo"]').textContent = remaining
         ? '아직 지원하지 않은 회사만 마감순으로 보입니다.'
         : '‘전체’에서 체크를 풀면 여기에 다시 나타납니다.';
@@ -41,7 +59,7 @@
     plan.addEventListener('change', refresh);
     plan.addEventListener('click', event => {
       if (event.target.closest('[data-plan-reset]')) {
-        for (const input of plan.querySelectorAll('[data-done]')) input.checked = input.defaultChecked;
+        for (const input of plan.querySelectorAll('input[type=checkbox]')) input.checked = input.defaultChecked;
         all.click();
       } else if (event.target.closest('[data-case]')) {
         refresh();

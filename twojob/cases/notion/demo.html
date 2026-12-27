@@ -1,18 +1,27 @@
 <figure class="ai-demo plan-demo" data-case-demo>
-<figcaption><!--RESULT--><small>가상 이직 준비표 · 잡조로에서 재현한 예시</small></figcaption>
-<div class="ai-actions" role="group" aria-label="이직 준비표 보기">
+<figcaption><!--RESULT--><small>가상 이직 준비표 · 1월 7일 기준 · 잡조로에서 재현한 예시</small></figcaption>
+<div class="ai-actions three" role="group" aria-label="이직 준비표 보기">
 <button type="button" data-case="all" aria-pressed="true">전체 <span>3</span></button>
 <button type="button" data-case="todo" aria-pressed="false">지원 전 <span data-count>2</span></button>
+<button type="button" data-case="board" aria-pressed="false">진행 보드</button>
 </div>
 <div class="ai-feedback">
-<p data-case-show="all">‘소금상점’에 체크하고 ‘지원 전’을 눌러 보세요.</p>
+<p data-case-show="all">‘소금상점’에 체크한 뒤 ‘진행 보드’를 열어 보세요.</p>
 <p data-case-show="todo" hidden>아직 지원하지 않은 회사만 마감순으로 보입니다.</p>
+<div data-case-show="board" hidden>
+<p>‘전체’에서 체크한 회사가 지원 완료 쪽으로 옮겨집니다.</p>
+<div class="stage-board">
+<div><b>지원 전 <span data-stage-total="todo">2</span></b><div data-stage="todo"></div></div>
+<div><b>지원 완료 <span data-stage-total="done">1</span></b><div data-stage="done"></div></div>
+</div>
+</div>
 </div>
 <div class="plan-table">
-<div class="plan-cols" aria-hidden="true"><span>지원 완료</span><span>회사명</span><span>마감일</span><span>다음 할 일</span></div>
-<label data-application><input type="checkbox" data-done aria-label="소금상점 지원 완료"><b>소금상점</b><span>1월 8일</span><span>과제 첨부</span></label>
-<label data-application><input type="checkbox" data-done aria-label="달맞이 지원 완료" checked><b>달맞이</b><span>1월 9일</span><span>제출 끝</span></label>
-<label data-application><input type="checkbox" data-done aria-label="여름책방 지원 완료"><b>여름책방</b><span>1월 10일</span><span>자소서 검토</span></label>
+<div class="plan-cols" aria-hidden="true"><span>지원 완료</span><span>회사명</span><span data-deadline-label>마감일</span><span>다음 할 일</span></div>
+<label data-application><input type="checkbox" data-done aria-label="소금상점 지원 완료"><b>소금상점</b><span data-january-day="8">1월 8일</span><span>과제 첨부</span></label>
+<label data-application><input type="checkbox" data-done aria-label="달맞이 지원 완료" checked><b>달맞이</b><span data-january-day="9">1월 9일</span><span>제출 끝</span></label>
+<label data-application><input type="checkbox" data-done aria-label="여름책방 지원 완료"><b>여름책방</b><span data-january-day="10">1월 10일</span><span>자소서 검토</span></label>
 </div>
+<label class="plan-days"><input type="checkbox" data-switch-days>마감일을 남은 일수로 보기</label>
 <div class="plan-bottom"><span data-plan-status role="status">아직 지원하지 않은 회사 2곳</span><button type="button" data-plan-reset>처음으로</button></div>
 </figure>

@@ -45,7 +45,7 @@ class GuideTest(unittest.TestCase):
         posts = features.read_cases()
         for post in posts.values():
             self.assertTrue(post['lead'])
-            self.assertTrue(post.get('intro') or (post['manual'] and post['assisted']))
+            self.assertTrue(post['intro'])
             self.assertIn(post['lead'], post['body'])
             self.assertNotIn('<!--RESULT-->', post['body'])
             demos = re.findall(r'<figure [^>]*data-case-demo[^>]*>(.*?)</figure>', post['body'], re.S)
@@ -134,11 +134,33 @@ class GuideTest(unittest.TestCase):
         self.assertIn('잡조로에서 재현', notion)
         self.assertIn('notion.com/ko/help/guides/', notion)
         self.assertNotIn('applications.csv', notion)
-        self.assertEqual(posts['pet']['body'].count('<mark>'), 2)
+        self.assertIn('data-case="board"', notion)
+        self.assertIn('data-switch-days', notion)
+        self.assertEqual(re.findall(r'data-january-day="([0-9]+)"', notion), ['8', '9', '10'])
+        self.assertIn('notion.com/ko/help/formulas', notion)
+        pet = posts['pet']['body']
+        message = pet.split('data-case-show="message">')[1].split('</p>')[0]
+        log = pet.split('data-case-show="log"')[1].split('</div>')[0]
+        self.assertEqual(message.count('.'), 3)
+        self.assertEqual(log.count('<p>'), 3)
+        for fact in ('새 사료', '물', '화장실', '놀이', '소파', '장난감', '퇴실'):
+            self.assertIn(fact, message)
+            self.assertIn(fact, log)
+        for slug in ('stock','products','excel','shorts','pet'):
+            source = posts[slug]['body']
+            self.assertLess(source.index('data-case-demo'),source.index('<blockquote'))
+            for match in re.finditer('<blockquote', source):
+                before = source[:match.start()]
+                self.assertGreater(before.rfind('<details'), before.rfind('</details>'))
+                self.assertIn('</details>', source[match.end():])
 
         options = rows('products', 'options.csv')
         reviewed = rows('products', 'review.csv')
         self.assertEqual(len(options), 12)
+        self.assertEqual(sum(bool(v) for r in options for v in r[3:5]), 22)
+        pouch = posts['products']['body'].split('data-case-show="pouch">')[1].split('</table>')[0]
+        self.assertEqual(pouch.count('<th scope="row">'), 4)
+        self.assertEqual(pouch.count('11,500원'), 2)
         self.assertEqual([r[:6] for r in reviewed], options)
         self.assertEqual(len({r[0] for r in options}), 12)
         self.assertEqual([r[0] for r in reviewed if r[7]], ['P04', 'T02'])
@@ -175,13 +197,11 @@ class GuideTest(unittest.TestCase):
                 self.assertNotIn('<!--DEMO-->', text)
                 if path in reports:
                     self.assertIn('data-case-demo', text)
-                    if reports[path].get('intro'):
-                        self.assertIn('class="case-start"', text)
-                        self.assertIn(reports[path]['intro'], text)
-                        self.assertIn(reports[path]['tool_label'], text)
+                    self.assertIn('class="case-start"', text)
+                    self.assertIn(reports[path]['intro'], text)
+                    self.assertIn(reports[path].get('tool_label', '실습에 사용한 도구 · Codex'), text)
+                    if 'tool_label' in reports[path]:
                         self.assertNotIn('실습에 사용한 도구 · Codex', text)
-                    else:
-                        self.assertIn('class="comparison"', text)
                     for media in reports[path]['media']:
                         self.assertIn('/twojob/' + media, text)
                         self.assertEqual((out / 'twojob' / media).read_bytes(),
