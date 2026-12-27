@@ -1,14 +1,77 @@
+<p>판매자 메모를 AI에 주고 색상별로 표를 만들어 달라고 했습니다. <strong>올리브를 눌러 보세요.</strong></p>
 <!--DEMO-->
-<p>AI가 파우치의 큰 사이즈 가격을 11,500원으로 계산하고 나머지 세 상품도 정리했습니다. <strong>12줄을 모두 원래 메모와 대조해 보니 22칸은 그대로 쓰고 두 칸만 판매자에게 물어보면 됐습니다.</strong></p>
+<p>올리브만 품절입니다. 같은 가격을 세 번 쓰고 수량을 옮겨 적는 일은 AI에 맡겼습니다. 저는 8개, 0개, 5개가 맞는 색에 들어갔는지 대조했습니다.</p>
 <section id="review">
-<h2>재고를 모를 때 0을 입력하면 어떻게 될까?</h2>
-<p>네이비 L 파우치가 창고에 남아 있어도 쇼핑몰에서는 품절로 보일 수 있습니다. 반대로 올리브 머그와 무지 컵받침에는 처음부터 ‘0개’, ‘0세트’라고 적혀 있었습니다.</p>
-<p>그래서 AI에 <strong>메모에 적힌 0은 그대로 옮기고, 숫자가 빠졌거나 서로 다르면 비워 두라</strong>고 했습니다. 파우치 수량과 대형 트레이 가격이 빈칸으로 남았습니다. 트레이 가격은 메모에 24,000원과 25,000원 두 가지로 적혀 있었습니다.</p>
-<p>아래 파일의 마지막 열에 판매자에게 보낼 질문을 적어 뒀습니다. 파우치의 상품 번호는 P04, 트레이는 T02입니다.</p>
+<h2>수량이 안 적혀 있어도 0을 넣을까요?</h2>
+<p>이번엔 네이비 파우치입니다. 작은 건 7개, 큰 건 ‘확인 중’이라고 적혀 있습니다. 큰 것도 0개로 적으면 재고가 있어도 손님에게 <a href="https://support.cafe24.com/hc/ko/articles/8467232615321" target="_blank" rel="noopener noreferrer">품절로 보일 수 있습니다.</a></p>
+<p>그래서 AI에 <strong>0은 그대로 쓰고 모르는 값은 비워 두라</strong>고 했습니다. 네이비 L 파우치는 9,500원에 2,000원을 더해 가격만 11,500원으로 적었습니다. 큰 트레이도 24,000원과 25,000원이 함께 적혀 있어 가격을 비웠습니다.</p>
+</section>
+<section id="batch">
+<h2>네 상품을 한꺼번에 맡겨 봤습니다</h2>
+<p>컵 세 줄만 쓴다면 직접 적는 게 빠를 수도 있습니다. 파우치, 트레이, 컵받침까지 색과 크기별로 나누니 12줄이 됐습니다. 한 줄에 가격과 재고를 하나씩, <strong>24칸 중 22칸</strong>을 AI가 채웠습니다.</p>
+<p>원래 메모와 12줄을 모두 맞춰 봤습니다. <strong>8줄은 가격이 확정되고 재고도 있었고, 2줄은 품절, 2줄은 확인이 필요했습니다.</strong></p>
+<details class="more-example"><summary>파우치 메모와 네 상품의 전체 12줄 보기</summary>
+<figure class="ai-demo option-demo" data-case-demo>
+<figcaption>파우치부터 컵받침까지 확인해 보세요<small>메모의 가격·수량과 AI가 만든 표를 대조한 결과</small></figcaption>
+<div class="ai-actions" role="group" aria-label="상품별 가격과 재고 확인하기">
+<button type="button" data-case="pouch" aria-pressed="true">파우치 메모와 표</button>
+<button type="button" data-case="hold" aria-pressed="false">판매자에게 물을 것</button>
+<button type="button" data-case="zero" aria-pressed="false">재고가 없는 상품</button>
+<button type="button" data-case="all" aria-pressed="false">전체 12줄</button>
+</div>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="pouch">
+<div class="supplier"><small>상품을 공급하는 업체의 메모 중 일부</small><p>캔버스 파우치. S 판매가 9,500원, L은 S보다 2,000원 추가.</p><p>P01 내추럴 S 4개 / P02 내추럴 L 3개 / P03 네이비 S 7개 / P04 네이비 L 재고 확인 중</p></div>
+<table class="option-list" aria-label="AI가 정리한 파우치 네 가지의 가격과 재고"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
+<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
+<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+</tbody></table>
+<p>AI가 두 색상 모두 L 가격을 11,500원으로 계산했습니다. 네이비 L은 몇 개 남았는지 알 수 없어 수량을 비워 뒀습니다.</p>
+</div>
+<div data-case-show="hold" hidden>
+<table class="option-list" aria-label="판매자에게 확인할 수량과 가격"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
+</tbody></table>
+<p><b>P04</b> 네이비 L 파우치는 현재 몇 개 팔 수 있는지 물어봅니다.</p>
+<p><b>T02</b> 대형 트레이는 24,000원과 25,000원 중 어느 가격이 맞는지 확인합니다.</p>
+</div>
+<div data-case-show="zero" hidden>
+<table class="option-list" aria-label="재고가 없다고 적힌 두 상품"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
+<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
+</tbody></table>
+<p>메모에 올리브 머그는 0개, 무지 컵받침은 0세트라고 적혀 있어 그대로 옮겼습니다.</p>
+</div>
+<div data-case-show="all" hidden>
+<table class="option-list" aria-label="색상과 크기별 가격과 재고 전체"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
+<tr><th scope="row"><small>M01 · 도자기 머그 350mL</small>아이보리</th><td>12,000원</td><td>8개</td></tr>
+<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
+<tr><th scope="row"><small>M03 · 도자기 머그 350mL</small>코발트</th><td>12,000원</td><td>5개</td></tr>
+<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
+<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
+<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
+<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
+<tr><th scope="row"><small>T01 · 원목 트레이</small>내추럴 소</th><td>18,000원</td><td>6개</td></tr>
+<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
+<tr><th scope="row"><small>C01 · 면 컵받침 2장 세트</small>줄무늬</th><td>6,000원</td><td>12세트</td></tr>
+<tr><th scope="row"><small>C02 · 면 컵받침 2장 세트</small>체크</th><td>6,000원</td><td>4세트</td></tr>
+<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
+</tbody></table>
+<p>12줄 중 8줄은 가격이 정해져 있고 재고도 있습니다. 2줄은 재고가 0이고, 나머지 2줄은 판매자에게 가격이나 수량을 확인해야 합니다.</p>
+</div>
+</div>
+</figure>
+</details>
+<a class="ai-download" href="/twojob/ai/products/media/options.csv" download="options.csv">AI가 정리한 가격과 재고 표 받기 <small>CSV · 12줄</small></a>
+<p class="csv-note">엑셀로 파일을 열면 ‘확인 중’과 ‘미정’으로 표시한 두 칸이 비어 있습니다. 이유는 옆의 ‘확인사항’에 적혀 있습니다.</p>
+<p>아래 파일의 <strong>마지막 열 ‘판매자에게 물어볼 내용’</strong>에서 네이비 L 파우치(P04)와 대형 트레이(T02)의 질문을 확인하세요.</p>
 <a class="ai-download" href="/twojob/ai/products/media/review.csv" download="review.csv">확인 결과와 질문을 담은 표 받기 <small>CSV</small></a>
 </section>
 <section id="handoff">
-<h2>쇼핑몰에 직접 올릴 때 틀리기 쉬운 숫자</h2>
+<h2>쇼핑몰에 옮길 때 한 번 더 볼 숫자</h2>
 <p><strong>줄무늬 컵받침 24장은 12세트로 올립니다.</strong> 두 장씩 묶어 팔기 때문입니다. 재고에 24를 넣으면 실제로 보낼 수 있는 12세트의 두 배를 주문받을 수 있습니다.</p>
 <p><strong>파우치 L은 11,500원인데 추가금은 2,000원입니다.</strong> <a href="https://support.cafe24.com/hc/ko/articles/8467288209561" target="_blank" rel="noopener noreferrer">카페24 엑셀 양식의 ‘추가가격’ 칸</a>에 11,500원을 넣으면 기본가 9,500원에 그만큼을 더해 21,000원이 됩니다. 2,000원만 넣고 구매 화면에서 L을 골랐을 때 11,500원이 뜨는지 확인하세요.</p>
 <p>의뢰를 수락하기 전에 <strong>“표를 보내 드리면 될까요? 쇼핑몰에도 직접 올릴까요?”</strong>라고 물어보세요. 위 파일은 판매자와 숫자를 확인하는 용도입니다. 직접 등록하려면 쇼핑몰마다 정한 양식에 맞게 옮겨야 합니다.</p>

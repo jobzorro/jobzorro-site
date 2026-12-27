@@ -1,16 +1,28 @@
+<p>‘Notion AI’를 열고 노션 에이전트에게 <strong>장소, 예약한 날, 방문일</strong>을 적을 표를 요청하세요. 여기에 <strong>방문일 기준으로 달력도 만들어 달라</strong>고 하면 달력 설정까지 맡길 수 있어요.</p>
+<!--DEMO-->
+<p>판매자는 AI로 표와 달력을 만들고, 구매자는 날짜만 고쳐요. <a href="https://www.notion.com/ko/help/views-filters-and-sorts" target="_blank" rel="noopener noreferrer">같은 일정을 두 가지 방식으로 보여 주기</a> 때문에 달력에 따로 적거나 AI를 다시 실행할 필요가 없어요. 실제 입장권 예약은 별도로 바꿔야 해요.</p>
+<section id="verify-trip">
+<h2>수족관이 4월에 뜬다면 어디를 고칠까?</h2>
+<p>입장권을 <strong>예약한 날은 4월 10일, 가는 날은 5월 4일</strong>이에요. 수족관이 4월에 뜬다면 노션에서 <a href="https://www.notion.com/ko/help/calendars" target="_blank" rel="noopener noreferrer">달력에 표시할 날짜</a>가 ‘방문일’인지 확인하세요.</p>
+<p>판매 전에는 구매자처럼 <a href="https://www.notion.com/ko/help/selling-on-marketplace" target="_blank" rel="noopener noreferrer">양식을 복사</a>해 보세요. 수족관을 지우고 새 일정을 적었을 때도 달력에 한 번만 나타나야 해요.</p>
+</section>
+<p>노션 <a href="https://www.notion.com/ko/help/complimentary-ai-responses" target="_blank" rel="noopener noreferrer">무료·플러스 요금제</a>에서는 AI 체험 사용량에 제한이 있어요.</p>
+<details class="trip-request"><summary>여행 계획표를 만들 때 쓸 요청 예시</summary>
+<blockquote data-copy="여행 계획표 요청 복사">여행 일정표에 장소, 예약한 날, 방문일을 만들고, 같은 일정표에 방문일 기준 달력 보기를 추가해 줘. 수족관은 4월 10일에 예약했고 방문일은 5월 3일이야. 5월 3일에 숙소 체크인, 4일에 해변 산책도 넣어 줘. 연도는 올해로 해 줘.</blockquote>
+</details>
+<section id="other-ideas">
+<h2>다른 양식 네 가지에 응용해 보기</h2>
 <figure class="ai-demo kit-demo" data-case-demo>
-<figcaption>구매자처럼 한 번 써 보세요<small>노션의 기능을 가상 자료로 잡조로에서 재현한 예시</small></figcaption>
-<div class="ai-actions" role="group" aria-label="템플릿 종류">
+<figcaption>다른 상품을 골라 보세요<small>가상 자료로 기능을 재현한 예시</small></figcaption>
+<div class="ai-actions three" role="group" aria-label="템플릿 종류">
 <button type="button" data-case="budget" aria-pressed="true">가계부</button>
-<button type="button" data-case="trip" aria-pressed="false">여행 플래너</button>
 <button type="button" data-case="books" aria-pressed="false">독서 기록장</button>
 <button type="button" data-case="fees" aria-pressed="false">외주 관리표</button>
 </div>
-<a class="kit-jump" href="#applications">이직 준비표 실습으로 이동</a>
 <div class="ai-feedback" aria-live="polite">
 <div data-case-show="budget">
 <strong>점심값을 적으면 이번 달 식비가 바뀌어요</strong>
-<p>AI에는 “이번 달에 식비와 교통비로 각각 얼마를 썼는지 보여 줘”라고 설명하세요. 확인할 건 <b>결제 횟수 대신 금액 합계</b>가 나오는지예요. 아래에서 점심값을 추가해 보세요.</p>
+<p>노션 AI에 “이번 달에 식비와 교통비로 얼마씩 썼는지 그래프로 보여 줘”라고 요청하세요. 점심값을 더하면 식비가 9천 원 늘어야 해요. 결제 건수를 세면 안 돼요.</p>
 <div class="kit-sample">
 <div class="kit-total">이번 달 지출 <b data-base>33,000원</b><b data-alt hidden>42,000원</b></div>
 <div class="kit-bar">식비<meter min="0" max="30000" value="21000" data-base aria-label="식비 21,000원"></meter><meter min="0" max="30000" value="30000" data-alt hidden aria-label="식비 30,000원"></meter><b data-base>21,000원</b><b data-alt hidden>30,000원</b></div>
@@ -18,18 +30,6 @@
 <label><input type="checkbox" data-kit-change>오늘 점심 9,000원 추가</label>
 </div>
 <p>노션에서 그래프를 ‘차트’라고 해요. 구매자가 <a href="https://www.notion.com/ko/help/charts" target="_blank" rel="noopener noreferrer">무료 차트 한 개</a>를 이미 쓰고 있다면 복제한 차트가 안 보여요. <a href="https://www.notion.com/ko/help/tables" target="_blank" rel="noopener noreferrer">표에서도 항목별 합계</a>를 볼 수 있게 지출을 식비와 교통비로 묶어 두세요. 각 그룹의 금액 열에서 ‘계산’을 열고 ‘합계’를 고르세요.</p>
-</div>
-<div data-case-show="trip" hidden>
-<strong>수족관에 가는 날을 바꿔 볼까요?</strong>
-<p>AI에 장소와 예약일, 방문일을 적는 표를 만들고 <b>방문일을 기준으로</b> <a href="https://www.notion.com/ko/help/calendars" target="_blank" rel="noopener noreferrer">달력</a>을 보여 달라고 하세요. 표에 쓴 장소를 달력에 다시 적을 필요가 없어요.</p>
-<div class="kit-sample">
-<div class="kit-pair kit-calendar">
-<div><small>5월 3일</small><b>숙소 체크인</b><b data-base>수족관</b></div>
-<div><small>5월 4일</small><b>해변 산책</b><b data-alt hidden>수족관</b></div>
-</div>
-<label><input type="checkbox" data-kit-change>수족관 방문일을 4일로 변경</label>
-</div>
-<p>판매 전에는 노션에서 예약일을 4월 10일로, 방문일을 5월 4일로 넣어 보세요. 수족관은 실제로 가는 날인 5월 4일에 떠야 해요.</p>
 </div>
 <div data-case-show="books" hidden>
 <strong>다 읽은 책만 모아 볼 수 있어요</strong>
@@ -57,15 +57,44 @@
 </div>
 </div>
 </figure>
+</section>
+<p>이직 준비표도 같은 원리예요. 회사 한 곳에 ‘지원 완료’를 체크하면 기록은 남고, 앞으로 지원할 목록에서는 사라져요.</p>
+<details class="more-example"><summary>이직 준비표에서 직접 체크해 보기</summary>
 <section id="applications">
-<h2>이직 준비표에서 아직 지원하지 않은 회사만 보기</h2>
-<p>노션 에이전트에 “지원한 회사는 기록에 남기고, 아직 지원하지 않은 곳만 마감순으로 보여 줘”라고 요청하세요. <strong>어떤 회사를 어떤 순서로 볼지 정하는 필터와 정렬</strong>을 맡기는 거예요. 회사 이름을 카드로 보여 주는 ‘진행 보드’도 요청해 보세요.</p>
-<!--DEMO-->
-<p>‘소금상점’에 체크하면 지원 전인 회사가 두 곳에서 한 곳으로 줄어요. 세 화면이 같은 표를 쓰기 때문에 구매자가 매번 AI를 실행할 필요가 없어요.</p>
+<p>노션 에이전트에 “지원한 회사는 기록에 남기고, 아직 지원하지 않은 곳만 마감순으로 보여 줘”라고 요청하세요. 목록의 필터와 정렬을 맡긴 다음, 회사를 지원 여부에 따라 두 칸으로 나눈 ‘진행 보드’도 요청하세요.</p>
+<figure class="ai-demo plan-demo" data-case-demo>
+<figcaption><strong class="field-lead">회사명 한 번으로 세 화면을 만들어요</strong><small>가상 이직 준비표 · 1월 7일 기준 · 잡조로에서 재현한 예시</small></figcaption>
+<div class="ai-actions three" role="group" aria-label="이직 준비표 보기">
+<button type="button" data-case="all" aria-pressed="true">전체 <span>3</span></button>
+<button type="button" data-case="todo" aria-pressed="false">지원 전 <span data-count>2</span></button>
+<button type="button" data-case="board" aria-pressed="false">진행 보드</button>
+</div>
+<div class="ai-feedback">
+<p data-case-show="all">‘소금상점’에 지원했다면 체크하세요. ‘지원 전’과 ‘진행 보드’에서 결과를 비교해 보세요.</p>
+<p data-case-show="todo" hidden>아직 지원하지 않은 회사만 마감순으로 보여요.</p>
+<div data-case-show="board" hidden>
+<p>‘전체’에서 체크한 회사는 ‘지원 완료’로 옮겨져요.</p>
+<div class="stage-board">
+<div><b>지원 전 <span data-stage-total="todo">2</span></b><div data-stage="todo"></div></div>
+<div><b>지원 완료 <span data-stage-total="done">1</span></b><div data-stage="done"></div></div>
+</div>
+</div>
+</div>
+<div class="plan-table">
+<div class="plan-cols" aria-hidden="true"><span>지원 완료</span><span>회사명</span><span data-deadline-label>마감일</span><span>다음 할 일</span></div>
+<label data-application><input type="checkbox" data-done aria-label="소금상점 지원 완료"><b>소금상점</b><span data-january-day="8">1월 8일</span><span>과제 첨부</span></label>
+<label data-application><input type="checkbox" data-done aria-label="달맞이 지원 완료" checked><b>달맞이</b><span data-january-day="9">1월 9일</span><span>제출 끝</span></label>
+<label data-application><input type="checkbox" data-done aria-label="여름책방 지원 완료"><b>여름책방</b><span data-january-day="10">1월 10일</span><span>자소서 검토</span></label>
+</div>
+<label class="plan-days"><input type="checkbox" data-switch-days>마감일을 남은 일수로 보기</label>
+<div class="plan-bottom"><span data-plan-status role="status">아직 지원하지 않은 회사 2곳</span><button type="button" data-plan-reset>처음으로</button></div>
+</figure>
+
+<p>‘소금상점’에 체크하면 지원 전인 회사가 두 곳에서 한 곳으로 줄어요. 세 화면이 같은 표를 쓰니 구매자가 매번 AI를 실행할 필요가 없어요.</p>
 </section>
 <section id="buyer">
-<h2>구매자가 복사해도 제대로 될까요?</h2>
-<p>이직 준비표를 팔기 전에 구매자와 같은 요금제의 <a href="https://www.notion.com/ko/help/selling-on-marketplace" target="_blank" rel="noopener noreferrer">다른 계정으로 복제</a>해 보세요. 예시 회사 세 곳을 지운 뒤 새 회사를 한 곳 입력하고 ‘지원 완료’는 비워 두세요. ‘지원 전’ 목록과 보드에 새 회사가 보여야 해요. 면접 달력을 추가했다면 마감일과 면접일을 다르게 넣어 어느 날에 표시되는지도 확인하세요.</p>
+<h2>이직 준비표를 팔기 전에도 복사해 보세요</h2>
+<p>구매자와 같은 요금제의 <a href="https://www.notion.com/ko/help/selling-on-marketplace" target="_blank" rel="noopener noreferrer">다른 계정으로 복제</a>해 보세요. 예시 회사 세 곳을 지운 뒤 새 회사를 한 곳 입력하고 ‘지원 완료’는 비워 두세요. ‘지원 전’ 목록과 보드에 새 회사가 보여야 해요. 면접 달력을 추가했다면 마감일과 면접일을 다르게 넣어 어느 날에 표시되는지도 확인하세요.</p>
 <details><summary>남은 일수와 직무별 차트도 만들려면</summary>
 <p>마감까지 며칠 남았는지 보려면 수식 칸을 추가하세요. 비즈니스·엔터프라이즈 요금제에서는 <a href="https://www.notion.com/ko/help/formulas" target="_blank" rel="noopener noreferrer">수식 편집기 안의 AI</a>에 ‘내일 마감이면 D-1로 표시해 줘’처럼 설명할 수 있어요.</p>
 <p>직무별 지원 건수는 노션 에이전트에 지원 완료한 회사만 직무별로 세는 차트를 요청하세요. 지원 전인 회사가 포함되지 않는지 확인해 보세요.</p>
@@ -74,6 +103,6 @@
 <details class="plan-request"><summary>직접 해보기 · 이직 준비표 요청 문장</summary>
 <p>노션에서 빈 페이지를 열고 사이드바의 ‘Notion AI’를 누르세요. 회사명과 날짜는 예시와 달라도 괜찮아요. 한 곳을 더 체크했을 때 ‘지원 전’이 두 곳에서 한 곳으로 줄어드는지 보세요.</p>
 <blockquote data-copy="노션에 보낼 문장 복사">이 페이지에 회사명, 마감일, 다음 할 일, 지원 완료 체크박스가 있는 이직 준비표를 만들어 줘. 가상 회사 세 곳 중 한 곳만 체크해 줘. ‘전체’에는 세 곳을 다 보여 주고 ‘지원 전’에는 체크하지 않은 곳만 마감순으로 보여 줘. 지원 완료 여부로 나눈 보드도 추가해 줘.</blockquote>
-<p><a href="https://www.notion.com/ko/help/complimentary-ai-responses" target="_blank" rel="noopener noreferrer">무료·플러스 요금제</a>에서는 AI 체험 사용량에 제한이 있어요.</p>
+</details>
 </details>
 <p class="plan-source">기능과 사용 예시는 <a href="https://www.notion.com/ko/help/guides/get-started-with-your-personal-agent-in-notion" target="_blank" rel="noopener noreferrer">노션 에이전트 공식 가이드</a>에서 확인할 수 있어요.</p>

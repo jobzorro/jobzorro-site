@@ -131,14 +131,18 @@ class GuideTest(unittest.TestCase):
         self.assertFalse(re.search(r'<code data-copy>', excel.split('<details', 1)[0]))
 
         notion = posts['notion']['body']
-        picker = notion.split('</figure>', 1)[0]
-        self.assertEqual(re.findall(r'data-case="([^"]+)"', picker), ['budget', 'trip', 'books', 'fees'])
-        self.assertEqual(picker.count('data-kit-change'), 4)
+        trip, picker, _ = notion.split('</figure>', 2)
+        self.assertEqual(re.findall(r'data-case="([^"]+)"', trip), ['day3','day4'])
+        self.assertIn('4월 10일', trip)
+        self.assertEqual(trip.count('class="fish-event"'), 2)
+        self.assertEqual(re.findall(r'data-case="([^"]+)"', picker), ['budget', 'books', 'fees'])
+        self.assertEqual(picker.count('data-kit-change'), 3)
         for panel in picker.split('data-case-show=')[1:]:
             self.assertIn('data-base', panel)
             self.assertIn('data-alt hidden', panel)
             self.assertEqual(panel.count('data-kit-change'), 1)
-        self.assertIn('href="#applications"', picker)
+        self.assertIn('이직 준비표에서 직접 체크해 보기', notion)
+        self.assertLess(notion.index('class="more-example"'), notion.index('id="applications"'))
         self.assertIn('id="applications"', notion)
         self.assertEqual(notion.count('data-application'), 3)
         self.assertEqual(notion.count('data-done'), 3)
@@ -147,7 +151,11 @@ class GuideTest(unittest.TestCase):
         self.assertLess(notion.index('data-application'), notion.index('id="buyer"'))
         self.assertLess(notion.index('id="buyer"'), notion.index('<details class="plan-request">'))
         self.assertIn('data-copy=', notion.split('<details class="plan-request">')[1].split('</details>')[0])
-        self.assertNotIn('data-copy', notion.split('<details class="plan-request">')[0])
+        self.assertIn('data-copy=', notion.split('<details class="trip-request">')[1].split('</details>')[0])
+        self.assertNotIn('data-copy', trip)
+        for request in re.finditer('<blockquote', notion):
+            before = notion[:request.start()]
+            self.assertGreater(before.rfind('<details'), before.rfind('</details>'))
         self.assertIn('data-case="todo"', notion)
         self.assertIn('data-plan-reset', notion)
         self.assertIn('잡조로에서 재현', notion)
@@ -175,6 +183,15 @@ class GuideTest(unittest.TestCase):
 
         options = rows('products', 'options.csv')
         reviewed = rows('products', 'review.csv')
+        mug = posts['products']['body'].split('</figure>', 1)[0]
+        for option, key in zip(options[:3], ('ivory', 'olive', 'cobalt')):
+            _, _, color, price, amount, _ = option
+            button = mug.split(f'data-case="{key}"')[1].split('</button>')[0]
+            self.assertIn(color, button)
+            self.assertIn(f'{int(price):,}원', button)
+            self.assertIn(amount+'개', button)
+            preview = mug.split(f'data-case-show="{key}"')[1].split('</strong>')[0]
+            self.assertIn('재고 '+amount+'개' if int(amount) else '품절', preview)
         self.assertEqual(len(options), 12)
         self.assertEqual(sum(bool(v) for r in options for v in r[3:5]), 22)
         available = sum(bool(r[3] and r[4]) and int(r[4]) > 0 for r in options)

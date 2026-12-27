@@ -1,55 +1,16 @@
-<figure class="ai-demo option-demo" data-case-demo>
-<figcaption><!--RESULT--><span>가상 상품 4종을 색상과 크기별로 나누면 12줄입니다. 한 줄에 가격과 재고를 하나씩 적으면 24칸이 됩니다. 파우치는 색상과 크기가 두 가지씩이라 4줄입니다.</span></figcaption>
-<div class="ai-actions" role="group" aria-label="상품별 가격과 재고 확인하기">
-<button type="button" data-case="pouch" aria-pressed="true">파우치 메모와 표</button>
-<button type="button" data-case="hold" aria-pressed="false">판매자에게 물을 것</button>
-<button type="button" data-case="zero" aria-pressed="false">재고가 없는 상품</button>
-<button type="button" data-case="all" aria-pressed="false">전체 12줄</button>
+<figure class="ai-demo mug-demo" data-case-demo>
+<figcaption><!--RESULT--><small>가상 메모 중 머그컵 부분 · 가격과 재고만 표시</small></figcaption>
+<div class="supply-line">도자기 머그 350mL. 개당 12,000원.<br>아이보리 8개 / 올리브 0개 / 코발트 5개</div>
+<div class="mug-head"><span>AI가 정리한 색상</span><span>판매가</span><span>재고</span></div>
+<div class="mug-pick" role="group" aria-label="색상별 수량과 구매 화면 확인">
+<button type="button" data-case="ivory" aria-pressed="true"><span><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#af9360" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#f6ebd3" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#f6ebd3" stroke="#af9360" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#af9360" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#fff8e7" stroke="#af9360" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#af9360" opacity=".65"/></svg>아이보리</span><span>12,000원</span><b>8개</b></button>
+<button type="button" data-case="olive" aria-pressed="false"><span><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#506129" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#92a753" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#92a753" stroke="#506129" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#506129" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#cddb89" stroke="#506129" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#506129" opacity=".65"/></svg>올리브</span><span>12,000원</span><b>0개</b></button>
+<button type="button" data-case="cobalt" aria-pressed="false"><span><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#234593" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#467bdb" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#467bdb" stroke="#234593" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#234593" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#81adfa" stroke="#234593" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#234593" opacity=".65"/></svg>코발트</span><span>12,000원</span><b>5개</b></button>
 </div>
 <div class="ai-feedback" aria-live="polite">
-<div data-case-show="pouch">
-<div class="supplier"><small>상품을 공급하는 업체의 메모 중 일부</small><p>캔버스 파우치. S 판매가 9,500원, L은 S보다 2,000원 추가.</p><p>P01 내추럴 S 4개 / P02 내추럴 L 3개 / P03 네이비 S 7개 / P04 네이비 L 재고 확인 중</p></div>
-<table class="option-list" aria-label="AI가 정리한 파우치 네 가지의 가격과 재고"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
-<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
-<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
-<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
-<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
-</tbody></table>
-<p>AI가 두 색상 모두 L 가격을 11,500원으로 계산했습니다. 네이비 L은 몇 개 남았는지 알 수 없어 수량을 비워 뒀습니다.</p>
+<small>손님에게 보이는 화면 예시</small><div class="mug-out" data-case-show="ivory"><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#af9360" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#f6ebd3" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#f6ebd3" stroke="#af9360" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#af9360" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#fff8e7" stroke="#af9360" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#af9360" opacity=".65"/></svg><div><b>아이보리 머그컵</b><span>12,000원</span></div><strong>재고 8개</strong></div>
+<div class="mug-out" data-case-show="olive" hidden><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#506129" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#92a753" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#92a753" stroke="#506129" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#506129" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#cddb89" stroke="#506129" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#506129" opacity=".65"/></svg><div><b>올리브 머그컵</b><span>12,000원</span></div><strong>품절</strong></div>
+<div class="mug-out" data-case-show="cobalt" hidden><svg viewBox="0 0 86 70" aria-hidden="true"><ellipse cx="41" cy="62" rx="32" ry="5" fill="#1b242c" opacity=".13"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#234593" stroke-width="8"/><path d="M61 20C91 13 86 51 62 47" fill="none" stroke="#467bdb" stroke-width="5"/><path d="M9 13v29q0 20 27 20t27-20V13Z" fill="#467bdb" stroke="#234593" stroke-width="1.5"/><path d="M53 20v22q0 12-12 18q21-3 21-19V15Z" fill="#234593" opacity=".44"/><path d="M17 26v12" fill="none" stroke="#fff" opacity=".42" stroke-width="5" stroke-linecap="round"/><ellipse cx="36" cy="13" rx="27" ry="8" fill="#81adfa" stroke="#234593" stroke-width="1.5"/><ellipse cx="36" cy="13" rx="22" ry="5.4" fill="#234593" opacity=".65"/></svg><div><b>코발트 머그컵</b><span>12,000원</span></div><strong>재고 5개</strong></div>
 </div>
-<div data-case-show="hold" hidden>
-<table class="option-list" aria-label="판매자에게 확인할 수량과 가격"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
-<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
-<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
-</tbody></table>
-<p><b>P04</b> 네이비 L 파우치는 현재 몇 개 팔 수 있는지 물어봅니다.</p>
-<p><b>T02</b> 대형 트레이는 24,000원과 25,000원 중 어느 가격이 맞는지 확인합니다.</p>
-</div>
-<div data-case-show="zero" hidden>
-<table class="option-list" aria-label="재고가 없다고 적힌 두 상품"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
-<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
-<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
-</tbody></table>
-<p>메모에 올리브 머그는 0개, 무지 컵받침은 0세트라고 적혀 있어 그대로 옮겼습니다.</p>
-</div>
-<div data-case-show="all" hidden>
-<table class="option-list" aria-label="색상과 크기별 가격과 재고 전체"><thead><tr><th scope="col">상품·색상·크기</th><th scope="col">판매가</th><th scope="col">재고</th></tr></thead><tbody>
-<tr><th scope="row"><small>M01 · 도자기 머그 350mL</small>아이보리</th><td>12,000원</td><td>8개</td></tr>
-<tr><th scope="row"><small>M02 · 도자기 머그 350mL</small>올리브</th><td>12,000원</td><td>0개</td></tr>
-<tr><th scope="row"><small>M03 · 도자기 머그 350mL</small>코발트</th><td>12,000원</td><td>5개</td></tr>
-<tr><th scope="row"><small>P01 · 캔버스 파우치</small>내추럴 S</th><td>9,500원</td><td>4개</td></tr>
-<tr><th scope="row"><small>P02 · 캔버스 파우치</small>내추럴 L</th><td>11,500원</td><td>3개</td></tr>
-<tr><th scope="row"><small>P03 · 캔버스 파우치</small>네이비 S</th><td>9,500원</td><td>7개</td></tr>
-<tr><th scope="row"><small>P04 · 캔버스 파우치</small>네이비 L</th><td>11,500원</td><td><mark>확인 중</mark></td></tr>
-<tr><th scope="row"><small>T01 · 원목 트레이</small>내추럴 소</th><td>18,000원</td><td>6개</td></tr>
-<tr><th scope="row"><small>T02 · 원목 트레이</small>내추럴 대</th><td><mark>미정</mark></td><td>2개</td></tr>
-<tr><th scope="row"><small>C01 · 면 컵받침 2장 세트</small>줄무늬</th><td>6,000원</td><td>12세트</td></tr>
-<tr><th scope="row"><small>C02 · 면 컵받침 2장 세트</small>체크</th><td>6,000원</td><td>4세트</td></tr>
-<tr><th scope="row"><small>C03 · 면 컵받침 2장 세트</small>무지</th><td>6,000원</td><td>0세트</td></tr>
-</tbody></table>
-<p>12줄 중 8줄은 가격이 정해져 있고 재고도 있습니다. 2줄은 재고가 0이고, 나머지 2줄은 판매자에게 가격이나 수량을 확인해야 합니다.</p>
-</div>
-</div>
-<a class="ai-download" href="/twojob/ai/products/media/options.csv" download="options.csv">AI가 정리한 가격과 재고 표 받기 <small>CSV · 12줄</small></a>
-<small>엑셀로 파일을 열면 ‘확인 중’과 ‘미정’으로 표시한 두 칸이 비어 있습니다. 이유는 옆의 ‘확인사항’에 적혀 있습니다.</small>
+<small>재고 관리와 품절 표시를 켠 쇼핑몰의 예시입니다.</small>
 </figure>

@@ -1,27 +1,24 @@
-<figure class="ai-demo plan-demo" data-case-demo>
-<figcaption><!--RESULT--><small>가상 이직 준비표 · 1월 7일 기준 · 잡조로에서 재현한 예시</small></figcaption>
-<div class="ai-actions three" role="group" aria-label="이직 준비표 보기">
-<button type="button" data-case="all" aria-pressed="true">전체 <span>3</span></button>
-<button type="button" data-case="todo" aria-pressed="false">지원 전 <span data-count>2</span></button>
-<button type="button" data-case="board" aria-pressed="false">진행 보드</button>
+<figure class="ai-demo trip-demo" data-case-demo>
+<figcaption><!--RESULT--><small>가상 일정으로 노션의 동작을 잡조로에서 재현한 예시</small></figcaption>
+<div class="trip-input"><div>여행 일정표</div><div class="trip-fields"><div><small>장소</small><b>수족관</b></div><div><small>예약한 날</small><b>4월 10일</b></div></div>
+<small>방문일</small>
+<div class="ai-actions" role="group" aria-label="수족관 방문일 선택">
+<button type="button" data-case="day3" aria-pressed="true">5월 3일</button>
+<button type="button" data-case="day4" aria-pressed="false">5월 4일</button>
+</div></div>
+<div class="ai-feedback" aria-live="polite">
+<b>같은 일정의 달력 보기</b>
+<div data-case-show="day3">
+<div class="trip-calendar">
+<div><small>5월 3일</small><b>숙소 체크인</b><b class="fish-event"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 6l10 6-10 7z" fill="#61aee4"/><ellipse cx="23" cy="13" rx="14" ry="10" fill="#3283c7"/><path d="M19 9q-9 5 0 9M15 9q-9 5 0 9" fill="none" stroke="#c3e8ff" stroke-width="1.8"/><circle cx="30" cy="11" r="2.1" fill="#fff"/></svg>수족관</b></div>
+<div><small>5월 4일</small><b>해변 산책</b></div>
 </div>
-<div class="ai-feedback">
-<p data-case-show="all">‘소금상점’에 지원했다면 체크하세요. ‘지원 전’과 ‘진행 보드’에서 결과를 비교해 보세요.</p>
-<p data-case-show="todo" hidden>아직 지원하지 않은 회사만 마감순으로 보여요.</p>
-<div data-case-show="board" hidden>
-<p>‘전체’에서 체크한 회사는 ‘지원 완료’로 옮겨져요.</p>
-<div class="stage-board">
-<div><b>지원 전 <span data-stage-total="todo">2</span></b><div data-stage="todo"></div></div>
-<div><b>지원 완료 <span data-stage-total="done">1</span></b><div data-stage="done"></div></div>
+<p>방문일을 5월 4일로 바꿔 보세요.</p>
+</div><div data-case-show="day4" hidden>
+<div class="trip-calendar">
+<div><small>5월 3일</small><b>숙소 체크인</b></div>
+<div><small>5월 4일</small><b>해변 산책</b><b class="fish-event"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 6l10 6-10 7z" fill="#61aee4"/><ellipse cx="23" cy="13" rx="14" ry="10" fill="#3283c7"/><path d="M19 9q-9 5 0 9M15 9q-9 5 0 9" fill="none" stroke="#c3e8ff" stroke-width="1.8"/><circle cx="30" cy="11" r="2.1" fill="#fff"/></svg>수족관</b></div>
 </div>
+<p>수족관이 3일에서 사라지고 4일로 옮겨졌어요.</p>
 </div>
-</div>
-<div class="plan-table">
-<div class="plan-cols" aria-hidden="true"><span>지원 완료</span><span>회사명</span><span data-deadline-label>마감일</span><span>다음 할 일</span></div>
-<label data-application><input type="checkbox" data-done aria-label="소금상점 지원 완료"><b>소금상점</b><span data-january-day="8">1월 8일</span><span>과제 첨부</span></label>
-<label data-application><input type="checkbox" data-done aria-label="달맞이 지원 완료" checked><b>달맞이</b><span data-january-day="9">1월 9일</span><span>제출 끝</span></label>
-<label data-application><input type="checkbox" data-done aria-label="여름책방 지원 완료"><b>여름책방</b><span data-january-day="10">1월 10일</span><span>자소서 검토</span></label>
-</div>
-<label class="plan-days"><input type="checkbox" data-switch-days>마감일을 남은 일수로 보기</label>
-<div class="plan-bottom"><span data-plan-status role="status">아직 지원하지 않은 회사 2곳</span><button type="button" data-plan-reset>처음으로</button></div>
-</figure>
+</div></figure>
