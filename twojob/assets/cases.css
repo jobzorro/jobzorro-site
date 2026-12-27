@@ -176,14 +176,14 @@
 .tj.field #field-body .copy-lines {white-space:pre-line}
 .tj.field #field-body mark {background:var(--edit-fill);color:var(--edit);font-weight:700;border-radius:3px}
 .tj.field #field-body .case-start {margin:15px 0 20px;line-height:1.64}
-.tj.field #field-body .plan-demo figcaption:has(.field-lead) {margin:0}
-.tj.field #field-body .plan-demo .field-lead {font-size:17px;color:var(--hl);letter-spacing:-.03em}
-.tj.field #field-body .plan-demo [data-copy] {margin:10px 0;background:var(--paper);font-size:16px;line-height:1.65;padding:13px}
-.tj.field .plan-demo .ai-copy {width:100%;margin:0}
-.tj.field .plan-demo .ai-status:not(:empty) {display:block;margin:5px 0;text-align:center}
-.tj.field .plan-caption,.tj.field .plan-bottom {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
-.tj.field .plan-caption {margin:24px 0 10px;border-top:1px solid var(--line);padding-top:17px}
-.tj.field .plan-caption b {font-size:20px;font-weight:820}
+.tj.field #field-body .plan-demo {margin-top:20px}
+.tj.field #field-body .plan-demo .field-lead {font-size:19px;letter-spacing:-.035em}
+.tj.field #field-body .plan-demo figcaption small {font-size:14px}
+.tj.field #field-body .plan-request [data-copy] {margin:13px 0;background:var(--paper);padding:13px}
+.tj.field .plan-request .ai-copy {width:100%;margin:0 0 12px}
+.tj.field .plan-request .ai-status:not(:empty) {display:block;margin:0 0 8px;text-align:center}
+.tj.field #field-body .plan-source {font-size:15px;line-height:1.6;color:var(--muted)}
+.tj.field .plan-bottom {display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
 .tj.field .plan-demo .ai-actions button span {font-variant-numeric:tabular-nums;margin-left:3px}
 .tj.field .plan-table {margin:12px 0 0;background:var(--paper);border-radius:10px;border:1px solid var(--line)}
 .tj.field .plan-table>* {display:grid;grid-template-columns:17% 26% 23% minmax(0,1fr);gap:3px;align-items:center;padding:11px 6px;text-align:center;font-size:15px;line-height:1.42;letter-spacing:-.04em}
