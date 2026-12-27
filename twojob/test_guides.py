@@ -121,6 +121,15 @@ class GuideTest(unittest.TestCase):
         self.assertFalse(re.search(r'<code data-copy>', excel.split('<details', 1)[0]))
 
         notion = posts['notion']['body']
+        picker = notion.split('</figure>', 1)[0]
+        self.assertEqual(re.findall(r'data-case="([^"]+)"', picker), ['budget', 'trip', 'books', 'fees'])
+        self.assertEqual(picker.count('data-kit-change'), 4)
+        for panel in picker.split('data-case-show=')[1:]:
+            self.assertIn('data-base', panel)
+            self.assertIn('data-alt hidden', panel)
+            self.assertEqual(panel.count('data-kit-change'), 1)
+        self.assertIn('href="#applications"', picker)
+        self.assertIn('id="applications"', notion)
         self.assertEqual(notion.count('data-application'), 3)
         self.assertEqual(notion.count('data-done'), 3)
         self.assertEqual(notion.count(' checked>'), 1)
@@ -216,8 +225,15 @@ class GuideTest(unittest.TestCase):
                         self.assertNotIn('/#calculator', text)
                     self.assertEqual(page.ids['calculator'], 0)
                 elif path == features.INDEX:
+                    endings = {p['title'].endswith('?') for p in posts.values()}
+                    self.assertEqual(endings, {True, False})
+                    self.assertEqual(text.count('class="field-action"'), len(posts))
                     for post in posts.values():
                         self.assertIn(post['url'], text)
+                        self.assertIn(post['title'], text)
+                        self.assertIn(post['summary'], text)
+                        self.assertIn(post['action'], text)
+                        self.assertNotIn(post['lead'], text)
                 elif path != '/twojob/':
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)

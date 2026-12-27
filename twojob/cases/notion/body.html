@@ -1,17 +1,78 @@
-<p>이직 준비표라면 “지원한 회사는 기록에 남기고, 아직 지원하지 않은 곳만 마감순으로 보고 싶다”고 설명해 보세요. 노션 에이전트가 <strong>필터와 정렬을 설정하고, 지원 여부에 따라 회사를 나눈 보드</strong>도 만들 수 있어요.</p>
+<figure class="ai-demo kit-demo" data-case-demo>
+<figcaption>만들고 싶은 템플릿을 골라 보세요<small>가상 자료로 잡조로에서 재현한 예시</small></figcaption>
+<div class="ai-actions" role="group" aria-label="템플릿 종류">
+<button type="button" data-case="budget" aria-pressed="true">가계부</button>
+<button type="button" data-case="trip" aria-pressed="false">여행 플래너</button>
+<button type="button" data-case="books" aria-pressed="false">독서 기록장</button>
+<button type="button" data-case="fees" aria-pressed="false">외주 관리표</button>
+</div>
+<a class="kit-jump" href="#applications">이직 준비표 실습으로 이동</a>
+<div class="ai-feedback" aria-live="polite">
+<div data-case-show="budget">
+<strong>식비를 한 줄 더 적으면 차트도 바뀌어요</strong>
+<p>AI에 날짜·항목·금액을 적을 표와 이번 달 지출 차트를 함께 맡기세요. 차트에는 결제 건수 대신 <b>항목별 금액 합계</b>를 표시해 달라고 하세요.</p>
+<div class="kit-sample">
+<div class="kit-total">이번 달 지출 <b data-base>33,000원</b><b data-alt hidden>42,000원</b></div>
+<div class="kit-bar">식비<meter min="0" max="30000" value="21000" data-base aria-label="식비 21,000원"></meter><meter min="0" max="30000" value="30000" data-alt hidden aria-label="식비 30,000원"></meter><b data-base>21,000원</b><b data-alt hidden>30,000원</b></div>
+<div class="kit-bar">교통<meter min="0" max="30000" value="12000" aria-label="교통비 12,000원"></meter><b>12,000원</b></div>
+<label><input type="checkbox" data-kit-change>오늘 점심 9,000원 추가</label>
+</div>
+<p>구매자가 <a href="https://www.notion.com/ko/help/charts" target="_blank" rel="noopener noreferrer">무료 차트 한 개</a>를 이미 쓰고 있다면 복제한 차트가 안 보여요. <a href="https://www.notion.com/ko/help/tables" target="_blank" rel="noopener noreferrer">표에도 합계</a>를 표시해 두세요.</p>
+</div>
+<div data-case-show="trip" hidden>
+<strong>방문일만 고치면 일정이 옮겨져요</strong>
+<p>AI에 장소와 예약일, 방문일을 적는 표를 만들고 <b>방문일을 기준으로</b> <a href="https://www.notion.com/ko/help/calendars" target="_blank" rel="noopener noreferrer">달력</a>을 보여 달라고 하세요. 표에 쓴 장소를 달력에 다시 적을 필요가 없어요.</p>
+<div class="kit-sample">
+<div class="kit-pair kit-calendar">
+<div><small>5월 3일</small><b>숙소 체크인</b><b data-base>수족관</b></div>
+<div><small>5월 4일</small><b>해변 산책</b><b data-alt hidden>수족관</b></div>
+</div>
+<label><input type="checkbox" data-kit-change>수족관 방문일을 4일로 변경</label>
+</div>
+<p>예약일은 4월 10일로 넣어 보세요. 수족관이 4월에 뜬다면 달력의 기준 날짜를 잘못 고른 거예요.</p>
+</div>
+<div data-case-show="books" hidden>
+<strong>다 읽은 책만 모아 볼 수 있어요</strong>
+<p>AI에 책 제목과 독서 상태를 기록하는 표를 만들고, 같은 책들을 ‘읽는 중’과 ‘완독’으로 나눈 <a href="https://www.notion.com/ko/help/boards" target="_blank" rel="noopener noreferrer">보드</a>도 만들어 달라고 하세요.</p>
+<div class="kit-sample">
+<div class="kit-pair kit-board">
+<div><small>읽는 중 <span data-base>2</span><span data-alt hidden>1</span></small><b>작은 숲</b><b data-base>수요일의 빵집</b></div>
+<div><small>완독 <span data-base>1</span><span data-alt hidden>2</span></small><b>밤 산책</b><b data-alt hidden>수요일의 빵집</b></div>
+</div>
+<label><input type="checkbox" data-kit-change>‘수요일의 빵집’ 완독 표시</label>
+</div>
+<p>구매자는 책을 다 읽을 때마다 상태만 바꿔요. 완독 목록을 따로 관리할 필요가 없어요.</p>
+</div>
+<div data-case-show="fees" hidden>
+<strong>아직 받을 돈이 있는 일만 남아요</strong>
+<p>AI로 계약 금액과 받은 금액을 적을 표를 만드세요. 잔액 수식을 넣은 뒤, AI에 잔액이 0원보다 큰 일만 모아 보는 <a href="https://www.notion.com/ko/help/views-filters-and-sorts" target="_blank" rel="noopener noreferrer">필터</a>를 설정해 달라고 하세요.</p>
+<div class="kit-sample">
+<div class="kit-total">로고 작업 계약 <b>100,000원</b></div>
+<div class="kit-total">받은 금액 <b data-base>40,000원</b><b data-alt hidden>100,000원</b></div>
+<div class="kit-balance" data-base>받을 돈 1건 · 60,000원</div>
+<div class="kit-balance" data-alt hidden>받을 돈 0건 · 0원</div>
+<label><input type="checkbox" data-kit-change>잔금 60,000원 입금 기록</label>
+</div>
+<p>수식 칸은 직접 추가하고 ‘계약 금액에서 받은 금액 빼기’로 설정하세요. <a href="https://www.notion.com/ko/help/formulas" target="_blank" rel="noopener noreferrer">수식 편집기 안의 AI</a>로 식을 쓰려면 비즈니스·엔터프라이즈 요금제가 필요해요.</p>
+</div>
+</div>
+</figure>
+<section id="applications">
+<h2>이직 준비표에서 지원 전인 회사만 보기</h2>
+<p>노션 에이전트에 “지원한 회사는 기록에 남기고, 아직 지원하지 않은 곳만 마감순으로 보여 줘”라고 요청하세요. <strong>필터와 정렬</strong>을 일일이 지정하지 않아도 돼요. 같은 표로 지원 여부를 나눈 보드도 만들 수 있어요.</p>
 <!--DEMO-->
-<p>구매자가 체크 한 번으로 목록과 보드를 함께 바꿀 수 있는 이유는 두 화면이 같은 표를 쓰기 때문이에요. 구매자가 매번 AI를 실행하거나 회사명을 다시 적을 필요가 없어요.</p>
+<p>회사 한 곳에 체크하면 ‘지원 전’ 목록에서 빠지고 보드의 ‘지원 완료’로 옮겨져요. 세 화면이 같은 표를 쓰기 때문에 구매자가 매번 AI를 실행할 필요가 없어요.</p>
+</section>
 <section id="buyer">
-<h2>구매자가 다른 기능도 원한다면?</h2>
-<dl class="notion-uses">
-<div><dt>면접 일정을 달력으로 보기</dt><dd>기존 표에 면접일 칸을 추가하고 그 날짜를 기준으로 <a href="https://www.notion.com/ko/help/calendars" target="_blank" rel="noopener noreferrer">달력</a>을 만들어 달라고 해보세요. 마감일과 면접일을 다르게 넣고 달력에 어느 날이 표시되는지 확인해요.</dd></div>
-<div><dt>직무별 지원 건수를 차트로 보기</dt><dd>지원 직무별로 회사 수를 세는 차트를 노션 에이전트에 맡길 수 있어요. 항목을 하나 추가한 뒤 차트에서도 해당 직무가 한 건 늘었는지 확인해요.</dd></div>
-<div><dt>마감일까지 남은 날 계산하기</dt><dd>위 표의 ‘남은 일수로 보기’처럼 날짜를 D-1로 표시하려면 수식 칸을 직접 추가해요. <a href="https://www.notion.com/ko/help/formulas" target="_blank" rel="noopener noreferrer">수식 편집기 안의 AI</a>에 계산 규칙을 설명하면 식을 작성하거나 고쳐 줘요. 이 기능은 비즈니스·엔터프라이즈 요금제에서 제공해요.</dd></div>
-</dl>
-<p>새 버튼이나 자동 메일 발송 같은 <a href="https://www.notion.com/ko/help/notion-agent" target="_blank" rel="noopener noreferrer">자동화 설정</a>은 제작자가 직접 해야 해요. 판매 전에는 <a href="https://www.notion.com/ko/help/selling-on-marketplace" target="_blank" rel="noopener noreferrer">다른 계정으로 복제한 사본</a>에서 구매자에게 약속한 기능을 확인하세요.</p>
+<h2>판매 전에는 복제한 사본에서 확인하세요</h2>
+<p>마감일과 면접일을 다르게 입력해 보세요. 면접 달력을 만들었다면 면접일에 회사가 떠야 해요. 구매자와 같은 요금제의 <a href="https://www.notion.com/ko/help/selling-on-marketplace" target="_blank" rel="noopener noreferrer">다른 계정으로 복제</a>해 보면 빠진 기능을 찾기 쉬워요.</p>
+<details><summary>남은 일수와 직무별 차트도 만들려면</summary>
+<p>마감까지 며칠 남았는지 보려면 수식 칸을 추가하세요. 비즈니스·엔터프라이즈 요금제에서는 <a href="https://www.notion.com/ko/help/formulas" target="_blank" rel="noopener noreferrer">수식 편집기 안의 AI</a>에 ‘내일 마감이면 D-1로 표시해 줘’처럼 설명할 수 있어요.</p>
+<p>직무별 지원 건수는 노션 에이전트에 지원 완료한 회사만 직무별로 세는 차트를 요청하세요. 지원 전인 회사가 포함되지 않는지 확인해 보세요.</p>
+</details>
 </section>
 <details class="plan-request"><summary>직접 해보기 · 이직 준비표 요청 문장</summary>
-<p>노션에서 빈 페이지를 열고 왼쪽 사이드바의 ‘Notion AI’나 오른쪽 아래 얼굴 아이콘을 누르세요. 처음에는 아래 문장으로 시작하고, 표가 나오면 같은 대화에서 바꾸고 싶은 부분을 설명하세요.</p>
+<p>노션에서 빈 페이지를 열고 사이드바의 ‘Notion AI’를 누르세요. 표를 만든 뒤 같은 대화에서 필요한 기능을 하나씩 더 요청해 보세요.</p>
 <blockquote data-copy="노션에 보낼 문장 복사">이 페이지에 회사명, 마감일, 다음 할 일, 지원 완료 체크박스가 있는 이직 준비표를 만들어 줘. 가상 회사 세 곳 중 한 곳만 체크해 줘. ‘전체’에는 세 곳을 다 보여 주고 ‘지원 전’에는 체크하지 않은 곳만 마감순으로 보여 줘. 지원 완료 여부로 나눈 보드도 추가해 줘.</blockquote>
 <p><a href="https://www.notion.com/ko/help/complimentary-ai-responses" target="_blank" rel="noopener noreferrer">무료·플러스 요금제</a>에서는 AI 체험 사용량에 제한이 있어요.</p>
 </details>

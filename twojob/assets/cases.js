@@ -15,6 +15,17 @@
     }
   }
 
+  for (const toggle of section.querySelectorAll('[data-kit-change]')) {
+    const sample = toggle.closest('.kit-sample');
+    const refresh = () => {
+      for (const el of sample.querySelectorAll('[data-base]')) el.hidden = toggle.checked;
+      for (const el of sample.querySelectorAll('[data-alt]')) el.hidden = !toggle.checked;
+    };
+    toggle.addEventListener('change', refresh);
+    window.addEventListener('pageshow', refresh);
+    refresh();
+  }
+
   const plan = section.querySelector('.plan-demo');
   if (plan) {
     const rows = [...plan.querySelectorAll('[data-application]')];

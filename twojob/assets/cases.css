@@ -44,26 +44,27 @@
 .tj.field .field-more small {color:var(--hl);display:block;line-height:1.5;font-size:14px;font-weight:640;margin-bottom:5px}
 .tj.field .field-more b {font-size:18px;line-height:1.42;display:block}
 .tj.field a:hover b {color:var(--hl)}
-.tj.field-index>p {margin:12px 0 24px;max-width:28em;line-height:1.62}
-.tj.field .field-choice {padding:21px 0 13px;border-top:1px solid var(--line)}
-.tj.field .field-preview {display:grid;align-items:center;gap:11px 16px;grid-template-columns:minmax(0,1fr) 26%}
-.tj.field .field-preview h2 {font-size:clamp(19px,4.5vw,28px);margin:6px 0 8px;line-height:1.38;letter-spacing:-.044em}
-.tj.field .field-preview div>span {display:block;font-size:14px;font-weight:620;line-height:1.46;color:var(--muted);letter-spacing:-.035em}
-.tj.field .field-preview b {display:flex;gap:7px;align-items:center;font-size:15px;color:var(--hl);font-weight:700}
-.tj.field .field-preview b {font-size:16px;line-height:1.44}
-.tj.field .field-preview:hover b {text-decoration:underline;text-underline-offset:4px}
-.tj.field .field-preview:hover h2 {color:var(--hl)}
-.tj.field .field-preview .case-art {width:100%;display:block;border-radius:12px;aspect-ratio:1.18;overflow:hidden}
-.tj.field .field-guide {color:var(--muted);font-size:14px;display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:4px}
+/* The title, result and action have distinct jobs. Keep the guide link separate. */
+.tj.field-index>p {margin:10px 0 22px;line-height:1.54;font-size:16px;color:var(--text)}
+.tj.field .field-choice {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;position:relative;padding:22px 0 12px;border-top:1px solid var(--line)}
+.tj.field .field-preview {grid-column:1/-1;grid-row:1;min-width:0;display:block}
+.tj.field .field-heading {display:grid;grid-template-columns:minmax(0,1fr) clamp(82px,24%,132px);align-items:center;gap:clamp(12px,3.2vw,24px)}
+.tj.field .field-heading h2 {font-size:clamp(20px,5vw,27px);margin:6px 0 0;line-height:1.36;letter-spacing:-.045em;font-weight:830}
+.tj.field .field-heading span {display:block;font-size:14px;line-height:1.42;font-weight:700;color:var(--hl)}
+.tj.field .field-preview .case-art {display:block;object-fit:cover;width:100%;height:auto;aspect-ratio:1.12;border-radius:12px;overflow:hidden}
+.tj.field .field-preview p {font-size:16px;margin:10px 0 4px;line-height:1.57;letter-spacing:-.028em;text-wrap:pretty}
+.tj.field .field-action {display:inline-flex;gap:6px;align-items:center;min-height:46px;font-size:16px;line-height:1.4;color:var(--hl);font-weight:740;margin-right:0}
+.tj.field .field-choice:has(.field-guide) .field-action {margin-right:80px}
+.tj.field .field-guide {grid-column:2;grid-row:1;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:flex-end;min-height:46px;color:var(--muted);font-size:14px;text-underline-offset:4px;text-decoration:underline;padding-left:8px}
+.tj.field .field-preview:hover h2,.tj.field .field-guide:hover {color:var(--hl)}
+.tj.field .field-choice:last-of-type {margin-bottom:14px}
 @media(max-width:365px){
-  .tj.field .field-preview {gap:10px;grid-template-columns:minmax(0,1fr) 28%}
-  .tj.field .field-preview div>span,.tj.field .field-date {font-size:13px}
+  .tj.field .field-heading {grid-template-columns:minmax(0,1fr) 74px}
+  .tj.field .field-heading h2 {font-size:19px}
+  .tj.field .field-action {font-size:15px}
   .tj.field .field-nav {font-size:14px}
   .tj.field h1 {font-size:29px}
 }
-.tj.field .field-preview p {grid-column:1/-1;margin:0;font-size:16px;line-height:1.54;letter-spacing:-.03em}
-.tj.field .field-preview img.case-art,.tj-story #read .case-teaser img.case-art {object-fit:cover}
-.tj.field .field-preview img.case-art {aspect-ratio:1.04}
 .tj.field #field-body .ai-demo {background:var(--soft);margin:0 0 24px;padding:clamp(12px,3.85vw,24px);border-radius:15px;overflow:hidden}
 .tj.field #field-body .ai-demo figcaption {font-weight:760;font-size:16px;line-height:1.45;letter-spacing:-.032em;display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin-bottom:11px}
 .tj.field .ai-demo small,.tj.field .ai-status {font-size:13px;font-weight:530;line-height:1.45;color:var(--muted)}
@@ -221,8 +222,29 @@
 .tj.field .plan-days {display:flex;align-items:center;gap:9px;font-size:15px;min-height:48px;font-weight:660;cursor:pointer;margin-top:6px}
 .tj.field .plan-days input {width:20px;height:20px;accent-color:var(--hl);margin:0}
 .tj.field .plan-bottom {border-top:1px solid var(--line)}
-.tj.field .notion-uses {margin:0 0 20px}
-.tj.field .notion-uses>div {padding:16px 0;border-top:1px solid var(--line)}
-.tj.field .notion-uses dt {font-size:18px;font-weight:775;line-height:1.5;letter-spacing:-.035em}
-.tj.field .notion-uses dd {margin:5px 0 0;font-size:17px;line-height:1.7;color:var(--text)}
-.tj.field .notion-uses a {color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--hl)}
+
+/* Notion product examples share the same two-state interaction. */
+.tj.field .kit-jump {display:flex;min-height:46px;align-items:center;justify-content:center;color:var(--hl);font-size:15px;font-weight:700}
+.tj.field #field-body .kit-demo .ai-feedback {border-top:1px solid var(--line);padding-top:15px;margin-top:0}
+.tj.field .kit-sample {margin:14px 0;background:var(--paper);padding:14px 14px 0;border-radius:11px;border:1px solid var(--line);font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+.tj.field .kit-sample label {display:flex;gap:10px;align-items:center;min-height:52px;padding:9px 0;margin-top:12px;border-top:1px solid var(--line);cursor:pointer;font-weight:680;letter-spacing:-.035em}
+.tj.field .kit-sample input {accent-color:var(--hl);width:21px;height:21px;flex:none;margin:0}
+.tj.field .kit-total {display:flex;align-items:baseline;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.tj.field .kit-total b {font-size:18px}
+.tj.field .kit-total+.kit-total {margin-top:6px}
+.tj.field .kit-bar {display:grid;grid-template-columns:2em minmax(0,1fr) 4.8em;gap:8px;align-items:center;margin-top:10px}
+.tj.field .kit-bar b {text-align:right}
+.tj.field .kit-bar meter {width:100%;height:18px;border:none;background:none}
+.tj.field .kit-bar meter::-webkit-meter-bar {background:var(--soft);border:none;border-radius:8px}
+.tj.field .kit-bar meter::-webkit-meter-optimum-value {background:var(--hl);border-radius:8px}
+.tj.field .kit-bar meter::-moz-meter-bar {background:var(--hl);border-radius:8px}
+.tj.field .kit-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tj.field .kit-pair>div {background:var(--soft);border-radius:7px;padding:8px}
+.tj.field .kit-pair small {color:var(--text);font-weight:680;display:block;margin:0 0 6px}
+.tj.field .kit-pair b {display:block;padding:6px;border-radius:5px;background:var(--paper);margin-top:4px;font-size:14px;letter-spacing:-.04em;overflow-wrap:anywhere}
+.tj.field .kit-pair :is([data-base],[data-alt]),.tj.field .kit-balance {color:var(--kept);font-weight:760}
+.tj.field .kit-calendar b {border-left:3px solid var(--line)}
+.tj.field .kit-calendar b:is([data-base],[data-alt]) {border-color:var(--kept)}
+.tj.field .kit-board b {border:1px solid var(--line)}
+.tj.field .kit-balance {margin-top:10px;text-align:center;background:var(--soft);border-radius:7px;padding:9px;font-size:16px}
+.tj.field #applications {scroll-margin-top:76px}

@@ -19,6 +19,8 @@ def read_cases():
         if not re.fullmatch('[a-z][a-z0-9-]*', slug) or slug in posts:
             raise ValueError(f'{slug}: 사례 주소를 확인하세요')
         date.fromisoformat(row['date'])
+        if not all(row.get(k, '').strip() for k in ('title', 'intro', 'lead', 'summary', 'action')):
+            raise ValueError(f'{slug}: 목록 소개와 본문 첫 단락을 확인하세요')
         folder = SOURCE / slug
         body = (folder / 'body.html').read_text(encoding='utf-8')
         demo = (folder / 'demo.html').read_text(encoding='utf-8')
@@ -57,7 +59,7 @@ def teaser(post, guide):
     <div class="case-intro"><span>AI 활용 사례</span><span>{escape(post['tag'])}</span></div>
     <a href="{post['url']}">
       <div class="case-teaser-row">
-        <h2>{escape(post['headline'])}</h2>
+        <h2>{escape(post['title'])}</h2>
         {post['art']}
       </div>
       <p>{escape(post['summary'])}</p>
@@ -76,20 +78,22 @@ def collection(posts, guides):
         title = job_title(post, guides)
         link = ''
         if guide and not post.get('inline'):
-            link = f'<a class="field-guide" href="/twojob/{guide}/#ai-case">{title} 도감에서 보기</a>'
-        group.append(f"""<div class="field-choice">
+            link = f'<a class="field-guide" href="/twojob/{guide}/#ai-case" aria-label="{title} 도감 보기">도감 보기</a>'
+        label = title + (' · 도감 속 실습' if post.get('inline') else '')
+        group.append(f"""<article class="field-choice">
           <a class="field-preview" href="{post['url']}">
-            <div><span>{title} · {escape(post['tag'])}</span>
-              <h2>{escape(post['title'])}</h2>
-              <b>{escape(post['lead'])}</b></div>
-            {post['art']}
-            <p>{escape(post['benefit'])}</p>
+            <div class="field-heading">
+              <div><span>{label}</span><h2>{escape(post['title'])}</h2></div>
+              {post['art']}
+            </div>
+            <p>{escape(post['summary'])}</p>
+            <b class="field-action">{escape(post['action'])}</b>
           </a>
           {link}
-        </div>""")
+        </article>""")
     return f"""<main class="tj field field-index">
       <h1>투잡에 AI 활용하기</h1>
-      <p>어떤 일을 AI에 맡기면 손이 덜 갈까요? 작업 결과와 직접 확인할 부분을 함께 살펴보세요.</p>
+      <p>AI에 맡긴 일과 직접 손본 결과를 비교해 보세요.</p>
       {''.join(group)}
       <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
     </main>"""
