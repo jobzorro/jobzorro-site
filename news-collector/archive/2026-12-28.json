@@ -1,0 +1,366 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-28",
+  "generated_at": "2026-12-28 07:58",
+  "stats": {
+    "collected": 2083,
+    "deduped": 1926,
+    "recent": 639,
+    "fresh": 489,
+    "relevant": 28,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": [
+      "전자신문 https://rss.etnews.com/Section901.xml",
+      "전자신문 https://rss.etnews.com/Section902.xml",
+      "전자신문 https://rss.etnews.com/Section903.xml"
+    ]
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "마포구, 청년 첫 일자리 문턱 낮춘다…지역기업 인턴십·웹툰 창작 지원",
+          "lead": "[헤럴드경제=박종일 선임기자] 서울 마포구가 경력 부족으로 취업에 어려움을 겪는 청년들을 위해 지역기업 인턴십과 콘텐츠 창작 일경험 사업을 새롭게 추진한다.",
+          "summary": "기업에",
+          "url": "https://biz.heraldcorp.com/article/10981066",
+          "source": "헤럴드경제",
+          "published": "2026-12-28 06:46",
+          "score": 0,
+          "keywords": [],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 2,
+          "title": "[기획] 정년 65세, 은퇴자·재정엔 ‘득’…한은 분석서 빠진 ‘청년 채용’",
+          "lead": "매일일보 = 신승엽 기자 | 고령화로 일할 사람과 세금 낼 사람이 함께 줄면서 정년 연장을 해법으로 내세우는 목소리에 힘이 실리고 있다.",
+          "summary": "은퇴자의 소비 여력을 키",
+          "url": "https://www.m-i.kr/news/articleView.html?idxno=2035395",
+          "source": "매일일보",
+          "published": "2026-12-27 12:00",
+          "score": 0,
+          "keywords": [],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 3,
+          "title": "현대차, 미래 신사업 경쟁력 강화 인재 확보 '제조 SW·AI 경력직' 채용",
+          "lead": "",
+          "summary": "",
+          "url": "https://auto.danawa.com/news/all/6004190?page=525",
+          "source": "다나와 자동차",
+          "published": "2026-12-27 04:16",
+          "score": 11,
+          "keywords": [
+            "신사업",
+            "현대차"
+          ],
+          "image": null,
+          "related": []
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "가상자산 거래소 4곳에 해킹 협박 8건…금감원 핫라인 구축",
+          "lead": "(서울=연합뉴스) 박수현 기자 = 최근 가상자산 거래소를 겨냥한 해킹 협박이 잇따르면서 금융당국이 침해사고 예방을 위한 긴급 보고체계를 구축한 ...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261224146500002",
+          "source": "연합뉴스",
+          "published": "2026-12-28 06:45",
+          "score": 17,
+          "keywords": [
+            "감원"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 2,
+          "title": "총수 일가 임원들 초고속 승진에 70년 이후 출생 ‘젊은 회장’ 급증",
+          "lead": "대기업 총수 일가의 젊은 임원들이 빠르게 고위직에 오르고 있다.",
+          "summary": "지난해 12월 조사에서는 336명 중 회장·부회장급이 95명이었다. 조사 대상이 310곳에서 320곳으로 확대되긴 했지만, 전체 임원이 25명 증가하는 동안 회장·부회장급은 32명 늘었다.",
+          "url": "https://www.khan.co.kr/article/202612271945005/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-27 19:45",
+          "score": 14,
+          "keywords": [
+            "승진"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 3,
+          "title": "사회초년생에 종신보험 팔고 대출까지 권유…금감원 경고",
+          "lead": "(서울=연합뉴스) 배영경 기자 = 사회초년생에게 종신보험을 목돈 마련에 유리한 저축상품처럼 판매한 뒤 보험료 납입이 어렵다고 하자 대출까지 권유...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261226027700002",
+          "source": "연합뉴스",
+          "published": "2026-12-27 12:00",
+          "score": 14,
+          "keywords": [
+            "감원"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 4,
+          "title": "인천항만공사 새해 조직 개편…사장 직속 미래사업단 신설",
+          "lead": "(인천=연합뉴스) 최은지 기자 = 인천항만공사(IPA)는 핵심 사업 추진력을 높이고자 다음 달 1일 자로 조직을 개편한다고 27일 밝혔다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261227021300065",
+          "source": "연합뉴스",
+          "published": "2026-12-27 10:19",
+          "score": 14,
+          "keywords": [
+            "조직 개편"
+          ],
+          "image": null,
+          "related": []
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "골드만 품에 안긴 티맵… IPO 재시동 거나",
+          "lead": "티맵모빌리티의 최대주주가 SK스퀘어에서 글로벌 IB(투자은행) 골드만삭스로 바뀌면서 장기간 지연된 IPO(기업공개) 여건이 개선될 것이란 전망이 나온다.",
+          "summary": "27일 SK스퀘어와 티맵모빌리티에 따르면 티맵모빌리티의 지분구조는 기존 △SK스퀘어 69.8% △FI 21.7% △KB국민은행 7.1% 등에서 △골드만삭스 81.5% △SK스퀘어 10.0% △KB국민은행 7.1% 등으로 재편된다.",
+          "url": "https://www.mt.co.kr/tech/2026/12/28/2026122719564659494",
+          "source": "머니투데이",
+          "published": "2026-12-28 03:45",
+          "score": 29,
+          "keywords": [
+            "IPO"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 2,
+          "title": "벤처기업 작년 매출 251조원…고용 84만명으로 4대 그룹 웃돌아",
+          "lead": "(서울=연합뉴스) 구정모 기자 = 지난해 국내 벤처기업의 총매출액이 250조원을 넘어 삼성과 현대자동차에 이어 재계 3위 수준을 유지했고 영업이...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261224144700030",
+          "source": "연합뉴스",
+          "published": "2026-12-27 12:00",
+          "score": 27,
+          "keywords": [
+            "매출",
+            "그룹"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 3,
+          "title": "“알펜시아리조트 ‘짬짜미 인수’ KH그룹, 과징금 510억 정당”",
+          "lead": "계열사들을 '들러리'로 내세워 강원 평창군 알펜시아리조트를 인수한 KH그룹에 공정거래위원회가 부과한 과징금 510억원이 대법원에서 정당하다고 인정받았다.",
+          "summary": "최근 헌재가 녹십자의 입찰 담합 사건과 관련한 대법원 판결을 처음으로 취소하면서 공정위에 패소한 기업들의 재판소원 청구가 잇따를 수 있다는 관측도 나온다. 27일 경향신문 취재 결과, KH그룹 측은 이 같은 대법원 판결에 불복해 최근 헌재에 재판소원을 청구했다.",
+          "url": "https://www.khan.co.kr/article/202612271949025/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-27 19:49",
+          "score": 26,
+          "keywords": [
+            "인수",
+            "그룹"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 4,
+          "title": "국내 벤처 총 매출 250조원 돌파",
+          "lead": "지난해 국내 벤처기업의 총매출액이 250조원을 돌파하며 전년 대비 6.4% 증가했다.",
+          "summary": "영업이익은 전년의 네 배 가까운 수준으로 늘어났다. 27일 중소벤처기업부는 이 같은 '벤처기업..",
+          "url": "https://www.mk.co.kr/news/business/12243678",
+          "source": "매일경제",
+          "published": "2026-12-27 17:00",
+          "score": 23,
+          "keywords": [
+            "매출"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 5,
+          "title": "매출 8000억원 일본 안경 브랜드는 왜 지방 중소도시로 갔을까",
+          "lead": "직원 1800명의 인력파견 회사, 매출 1000억엔의 안경 브랜드, 판매부수 1~2위를 다툰 잡지사 등.",
+          "summary": "2000년대 초 와세다대 박사 과정과 도시지역연구소, 도시개발 회사 모리빌딩을 거친 박희윤 작가는 지난달 출간한 책 <일본을 만든 동네들>에서 이들 기업의 지방 이전 전후를 조명했다. 박 본부장은 지난 23일 서울 용산의 한 카페에서 진행한 경향신문과의 인터뷰에서 \"기업이 지방 동네의 미래를 자기 사업으로 받아들이는지\"가 한국과 일본의 차이라고 말했다.",
+          "url": "https://www.khan.co.kr/article/202612280600011/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-28 06:00",
+          "score": 20,
+          "keywords": [
+            "매출"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 6,
+          "title": "벼랑 끝에 선 배터리 소재기업들[기자수첩]",
+          "lead": "국내 배터리 소재기업 에코앤드림이 해외 기술 이전이나 대기업의 기술 지원 없이 양극재 핵심 소재인 전구체를 자체 개발해 양산하기까지 걸린 시간이다.",
+          "summary": "자동차 환경촉매를 개발하던 작은 벤처기업이 글로벌 배터리 공급망에 진입할 수 있었던 것은 기술에 집중하며 연구개발과 투자를 멈추지 않은 결과다.",
+          "url": "https://www.mt.co.kr/opinion/2026/12/28/2026122319290844603",
+          "source": "머니투데이",
+          "published": "2026-12-28 05:50",
+          "score": 19,
+          "keywords": [
+            "배터리"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 7,
+          "title": "대동 인수전에···인도 타페·美 플래티넘 참여 저울질",
+          "lead": "타페, 대동과 기술협약 이력 플래티넘, 농기계 포트폴리오 확장국내 최대 농기계 업체 대동의 경영권 인수전이 국내외 전략적투자자(SI)와 재무적투자자(FI) 간 경쟁 구도로 전개되고..",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/business/12243787",
+          "source": "매일경제",
+          "published": "2026-12-27 18:56",
+          "score": 18,
+          "keywords": [
+            "인수"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 8,
+          "title": "늘어난 해외여행·AI 구독료에…내년 상품 외 수지 300억달러 적자 전망",
+          "lead": "올해 고환율과 외국인 관광객 증가 등으로 적자 폭이 줄어들었던 여행수지가 내년에 다시 평년 수준으로 되돌아갈 전망이다.",
+          "summary": "여기에 인공지능(AI) 구독 서비스 이용 증가로 해외 지출이 늘면서 ‘상품 외 수지’ 적자는 9년 만에 최대 규모에 이를 것으로 보인다. 27일 정부",
+          "url": "https://www.hani.co.kr/arti/economy/economy_general/1293820.html",
+          "source": "한겨레",
+          "published": "2026-12-28 07:55",
+          "score": 17,
+          "keywords": [
+            "적자"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 9,
+          "title": "청년농은 농지 구하기 쉽게, 임차농 보호도 강화…농지은행 ‘광폭’ 소통 빛났다",
+          "lead": "한국농어촌공사가 농지은행 제도를 손질해 청년농의 농지 취득 한도를 최대 1.5㏊로 늘리고, 논에 타작물을 재배하면 임대료를 80% 감면했다.",
+          "summary": "농지거래e음을 도입해 직거래 정보를 제공하고, 고령농 서류 제출 절차도 간소화했다.",
+          "url": "https://www.seoul.co.kr/news/newsView.php?id=20261227500093",
+          "source": "서울신문",
+          "published": "2026-12-27 19:27",
+          "score": 17,
+          "keywords": [
+            "은행"
+          ],
+          "image": null,
+          "related": []
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "청년 취업자 49개월째 내리막… 46%는 임금 낮은 비정규직",
+          "lead": "청년들이 전례 없는 ‘고용 빙하기’에 갇혀 있다.",
+          "summary": "기업의 경력직 선호에 인공지능(AI) 확산, 제조업 고용 부진까지 더해져 청년 취업자는 49개월째 내리막을 걷고 있다. 아예 구직을 포기하고 노동시장을 이탈하는 청년층이 늘면서 일도 구직도 하지 않고 ‘그냥 쉰’ 청년…",
+          "url": "https://www.donga.com/news/Society/article/all/20261227/135273150/2",
+          "source": "동아일보",
+          "published": "2026-12-28 04:30",
+          "score": 32,
+          "keywords": [
+            "취업자",
+            "정규직",
+            "비정규직",
+            "임금"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 2,
+          "title": "[기획] 취업자 늘어도, 청년 일자리 감소…고용 격차 심화",
+          "lead": "매일일보 = 신승엽 기자 | 국내 취업자 수가 증가세지만, 청년층은 취업자와 고용률이 장기간 하락해 세대별 노동시장 진입 여건의 차이가 뚜렷해지고 있다.27일 국",
+          "summary": "",
+          "url": "https://www.m-i.kr/news/articleView.html?idxno=2035396",
+          "source": "매일일보",
+          "published": "2026-12-27 12:00",
+          "score": 29,
+          "keywords": [
+            "취업자",
+            "청년 일자리",
+            "일자리",
+            "고용"
+          ],
+          "image": null,
+          "related": []
+        },
+        {
+          "rank": 3,
+          "title": "청년 고용 중단?…“탄핵철회”vs“필버철회” 여야 ‘일몰법 인질극’",
+          "lead": "조희대 대법원장 탄핵소추를 둘러싼 여야 대치의 불길이 올해 종료되는 일몰법(日沒法)으로 번지고 있다.",
+          "summary": "한병도 더불어민주당 원내대표와 정점식 국민의힘 원내대표가 앞서 12월 2일 ▶예금자 보호법 ▶지방세기본법 ▶지방세법 ▶지방세특례제한법 ▶지방자치단체 기금관리기본법 ▶청년고용촉진 특별법 ▶세종자치시 설치 특별법 ▶지방교육재정교부금법 및 해외 파병부대 연장안 등 올해 일몰 법안의 연내 처리를 합의했다. 상황은 12월 10일 민주당이 대법원장 탄핵소추안을 가결한 뒤부터 급변했다.",
+          "url": "https://www.joongang.co.kr/article/25491080",
+          "source": "중앙일보",
+          "published": "2026-12-27 16:57",
+          "score": 26,
+          "keywords": [
+            "청년 고용",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": []
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "세차장에 걸어가라던 '모두의 AI'…답변 오류 개선 나서",
+          "lead": "(서울=연합뉴스) 이학범 기자 = SK텔레콤[017670]과 KT[030200], 카카오[035720]가 대국민 인공지능(AI) 서비스 '모두의...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261227046500017",
+          "source": "연합뉴스",
+          "published": "2026-12-27 17:39",
+          "score": 14,
+          "keywords": [],
+          "image": null,
+          "related": []
+        }
+      ]
+    }
+  ]
+}
