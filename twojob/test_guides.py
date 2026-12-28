@@ -42,6 +42,26 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_recurring_work_and_non_cash_rewards(self):
+        guides = load_articles()
+        for slug in ('warehouse', 'event', 'clip'):
+            meta, text = guides[slug]
+            self.assertIn('id="demand"', text)
+            self.assertNotIn('id="ai-case"', text)
+            html = render(meta)
+            if slug == 'clip':
+                self.assertIn('월 활동비 계산기', html)
+                self.assertEqual(html.count('data-period="'), 3)
+                self.assertIn('id="monthlyPoints"', html)
+                for name in ('monthlyGoal', 'monthlyNet', 'monthlyHourly'):
+                    self.assertNotIn(f'id="{name}"', html)
+                self.assertIn('2027년', meta['calc']['note'])
+            else:
+                self.assertEqual(meta['calc']['unit'], '일')
+                self.assertIn('공제 전 일급', html)
+                self.assertIn('왕복 이동', html)
+                self.assertIn('id="monthlyGoal"', html)
+
     def test_products_and_cleaning(self):
         guides = load_articles()
         cleaning = guides['cleaning'][0]

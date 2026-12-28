@@ -16,7 +16,8 @@ const cases = {
   exam:[75000,630], typing:[31332,420], shirts:[4296,360],
   korean:[28140,360], parking:[28000,80], wedding:[97000,690],
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
-  survey:[6075,120], driver:[110496,960], affiliate:[21170,120]
+  survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
+  warehouse:[264752,1440], event:[45000,300]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -152,4 +153,37 @@ test('설문 보상과 현금 교환 기준, 중간 종료 시간을 구분한�
   assert.deepEqual([below.balance, below.untilPayout, at.balance, at.untilPayout, at.net], [1999,1,2000,0,50]);
   assert.equal(monthlyPlan('survey', c, null, 6075).hourly,3037.5);
   assert.equal(monthlyPlan('survey', {...c,base:3}, null, 6075).hourly,2025);
+});
+
+test('근무 일수, 교통비, 대기 시간에 따라 월수입과 총시간이 각각 바뀐다', () => {
+  const w = config('warehouse'), e = config('event');
+  const partial = monthlyPlan('warehouse', w, null, 2);
+  assert.deepEqual([partial.net, partial.minutes], [132376, 720]);
+  const longRide = monthlyPlan('warehouse', {...w, cost:10000, prep:120}, null, 4);
+  assert.deepEqual([longRide.net, longRide.minutes], [224752, 1680]);
+  assert.equal(monthlyPlan('event', {...e, cost:0}, null, 1).net, 48000);
+  const double = monthlyPlan('event', e, 90000);
+  assert.deepEqual([double.n, double.minutes, double.hourly], [2n, 600, 9000]);
+  assert.equal(monthlyPlan('event', e, 90001).n, 3n);
+});
+
+test('네이버 클립의 2027년 기본 활동비는 기간별 달성 횟수에 따른 포인트다', () => {
+  const {clipPlan} = monthlyPlan;
+  const calc = require('./articles/clip/meta.json').calc;
+  assert.equal(monthlyPlan('clip', calc, 100000), null);
+  assert.equal(monthlyPlan('clip', calc, null, 9), null);
+  for (const [medium, n] of [['video', 3], ['post', 5]]) {
+    for (const [counts, completed, points] of [
+      [[0,0,0],0,0], [[n-1,n-1,n-1],0,0], [[0,0,3*n],1,20000],
+      [[0,n+1,2*n-1],2,50000], [[n,n,n],3,90000], [[999,999,999],3,90000]
+    ]) {
+      const plan = clipPlan({medium, counts});
+      assert.deepEqual([plan.completed, plan.points], [completed, points]);
+      assert.equal(plan.total, counts.reduce((a,b) => a+b, 0));
+    }
+  }
+  for (const counts of [[0,1], [-1,0,1], [1,2.2,3], [0,0,1000], [3,3,null]]) {
+    assert.equal(clipPlan({medium:'video',counts}), null);
+  }
+  assert.equal(clipPlan({medium:'mixed', counts:[3,3,3]}), null);
 });

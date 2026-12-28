@@ -119,3 +119,14 @@
     & .m-time span { width: 100%; }
   }
 }
+
+#read .m-clip {
+  & .m-patterns, & .m-periods { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  & .m-periods { margin:18px 0; }
+  & .m-periods label { color:var(--text); font-size:14px; font-weight:650; text-align:center; }
+  & .m-periods input { display:block; margin:6px 0; width:100%; text-align:center; }
+  & .m-periods span { font-size:13px; color:var(--muted); }
+  & .m-periods [data-met="true"] span { color:var(--hl); font-weight:750; }
+  & #monthlyPoints { color:var(--hl); }
+  & #clipPrompt { display:block; line-height:1.6; }
+}

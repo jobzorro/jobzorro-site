@@ -13,6 +13,10 @@ OPTIONS = {
               "팔린 건마다 따로 일하지 않았다면 건당 시간은 0분으로 두세요. 촬영과 등록 시간은 월 추가 시간에 넣어요."),
     "excel": ("주문 건수", (0, 1, 4, 8, 16), "상담·작업·검수", "작업비",
               "수식 여러 개를 묶어 주문받았다면 묶음 전체를 한 건으로 보고 정산액과 작업 시간을 함께 바꿔 주세요."),
+    "event": ("근무 일수", (0, 1, 2, 3, 4), "행사 근무", "일급",
+              "하루 일급이 같은 날만 넣어요. 행사 준비와 철수도 근무시간에 포함하고, 공고를 찾고 지원한 시간은 월 추가 시간에 더하세요."),
+    "warehouse": ("근무 일수", (0, 1, 2, 3, 4), "센터 근무", "일급",
+                  "일급과 근무시간이 같은 날만 넣어요. 출퇴근과 셔틀 대기 시간은 왕복 시간에 넣고, 일급에 포함되지 않은 수당은 별도로 확인하세요."),
     "exam": ("근무 횟수", (0, 1, 2, 3, 4), "집합부터 종료·왕복", "일급",
              "일급이 같은 날끼리 세세요. 집합부터 끝나는 시각까지 점심시간을 포함하고, 왕복 교통비와 추가로 든 식비는 건별 비용에 넣어요."),
     "wedding": ("근무 횟수", (0, 1, 2, 4, 8), "현장·왕복", "일급",
@@ -74,13 +78,13 @@ def _settings(meta):
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
-        inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding"} else "수수료 뺀 정산액", "원/" + unit))
-    inputs.extend([field("cost", "건별 비용", "원/" + unit),
+        inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse"} else "수수료 뺀 정산액", "원/" + unit))
+    inputs.extend([field("cost", "하루 추가 비용" if slug in {"warehouse", "event"} else "건별 비용", "원/" + unit),
                    field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
                    field("base", "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
-        inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery"}), 10080))
+        inputs.append(field("prep", {"pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -95,6 +99,10 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "event": ("cost", "하루 왕복 교통비",
+              ((3000, "대중교통", "3,000원"), (0, "추가 지출 없음", "0원"))),
+    "warehouse": ("prep", "하루 출퇴근과 셔틀 대기 시간",
+                  ((60, "왕복 1시간", "대기 포함"), (120, "왕복 2시간", "대기 포함"))),
     "driver": ("fixed", "여덟 번 귀가하는 교통비만 든다면",
                ((16000, "매번 버스", "16,000원"), (32000, "하루만 택시", "32,000원"))),
     "affiliate": ("fixed", "이번 달 비용이 후기용 물건값뿐이라면",
@@ -115,9 +123,50 @@ def _assumptions(slug):
             f'<div class="m-buttons m-choices" role="group" aria-label="{caption}">{buttons}</div>')
 
 
+def _comparison():
+    return """<details id="monthCompare"><summary>다른 투잡의 월수입과 비교</summary><div class="inside">
+  <p class="fine" id="compareMode"></p><div id="compareRows"></div>
+</div></details>"""
+
+
+def _clip_points(cfg):
+    # Separate non-withdrawable rewards from cash, without manufacturing a price per video.
+    fields = "".join(
+        f'<label>{period}<input type="number" data-period="{i}" min="0" max="999" value="{n}" '
+        f'inputmode="numeric" step="1" required autocomplete="off"><span></span></label>'
+        for i, (period, n) in enumerate(zip(("1~10일", "11~20일", "21일~말일"), (0, 0, 9))))
+    return f"""<div id="calculator" class="m-clip" role="region" aria-labelledby="monthTitle">
+<div class="m-header"><b id="monthTitle">월 활동비 계산기</b>
+<button type="button" id="openMonthlyCompare" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
+<p class="fine">{escape(cfg['note'])}</p>
+<div class="m-modes" role="group" aria-label="보상 기준">
+<button type="button" data-clip-type="video" aria-pressed="true">동영상</button>
+<button type="button" data-clip-type="post" aria-pressed="false">사진과 글</button></div>
+<div id="clipPrompt" class="m-label"></div>
+<div class="m-buttons m-patterns" role="group" aria-label="올리는 시기 바꾸기">
+<button type="button" data-pattern="1">월말에 몰아서</button>
+<button type="button" data-pattern="2">두 번에 나눠서</button>
+<button type="button" data-pattern="3">세 번에 나눠서</button>
+</div>
+<div class="m-periods" role="group" aria-label="기간별로 올린 개수">{fields}</div>
+<div id="monthlyOutput" role="status" aria-live="polite" aria-atomic="true">
+<p id="monthError" hidden>기간마다 0부터 999까지 정수를 입력해 주세요.</p>
+<div id="monthValues" hidden>
+<div class="m-headline"><div><span>이달의 기본 활동비</span><b id="monthlyPoints"></b></div>
+<div><span>기준을 채운 기간</span><b id="clipCount"></b></div></div>
+<p id="basis" class="fine"></p></div>
+<noscript>계산기를 쓰려면 자바스크립트를 켜 주세요.</noscript></div>
+<p id="clipGoal" class="fine"></p><p id="storageNote" class="fine" hidden></p>
+{_comparison()}
+<nav class="m-links" aria-label="계산 근거"><a href="#demand">기간별 기준</a><a href="#pay">활동비 확인</a><a href="#evidence">자료 출처</a></nav>
+</div>"""
+
+
 def render(meta):
     slug = meta["slug"]
     cfg = meta["calc"]
+    if cfg.get("kind") == "clip-points":
+        return _clip_points(cfg)
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     amount = unit == "원"
@@ -131,6 +180,9 @@ def render(meta):
     else:
         math_notes = "한 건의 정산액에서 건별 비용을 빼고 완료 수량을 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요."
         goal_notes = "목표를 정하면 월 고정비를 더해 건당 남는 돈으로 나누고 수량은 올림해요. 원화는 합산한 뒤 반올림하고, 부족액은 원 단위로 올려요."
+    if unit == "일":
+        math_notes = "일급에서 하루에 드는 비용을 뺀 뒤 일한 날 수를 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요."
+        goal_notes = "목표에 월 고정비를 더한 뒤 하루에 남는 돈으로 나눠요. 나머지가 있으면 하루 더 일해야 해요."
     if slug == "driver":
         # The story compares one fixed fare on eight evenings. Only the total is editable.
         fare = 15812
@@ -158,7 +210,7 @@ def render(meta):
   {_assumptions(slug)}
 </div>
 <div id="goalBox" hidden>
-  <div class="m-label"><span>얼마를 남기고 싶나요?</span><span>모든 글에 적용</span></div>
+  <div class="m-label"><span>얼마를 남기고 싶나요?</span><span>현금 수입에 적용</span></div>
   <div class="m-buttons" role="group" aria-label="목표 월수입 선택">{goals}<button type="button" aria-controls="customRow" aria-expanded="false" id="customButton">직접 입력</button></div>
   <div id="customRow" class="m-field" hidden><input type="text" id="monthlyGoal" inputmode="numeric" autocomplete="off" aria-label="목표 월수입 원" maxlength="14" placeholder="금액 입력"><span>원</span></div>
 </div>
@@ -187,9 +239,7 @@ def render(meta):
   <p class="fine">{math_notes}</p>
   <p class="fine">{goal_notes}</p>
 </div></details>
-<details id="monthCompare"><summary>다른 투잡의 월수입과 비교</summary><div class="inside">
-  <p class="fine" id="compareMode"></p><div id="compareRows"></div>
-</div></details>
-<p class="fine">{"지급 기준은 금액만 비교해요. 지급 시기와 공제액, 계좌 등록 여부에 따라 입금액이 달라질 수 있어요." if amount else "입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요."}</p>
+{_comparison()}
+<p class="fine">{"지급 기준은 금액만 비교해요. 지급 시기와 공제액, 계좌 등록 여부에 따라 입금액이 달라질 수 있어요." if amount else "입력한 날짜에 모두 일한다고 가정했어요. 실제로 일할 수 있는 날과 통장에 들어오는 금액은 달라질 수 있어요." if unit == "일" else "입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요."}</p>
 <nav class="m-links" aria-label="계산 근거"><a href="#demand">수입과 수요</a><a href="#pay">정산 조건</a><a href="#evidence">자료 출처</a></nav>
 </div>"""

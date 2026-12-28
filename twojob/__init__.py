@@ -31,24 +31,28 @@ def load_articles(posts=None):
             if not meta[field]:
                 raise ValueError(f'{slug}: {field} 누락')
         calc = meta['calc']
-        keys = ['quantity','cost','fixed','minutes','base']
-        keys += ['price','rate'] if slug == 'notion' else ['pay']
-        if (not all(isinstance(calc[k], (float, int)) and calc[k] >= 0 for k in keys)
-                or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
-                or not calc['unit'] or not calc['note']):
-            raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
-        if calc['unit'] == '원':
-            # The quantity is a monthly amount. No rate per view, post or image is assumed.
-            if (calc['pay'] != 1 or calc['cost'] or calc['minutes'] or calc['quantity'] > 100000000
-                    or (('threshold' in calc or slug == 'blog') and
-                        (type(calc.get('threshold')) is not int or calc['threshold'] <= 0))):
-                raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
-        if 'exampleLimit' in calc or 'exampleNote' in calc:
-            if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
-                    or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):
-                raise ValueError(f'{slug}: 본문 예시의 최대 수량과 안내를 함께 확인하세요')
-        if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
-            raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
+        if calc.get('kind') == 'clip-points':
+            if (slug != 'clip' or set(calc) != {'kind', 'note'} or not calc['note']):
+                raise ValueError(f'{slug}: 현금 수입과 별도로 활동 포인트를 계산하세요')
+        else:
+            keys = ['quantity','cost','fixed','minutes','base']
+            keys += ['price','rate'] if slug == 'notion' else ['pay']
+            if (not all(isinstance(calc[k], (float, int)) and calc[k] >= 0 for k in keys)
+                    or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
+                    or not calc['unit'] or not calc['note']):
+                raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
+            if calc['unit'] == '원':
+                # The quantity is a monthly amount. No rate per view, post or image is assumed.
+                if (calc['pay'] != 1 or calc['cost'] or calc['minutes'] or calc['quantity'] > 100000000
+                        or (('threshold' in calc or slug == 'blog') and
+                            (type(calc.get('threshold')) is not int or calc['threshold'] <= 0))):
+                    raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
+            if 'exampleLimit' in calc or 'exampleNote' in calc:
+                if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
+                        or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):
+                    raise ValueError(f'{slug}: 본문 예시의 최대 수량과 안내를 함께 확인하세요')
+            if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
+                raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
         article = features.INSERT.sub(lambda m: features.teaser(posts[m[1]], slug), article)
         sections = {i for i, _ in HEADINGS.findall(article)}
         if article.count(MARK) != 1 or not {'work','demand','pay','start','evidence'} <= sections:
@@ -66,13 +70,17 @@ def save_button(meta):
     <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M5 4a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v17l-7-5-7 5Z"/></svg><span>저장</span></button>'''
 
 
+def calculator_title(meta):
+    return '월 활동비 계산기' if meta['calc'].get('kind') == 'clip-points' else '월수입 계산기'
+
+
 def card(meta):
     slug = meta['slug']
     tokens = esc(' '.join([meta['title'], meta['category'], *meta['tags']]))
     return f'''<li class="tj-card" data-topic="{esc(meta['category'])}" data-tokens="{tokens}" data-id="{slug}">
       <div><small>{esc(meta['category'])}</small>{save_button(meta)}</div>
       <a href="/twojob/{slug}/"><b>{esc(meta['title'])} <span>↗</span></b><p>{esc(meta['summary'])}</p></a>
-      <a class="tj-calc-link" href="/twojob/{slug}/#calculator">월수입 계산하기 →</a></li>'''
+      <a class="tj-calc-link" href="/twojob/{slug}/#calculator">{calculator_title(meta).replace('계산기','계산하기')} →</a></li>'''
 
 
 def catalog(guides, all_meta):
@@ -118,7 +126,7 @@ def catalog(guides, all_meta):
 def story(meta, article, all_meta):
     from .calculator import render
     slug = meta['slug']
-    headings = [(i or 'calculator', esc(unescape(re.sub('<[^>]+>', '', t))) or '월수입 계산기')
+    headings = [(i or 'calculator', esc(unescape(re.sub('<[^>]+>', '', t))) or calculator_title(meta))
                 for i, t in HEADINGS.findall(article)]
     ai_link = '<a href="#ai-case">AI 활용</a>' if any(i == 'ai-case' for i, _ in headings) else ''
     options = ''.join(f'<option value="{i}">{t}</option>' for i, t in headings)
@@ -138,7 +146,7 @@ def story(meta, article, all_meta):
         <a href="#evidence">출처 보기</a></div>
         <p role="status" class="tj-status"></p>
         <div class="tj-quick"><select aria-label="이 글의 목차" id="tj-jump"><option value="">목차</option>{options}</select>
-          {ai_link}<a href="#calculator">월수입 계산기 ↓</a></div>
+          {ai_link}<a href="#calculator">{calculator_title(meta)} ↓</a></div>
         {article.replace(MARK, render(meta))}
         <div class="tj-more">{more}<a href="/twojob/#catalog">투잡 전체 보기 →</a></div>
       </article>

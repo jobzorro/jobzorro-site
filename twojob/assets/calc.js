@@ -3,6 +3,7 @@
   // Keep the cent-denominated price, two-decimal exchange rate and both
   // percentage fees exact through the ceiling division for a monthly goal.
   function monthlyPlan(id, cfg, goal, volume = null) {
+    if (cfg.kind === 'clip-points') return null;
     const scale = 100000000n;
     const principal = id === 'notion'
       ? (BigInt(Math.round(cfg.price * 100)) * 92n - 4000n) * BigInt(Math.round(cfg.rate * 100)) * 99n
@@ -30,8 +31,19 @@
       remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
   }
 
+  // Npay activity rewards for the three 2027 reporting periods. Cash goals never use these points.
+  function clipPlan({medium, counts}) {
+    if (!['video', 'post'].includes(medium) || !Array.isArray(counts) || counts.length !== 3 ||
+        !counts.every(n => Number.isInteger(n) && n >= 0 && n <= 999)) return null;
+    const minimum = medium === 'video' ? 3 : 5;
+    const completed = counts.filter(n => n >= minimum).length;
+    return { minimum, completed, total: counts.reduce((a,b) => a+b, 0),
+      points: [0, 20000, 50000, 90000][completed] };
+  }
+
   if (typeof document === 'undefined') {
     module.exports = monthlyPlan;
+    module.exports.clipPlan = clipPlan;
     return;
   }
   const calculator = document.querySelector('#read #calculator');
@@ -43,6 +55,7 @@
   const current = articles.find(meta => meta.slug === slug);
   const unit = current.calc.unit;
   const byAmount = unit === '원';
+  const byDay = unit === '일';
   const fields = all('#monthSettings input');
   const quantity = find('#monthlyCount');
   const custom = find('#monthlyGoal');
@@ -106,6 +119,7 @@
   }
   const defaults = meta => {
     const c = meta.calc;
+    if (c.kind === 'clip-points') return { medium: 'video', counts: [0,0,9] };
     const prep = c.prep ?? 0, extra = c.extra ?? 0;
     const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
       job: c.minutes - prep - extra, prep, extra };
@@ -119,6 +133,7 @@
     let saved;
     try { saved = JSON.parse(read('sessionStorage', termsStore(meta.slug))); } catch { return cfg; }
     if (!saved) return cfg;
+    if (meta.calc.kind === 'clip-points') return clipPlan(saved) ? saved : cfg;
     for (const key of Object.keys(cfg)) {
       if (meta.calc.unit === '원' && ['pay','cost','job','prep','extra'].includes(key)) continue;
       if (key === 'threshold' && meta.slug !== 'blog') continue;
@@ -167,14 +182,15 @@
   // These are the schedules in the articles. Allow readers to try other schedules.
   function scheduleNote(meta, count) {
     const {exampleLimit, exampleNote} = meta.calc;
+    if (meta.calc.unit === '일' && count > 31) return '한 달은 길어도 31일이에요. 이 근무 일수는 한 달에 채울 수 없어요.';
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
   }
   function comparison(cfg, valid, waiting) {
     const root = find('#compareRows');
     root.replaceChildren();
     output('compareMode', waiting ? '목표 월수입을 정하면 같은 목표로 비교할 수 있어요.'
-      : mode === 'goal' ? '목표 ' + shortMoney(goal) + '을 남기려면 필요한 물량이나 비용 차감 전 수입이에요.'
-      : '글마다 입력한 조건으로 계산한 세전 월수입이에요. 예시로 쓴 수량과 금액은 독자의 예상 실적과 다를 수 있어요.');
+      : mode === 'goal' ? '목표 ' + shortMoney(goal) + '을 남기려면 필요한 물량이나 비용 차감 전 수입이에요. 현금으로 찾을 수 없는 포인트는 제외해요.'
+      : '글마다 입력한 조건으로 계산한 세전 월수입이에요. 현금으로 찾을 수 없는 포인트는 따로 표시해요.');
     if (waiting) return;
     for (const meta of [current, ...articles.filter(a => a !== current)]) {
       const here = meta === current;
@@ -185,7 +201,10 @@
       name.textContent = meta.title + (here ? ' · 지금 읽는 글' : ' ↗');
       const result = document.createElement('span');
       if (here && !valid) result.textContent = '입력값을 확인해 주세요.';
-      else {
+      else if (meta.calc.kind === 'clip-points') {
+        const points = clipPlan(values).points;
+        result.textContent = '2027년 선발 시 Npay ' + format(points) + 'P · 현금 월수입에서 제외';
+      } else {
         const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
         if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
@@ -218,10 +237,10 @@
           ['최소 지급액', won(cfg.threshold)]);
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
-    } else entries.push(['건당 정산액', exactWon(plan.unitPay)], ['건별 비용을 뺀 금액', exactWon(plan.margin)],
-      ['수수료 차감 후 월 정산액', won(plan.afterFees)],
-      ['건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
-      ['세전 월수입', won(plan.net)], ['물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
+    } else entries.push([byDay ? '일급' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
+      [byDay ? '공제 전 급여 합계' : '수수료 차감 후 월 정산액', won(plan.afterFees)],
+      [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
+      ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
       ['월 추가 시간', duration(cfg.base * 60)]);
     for (const [title, value] of entries) {
       const row = document.createElement('div');
@@ -355,8 +374,8 @@
     if (note) gap = [gap, note].filter(Boolean).join(' ');
     output('gap', gap);
     find('#gap').hidden = !gap;
-    const terms = [source(current, cfg), '1' + unit + ' 정산 ' + exactWon(plan.unitPay),
-      '건별 비용 ' + won(cfg.cost), '월 고정비 ' + won(cfg.fixed)];
+    const terms = [source(current, cfg), (byDay ? '일급 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
+      (byDay ? '하루 비용 ' : '건별 비용 ') + won(cfg.cost), '월 고정비 ' + won(cfg.fixed)];
     if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
     if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
     if (cfg.base) terms.push('월 추가 ' + duration(cfg.base * 60));
@@ -364,6 +383,84 @@
     breakdown(cfg, plan);
   }
 
+  function initClip() {
+    const inputs = all('[data-period]');
+    const types = all('[data-clip-type]');
+    const choices = all('[data-pattern]');
+    let medium;
+    const pattern = count => {
+      const min = medium === 'post' ? 5 : 3;
+      const total = 3 * min;
+      return count === 3 ? [min, min, min] : count === 2
+        ? [0, Math.floor(total / 2), Math.ceil(total / 2)] : [0, 0, total];
+    };
+    function updateClip() {
+      // Comparing cash jobs from here respects the last cash calculator view.
+      mode = goal && read('sessionStorage', viewStore) !== 'volume' ? 'goal' : 'volume';
+      const counts = inputs.map(el => el.valueAsNumber);
+      const cfg = { medium, counts };
+      const plan = clipPlan(cfg);
+      const video = medium === 'video';
+      const mediumName = video ? '동영상' : '사진과 글로 쓴 게시물';
+      const unitName = video ? '편' : '개';
+      const min = video ? 3 : 5;
+      output('clipPrompt', mediumName + ' ' + (3*min) + unitName + '의 일정을 고르거나 아래 숫자를 바꿔 보세요.');
+      types.forEach(b => pressed(b, b.dataset.clipType === medium));
+      choices.forEach(b => pressed(b, pattern(+b.dataset.pattern).every((n,i) => counts[i] === n)));
+      inputs.forEach((el,i) => {
+        const met = counts[i] >= min;
+        el.setAttribute('aria-invalid', String(!el.validity.valid));
+        el.parentElement.dataset.met = String(el.validity.valid && met);
+        el.nextElementSibling.textContent = !el.validity.valid ? '입력 확인' : met ? '달성' : (min - counts[i]) + unitName + ' 부족';
+      });
+      find('#monthError').hidden = !!plan;
+      find('#monthValues').hidden = !plan;
+      if (plan) {
+        output('monthlyPoints', format(plan.points) + 'P');
+        output('clipCount', plan.completed + ' / 3');
+        output('basis', '총 ' + format(plan.total) + unitName + ' · 각 기간에 ' + min + unitName + ' 이상 올리면 그 기간을 한 번만 세요.');
+        storeTab(termsStore(slug), JSON.stringify(cfg));
+      }
+      output('clipGoal', 'Npay 포인트는 현금으로 인출할 수 없어요. ' +
+        (goal ? '설정한 월 목표 ' + shortMoney(goal) + '에는 포함하지 않아요.' : '현금 월수입과 따로 표시해요.'));
+      if (find('#monthCompare').open) comparison(cfg, !!plan, false);
+    }
+    function setCounts(counts) {
+      inputs.forEach((el,i) => { el.value = counts[i]; });
+      updateClip();
+    }
+    function restoreClip() {
+      const saved = load(current);
+      medium = saved.medium;
+      goal = savedGoal();
+      setCounts(saved.counts);
+    }
+    inputs.forEach(el => el.addEventListener('input', updateClip));
+    choices.forEach(b => { b.onclick = () => setCounts(pattern(+b.dataset.pattern)); });
+    types.forEach(b => { b.onclick = () => {
+      if (medium === b.dataset.clipType) return;
+      const selected = choices.find(el => el.getAttribute('aria-pressed') === 'true');
+      medium = b.dataset.clipType;
+      setCounts(pattern(selected ? +selected.dataset.pattern : 1));
+    }; });
+    find('#monthCompare').addEventListener('toggle', updateClip);
+    window.addEventListener('pageshow', e => { if (e.persisted) restoreClip(); });
+    window.addEventListener('storage', e => {
+      if (e.key === goalStore || e.key === null) { goal = savedGoal(); updateClip(); }
+    });
+    restoreClip();
+  }
+
+  find('#openMonthlyCompare').onclick = () => {
+    const details = find('#monthCompare');
+    details.open = true;
+    details.querySelector('summary').focus({ preventScroll: true });
+    details.scrollIntoView({ block: 'start' });
+  };
+  if (current.calc.kind === 'clip-points') {
+    initClip();
+    return;
+  }
   for (const b of all('[data-method]')) b.onclick = () => chooseMode(b.dataset.method);
   for (const b of all('[data-goal]')) b.onclick = () => {
     saveGoal(Number(b.dataset.goal));
@@ -416,12 +513,6 @@
   find('#monthCompare').addEventListener('toggle', event => {
     if (event.target.open) update();
   });
-  find('#openMonthlyCompare').onclick = () => {
-    const details = find('#monthCompare');
-    details.open = true;
-    details.querySelector('summary').focus({ preventScroll: true });
-    details.scrollIntoView({ block: 'start' });
-  };
   document.getElementById('dRecalc')?.addEventListener('click', () => {
     chooseMode('volume');
     quantity.focus({ preventScroll: true });
