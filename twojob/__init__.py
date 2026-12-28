@@ -37,6 +37,11 @@ def load_articles(posts=None):
                 or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
                 or not calc['unit'] or not calc['note']):
             raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
+        if calc['unit'] == '원':
+            # The quantity is a monthly amount. No rate per view, post or image is assumed.
+            if (calc['pay'] != 1 or calc['cost'] or calc['minutes'] or calc['quantity'] > 100000000
+                    or type(calc.get('threshold')) is not int or calc['threshold'] <= 0):
+                raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
         if 'exampleLimit' in calc or 'exampleNote' in calc:
             if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
                     or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):

@@ -14,7 +14,8 @@ const cases = {
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
   cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
   exam:[75000,630], typing:[31332,420], shirts:[4296,360],
-  korean:[28140,360], parking:[28000,80], wedding:[97000,690]
+  korean:[28140,360], parking:[28000,80], wedding:[97000,690],
+  blog:[599,120], elements:[4845,60], delivery:[16776,480]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -94,4 +95,38 @@ test('웨딩홀 근무일과 주차 이용일, 체험과 정규 수업을 구분
     assert.equal(monthlyPlan(id, {...c,cost:c.pay}, 1000), null);
   }
   assert.equal(monthlyPlan('parking',config('parking'),150000).n,22n);
+});
+
+test('도보 배달은 배달이 없는 날의 대기 시간과 가방 비용도 센다', () => {
+  const d = config('delivery');
+  for (const [n,fixed,net,time] of [[0,0,0,240],[0,15000,-15000,240],[4,0,8388,360],
+      [7,15000,-321,450],[8,15000,1776,480]]) {
+    const p = monthlyPlan('delivery', {...d,fixed}, null, n);
+    assert.deepEqual([p.net,p.minutes],[net,time]);
+  }
+  const target = monthlyPlan('delivery',d,100000);
+  assert.equal(target.n,48n);
+  assert.equal(target.fewer,1441n);
+});
+
+test('이번 달 지출은 손익에만, 이월 잔액은 지급 기준에만 반영한다', () => {
+  for (const [id,income,prior,fixed,net,balance,until] of [
+    ['blog',599,49500,3000,-2401,50099,0],
+    ['blog',599,49400,0,599,49999,1],
+    ['blog',3032,0,3000,32,3032,46968],
+    ['elements',7009,20908,0,7009,27917,72083],
+    ['elements',4845,0,5000,-155,4845,95155],
+    ['elements',0,0,5000,-5000,0,100000]
+  ]) {
+    const p = monthlyPlan(id,{...config(id),prior,fixed},null,income);
+    assert.deepEqual([p.net,p.balance,p.untilPayout],[net,balance,until]);
+  }
+  for (const id of ['blog','elements']) {
+    const c = config(id);
+    for (const near of [-1,0,1]) {
+      const p = monthlyPlan(id,{...c,prior:c.threshold-50},null,50+near);
+      assert.equal(p.untilPayout,Math.max(0,-near));
+    }
+    assert.equal(monthlyPlan(id,{...c,prior:90000,fixed:3000},100000).n,103000n);
+  }
 });

@@ -48,7 +48,7 @@
   & :is(.m-buttons, .m-pets) {
     display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 9px;
   }
-  & .m-pets { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  & :is(.m-pets, .m-amounts) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   & :is(.m-buttons, .m-pets) button {
     padding: 6px 1px; border: 1px solid var(--line); border-radius: 9px;
     color: var(--text); background: var(--surface); font-size: 14px;
@@ -102,7 +102,7 @@
     text-decoration: underline; text-underline-offset: 4px;
   }
   @container calculator (max-width: 400px) {
-    & .m-pets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    & :is(.m-pets, .m-amounts) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     & #goalBox .m-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     & #customButton { grid-column: 1 / -1; }
     & .m-buttons { gap: 4px; }

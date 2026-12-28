@@ -21,6 +21,12 @@ OPTIONS = {
                "정산이 확정된 정규 수업만 세세요. 수수료율이 바뀌면 한 번에 받은 평균 금액을 원화로 넣어요. 체험 수업과 프로필 작성 시간은 월 추가 시간에 더해요."),
     "parking": ("유료 이용 건수", (0, 1, 4, 10, 20), "연락·이용 내역 확인", "주차비",
                 "내가 현금으로 받는 건만 세세요. 이용 시간마다 요금이 다르면 한 건당 평균 정산액을 넣어요. 시간은 내가 직접 관리한 시간만 넣으세요."),
+    "delivery": ("배달 건수", (0, 1, 4, 7, 8), "배달·이동", "배달료",
+                 "배달료에서 이미 뺀 비용은 다시 빼지 마세요. 대기와 귀가에 따로 쓴 시간은 배달을 못 한 날까지 합쳐서 월 추가 시간에 넣어요."),
+    "blog": ("광고 수입", (0, 173, 599, 3032), "", "잔액",
+             "이번 달 비용과 글을 쓰거나 고친 시간을 합쳐 보세요. 지난달까지 쌓인 돈 중 이미 지급되거나 전환된 금액은 잔액에서 빼세요."),
+    "elements": ("그림 수입", (0, 4845, 5248, 7009), "", "잔액",
+                 "이번 달 제작과 관리에 쓴 돈과 시간을 합쳐 보세요. 지난달까지 쌓인 돈 중 아직 지급받지 않은 금액만 잔액에 넣어요."),
     "typing": ("주문 건수", (0, 1, 2, 4, 8), "본문·표 입력", "작업비",
                "페이지 수와 표 개수가 같아도 글자 수에 따라 시간이 달라져요. 한 주문 전체의 작업비에서 수수료를 뺀 뒤 입력하세요."),
     "shirts": ("판매량", (0, 1, 2, 3, 10), "판매 후 응대", "디자인 수익",
@@ -43,12 +49,19 @@ def _settings(meta):
 
     def field(key, caption, suffix, low=0, high=100000000, step=1):
         mode = "numeric" if step == 1 else "decimal"
-        value = job_minutes if key == "job" else cfg[key]
+        value = job_minutes if key == "job" else (0 if key == "prior" else cfg[key])
         return (f'<label>{caption} <small>{suffix}</small>'
                 f'<input type="number" name="{key}" id="m-{key}" data-title="{caption}" '
                 f'inputmode="{mode}" step="{step}" min="{low}" max="{high}" '
                 f'value="{value}" required autocomplete="off"></label>')
 
+    if cfg["unit"] == "원":
+        inputs = [field("fixed", "이번 달에 쓴 비용", "원"),
+                  field("base", "이번 달에 쓴 시간", "시간", 0, 744, .01),
+                  field("prior", "지난달까지 남은 잔액", "원")]
+        if slug == "blog":
+            inputs.append(field("threshold", "설정한 최소 지급액", "원", 50000, 10000000))
+        return "".join(inputs)
     inputs = []
     if slug == "notion":
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
@@ -60,7 +73,7 @@ def _settings(meta):
                    field("base", "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
         inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean"}), 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -78,7 +91,15 @@ def render(meta):
     cfg = meta["calc"]
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
-    volumes = "".join(f'<button type="button" data-volume="{v}">{v}{unit}</button>' for v in presets)
+    amount = unit == "원"
+    volumes = "".join(f'<button type="button" data-volume="{v}">{v:,}{unit}</button>' for v in presets)
+    if amount:
+        math_notes = ("이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요. "
+                      "계좌 지급 기준을 따질 때는 개인 비용을 빼기 전 수입에 지난달 잔액을 더해요.")
+        goal_notes = "목표액에 이번 달 비용을 더하면 필요한 수입이 돼요. 사용 횟수나 조회수에 따라 단가가 달라져 필요한 작업량과 시간은 알 수 없어요."
+    else:
+        math_notes = "한 건의 정산액에서 건별 비용을 빼고 완료 수량을 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요."
+        goal_notes = "목표를 정하면 월 고정비를 더해 건당 남는 돈으로 나누고 수량은 올림해요. 원화는 합산한 뒤 반올림하고, 부족액은 원 단위로 올려요."
     if slug == "korean":
         # Regular lessons earn money. Trial lessons only add to preparation and teaching time.
         lessons = [(0, 2, "예약<br>없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
@@ -90,14 +111,14 @@ def render(meta):
 <div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
 <p class="fine"><strong>첫 설정</strong> · {escape(cfg["note"])}</p>
 <div class="m-modes" role="group" aria-label="계산 방식">
-  <button type="button" data-method="volume" aria-pressed="true">{measure}{"으로" if measure == "판매량" else "로"} 계산</button>
+  <button type="button" data-method="volume" aria-pressed="true">{measure}{"으로" if amount or measure == "판매량" else "로"} 계산</button>
   <button type="button" data-method="goal" aria-pressed="false">목표 월수입</button>
 </div>
 <div id="volumeBox">
   <div class="m-label"><label for="monthlyCount">이번 달 {measure}</label><span id="remembered"></span></div>
-  <div class="m-field"><input type="number" id="monthlyCount" inputmode="numeric" min="0" max="1000000" step="1" value="{cfg['quantity']}" required autocomplete="off"><span>{unit}</span></div>
+  <div class="m-field"><input type="number" id="monthlyCount" inputmode="numeric" min="0" max="{100000000 if amount else 1000000}" step="1" value="{cfg['quantity']}" required autocomplete="off"><span>{unit}</span></div>
   {'<p class="fine">아래 예시를 누르면 정규 수업 횟수와 월 추가 시간이 함께 바뀌어요. 정규만 4회인 달에는 초기 준비 시간도 뺐어요.</p>' if slug == 'korean' else ''}
-  <div class="m-buttons" role="group" aria-label="월 {measure} 예시">{volumes}</div>
+  <div class="m-buttons{" m-amounts" if amount else ""}" role="group" aria-label="월 {measure} 예시">{volumes}</div>
 </div>
 <div id="goalBox" hidden>
   <div class="m-label"><span>얼마를 남기고 싶나요?</span><span>모든 글에 적용</span></div>
@@ -107,7 +128,7 @@ def render(meta):
 <div id="monthlyOutput" role="status" aria-live="polite" aria-atomic="true">
   <p class="m-message" id="monthError" hidden></p>
   <div id="monthValues" hidden>
-    <div class="m-headline"><div><span>월수입 · 세전</span><b id="monthlyNet"></b></div><div><span id="qtyLabel"></span><b id="monthlyUnits"></b></div></div>
+    <div class="m-headline"><div><span id="netLabel">월수입 · 세전</span><b id="monthlyNet"></b></div><div><span id="qtyLabel"></span><b id="monthlyUnits"></b></div></div>
     <p class="m-message" id="gap" hidden></p>
     <p class="fine" id="basis"></p>
     <div class="m-time"><span>{"관리 시간" if slug == "parking" else "총시간"} <b id="monthlyHours"></b></span><span>{"관리 1시간당" if slug == "parking" else "시간당"} <b id="monthlyHourly"></b></span></div>
@@ -122,16 +143,16 @@ def render(meta):
   {_pet_rates() if slug == 'pet' else ''}
   <div class="m-inputs">{_settings(meta)}</div>
   <button type="button" id="resetJob">이 글의 예시 조건으로 초기화</button>
-  <p class="fine">목표는 이 브라우저에 저장해요. 물량과 작업 조건은 이 탭에서 글마다 따로 기억해요. 초기화해도 공통 목표는 유지돼요.</p>
+  <p class="fine">목표는 이 브라우저에 저장해요. 글별 입력값은 이 탭에서 따로 기억해요. 초기화해도 공통 목표는 유지돼요.</p>
 </div></details>
 <details id="monthNotes"><summary>계산 내역과 가정 보기</summary><div class="inside">
   <div id="breakdown"></div>
-  <p class="fine">한 건의 정산액에서 건별 비용을 빼고 완료 수량을 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요.</p>
-  <p class="fine">목표를 정하면 월 고정비를 더해 건당 남는 돈으로 나누고 수량은 올림해요. 원화는 합산한 뒤 반올림하고, 부족액은 원 단위로 올려요.</p>
+  <p class="fine">{math_notes}</p>
+  <p class="fine">{goal_notes}</p>
 </div></details>
 <details id="monthCompare"><summary>다른 투잡의 월수입과 비교</summary><div class="inside">
   <p class="fine" id="compareMode"></p><div id="compareRows"></div>
 </div></details>
-<p class="fine">입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요.</p>
+<p class="fine">{"지급 기준은 금액만 비교해요. 지급 시기와 공제액, 계좌 등록 여부에 따라 입금액이 달라질 수 있어요." if amount else "입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요."}</p>
 <nav class="m-links" aria-label="계산 근거"><a href="#demand">수입과 수요</a><a href="#pay">정산 조건</a><a href="#evidence">자료 출처</a></nav>
 </div>"""

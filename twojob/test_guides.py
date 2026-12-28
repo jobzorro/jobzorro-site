@@ -84,6 +84,22 @@ class GuideTest(unittest.TestCase):
         lesson_buttons = re.findall(r'data-volume="(\d+)" data-base="(\d+)"', render(guides['korean'][0]))
         self.assertEqual(lesson_buttons, [('0', '2'), ('0', '6'), ('2', '4'), ('3', '3'), ('4', '0')])
 
+    def test_variable_earnings(self):
+        guides = load_articles()
+        for slug, threshold in [('blog', 50000), ('elements', 100000)]:
+            meta, article = guides[slug]
+            settings = render(meta)
+            self.assertEqual(meta['calc']['threshold'], threshold)
+            self.assertNotIn('1건', settings)
+            self.assertIn('id="m-prior"', settings)
+            self.assertEqual('id="m-threshold"' in settings, slug == 'blog')
+            self.assertIn('data-volume="0"', settings)
+            self.assertNotIn('id="ai-case"', article)
+        rows = [int(v) for v in re.findall(r'<meter [^>]*value="(\d+)"', guides['blog'][1])]
+        self.assertEqual(rows, [3032, 1044, 2500, 173, 1669, 319, 318, 2047, 599])
+        self.assertEqual(sum(rows), 11701)
+        self.assertEqual(guides['delivery'][0]['calc']['exampleLimit'], 8)
+
     def test_lesson(self):
         post = features.read_cases()['korean']
         self.assertEqual(post['url'], '/twojob/korean/#ai-case')

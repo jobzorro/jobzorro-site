@@ -527,3 +527,6 @@ h2,h3,.dek{text-wrap:pretty}
 .tj-story .shirt-switch button{border:1px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px;padding:6px;font-size:16px;line-height:1.35;font-weight:680;color:var(--ink)}
 .tj-story .shirt-switch button[aria-pressed=true]{background:var(--lime);border-color:transparent;color:#1b2b0f}
 .tj-story #read #shirt-sales tbody tr:nth-child(3){background:var(--shade);color:var(--hl);font-weight:700}
+
+#read .ad-history meter { display:block; width:100%; height:18px; accent-color:var(--hl) }
+#read .ad-history tbody :is(td,th) { padding-block:6px }

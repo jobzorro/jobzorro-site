@@ -21,7 +21,11 @@
     const net = unscale(total);
     const gap = BigInt(goal ?? 0) * scale - total;
     const shortage = v => v > 0n ? (v + scale - 1n) / scale : 0n;
-    return { n, required, minutes, durationPerUnit, net, afterFees: unscale(principal * n),
+    // Previous unpaid earnings count toward payout eligibility, never toward this month's profit.
+    const afterFees = unscale(principal * n);
+    const balance = cfg.threshold ? (cfg.prior ?? 0) + afterFees : null;
+    const untilPayout = balance === null ? null : Math.max(0, cfg.threshold - balance);
+    return { n, required, minutes, durationPerUnit, net, afterFees, balance, untilPayout,
       unitPay: unscale(principal), margin: unscale(margin), hourly: minutes > 0 ? net * 60 / minutes : null,
       remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
   }
@@ -38,6 +42,7 @@
   const slug = document.querySelector('#read').dataset.slug;
   const current = articles.find(meta => meta.slug === slug);
   const unit = current.calc.unit;
+  const byAmount = unit === '원';
   const fields = all('#monthSettings input');
   const quantity = find('#monthlyCount');
   const custom = find('#monthlyGoal');
@@ -104,6 +109,7 @@
     const prep = c.prep ?? 0, extra = c.extra ?? 0;
     const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
       job: c.minutes - prep - extra, prep, extra };
+    if (c.unit === '원') return { ...cfg, pay: c.pay, prior: 0, threshold: c.threshold };
     if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
     return { ...cfg, pay: c.pay };
   };
@@ -114,11 +120,13 @@
     try { saved = JSON.parse(read('sessionStorage', termsStore(meta.slug))); } catch { return cfg; }
     if (!saved) return cfg;
     for (const key of Object.keys(cfg)) {
+      if (meta.calc.unit === '원' && ['pay','cost','job','prep','extra'].includes(key)) continue;
+      if (key === 'threshold' && meta.slug !== 'blog') continue;
       const value = saved[key];
       const decimal = ['base', 'rate', 'price'].includes(key);
       const max = { base: 744, rate: 100000, price: 9999, job: 10080, prep: 10080,
-        extra: 10080, quantity: 1000000 }[key] ?? 100000000;
-      const min = { price: .99, rate: 1 }[key] ?? 0;
+        extra: 10080, threshold: 10000000, quantity: meta.calc.unit === '원' ? 100000000 : 1000000 }[key] ?? 100000000;
+      const min = { price: .99, rate: 1, threshold: 50000 }[key] ?? 0;
       if (!Number.isFinite(value) || value < min || value > max) return defaults(meta);
       if (decimal ? Math.abs(value * 100 - Math.round(value * 100)) > 1e-6 : !Number.isInteger(value)) {
         return defaults(meta);
@@ -165,8 +173,8 @@
     const root = find('#compareRows');
     root.replaceChildren();
     output('compareMode', waiting ? '목표 월수입을 정하면 같은 목표로 비교할 수 있어요.'
-      : mode === 'goal' ? '목표 ' + shortMoney(goal) + '에 필요한 최소 물량과 그때의 세전 월수입이에요.'
-      : '글마다 입력한 물량과 조건으로 계산한 세전 월수입이에요. 예시 물량은 평균 실적이 아니에요.');
+      : mode === 'goal' ? '목표 ' + shortMoney(goal) + '을 남기려면 필요한 물량이나 비용 차감 전 수입이에요.'
+      : '글마다 입력한 조건으로 계산한 세전 월수입이에요. 예시로 쓴 수량과 금액은 독자의 예상 실적과 다를 수 있어요.');
     if (waiting) return;
     for (const meta of [current, ...articles.filter(a => a !== current)]) {
       const here = meta === current;
@@ -179,7 +187,11 @@
       if (here && !valid) result.textContent = '입력값을 확인해 주세요.';
       else {
         const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
-        result.textContent = source(meta, values) + ' · ' + (plan
+        if (meta.calc.unit === '원') {
+          result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
+            ? '비용을 빼기 전 ' + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            : '세전 ' + won(plan.net) + ' · ' + duration(plan.minutes));
+        } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
             + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
@@ -198,7 +210,12 @@
       const usd = Number(plan.n) * cfg.price;
       entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
     }
-    entries.push(['건당 정산액', exactWon(plan.unitPay)], ['건별 비용을 뺀 금액', exactWon(plan.margin)],
+    if (byAmount) {
+      entries.push([mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입', won(plan.afterFees)],
+        ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
+      if (mode === 'volume') entries.push(['이전 잔액', won(cfg.prior)], ['누적 잔액', won(plan.balance)],
+        ['최소 지급액', won(cfg.threshold)], ['이번 달에 쓴 시간', duration(plan.minutes)]);
+    } else entries.push(['건당 정산액', exactWon(plan.unitPay)], ['건별 비용을 뺀 금액', exactWon(plan.margin)],
       ['수수료 차감 후 월 정산액', won(plan.afterFees)],
       ['건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
       ['세전 월수입', won(plan.net)], ['물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
@@ -219,6 +236,34 @@
       root.append(note);
     }
   }
+  function showAmount(cfg, plan, volume) {
+    // Even a valid income target says nothing about the traffic or working time it will take.
+    output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
+    output('monthlyNet', won(plan.net));
+    output('qtyLabel', volume ? '누적 잔액' : '필요한 ' + calculator.dataset.measure);
+    output('monthlyUnits', won(volume ? plan.balance : plan.afterFees));
+    const info = [];
+    if (volume) {
+      info.push('계좌 지급 기준 ' + won(cfg.threshold) + (plan.untilPayout
+        ? '까지 ' + won(plan.untilPayout) + ' 남았어요.' : '을 채웠어요.'));
+      if (goal !== null) info.push(plan.remaining
+        ? '월 목표까지 ' + won(Number(plan.remaining)) + ' 부족해요.' : '월 목표를 달성해요.');
+      output('basis', source(current, cfg) + ' · 이번 달 수입 ' + won(plan.afterFees)
+        + ' · 비용 ' + won(cfg.fixed) + ' · 이전 잔액 ' + won(cfg.prior));
+      output('monthlyHours', duration(plan.minutes));
+      output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
+    } else {
+      const gap = plan.afterFees - cfg.quantity;
+      info.push(gap > 0 ? '입력한 수입 ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
+        : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
+      output('basis', '이번 달 비용 ' + won(cfg.fixed) + ' 포함 · '
+        + (slug === 'blog' ? '조회수만으로 광고 수입을 알 수 없어 글 수와 시간을 계산하지 않아요.'
+          : '그림을 쓸 때마다 받는 금액이 달라 필요한 그림 수와 시간을 계산하지 않아요.'));
+    }
+    find('.m-time').hidden = !volume;
+    output('gap', info.join(' '));
+    find('#gap').hidden = false;
+  }
   function update() {
     goalControls();
     const volume = mode === 'volume';
@@ -230,7 +275,8 @@
     if (invalidGoal && custom.value.trim()) error = '목표 월수입을 1원부터 1억 원까지 정수로 입력해 주세요.';
     custom.setAttribute('aria-invalid', String(Boolean(error)));
     quantity.setAttribute('aria-invalid', String(volume && invalidCount));
-    if (volume && invalidCount) error = '이번 달 물량에 0부터 1,000,000까지 정수를 입력해 주세요.';
+    if (volume && invalidCount) error = byAmount ? '이번 달 수입을 0원부터 1억 원까지 정수로 입력해 주세요.'
+      : '이번 달 물량에 0부터 1,000,000까지 정수를 입력해 주세요.';
     cfg.quantity = invalidCount ? load(current).quantity : quantity.valueAsNumber;
     for (const field of fields) {
       const invalid = !field.validity.valid || !Number.isFinite(field.valueAsNumber);
@@ -260,8 +306,14 @@
     find('#breakdown').replaceChildren();
     if (!plan) {
       output('monthError', error || (waiting
-        ? '원하는 월수입을 고르거나 직접 입력하면 필요한 물량과 시간을 보여 드려요.'
+        ? (byAmount ? '원하는 월수입을 고르면 비용을 빼기 전에 얼마를 벌어야 할지 보여 드려요.'
+          : '원하는 월수입을 고르거나 직접 입력하면 필요한 물량과 시간을 보여 드려요.')
         : '한 건에 드는 비용이 정산액 이상이에요. 지금 조건으로는 더 일해도 목표를 채울 수 없어요.'));
+      return;
+    }
+    if (byAmount) {
+      showAmount(cfg, plan, volume);
+      breakdown(cfg, plan);
       return;
     }
     const count = n => format(n) + unit;
