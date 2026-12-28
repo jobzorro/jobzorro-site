@@ -98,6 +98,34 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn('threshold', guides['ebook'][0]['calc'])
         self.assertIn('35,000원', guides['ebook'][1])
 
+    def test_handler_market_serial(self):
+        guides = load_articles()
+        for slug, field in [('handler', 'pay'), ('market', 'fixed'), ('serial', 'pay')]:
+            meta, story = guides[slug]
+            self.assertEqual(render(meta).count(f'data-assumption="{field}"'), 2)
+            self.assertEqual('id="ai-case"' in story, slug == 'serial')
+        handler = render(guides['handler'][0])
+        for fee, cost, minutes in [(7000, 0, 60), (8000, 2000, 80)]:
+            self.assertIn(f'data-value="{fee}" data-cost="{cost}" data-job="{minutes}"', handler)
+        self.assertEqual(guides['handler'][0]['calc']['exampleLimit'], 8)
+        market = render(guides['market'][0])
+        for fixed in [35000, 5000]:
+            self.assertIn(f'data-assumption="fixed" data-value="{fixed}"', market)
+        self.assertEqual(guides['market'][0]['calc']['exampleLimit'], 12)
+        serial = render(guides['serial'][0])
+        for pay in (857, 670):
+            self.assertIn(f'data-assumption="pay" data-value="{pay}"', serial)
+
+    def test_serial_reference_passages_and_result(self):
+        example = features.read_cases()['serial']
+        self.assertTrue(example['inline'])
+        body = example['body']
+        self.assertIn('data-case-show="compare"', body)
+        self.assertIn('data-case-show="pages" hidden', body)
+        self.assertEqual(body.count('<mark>'), 2)
+        self.assertIn('목요일 아침, 손님이 녹색 코트를 찾아갔다.', body)
+        self.assertIn('어제 그가 남색 코트를 찾아갈 때', body)
+
     def test_shopper_snap_used(self):
         guides = load_articles()
         for slug, field in [('shopper', 'prep'), ('snap', 'pay'), ('used', 'pay')]:

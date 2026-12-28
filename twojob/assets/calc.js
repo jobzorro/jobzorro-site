@@ -31,12 +31,14 @@
       remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
   }
 
-  // In the example, the unsold copies cost 1,000 won each. A custom cost
-  // combines acquisition and packaging, so the purchase price is unknown.
-  function bookCashFlow(example, cfg, plan) {
-    if (cfg.cost !== example.cost || plan.n > example.exampleLimit) return null;
+  // A bracelet uses all of its materials upfront. Books only incur packaging
+  // at dispatch, so we only know the upfront portion in the original example.
+  function inventoryCashFlow(slug, example, cfg, plan) {
+    if (plan.n > example.exampleLimit) return null;
+    if (slug !== 'market' && (slug !== 'used' || cfg.cost !== example.cost)) return null;
     const left = example.exampleLimit - Number(plan.n);
-    return { left, cash: plan.net - left * 1000 };
+    const upfront = slug === 'market' ? cfg.cost : 1000;
+    return { left, cash: plan.net - left * upfront };
   }
 
   // Npay activity rewards for the three 2027 reporting periods. Cash goals never use these points.
@@ -52,7 +54,7 @@
   if (typeof document === 'undefined') {
     module.exports = monthlyPlan;
     module.exports.clipPlan = clipPlan;
-    module.exports.bookCashFlow = bookCashFlow;
+    module.exports.inventoryCashFlow = inventoryCashFlow;
     return;
   }
   const calculator = document.querySelector('#read #calculator');
@@ -189,7 +191,11 @@
   }
 
   // These are the schedules in the articles. Allow readers to try other schedules.
-  function scheduleNote(meta, count) {
+  function scheduleNote(meta, count, cfg) {
+    if (meta.slug === 'serial' && [857, 670].includes(cfg.pay)) {
+      if (count >= 10n) return '한 편에 1천 원이면 이번 달 판매만으로 출금 기준 1만 원을 채워요.';
+      return '한 편에 1천 원이고 이전 잔액이 없다면 출금 기준까지 ' + (10n - count) + '건 더 팔려야 해요.';
+    }
     const {exampleLimit, exampleNote} = meta.calc;
     if (meta.calc.unit === '일' && count > 31) return '한 달은 길어도 31일이에요. 이 근무 일수는 한 달에 채울 수 없어요.';
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
@@ -224,7 +230,7 @@
             + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
           : '남는 돈이 없어 목표를 채울 수 없어요.');
-        const note = plan && scheduleNote(meta, plan.n);
+        const note = plan && scheduleNote(meta, plan.n, values);
         if (note) result.textContent += ' · ' + note;
       }
       row.append(name, result);
@@ -234,7 +240,8 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
+    const incomeLabel = {handler: '세전 보상 합계', market: '결제 수수료 뺀 판매액', serial: '작가 몫 합계',
+      shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
     if (slug === 'notion') {
       const usd = Number(plan.n) * cfg.price;
       entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
@@ -341,7 +348,8 @@
     }
     for (const b of all('[data-assumption]')) {
       const sameJob = b.dataset.job === undefined || cfg.job === Number(b.dataset.job);
-      pressed(b, sameJob && cfg[b.dataset.assumption] === Number(b.dataset.value));
+      const sameCost = b.dataset.cost === undefined || cfg.cost === Number(b.dataset.cost);
+      pressed(b, sameJob && sameCost && cfg[b.dataset.assumption] === Number(b.dataset.value));
     }
     for (const b of all('[data-pet-fee]')) {
       pressed(b, cfg.pay === Number(b.dataset.petFee) && cfg.job === Number(b.dataset.petTime));
@@ -389,15 +397,16 @@
         gap = extra > 0 ? '목표보다 ' + won(extra) + ' 더 남아요.' : '월 목표를 달성해요.';
       }
     }
-    const note = scheduleNote(current, plan.n);
+    const note = scheduleNote(current, plan.n, cfg);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
-    const stock = slug === 'used' && volume && bookCashFlow(current.calc, cfg, plan);
+    const stock = volume && inventoryCashFlow(slug, current.calc, cfg, plan);
     if (stock) {
       const { left, cash } = stock;
       const change = cash === 0 ? '변하지 않아요.' : won(Math.abs(cash)) + (cash > 0 ? ' 늘어요.' : ' 줄어요.');
-      const when = plan.n ? '이번 달에 열 권을 1만 원에 사고 판매 대금을 모두 받았다면' : '이번 달에 열 권을 1만 원에 사기만 했다면';
+      const when = slug === 'market' ? '팔찌 12개에 들어간 재료비와 포장비를 모두 미리 냈다면'
+        : plan.n ? '이번 달에 열 권을 1만 원에 사고 판매 대금을 모두 받았다면' : '이번 달에 열 권을 1만 원에 사기만 했다면';
       gap = [gap, when + ', 현금은 ' + change,
-        left ? '아직 ' + left + '권이 남아 있어요.' : '열 권을 다 팔았어요.'].filter(Boolean).join(' ');
+        left ? '아직 ' + left + unit + (slug === 'market' ? '가' : '이') + ' 남아 있어요.' : '준비한 수량을 다 팔았어요.'].filter(Boolean).join(' ');
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
@@ -501,6 +510,7 @@
   for (const b of all('[data-assumption]')) b.onclick = () => {
     find('#m-' + b.dataset.assumption).value = b.dataset.value;
     if (b.dataset.job !== undefined) find('#m-job').value = b.dataset.job;
+    if (b.dataset.cost !== undefined) find('#m-cost').value = b.dataset.cost;
     update();
   };
   find('#customButton').onclick = () => {

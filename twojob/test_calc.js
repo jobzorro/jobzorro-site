@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  handler:[28000,300], market:[21000,840], serial:[8570,720],
   shopper:[37000,90], snap:[66000,180], used:[9900,120],
   label:[367705,1200], vend:[1302335,1320], video:[0,1200],
   extra:[97000,600], room:[-30000,720], ebook:[7000,120],
@@ -310,11 +311,41 @@ test('중고책은 팔린 책 원가만 빼고, 무료배송 예시의 이익은
 
 test('열 권 매입 후 판매량에 따른 현금 증감은 같은 원가 가정에서만 표시한다', () => {
   const c = config('used');
-  const flow = (n, cfg=c) => monthlyPlan.bookCashFlow(c, cfg, monthlyPlan('used', cfg, null, n));
+  const flow = (n, cfg=c) => monthlyPlan.inventoryCashFlow('used', c, cfg, monthlyPlan('used', cfg, null, n));
   assert.deepEqual(flow(0), {left:10, cash:-10000});
   assert.deepEqual(flow(3), {left:7, cash:2900});
   assert.deepEqual(flow(3, {...c,pay:1200}), {left:7, cash:-7000});
   assert.deepEqual(flow(10), {left:0, cash:33000});
   assert.equal(flow(11), null);
   assert.equal(flow(3, {...c,cost:1800}), null);
+});
+
+test('쏘카 핸들러는 귀가 비용과 일감을 찾은 시간도 포함한다', () => {
+  const c = config('handler');
+  const bus = monthlyPlan('handler', {...c,pay:8000,cost:2000,job:80}, null, 4);
+  assert.deepEqual([bus.net,bus.minutes], [24000,380]);
+  assert.equal(monthlyPlan('handler', c, null, 0).minutes,60);
+  assert.equal(monthlyPlan('handler', c, 100000).required,15n);
+});
+
+test('팔찌 열두 개를 만들어 놓으면 손익분기점과 현금을 회수하는 판매량이 다르다', () => {
+  const c = config('market');
+  for (const [sold,profit,cash] of [[0,-35000,-71000],[4,-7000,-31000],[5,0,-21000],[8,21000,9000],[12,49000,49000]]) {
+    const p = monthlyPlan('market', c, null, sold);
+    assert.deepEqual([p.net,p.minutes],[profit,840]);
+    assert.deepEqual(monthlyPlan.inventoryCashFlow('market',c,c,p), {left:12-sold,cash});
+  }
+  assert.equal(monthlyPlan.inventoryCashFlow('market',c,c,monthlyPlan('market',c,null,13)), null);
+  assert.equal(monthlyPlan('market', {...c,fixed:5000}, null, 8).net,51000);
+});
+
+test('유료 연재는 집필 회차와 구매 건수를 나누고 경로별 수수료를 반영한다', () => {
+  const c = config('serial');
+  assert.equal(monthlyPlan('serial', c, null, 0).minutes,720);
+  assert.equal(monthlyPlan('serial', c, null, 9).net,7713);
+  const search = {...c,pay:670};
+  for (const [n,expected] of [[10,6700],[12,8040],[13,8710]]) {
+    assert.equal(monthlyPlan('serial', search, null, n).net,expected);
+  }
+  assert.equal(monthlyPlan('serial', search, 8570).required,13n);
 });
