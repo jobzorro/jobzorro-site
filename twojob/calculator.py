@@ -27,6 +27,12 @@ OPTIONS = {
              "이번 달 비용과 글을 쓰거나 고친 시간을 합쳐 보세요. 지난달까지 쌓인 돈 중 이미 지급되거나 전환된 금액은 잔액에서 빼세요."),
     "elements": ("그림 수입", (0, 4845, 5248, 7009), "", "잔액",
                  "이번 달 제작과 관리에 쓴 돈과 시간을 합쳐 보세요. 지난달까지 쌓인 돈 중 아직 지급받지 않은 금액만 잔액에 넣어요."),
+    "survey": ("적립액", (0, 1950, 6075, 7816), "", "잔액",
+               "패널나우에서 1포인트를 1원으로 계산해요. 현금으로 바꾸기 전의 잔액과 이번 달에 새로 모은 금액을 구분해 주세요. 중간에 끝난 설문에 쓴 시간도 포함해요."),
+    "affiliate": ("추천 수수료", (0, 474, 21170, 85340), "", "",
+                  "구매 취소와 반품을 반영한 수수료를 입력하세요. 후기를 쓰려고 따로 산 물건값과 글을 쓴 시간도 넣어 보세요."),
+    "driver": ("운행 정산액", (0, 1, 4, 8), "", "",
+               "수수료와 보험료 등 이미 공제된 돈은 다시 빼지 마세요. 귀가 교통비와 다음 손님을 기다리거나 집에 오는 데 쓴 시간도 더해요."),
     "typing": ("주문 건수", (0, 1, 2, 4, 8), "본문·표 입력", "작업비",
                "페이지 수와 표 개수가 같아도 글자 수에 따라 시간이 달라져요. 한 주문 전체의 작업비에서 수수료를 뺀 뒤 입력하세요."),
     "shirts": ("판매량", (0, 1, 2, 3, 10), "판매 후 응대", "디자인 수익",
@@ -57,8 +63,9 @@ def _settings(meta):
 
     if cfg["unit"] == "원":
         inputs = [field("fixed", "이번 달에 쓴 비용", "원"),
-                  field("base", "이번 달에 쓴 시간", "시간", 0, 744, .01),
-                  field("prior", "지난달까지 남은 잔액", "원")]
+                  field("base", "이번 달에 쓴 시간", "시간", 0, 744, .01)]
+        if "threshold" in cfg:
+            inputs.append(field("prior", "지난달까지 남은 잔액", "원"))
         if slug == "blog":
             inputs.append(field("threshold", "설정한 최소 지급액", "원", 50000, 10000000))
         return "".join(inputs)
@@ -86,20 +93,49 @@ def _pet_rates():
     return f'<div class="m-pets" role="group" aria-label="펫봄 고양이 돌봄 예시">{buttons}</div>'
 
 
+# Use the same editable fields as the full settings. A choice changes just one assumption.
+ASSUMPTIONS = {
+    "driver": ("fixed", "여덟 번 귀가하는 교통비만 든다면",
+               ((16000, "매번 버스", "16,000원"), (32000, "하루만 택시", "32,000원"))),
+    "affiliate": ("fixed", "이번 달 비용이 후기용 물건값뿐이라면",
+                  ((0, "쓰던 물건", "0원"), (20000, "새로 산 물건", "20,000원"))),
+    "survey": ("base", "한 달에 20일 참여했다면",
+               ((2, "하루 6분", "총 2시간"), (3, "하루 9분", "총 3시간"))),
+}
+
+
+def _assumptions(slug):
+    if slug not in ASSUMPTIONS:
+        return ""
+    key, caption, options = ASSUMPTIONS[slug]
+    buttons = "".join(
+        f'<button type="button" data-assumption="{key}" data-value="{value}">{label}<br>{total}</button>'
+        for value, label, total in options)
+    return (f'<p class="m-label">{caption}</p>'
+            f'<div class="m-buttons m-choices" role="group" aria-label="{caption}">{buttons}</div>')
+
+
 def render(meta):
     slug = meta["slug"]
     cfg = meta["calc"]
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     amount = unit == "원"
+    particle = "으로" if (amount and slug != "affiliate") or measure == "판매량" else "로"
     volumes = "".join(f'<button type="button" data-volume="{v}">{v:,}{unit}</button>' for v in presets)
     if amount:
-        math_notes = ("이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요. "
-                      "계좌 지급 기준을 따질 때는 개인 비용을 빼기 전 수입에 지난달 잔액을 더해요.")
-        goal_notes = "목표액에 이번 달 비용을 더하면 필요한 수입이 돼요. 사용 횟수나 조회수에 따라 단가가 달라져 필요한 작업량과 시간은 알 수 없어요."
+        math_notes = "이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요."
+        if "threshold" in cfg:
+            math_notes += " 계좌 지급 기준을 따질 때는 개인 비용을 빼기 전 수입에 지난달 잔액을 더해요."
+        goal_notes = "목표액에 이번 달 비용을 더하면 필요한 수입이 돼요. 건마다 금액이 달라 필요한 작업량과 시간은 알 수 없어요."
     else:
         math_notes = "한 건의 정산액에서 건별 비용을 빼고 완료 수량을 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요."
         goal_notes = "목표를 정하면 월 고정비를 더해 건당 남는 돈으로 나누고 수량은 올림해요. 원화는 합산한 뒤 반올림하고, 부족액은 원 단위로 올려요."
+    if slug == "driver":
+        # The story compares one fixed fare on eight evenings. Only the total is editable.
+        fare = 15812
+        volumes = "".join(f'<button type="button" data-volume="{fare * n}">{n}건<br>{fare * n:,}원</button>'
+                          for n in presets)
     if slug == "korean":
         # Regular lessons earn money. Trial lessons only add to preparation and teaching time.
         lessons = [(0, 2, "예약<br>없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
@@ -111,7 +147,7 @@ def render(meta):
 <div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
 <p class="fine"><strong>첫 설정</strong> · {escape(cfg["note"])}</p>
 <div class="m-modes" role="group" aria-label="계산 방식">
-  <button type="button" data-method="volume" aria-pressed="true">{measure}{"으로" if amount or measure == "판매량" else "로"} 계산</button>
+  <button type="button" data-method="volume" aria-pressed="true">{measure}{particle} 계산</button>
   <button type="button" data-method="goal" aria-pressed="false">목표 월수입</button>
 </div>
 <div id="volumeBox">
@@ -119,6 +155,7 @@ def render(meta):
   <div class="m-field"><input type="number" id="monthlyCount" inputmode="numeric" min="0" max="{100000000 if amount else 1000000}" step="1" value="{cfg['quantity']}" required autocomplete="off"><span>{unit}</span></div>
   {'<p class="fine">아래 예시를 누르면 정규 수업 횟수와 월 추가 시간이 함께 바뀌어요. 정규만 4회인 달에는 초기 준비 시간도 뺐어요.</p>' if slug == 'korean' else ''}
   <div class="m-buttons{" m-amounts" if amount else ""}" role="group" aria-label="월 {measure} 예시">{volumes}</div>
+  {_assumptions(slug)}
 </div>
 <div id="goalBox" hidden>
   <div class="m-label"><span>얼마를 남기고 싶나요?</span><span>모든 글에 적용</span></div>
@@ -138,7 +175,7 @@ def render(meta):
 </div>
 <button type="button" id="clearGoal" hidden>모든 글의 목표 금액 지우기</button>
 <p id="storageNote" class="fine" hidden></p>
-<details id="monthSettings"><summary>{fees}·비용·시간 바꾸기</summary><div class="inside">
+<details id="monthSettings"><summary>{fees + "·" if fees else ""}비용·시간 바꾸기</summary><div class="inside">
   <p class="fine">{hint}</p>
   {_pet_rates() if slug == 'pet' else ''}
   <div class="m-inputs">{_settings(meta)}</div>

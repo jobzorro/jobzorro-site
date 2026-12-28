@@ -40,7 +40,8 @@ def load_articles(posts=None):
         if calc['unit'] == '원':
             # The quantity is a monthly amount. No rate per view, post or image is assumed.
             if (calc['pay'] != 1 or calc['cost'] or calc['minutes'] or calc['quantity'] > 100000000
-                    or type(calc.get('threshold')) is not int or calc['threshold'] <= 0):
+                    or (('threshold' in calc or slug == 'blog') and
+                        (type(calc.get('threshold')) is not int or calc['threshold'] <= 0))):
                 raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
         if 'exampleLimit' in calc or 'exampleNote' in calc:
             if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']

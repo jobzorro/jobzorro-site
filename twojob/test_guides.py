@@ -86,7 +86,7 @@ class GuideTest(unittest.TestCase):
 
     def test_variable_earnings(self):
         guides = load_articles()
-        for slug, threshold in [('blog', 50000), ('elements', 100000)]:
+        for slug, threshold in [('blog', 50000), ('elements', 100000), ('survey', 2000)]:
             meta, article = guides[slug]
             settings = render(meta)
             self.assertEqual(meta['calc']['threshold'], threshold)
@@ -99,6 +99,33 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(rows, [3032, 1044, 2500, 173, 1669, 319, 318, 2047, 599])
         self.assertEqual(sum(rows), 11701)
         self.assertEqual(guides['delivery'][0]['calc']['exampleLimit'], 8)
+
+    def test_monthly_totals_without_balance(self):
+        guides = load_articles()
+        for slug in ('affiliate', 'driver'):
+            meta, story = guides[slug]
+            page = render(meta)
+            self.assertNotIn('threshold', meta['calc'])
+            self.assertNotIn('id="m-prior"', page)
+            self.assertNotIn('잔액', page)
+            self.assertIn('id="m-fixed"', page)
+            self.assertIn('id="m-base"', page)
+            self.assertNotIn('id="m-job"', page)
+            self.assertIn(f'data-volume="{meta["calc"]["quantity"]}"', page)
+            self.assertNotIn('id="ai-case"', story)
+
+    def test_story_comparisons(self):
+        guides = load_articles()
+        for slug, key, choices in [('survey', 'base', ['2', '3']),
+                                   ('affiliate', 'fixed', ['0', '20000']),
+                                   ('driver', 'fixed', ['16000', '32000'])]:
+            meta, article = guides[slug]
+            page = render(meta)
+            self.assertEqual(re.findall(f'data-assumption="{key}" data-value="([0-9]+)"', page), choices)
+            self.assertEqual(int(choices[0]), meta['calc'][key])
+            self.assertIn('id="m-' + key + '"', page)
+            self.assertIn(f'data-volume="{meta["calc"]["quantity"]}"', page)
+        self.assertIn('data-volume="63248">4건', render(guides['driver'][0]))
 
     def test_lesson(self):
         post = features.read_cases()['korean']

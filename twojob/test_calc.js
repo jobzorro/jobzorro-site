@@ -15,7 +15,8 @@ const cases = {
   cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
   exam:[75000,630], typing:[31332,420], shirts:[4296,360],
   korean:[28140,360], parking:[28000,80], wedding:[97000,690],
-  blog:[599,120], elements:[4845,60], delivery:[16776,480]
+  blog:[599,120], elements:[4845,60], delivery:[16776,480],
+  survey:[6075,120], driver:[110496,960], affiliate:[21170,120]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -129,4 +130,26 @@ test('이번 달 지출은 손익에만, 이월 잔액은 지급 기준에만 �
     }
     assert.equal(monthlyPlan(id,{...c,prior:90000,fixed:3000},100000).n,103000n);
   }
+});
+
+test('기간별 수입에 지급 기준이 없는 경우에는 잔액을 따로 계산하지 않는다', () => {
+  for (const [slug, receipts, fixed, net] of [
+    ['driver',126496,32000,94496], ['driver',63248,16000,47248],
+    ['driver',0,16000,-16000], ['affiliate',21170,20000,1170],
+    ['affiliate',474,20000,-19526], ['affiliate',85340,0,85340]
+  ]) {
+    const values = {...config(slug), fixed};
+    const r = monthlyPlan(slug, values, null, receipts);
+    assert.deepEqual([r.net, r.balance, r.untilPayout], [net, null, null]);
+    assert.equal(monthlyPlan(slug, values, 100000).afterFees, 100000 + fixed);
+  }
+});
+
+test('설문 보상과 현금 교환 기준, 중간 종료 시간을 구분한다', () => {
+  const c = config('survey');
+  const below = monthlyPlan('survey', {...c,prior:1950}, null, 49);
+  const at = monthlyPlan('survey', {...c,prior:1950}, null, 50);
+  assert.deepEqual([below.balance, below.untilPayout, at.balance, at.untilPayout, at.net], [1999,1,2000,0,50]);
+  assert.equal(monthlyPlan('survey', c, null, 6075).hourly,3037.5);
+  assert.equal(monthlyPlan('survey', {...c,base:3}, null, 6075).hourly,2025);
 });
