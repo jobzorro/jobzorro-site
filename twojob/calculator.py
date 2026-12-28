@@ -15,6 +15,12 @@ OPTIONS = {
               "수식 여러 개를 묶어 주문받았다면 묶음 전체를 한 건으로 보고 정산액과 작업 시간을 함께 바꿔 주세요."),
     "exam": ("근무 횟수", (0, 1, 2, 3, 4), "집합부터 종료·왕복", "일급",
              "일급이 같은 날끼리 세세요. 집합부터 끝나는 시각까지 점심시간을 포함하고, 왕복 교통비와 추가로 든 식비는 건별 비용에 넣어요."),
+    "wedding": ("근무 횟수", (0, 1, 2, 4, 8), "현장·왕복", "일급",
+                "일급이 같은 날끼리 세세요. 현장에 있던 시간에 왕복 시간을 더해요. 보건증 발급에 돈을 썼다면 그달에만 월 고정비에 넣어요."),
+    "korean": ("정규 수업 횟수", (), "수업·준비·피드백", "수업료",
+               "정산이 확정된 정규 수업만 세세요. 수수료율이 바뀌면 한 번에 받은 평균 금액을 원화로 넣어요. 체험 수업과 프로필 작성 시간은 월 추가 시간에 더해요."),
+    "parking": ("유료 이용 건수", (0, 1, 4, 10, 20), "연락·이용 내역 확인", "주차비",
+                "내가 현금으로 받는 건만 세세요. 이용 시간마다 요금이 다르면 한 건당 평균 정산액을 넣어요. 시간은 내가 직접 관리한 시간만 넣으세요."),
     "typing": ("주문 건수", (0, 1, 2, 4, 8), "본문·표 입력", "작업비",
                "페이지 수와 표 개수가 같아도 글자 수에 따라 시간이 달라져요. 한 주문 전체의 작업비에서 수수료를 뺀 뒤 입력하세요."),
     "shirts": ("판매량", (0, 1, 2, 3, 10), "판매 후 응대", "디자인 수익",
@@ -48,13 +54,13 @@ def _settings(meta):
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
-        inputs.append(field("pay", "공제 전 일급" if slug == "exam" else "수수료 뺀 정산액", "원/" + unit))
+        inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding"} else "수수료 뺀 정산액", "원/" + unit))
     inputs.extend([field("cost", "건별 비용", "원/" + unit),
                    field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
                    field("base", "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
         inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing"}), 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -73,6 +79,12 @@ def render(meta):
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     volumes = "".join(f'<button type="button" data-volume="{v}">{v}{unit}</button>' for v in presets)
+    if slug == "korean":
+        # Regular lessons earn money. Trial lessons only add to preparation and teaching time.
+        lessons = [(0, 2, "예약<br>없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
+                   (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
+        volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
+                          for n, base, label in lessons)
     goals = "".join(f'<button type="button" data-goal="{g*10000}">{g}만</button>' for g in (10, 30, 50, 100))
     return f"""<div id="calculator" role="region" aria-labelledby="monthTitle" data-measure="{measure}">
 <div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
@@ -84,6 +96,7 @@ def render(meta):
 <div id="volumeBox">
   <div class="m-label"><label for="monthlyCount">이번 달 {measure}</label><span id="remembered"></span></div>
   <div class="m-field"><input type="number" id="monthlyCount" inputmode="numeric" min="0" max="1000000" step="1" value="{cfg['quantity']}" required autocomplete="off"><span>{unit}</span></div>
+  {'<p class="fine">아래 예시를 누르면 정규 수업 횟수와 월 추가 시간이 함께 바뀌어요. 정규만 4회인 달에는 초기 준비 시간도 뺐어요.</p>' if slug == 'korean' else ''}
   <div class="m-buttons" role="group" aria-label="월 {measure} 예시">{volumes}</div>
 </div>
 <div id="goalBox" hidden>
@@ -97,7 +110,7 @@ def render(meta):
     <div class="m-headline"><div><span>월수입 · 세전</span><b id="monthlyNet"></b></div><div><span id="qtyLabel"></span><b id="monthlyUnits"></b></div></div>
     <p class="m-message" id="gap" hidden></p>
     <p class="fine" id="basis"></p>
-    <div class="m-time"><span>총시간 <b id="monthlyHours"></b></span><span>시간당 <b id="monthlyHourly"></b></span></div>
+    <div class="m-time"><span>{"관리 시간" if slug == "parking" else "총시간"} <b id="monthlyHours"></b></span><span>{"관리 1시간당" if slug == "parking" else "시간당"} <b id="monthlyHourly"></b></span></div>
     <p class="m-message" hidden id="timeAlert">한 달이 31일이어도 744시간을 넘길 수 없어요. 단가와 작업 시간을 확인해 주세요.</p>
   </div>
   <noscript>계산기를 쓰려면 자바스크립트를 켜 주세요.</noscript>

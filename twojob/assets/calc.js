@@ -156,6 +156,11 @@
     update();
   }
 
+  // These are the schedules in the articles. Allow readers to try other schedules.
+  function scheduleNote(meta, count) {
+    const {exampleLimit, exampleNote} = meta.calc;
+    return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
+  }
   function comparison(cfg, valid, waiting) {
     const root = find('#compareRows');
     root.replaceChildren();
@@ -175,9 +180,12 @@
       else {
         const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
         result.textContent = source(meta, values) + ' · ' + (plan
-          ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net) + ' · ' + duration(plan.minutes)
+          ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
+            + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
           : '남는 돈이 없어 목표를 채울 수 없어요.');
+        const note = plan && scheduleNote(meta, plan.n);
+        if (note) result.textContent += ' · ' + note;
       }
       row.append(name, result);
       root.append(row);
@@ -224,13 +232,16 @@
     quantity.setAttribute('aria-invalid', String(volume && invalidCount));
     if (volume && invalidCount) error = '이번 달 물량에 0부터 1,000,000까지 정수를 입력해 주세요.';
     cfg.quantity = invalidCount ? load(current).quantity : quantity.valueAsNumber;
-    for (const b of all('[data-volume]')) pressed(b, !invalidCount && Number(b.dataset.volume) === cfg.quantity);
     for (const field of fields) {
       const invalid = !field.validity.valid || !Number.isFinite(field.valueAsNumber);
       field.setAttribute('aria-invalid', String(invalid));
       if (!error && invalid) error = field.dataset.title + ' 항목은 ' + format(+field.min) + '부터 '
         + format(+field.max) + '까지 ' + (field.step === '1' ? '정수를 입력해 주세요.' : '소수 둘째 자리까지 입력해 주세요.');
       cfg[field.name] = field.valueAsNumber;
+    }
+    for (const b of all('[data-volume]')) {
+      const sameBase = b.dataset.base === undefined || Number(b.dataset.base) === cfg.base;
+      pressed(b, !invalidCount && sameBase && Number(b.dataset.volume) === cfg.quantity);
     }
     if (!error && slug === 'shorts' && cfg.job + cfg.prep + cfg.extra === 0) {
       error = '한 편에 걸리는 시간을 합쳐서 1분 이상 입력해 주세요.';
@@ -275,6 +286,8 @@
         gap = extra > 0 ? '목표보다 ' + won(extra) + ' 더 남아요.' : '월 목표를 달성해요.';
       }
     }
+    const note = scheduleNote(current, plan.n);
+    if (note) gap = [gap, note].filter(Boolean).join(' ');
     output('gap', gap);
     find('#gap').hidden = !gap;
     const terms = [source(current, cfg), '1' + unit + ' 정산 ' + exactWon(plan.unitPay),
@@ -293,6 +306,7 @@
   };
   for (const b of all('[data-volume]')) b.onclick = () => {
     quantity.value = b.dataset.volume;
+    if (b.dataset.base !== undefined) find('#m-base').value = b.dataset.base;
     update();
   };
   find('#customButton').onclick = () => {

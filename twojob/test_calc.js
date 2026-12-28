@@ -13,7 +13,8 @@ function config(id) {
 const cases = {
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
   cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
-  exam:[75000,630], typing:[31332,420], shirts:[4296,360]
+  exam:[75000,630], typing:[31332,420], shirts:[4296,360],
+  korean:[28140,360], parking:[28000,80], wedding:[97000,690]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -76,4 +77,21 @@ test('시험 감독·타이핑·티셔츠의 월별 예시와 수입이 없는 �
   assert.equal(monthlyPlan('shirts',{...config('shirts'),fixed:0},null,2).net,19296);
   assert.equal(monthlyPlan('shirts',config('shirts'),4296).required,2n);
   assert.equal(monthlyPlan('shirts',config('shirts'),4297).required,3n);
+});
+
+test('웨딩홀 근무일과 주차 이용일, 체험과 정규 수업을 구분한다', () => {
+  for (const [id, rows] of Object.entries({
+    wedding:[[0,0,30],[1,97000,690],[2,194000,1350]],
+    parking:[[0,0,60],[4,28000,80],[20,140000,160],[4,18000,80,{fixed:10000}]],
+    korean:[[0,0,120,{base:2}],[0,0,360,{base:6}],[2,18760,360,{base:4}],
+      [3,28140,360],[4,37520,240,{base:0}]]
+  })) {
+    const c = config(id);
+    for (const [n, income, minutes, changes] of rows) {
+      const p = monthlyPlan(id, {...c, ...changes}, null, n);
+      assert.deepEqual([p.net,p.minutes],[income,minutes]);
+    }
+    assert.equal(monthlyPlan(id, {...c,cost:c.pay}, 1000), null);
+  }
+  assert.equal(monthlyPlan('parking',config('parking'),150000).n,22n);
 });

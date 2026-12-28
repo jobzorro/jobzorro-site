@@ -37,6 +37,10 @@ def load_articles(posts=None):
                 or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
                 or not calc['unit'] or not calc['note']):
             raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
+        if 'exampleLimit' in calc or 'exampleNote' in calc:
+            if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
+                    or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):
+                raise ValueError(f'{slug}: 본문 예시의 최대 수량과 안내를 함께 확인하세요')
         if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
             raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
         article = features.INSERT.sub(lambda m: features.teaser(posts[m[1]], slug), article)

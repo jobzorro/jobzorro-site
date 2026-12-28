@@ -12,6 +12,7 @@ import unittest
 from urllib.parse import urlsplit
 
 from build import _hashed
+from .calculator import render
 from . import clean_generated, generate, load_articles, features
 
 
@@ -71,6 +72,32 @@ class GuideTest(unittest.TestCase):
         self.assertEqual(len(rows), 9)
         self.assertEqual([(r[0], r[2], r[3]) for r in rows if r[1] == '소금빵'],
                          [('연못점', '12', '1800'), ('숲길점', '21', '1800')])
+
+    def test_schedules(self):
+        guides = load_articles()
+        for slug, limit, income in [('korean', 4, '28,140원'), ('wedding', 2, '97,000원'),
+                                    ('parking', 20, '28,000원')]:
+            meta, article = guides[slug]
+            self.assertEqual(meta['calc']['exampleLimit'], limit)
+            self.assertIn(income, article)
+            self.assertEqual('id="ai-case"' in article, slug == 'korean')
+        lesson_buttons = re.findall(r'data-volume="(\d+)" data-base="(\d+)"', render(guides['korean'][0]))
+        self.assertEqual(lesson_buttons, [('0', '2'), ('0', '6'), ('2', '4'), ('3', '3'), ('4', '0')])
+
+    def test_lesson(self):
+        post = features.read_cases()['korean']
+        self.assertEqual(post['url'], '/twojob/korean/#ai-case')
+        with (features.SOURCE / 'korean/media/lesson.csv').open(encoding='utf-8-sig') as f:
+            lessons = list(csv.reader(f))[1:]
+        self.assertEqual(len(lessons), 6)
+        panels = re.findall(r'<div data-case-show="call-(\d+)"[^>]*>(.*?)</div>', post['body'], re.S)
+        self.assertEqual(len(panels), len(lessons))
+        for i, ((number, panel), (title, note, staff, reply)) in enumerate(zip(panels, lessons), 1):
+            self.assertEqual(number, str(i))
+            self.assertIn(f'>{i}. {title}</button>', post['body'])
+            self.assertIn(f'<strong>{note}</strong>', panel)
+            self.assertIn(f'“{staff}”', panel)
+            self.assertIn(f'“{reply}”', panel.split('<details>')[1])
 
     def test_ai_examples(self):
         posts = features.read_cases()
@@ -204,7 +231,7 @@ class GuideTest(unittest.TestCase):
         for fact in ('새 사료', '물', '화장실', '놀이', '소파', '장난감', '퇴실'):
             self.assertIn(fact, message)
             self.assertIn(fact, log)
-        for slug in ('stock','products','excel','shorts','pet','typing'):
+        for slug in ('stock','products','excel','shorts','pet','typing','korean'):
             source = posts[slug]['body']
             self.assertLess(source.index('data-case-demo'),source.index('<blockquote'))
             for match in re.finditer('<blockquote', source):
@@ -258,6 +285,8 @@ class GuideTest(unittest.TestCase):
             paths = {'/twojob/'} | {f'/twojob/{slug}/' for slug in guides}
             posts = features.read_cases()
             reports = {p['url']:p for p in posts.values() if not p.get('inline')}
+            inline_media = {post['url'].split('#')[0]: f'/twojob/ai/{slug}/'
+                            for slug, post in posts.items() if post.get('inline')}
             paths.update(reports)
             paths.add(features.INDEX)
             self.assertEqual(paths, {'/' + e[0] for e in entries})
@@ -302,8 +331,8 @@ class GuideTest(unittest.TestCase):
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
                     slug = path.split('/')[2]
-                    with_ai = slug in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products', 'typing')
-                    inline = slug in ('pet', 'typing')
+                    with_ai = slug in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products', 'typing', 'korean')
+                    inline = slug in ('pet', 'typing', 'korean')
                     self.assertEqual(page.ids['ai-case'], int(with_ai))
                     self.assertEqual('data-case-demo' in text, inline)
                     self.assertEqual(any('tjguide-cases.' in url for url in page.assets), inline)
@@ -332,7 +361,7 @@ class GuideTest(unittest.TestCase):
                         self.assertTrue((out / target[1:]).read_bytes().startswith(b'PK'))
                         continue
                     if '/media/' in target:
-                        media_path = '/twojob/ai/typing/' if path == '/twojob/typing/' else path
+                        media_path = inline_media.get(path, path)
                         self.assertTrue(target.startswith(media_path + 'media/'))
                         self.assertTrue((out / target[1:]).is_file())
                         continue
