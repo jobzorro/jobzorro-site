@@ -98,6 +98,25 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn('threshold', guides['ebook'][0]['calc'])
         self.assertIn('35,000원', guides['ebook'][1])
 
+    def test_label_vend_video(self):
+        guides = load_articles()
+        for slug, field in [('label', 'base'), ('vend', 'fixed'), ('video', 'fixed')]:
+            meta, story = guides[slug]
+            calc = render(meta)
+            self.assertEqual(meta['calc']['unit'], '원')
+            self.assertNotIn('id="m-pay"', calc)
+            self.assertEqual(calc.count(f'data-assumption="{field}"'), 2)
+            self.assertNotIn('id="ai-case"', story)
+        self.assertIn('작업 보수로 계산', render(guides['label'][0]))
+        vend = render(guides['vend'][0])
+        for pct in (40, 45):
+            self.assertIn(f'data-volume="{4116300 * pct // 100}">매출의 {pct}%', vend)
+        video = guides['video'][1]
+        self.assertIn('2027년 2월 1일', video)
+        self.assertIn('id="watch-minutes"', video)
+        self.assertIn('806.82달러', video)
+        self.assertIn('813.08달러', video)
+
     def test_products_and_cleaning(self):
         guides = load_articles()
         cleaning = guides['cleaning'][0]

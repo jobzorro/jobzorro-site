@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  label:[367705,1200], vend:[1302335,1320], video:[0,1200],
   extra:[97000,600], room:[-30000,720], ebook:[7000,120],
   focus:[76000,360], flex:[60250,420], stickers:[14977,1200]
 };
@@ -253,4 +254,31 @@ test('전자책 집필 시간과 제작비는 판매량에 곱하지 않고 입�
     assert.deepEqual([p.afterFees,p.net,p.minutes,p.untilPayout], [n*7000,n*7000-1000,1320,null]);
   }
   assert.equal(monthlyPlan('ebook', c, 100000).required, 15n);
+});
+
+test('AI 답변 평가의 연습 시간은 보수를 늘리지 않는다', () => {
+  const c = config('label');
+  assert.equal(c.quantity, 28285 * 13);
+  const plan = h => monthlyPlan('label', {...c,base:h}, null, c.quantity);
+  assert.deepEqual([20,24].map(h => Math.round(plan(h).hourly)), [18385,15321]);
+  assert.equal(plan(24).net, plan(20).net);
+  assert.equal(monthlyPlan('label', {...c,base:4}, null, 0).minutes, 240);
+});
+
+test('자판기 상품 원가는 판매액에서 한 번만 빼고 비용은 매출이 없어도 남는다', () => {
+  const c = config('vend');
+  const month = (percent, fixed=c.fixed) => monthlyPlan('vend', {...c,fixed}, null, 4116300 * percent / 100);
+  assert.equal(month(45).afterFees, c.quantity);
+  assert.deepEqual([month(45).net,month(40).net], [1302335,1096520]);
+  assert.equal(month(45,950000).net,902335);
+  assert.equal(month(0).net,-550000);
+  assert.equal(monthlyPlan('vend', c,100000).required,650000n);
+});
+
+test('유튜브 영상 수입이 없어도 제작 시간과 도구 비용을 남긴다', () => {
+  const c = {...config('video'),fixed:20000};
+  const first = monthlyPlan('video', c, null, 0);
+  assert.deepEqual([first.net,first.minutes],[-20000,1200]);
+  assert.equal(monthlyPlan('video', c,null,50000).net,30000);
+  assert.equal(monthlyPlan('video', c,100000).required,120000n);
 });

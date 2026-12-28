@@ -518,11 +518,11 @@ h2,h3,.dek{text-wrap:pretty}
 .tj-story #read .order-proof tr.bread{background:var(--shade);color:var(--hl);font-weight:700}
 .tj-story #read .order-proof .order-csv small{font-size:14px;color:var(--muted)}
 
-.tj-story #exam-ride,.tj-story #read .shirt-output{background:var(--paper);margin:14px 0;padding:14px;border-radius:10px;font-size:16px;line-height:1.5;color:var(--ink)}
-.tj-story #exam-ride label{display:flex;justify-content:space-between;gap:8px}
-.tj-story #exam-ride input{width:100%;display:block;height:44px;accent-color:var(--hl);touch-action:pan-y}
-.tj-story #exam-ride output,.tj-story #read .shirt-output{display:block;font-weight:650}
-.tj-story #exam-ride b{color:var(--hl)}
+.tj-story :is(#exam-ride,#video-watch),.tj-story #read .shirt-output{background:var(--paper);margin:14px 0;padding:14px;border-radius:10px;font-size:16px;line-height:1.5;color:var(--ink)}
+.tj-story :is(#exam-ride,#video-watch) label{display:flex;justify-content:space-between;gap:8px}
+.tj-story :is(#exam-ride,#video-watch) input{width:100%;display:block;height:44px;accent-color:var(--hl);touch-action:pan-y}
+.tj-story :is(#exam-ride,#video-watch) output,.tj-story #read .shirt-output{display:block;font-weight:650}
+.tj-story :is(#exam-ride,#video-watch) b{color:var(--hl)}
 .tj-story .shirt-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0 12px}
 .tj-story .shirt-switch button{border:1px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px;padding:6px;font-size:16px;line-height:1.35;font-weight:680;color:var(--ink)}
 .tj-story .shirt-switch button[aria-pressed=true]{background:var(--lime);border-color:transparent;color:#1b2b0f}

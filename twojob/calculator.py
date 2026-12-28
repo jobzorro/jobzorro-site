@@ -3,6 +3,12 @@ from html import escape
 
 # The amounts and time budgets come from each article's metadata.
 OPTIONS = {
+    "label": ("작업 보수", (0, 367705, 600600), "", "",
+              "추천 보너스를 빼고 작업으로 받은 금액만 원화로 환산해요. 환전·송금 비용을 이미 뺐다면 중복해서 넣지 마세요. 과제를 준비하고 지침을 익힌 시간도 포함해요."),
+    "vend": ("원가를 뺀 돈", (0, 550000, 1646520, 1852335), "", "",
+             "판매액에서 팔린 상품의 원가를 먼저 빼세요. 이번 달 비용에는 자리 사용료와 전기료, 이동비 등 아직 빼지 않은 돈만 넣어요. 매입과 재고 보충, 청소 시간도 더해요."),
+    "video": ("영상 수입", (0, 50000, 100000, 200000), "", "",
+              "유튜브 스튜디오의 콘텐츠 수익에서 ‘동영상’을 고른 뒤 그달 금액을 원화로 넣어요. 이미 내 몫이므로 55%를 또 곱하지 마세요. 기획, 촬영, 편집과 댓글에 쓴 시간을 합쳐요."),
     "extra": ("촬영 일수", (0, 1, 2, 3, 4), "현장 대기·촬영", "출연료",
               "같은 일급으로 일한 날만 세세요. 집합부터 실제 해산까지 걸린 시간을 넣고, 지원과 의상 준비에 쓴 시간은 월 추가 시간에 더하세요."),
     "room": ("정산액", (0, 800000, 900000, 1000000), "", "",
@@ -118,6 +124,12 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "label": ("base", "설명을 읽고 연습하는 시간도 더해 보세요",
+              ((20, "작업만", "20시간"), (24, "준비 4시간 추가", "총 24시간"))),
+    "vend": ("fixed", "이번 달에 기계를 옮긴다면",
+             ((550000, "기본 비용", "55만 원"), (950000, "이전비 40만 원 추가", "95만 원"))),
+    "video": ("fixed", "한 달 동안 편집에 쓴 돈",
+              ((0, "무료 도구 사용", "0원"), (20000, "유료 도구 사용", "2만 원"))),
     "extra": ("job", "오전 10시에 모여서 몇 시에 끝나나요?",
               ((540, "저녁 7시", "예정대로"), (660, "밤 9시", "같은 일급 가정"))),
     "room": ("fixed", "한 달에 나간 돈",
@@ -201,7 +213,7 @@ def render(meta):
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     amount = unit == "원"
-    particle = "으로" if (amount and slug != "affiliate") or measure in {"판매량", "판매 수익"} else "로"
+    particle = "으로" if (amount and slug not in {"affiliate", "label"}) or measure in {"판매량", "판매 수익"} else "로"
     volumes = "".join(f'<button type="button" data-volume="{v}">{v:,}{unit}</button>' for v in presets)
     if amount:
         math_notes = "이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요."
@@ -214,6 +226,11 @@ def render(meta):
     if unit == "일":
         math_notes = "일급에서 하루에 드는 비용을 뺀 뒤 일한 날 수를 곱해요. 월 고정비는 한 번만 빼요. 시간당 금액은 세전 월수입을 총시간으로 나눠요."
         goal_notes = "목표에 월 고정비를 더한 뒤 하루에 남는 돈으로 나눠요. 나머지가 있으면 하루 더 일해야 해요."
+    if slug == "vend":
+        # The last two examples share one month's sales. Only the cost of goods changes.
+        labels = ("판매 없음", "기본 비용만큼", "매출의 40%", "매출의 45%")
+        volumes = "".join(f'<button type="button" data-volume="{n}">{label}<br>{n:,}원</button>'
+                          for n, label in zip(presets, labels))
     if slug == "driver":
         # The story compares one fixed fare on eight evenings. Only the total is editable.
         fare = 15812
@@ -229,7 +246,13 @@ def render(meta):
                    (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
         volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
                           for n, base, label in lessons)
-    if slug == "room":
+    if slug == "label":
+        payout_note = "일감을 신청한 달과 실제로 작업하고 돈을 받는 달이 다를 수 있어요."
+    elif slug == "vend":
+        payout_note = "상품 원가를 한 번만 빼세요. 수입이 없는 달에도 계약에 따라 자리 사용료가 나갈 수 있어요."
+    elif slug == "video":
+        payout_note = "이번 달 예상 수입이 그대로 확정된다고 가정해요. 이전 잔액과 실제 지급 시기는 따로 확인하세요."
+    elif slug == "room":
         payout_note = "이용을 마친 손님의 대여료에서 환불과 수수료를 뺀 금액으로 계산해요. 월세를 내기 전에 정산금이 들어오는지도 확인하세요."
     elif slug == "ebook":
         payout_note = "이번 달 판매로 생긴 작가 몫을 계산해요. 지난달 이월액과 입금 시기는 반영하지 않아요."

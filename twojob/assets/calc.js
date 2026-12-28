@@ -263,7 +263,8 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    output('qtyLabel', showBalance ? '누적 잔액' : (volume ? '비용 차감 전 ' : '필요한 ') + calculator.dataset.measure);
+    const amountLabel = slug === 'vend' ? '원가를 뺀 돈' : '비용 차감 전 ' + calculator.dataset.measure;
+    output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
     output('monthlyUnits', won(showBalance ? plan.balance : plan.afterFees));
     const info = [];
     if (volume) {
@@ -271,8 +272,10 @@
         ? '까지 ' + won(plan.untilPayout) + ' 남았어요.' : '을 채웠어요.'));
       if (goal !== null) info.push(plan.remaining
         ? '월 목표까지 ' + won(Number(plan.remaining)) + ' 부족해요.' : '월 목표를 달성해요.');
-      output('basis', source(current, cfg) + ' · 이번 달 수입 ' + won(plan.afterFees)
-        + ' · 비용 ' + won(cfg.fixed) + (showBalance ? ' · 이전 잔액 ' + won(cfg.prior) : ''));
+      const costNote = slug === 'vend' && cfg.base === current.calc.base
+        ? ' · 방문과 이동만 22시간 가정, 주문·반품 시간 별도' : '';
+      output('basis', source(current, cfg) + (slug === 'vend' ? ' · 원가를 뺀 돈 ' : ' · 이번 달 수입 ') + won(plan.afterFees)
+        + ' · 비용 ' + won(cfg.fixed) + (showBalance ? ' · 이전 잔액 ' + won(cfg.prior) : '') + costNote);
       output('monthlyHours', duration(plan.minutes));
       output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
     } else {
@@ -280,6 +283,9 @@
       info.push(gap > 0 ? '입력한 수입 ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
+        label: '과제마다 보수와 배정량이 달라 필요한 작업 건수와 시간을 계산하지 않아요.',
+        vend: '상품 원가를 빼고 남아야 하는 금액이에요. 품목마다 원가가 달라 필요한 판매 개수는 계산하지 않아요.',
+        video: '광고가 표시된 횟수와 단가가 달라 필요한 조회수나 영상 수를 계산하지 않아요.',
         room: '팀마다 이용 시간과 대여료가 달라 필요한 예약 수와 청소 시간은 계산하지 않아요.',
         blog: '조회수만으로 광고 수입을 알 수 없어 글 수와 시간을 계산하지 않아요.',
         stickers: '작가 등급과 제작 방식에 따라 정산율이 달라 필요한 판매 건수와 시간을 계산하지 않아요.',
