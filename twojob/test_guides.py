@@ -78,6 +78,26 @@ class GuideTest(unittest.TestCase):
         self.assertIn('13,954원', story)
         self.assertIn('5,023원', story)
 
+    def test_extra_room_ebook(self):
+        guides = load_articles()
+        for key, unit, assumption in [('extra', '일', 'job'), ('room', '원', 'fixed'), ('ebook', '권', 'base')]:
+            meta, story = guides[key]
+            self.assertEqual(meta['calc']['unit'], unit)
+            self.assertEqual(render(meta).count(f'data-assumption="{assumption}"'), 2)
+            self.assertNotIn('id="ai-case"', story)
+        extra = render(guides['extra'][0])
+        self.assertIn('공제 전 일급', extra)
+        self.assertRegex(extra, r'id="m-job"[^>]*value="540"')
+        self.assertRegex(extra, r'id="m-prep"[^>]*value="60"')
+        room = render(guides['room'][0])
+        for teams in (0, 8, 9, 10):
+            self.assertIn(f'data-volume="{teams*100000}" data-base="{teams*1.5:g}"', room)
+        self.assertNotIn('id="m-pay"', room)
+        ebook = render(guides['ebook'][0])
+        self.assertIn('한 권당 작가 몫', ebook)
+        self.assertNotIn('threshold', guides['ebook'][0]['calc'])
+        self.assertIn('35,000원', guides['ebook'][1])
+
     def test_products_and_cleaning(self):
         guides = load_articles()
         cleaning = guides['cleaning'][0]

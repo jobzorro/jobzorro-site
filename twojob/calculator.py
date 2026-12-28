@@ -3,6 +3,12 @@ from html import escape
 
 # The amounts and time budgets come from each article's metadata.
 OPTIONS = {
+    "extra": ("촬영 일수", (0, 1, 2, 3, 4), "현장 대기·촬영", "출연료",
+              "같은 일급으로 일한 날만 세세요. 집합부터 실제 해산까지 걸린 시간을 넣고, 지원과 의상 준비에 쓴 시간은 월 추가 시간에 더하세요."),
+    "room": ("정산액", (0, 800000, 900000, 1000000), "", "",
+             "이용을 마친 팀의 대여료에서 환불과 수수료를 뺀 합계예요. 예시 버튼은 한 팀당 10만 원과 90분으로 계산해요. 직접 입력할 때는 청소·이동·연락 시간과 실제 지출도 바꿔 주세요."),
+    "ebook": ("판매량", (0, 1, 2, 4, 5), "판매 후 응대", "작가 몫",
+              "한 권당 작가 몫이 같은 판매만 세세요. 글을 쓰고 표지를 만들고 책을 알린 시간은 이번 달에 쓴 만큼만 넣어요. 출간할 때 한 번만 쓴 돈도 그달에만 빼세요."),
     "focus": ("참석 횟수", (0, 1, 2, 3), "좌담회 참여", "사례비",
               "같은 시간과 사례비로 참여한 조사만 세세요. 상품권은 빼고, 선정되지 않은 조사까지 포함해 신청과 사전 통화에 쓴 시간을 더하세요."),
     "flex": ("근무 일수", (0, 1, 2, 3, 4), "배송·분류", "배송비",
@@ -71,6 +77,9 @@ def _settings(meta):
                 f'inputmode="{mode}" step="{step}" min="{low}" max="{high}" '
                 f'value="{value}" required autocomplete="off"></label>')
 
+    if slug == "room":
+        return (field("fixed", "월세·공과금 등 이번 달 지출", "원")
+                + field("base", "청소·이동·응대 등 일한 시간", "시간", 0, 744, .01))
     if cfg["unit"] == "원":
         inputs = [field("fixed", "이번 달에 쓴 비용", "원"),
                   field("base", "이번 달에 쓴 시간", "시간", 0, 744, .01)]
@@ -82,17 +91,19 @@ def _settings(meta):
     inputs = []
     if slug in {"focus", "flex"}:
         inputs.append(field("pay", "현금 사례비" if slug == "focus" else "하루 배송비 중 내 몫", "원/" + unit))
+    elif slug == "ebook":
+        inputs.append(field("pay", "한 권당 작가 몫", "원/권"))
     elif slug == "notion":
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
-        inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse"} else "수수료 뺀 정산액", "원/" + unit))
-    inputs.extend([field("cost", {"focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
+        inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse", "extra"} else "수수료 뺀 정산액", "원/" + unit))
+    inputs.extend([field("cost", {"extra": "교통비 등 하루 비용", "focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
                    field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
                    field("base", "월 신청·통화·사전 준비 시간" if slug == "focus" else "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
-        inputs.append(field("prep", {"focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex"}), 10080))
+        inputs.append(field("prep", {"extra": "왕복 이동", "focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex", "extra"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -107,6 +118,12 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "extra": ("job", "오전 10시에 모여서 몇 시에 끝나나요?",
+              ((540, "저녁 7시", "예정대로"), (660, "밤 9시", "같은 일급 가정"))),
+    "room": ("fixed", "한 달에 나간 돈",
+             ((830000, "월세·공과금 등", "83만 원"), (930000, "청소비 등 10만 원 추가", "93만 원"))),
+    "ebook": ("base", "이번 달에 책에 쓴 시간",
+              ((2, "출간 후 홍보만", "2시간"), (22, "집필도 20시간", "총 22시간"))),
     "focus": ("prep", "같은 좌담회에 다녀오는 시간",
               ((180, "왕복 3시간", "멀리 갈 때"), (60, "왕복 1시간", "가까울 때"))),
     "flex": ("prep", "배송 외에 더 드는 시간",
@@ -202,12 +219,26 @@ def render(meta):
         fare = 15812
         volumes = "".join(f'<button type="button" data-volume="{fare * n}">{n}건<br>{fare * n:,}원</button>'
                           for n in presets)
+    if slug == "room":
+        # One completed booking in these examples pays 100,000 won and needs 90 minutes.
+        volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{n / 100000 * 1.5:g}">'
+                          f'{n // 100000}팀 · {n // 10000}{"만 " if n else ""}원</button>' for n in presets)
     if slug == "korean":
         # Regular lessons earn money. Trial lessons only add to preparation and teaching time.
         lessons = [(0, 2, "예약<br>없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
                    (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
         volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
                           for n, base, label in lessons)
+    if slug == "room":
+        payout_note = "이용을 마친 손님의 대여료에서 환불과 수수료를 뺀 금액으로 계산해요. 월세를 내기 전에 정산금이 들어오는지도 확인하세요."
+    elif slug == "ebook":
+        payout_note = "이번 달 판매로 생긴 작가 몫을 계산해요. 지난달 이월액과 입금 시기는 반영하지 않아요."
+    elif amount:
+        payout_note = "지급 기준은 금액만 비교해요. 지급 시기와 공제액, 계좌 등록 여부에 따라 입금액이 달라질 수 있어요."
+    elif unit == "일":
+        payout_note = "입력한 날짜에 모두 일한다고 가정했어요. 실제로 일할 수 있는 날과 통장에 들어오는 금액은 달라질 수 있어요."
+    else:
+        payout_note = "입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요."
     goals = "".join(f'<button type="button" data-goal="{g*10000}">{g}만</button>' for g in (10, 30, 50, 100))
     return f"""<div id="calculator" role="region" aria-labelledby="monthTitle" data-measure="{measure}">
 <div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
@@ -254,6 +285,6 @@ def render(meta):
   <p class="fine">{goal_notes}</p>
 </div></details>
 {_comparison()}
-<p class="fine">{"지급 기준은 금액만 비교해요. 지급 시기와 공제액, 계좌 등록 여부에 따라 입금액이 달라질 수 있어요." if amount else "입력한 날짜에 모두 일한다고 가정했어요. 실제로 일할 수 있는 날과 통장에 들어오는 금액은 달라질 수 있어요." if unit == "일" else "입력한 물량을 모두 마쳤다고 본 계산이에요. 실제 일감이나 판매량, 이달에 입금되는 금액과는 차이가 날 수 있어요."}</p>
+<p class="fine">{payout_note}</p>
 <nav class="m-links" aria-label="계산 근거"><a href="#demand">수입과 수요</a><a href="#pay">정산 조건</a><a href="#evidence">자료 출처</a></nav>
 </div>"""

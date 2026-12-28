@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  extra:[97000,600], room:[-30000,720], ebook:[7000,120],
   focus:[76000,360], flex:[60250,420], stickers:[14977,1200]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
@@ -224,4 +225,32 @@ test('예제 스티커 PNG의 크기를 확인하고 잘못된 이름이나 형�
   assert.equal(await inspect(sample('07.png',640,740)), '640 × 740 → 740 × 640');
   assert.match(await inspect(sample('25.png',740,640)), /이름/);
   assert.match(await inspect({name:'01.png',slice:()=>new Blob([])}), /PNG/);
+});
+
+test('보조출연의 현장 시간과 차비는 일급과 따로 바뀐다', () => {
+  const c = config('extra');
+  const late = monthlyPlan('extra', {...c, job:660, cost:21500}, null, 1);
+  assert.deepEqual([late.net,late.minutes], [78500,720]);
+  assert.equal(monthlyPlan('extra', c, 97001).required, 2n);
+});
+
+test('파티룸은 이용한 팀이 없어도 비용이 들고 목표액에 비용을 더해야 한다', () => {
+  const c = config('room');
+  const empty = monthlyPlan('room', {...c,base:0}, null, 0);
+  assert.deepEqual([empty.net,empty.hourly], [-830000,null]);
+  const nine = monthlyPlan('room', {...c,base:13.5}, null, 900000);
+  assert.deepEqual([nine.net,nine.minutes], [70000,810]);
+  const more = {...c,fixed:930000};
+  assert.equal(monthlyPlan('room', more, null, 900000).net, -30000);
+  assert.equal(monthlyPlan('room', more, 70000).required, 1000000n);
+});
+
+test('전자책 집필 시간과 제작비는 판매량에 곱하지 않고 입금은 예측하지 않는다', () => {
+  const c = config('ebook');
+  const launch = {...c,base:22,fixed:1000};
+  for (const n of [0,1,4,5]) {
+    const p = monthlyPlan('ebook', launch, null, n);
+    assert.deepEqual([p.afterFees,p.net,p.minutes,p.untilPayout], [n*7000,n*7000-1000,1320,null]);
+  }
+  assert.equal(monthlyPlan('ebook', c, 100000).required, 15n);
 });
