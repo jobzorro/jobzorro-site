@@ -31,6 +31,14 @@
       remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
   }
 
+  // In the example, the unsold copies cost 1,000 won each. A custom cost
+  // combines acquisition and packaging, so the purchase price is unknown.
+  function bookCashFlow(example, cfg, plan) {
+    if (cfg.cost !== example.cost || plan.n > example.exampleLimit) return null;
+    const left = example.exampleLimit - Number(plan.n);
+    return { left, cash: plan.net - left * 1000 };
+  }
+
   // Npay activity rewards for the three 2027 reporting periods. Cash goals never use these points.
   function clipPlan({medium, counts}) {
     if (!['video', 'post'].includes(medium) || !Array.isArray(counts) || counts.length !== 3 ||
@@ -44,6 +52,7 @@
   if (typeof document === 'undefined') {
     module.exports = monthlyPlan;
     module.exports.clipPlan = clipPlan;
+    module.exports.bookCashFlow = bookCashFlow;
     return;
   }
   const calculator = document.querySelector('#read #calculator');
@@ -225,6 +234,7 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
+    const incomeLabel = {shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
     if (slug === 'notion') {
       const usd = Number(plan.n) * cfg.price;
       entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
@@ -238,7 +248,7 @@
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
     } else entries.push([byDay ? '일급' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
-      [byDay ? '공제 전 급여 합계' : '수수료 차감 후 월 정산액', won(plan.afterFees)],
+      [byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
       [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
       ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
       ['월 추가 시간', duration(cfg.base * 60)]);
@@ -330,7 +340,8 @@
       error = '한 편에 걸리는 시간을 합쳐서 1분 이상 입력해 주세요.';
     }
     for (const b of all('[data-assumption]')) {
-      pressed(b, cfg[b.dataset.assumption] === Number(b.dataset.value));
+      const sameJob = b.dataset.job === undefined || cfg.job === Number(b.dataset.job);
+      pressed(b, sameJob && cfg[b.dataset.assumption] === Number(b.dataset.value));
     }
     for (const b of all('[data-pet-fee]')) {
       pressed(b, cfg.pay === Number(b.dataset.petFee) && cfg.job === Number(b.dataset.petTime));
@@ -380,6 +391,14 @@
     }
     const note = scheduleNote(current, plan.n);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
+    const stock = slug === 'used' && volume && bookCashFlow(current.calc, cfg, plan);
+    if (stock) {
+      const { left, cash } = stock;
+      const change = cash === 0 ? '변하지 않아요.' : won(Math.abs(cash)) + (cash > 0 ? ' 늘어요.' : ' 줄어요.');
+      const when = plan.n ? '이번 달에 열 권을 1만 원에 사고 판매 대금을 모두 받았다면' : '이번 달에 열 권을 1만 원에 사기만 했다면';
+      gap = [gap, when + ', 현금은 ' + change,
+        left ? '아직 ' + left + '권이 남아 있어요.' : '열 권을 다 팔았어요.'].filter(Boolean).join(' ');
+    }
     output('gap', gap);
     find('#gap').hidden = !gap;
     const terms = [source(current, cfg), (byDay ? '일급 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
@@ -481,6 +500,7 @@
   };
   for (const b of all('[data-assumption]')) b.onclick = () => {
     find('#m-' + b.dataset.assumption).value = b.dataset.value;
+    if (b.dataset.job !== undefined) find('#m-job').value = b.dataset.job;
     update();
   };
   find('#customButton').onclick = () => {

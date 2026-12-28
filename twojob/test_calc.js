@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  shopper:[37000,90], snap:[66000,180], used:[9900,120],
   label:[367705,1200], vend:[1302335,1320], video:[0,1200],
   extra:[97000,600], room:[-30000,720], ebook:[7000,120],
   focus:[76000,360], flex:[60250,420], stickers:[14977,1200]
@@ -281,4 +282,39 @@ test('유튜브 영상 수입이 없어도 제작 시간과 도구 비용을 남
   assert.deepEqual([first.net,first.minutes],[-20000,1200]);
   assert.equal(monthlyPlan('video', c,null,50000).net,30000);
   assert.equal(monthlyPlan('video', c,100000).required,120000n);
+});
+
+test('미스터리 쇼퍼는 이동 시간이 길어져도 조사비가 같다', () => {
+  const c = config('shopper');
+  const far = monthlyPlan('shopper', {...c,prep:100}, null, 1);
+  assert.deepEqual([far.net,far.minutes,far.hourly], [37000,150,14800]);
+  assert.equal(monthlyPlan('shopper', {...c,base:1}, null, 0).minutes,60);
+});
+
+test('아이폰 스냅은 연장 촬영과 두 시간 계약을 구분한다', () => {
+  const c = config('snap');
+  for (const [n,job,pay,net,time] of [[4,90,70000,264000,720], [1,120,80000,76000,210], [1,130,70000,66000,220]]) {
+    const p = monthlyPlan('snap', {...c,job,pay}, null, n);
+    assert.deepEqual([p.net,p.minutes], [net,time]);
+  }
+});
+
+test('중고책은 팔린 책 원가만 빼고, 무료배송 예시의 이익은 0원이다', () => {
+  const c = config('used');
+  const seller = {...c,pay:1200};
+  assert.equal(monthlyPlan('used', c, null, 0).minutes,60);
+  assert.equal(monthlyPlan('used', c, 100000).required,31n);
+  assert.equal(monthlyPlan('used', seller, null, 3).net,0);
+  assert.equal(monthlyPlan('used', seller, 100000),null);
+});
+
+test('열 권 매입 후 판매량에 따른 현금 증감은 같은 원가 가정에서만 표시한다', () => {
+  const c = config('used');
+  const flow = (n, cfg=c) => monthlyPlan.bookCashFlow(c, cfg, monthlyPlan('used', cfg, null, n));
+  assert.deepEqual(flow(0), {left:10, cash:-10000});
+  assert.deepEqual(flow(3), {left:7, cash:2900});
+  assert.deepEqual(flow(3, {...c,pay:1200}), {left:7, cash:-7000});
+  assert.deepEqual(flow(10), {left:0, cash:33000});
+  assert.equal(flow(11), null);
+  assert.equal(flow(3, {...c,cost:1800}), null);
 });

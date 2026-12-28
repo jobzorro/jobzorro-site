@@ -98,6 +98,24 @@ class GuideTest(unittest.TestCase):
         self.assertNotIn('threshold', guides['ebook'][0]['calc'])
         self.assertIn('35,000원', guides['ebook'][1])
 
+    def test_shopper_snap_used(self):
+        guides = load_articles()
+        for slug, field in [('shopper', 'prep'), ('snap', 'pay'), ('used', 'pay')]:
+            meta, story = guides[slug]
+            self.assertEqual(render(meta).count(f'data-assumption="{field}"'), 2)
+            self.assertNotIn('id="ai-case"', story)
+        shopper = render(guides['shopper'][0])
+        self.assertIn('왕복 이동', shopper)
+        self.assertRegex(shopper, r'id="m-job"[^>]*value="50"')
+        snap = render(guides['snap'][0])
+        for fee, minutes in [(70000, 90), (80000, 120)]:
+            self.assertIn(f'data-value="{fee}" data-job="{minutes}"', snap)
+        self.assertIn('왕복 이동·파일 전달', snap)
+        used = render(guides['used'][0])
+        self.assertIn('매입비와 포장비', used)
+        for pay in (4500, 1200):
+            self.assertIn(f'data-assumption="pay" data-value="{pay}"', used)
+
     def test_label_vend_video(self):
         guides = load_articles()
         for slug, field in [('label', 'base'), ('vend', 'fixed'), ('video', 'fixed')]:

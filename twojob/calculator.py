@@ -3,6 +3,12 @@ from html import escape
 
 # The amounts and time budgets come from each article's metadata.
 OPTIONS = {
+    "shopper": ("조사 건수", (0, 1, 2, 3, 4), "준비·매장 방문·보고서", "조사비",
+                "구매비를 돌려받는 돈은 조사비에서 빼세요. 건별 비용에는 교통비와 돌려받지 못하는 지출을 넣어요. 조사에 지원한 시간은 배정받지 못한 건까지 월 추가 시간에 더하세요."),
+    "snap": ("촬영 건수", (0, 1, 2, 3, 4), "현장 촬영", "촬영비",
+             "같은 조건으로 배정받은 예식만 세세요. 예식이 길어졌다면 촬영비는 그대로 두고 현장 시간만 늘려 보세요. 보정도 맡았다면 파일 전달 시간에 더해요."),
+    "used": ("판매량", (0, 1, 3, 5, 10), "포장·발송", "정산액",
+             "한 권씩 따로 팔 때 수수료와 내가 낸 배송비를 뺀 정산액을 넣어요. 그 책의 매입비와 포장비는 별도로 빼요. 팔리지 않은 책까지 구하고 등록하는 데 쓴 시간은 월 추가 시간에 넣으세요."),
     "label": ("작업 보수", (0, 367705, 600600), "", "",
               "추천 보너스를 빼고 작업으로 받은 금액만 원화로 환산해요. 환전·송금 비용을 이미 뺐다면 중복해서 넣지 마세요. 과제를 준비하고 지침을 익힌 시간도 포함해요."),
     "vend": ("원가를 뺀 돈", (0, 550000, 1646520, 1852335), "", "",
@@ -95,7 +101,10 @@ def _settings(meta):
             inputs.append(field("threshold", "설정한 최소 지급액", "원", 50000, 10000000))
         return "".join(inputs)
     inputs = []
-    if slug in {"focus", "flex"}:
+    if slug in {"shopper", "snap", "used"}:
+        inputs.append(field("pay", {"shopper": "현금 조사비", "snap": "공제 전 촬영비",
+                                    "used": "수수료·배송비 뺀 정산액"}[slug], "원/" + unit))
+    elif slug in {"focus", "flex"}:
         inputs.append(field("pay", "현금 사례비" if slug == "focus" else "하루 배송비 중 내 몫", "원/" + unit))
     elif slug == "ebook":
         inputs.append(field("pay", "한 권당 작가 몫", "원/권"))
@@ -104,12 +113,14 @@ def _settings(meta):
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
         inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse", "extra"} else "수수료 뺀 정산액", "원/" + unit))
-    inputs.extend([field("cost", {"extra": "교통비 등 하루 비용", "focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
+    inputs.extend([field("cost", {"shopper": "내가 부담하는 비용", "snap": "왕복 교통비 등", "used": "매입비와 포장비",
+                                  "extra": "교통비 등 하루 비용", "focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
                    field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
                    field("base", "월 신청·통화·사전 준비 시간" if slug == "focus" else "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
-        inputs.append(field("prep", {"extra": "왕복 이동", "focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex", "extra"}), 10080))
+        inputs.append(field("prep", {"shopper": "왕복 이동", "snap": "왕복 이동·파일 전달",
+                                     "extra": "왕복 이동", "focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex", "extra", "snap", "shopper"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -124,6 +135,8 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "shopper": ("prep", "교통비가 같아도 거리가 멀다면", ((40, "가까운 매장", "왕복 40분"), (100, "먼 매장", "왕복 100분"))),
+    "used": ("pay", "5천 원에 한 권씩 팔 때 정산액", ((4500, "구매자가 배송비 부담", "4,500원"), (1200, "내가 배송비 부담", "1,200원"))),
     "label": ("base", "설명을 읽고 연습하는 시간도 더해 보세요",
               ((20, "작업만", "20시간"), (24, "준비 4시간 추가", "총 24시간"))),
     "vend": ("fixed", "이번 달에 기계를 옮긴다면",
@@ -156,6 +169,13 @@ ASSUMPTIONS = {
 
 
 def _assumptions(slug):
+    if slug == "snap":
+        # The listed rate and duration change together. Leave travel and transfer time alone.
+        return """<p class="m-label">공고에 나온 촬영 시간과 보수</p>
+        <div class="m-buttons m-choices" role="group" aria-label="공고에 나온 촬영 시간과 보수">
+        <button type="button" data-assumption="pay" data-value="70000" data-job="90">90분 촬영<br>7만 원</button>
+        <button type="button" data-assumption="pay" data-value="80000" data-job="120">2시간 촬영<br>8만 원</button>
+        </div>"""
     if slug not in ASSUMPTIONS:
         return ""
     key, caption, options = ASSUMPTIONS[slug]
@@ -246,7 +266,13 @@ def render(meta):
                    (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
         volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
                           for n, base, label in lessons)
-    if slug == "label":
+    if slug == "shopper":
+        payout_note = "현금 조사비가 확정된 건만 계산해요. 조사비를 받기 전에 내가 먼저 쓸 돈도 확인하세요."
+    elif slug == "snap":
+        payout_note = "촬영한 달과 돈이 들어오는 달이 다를 수 있어요. 배정된 날짜와 실제 지급일을 확인하세요."
+    elif slug == "used":
+        payout_note = "안 팔린 책을 사느라 쓴 돈은 계산에서 빼지 않아요. 이번 달에 실제로 늘어난 현금은 더 적을 수 있어요."
+    elif slug == "label":
         payout_note = "일감을 신청한 달과 실제로 작업하고 돈을 받는 달이 다를 수 있어요."
     elif slug == "vend":
         payout_note = "상품 원가를 한 번만 빼세요. 수입이 없는 달에도 계약에 따라 자리 사용료가 나갈 수 있어요."
