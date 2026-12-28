@@ -3,6 +3,12 @@ from html import escape
 
 # The amounts and time budgets come from each article's metadata.
 OPTIONS = {
+    "focus": ("참석 횟수", (0, 1, 2, 3), "좌담회 참여", "사례비",
+              "같은 시간과 사례비로 참여한 조사만 세세요. 상품권은 빼고, 선정되지 않은 조사까지 포함해 신청과 사전 통화에 쓴 시간을 더하세요."),
+    "flex": ("근무 일수", (0, 1, 2, 3, 4), "배송·분류", "배송비",
+             "하루 배송비와 기름값 중 내 몫을 넣으세요. 물량과 단가가 같다고 본 예시예요. 이동과 대기도 포함해 보세요."),
+    "stickers": ("판매 수익", (0, 1069, 14977, 30125), "", "잔액",
+                 "판매 대금 중 작가 몫으로 확정된 금액만 넣어요. 제작비는 그달에 지출한 금액을 합치고, 미리 쓴 시간과 수정·등록 시간도 포함하세요."),
     "shorts": ("편수", (0, 4, 8, 12, 20), "편집·검수", "편집비",
                '편당 정산액이 같은 일만 넣어 주세요. 쇼핑 쇼츠 공고는 <a href="#al-mix">두 단가로 나눠 계산</a>할 수 있어요.'),
     "pet": ("방문 횟수", (0, 4, 8, 16, 24), "돌봄", "방문료",
@@ -59,7 +65,7 @@ def _settings(meta):
 
     def field(key, caption, suffix, low=0, high=100000000, step=1):
         mode = "numeric" if step == 1 else "decimal"
-        value = job_minutes if key == "job" else (0 if key == "prior" else cfg[key])
+        value = job_minutes if key == "job" else (cfg.get("prior", 0) if key == "prior" else cfg[key])
         return (f'<label>{caption} <small>{suffix}</small>'
                 f'<input type="number" name="{key}" id="m-{key}" data-title="{caption}" '
                 f'inputmode="{mode}" step="{step}" min="{low}" max="{high}" '
@@ -74,17 +80,19 @@ def _settings(meta):
             inputs.append(field("threshold", "설정한 최소 지급액", "원", 50000, 10000000))
         return "".join(inputs)
     inputs = []
-    if slug == "notion":
+    if slug in {"focus", "flex"}:
+        inputs.append(field("pay", "현금 사례비" if slug == "focus" else "하루 배송비 중 내 몫", "원/" + unit))
+    elif slug == "notion":
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
         inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse"} else "수수료 뺀 정산액", "원/" + unit))
-    inputs.extend([field("cost", "하루 추가 비용" if slug in {"warehouse", "event"} else "건별 비용", "원/" + unit),
+    inputs.extend([field("cost", {"focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
                    field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
-                   field("base", "월 추가 시간", "시간", 0, 744, .01)])
+                   field("base", "월 신청·통화·사전 준비 시간" if slug == "focus" else "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
-        inputs.append(field("prep", {"pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse"}), 10080))
+        inputs.append(field("prep", {"focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -99,6 +107,12 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "focus": ("prep", "같은 좌담회에 다녀오는 시간",
+              ((180, "왕복 3시간", "멀리 갈 때"), (60, "왕복 1시간", "가까울 때"))),
+    "flex": ("prep", "배송 외에 더 드는 시간",
+             ((60, "반납과 귀가만", "1시간"), (120, "출근까지 포함", "2시간"))),
+    "stickers": ("fixed", "이번 달 작업에 따로 쓴 돈",
+                 ((0, "추가 지출 없음", "0원"), (20000, "도구 이용료", "2만 원"))),
     "event": ("cost", "하루 왕복 교통비",
               ((3000, "대중교통", "3,000원"), (0, "추가 지출 없음", "0원"))),
     "warehouse": ("prep", "하루 출퇴근과 셔틀 대기 시간",
@@ -170,7 +184,7 @@ def render(meta):
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     amount = unit == "원"
-    particle = "으로" if (amount and slug != "affiliate") or measure == "판매량" else "로"
+    particle = "으로" if (amount and slug != "affiliate") or measure in {"판매량", "판매 수익"} else "로"
     volumes = "".join(f'<button type="button" data-volume="{v}">{v:,}{unit}</button>' for v in presets)
     if amount:
         math_notes = "이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요."

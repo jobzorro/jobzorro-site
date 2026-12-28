@@ -47,6 +47,9 @@ def load_articles(posts=None):
                         or (('threshold' in calc or slug == 'blog') and
                             (type(calc.get('threshold')) is not int or calc['threshold'] <= 0))):
                     raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
+            if 'prior' in calc and (calc['unit'] != '원' or 'threshold' not in calc
+                                    or type(calc['prior']) is not int or not 0 <= calc['prior'] <= 100000000):
+                raise ValueError(f'{slug}: 미정산 잔액은 지급 기준이 있는 월별 수입에만 입력하세요')
             if 'exampleLimit' in calc or 'exampleNote' in calc:
                 if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
                         or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):

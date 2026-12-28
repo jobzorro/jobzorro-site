@@ -17,7 +17,8 @@ const cases = {
   korean:[28140,360], parking:[28000,80], wedding:[97000,690],
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
-  warehouse:[264752,1440], event:[45000,300]
+  warehouse:[264752,1440], event:[45000,300],
+  focus:[76000,360], flex:[60250,420], stickers:[14977,1200]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -186,4 +187,41 @@ test('네이버 클립의 2027년 기본 활동비는 기간별 달성 횟수에
     assert.equal(clipPlan({medium:'video',counts}), null);
   }
   assert.equal(clipPlan({medium:'mixed', counts:[3,3,3]}), null);
+});
+
+test('좌담회와 배송에서 비용·일정과 실제 확정 횟수를 구분한다', () => {
+  const f = config('focus'), d = config('flex');
+  const empty = monthlyPlan('focus', f, null, 0);
+  assert.deepEqual([empty.net, empty.minutes], [0, 60]);
+  assert.equal(monthlyPlan('focus', {...f, prep:60}, null, 1).minutes, 240);
+  assert.equal(monthlyPlan('focus', f, 76001).n, 2n);
+  const before = monthlyPlan('flex', d, null, 1);
+  const after = monthlyPlan('flex', {...d, prep:120}, null, 1);
+  assert.deepEqual([before.net, Math.round(before.hourly)], [60250, 8607]);
+  assert.deepEqual([after.net, Math.round(after.hourly)], [60250, 7531]);
+});
+
+test('스티커 도구 이용료가 정산 신청 잔액을 바꾸지 않는다', () => {
+  const s = config('stickers');
+  const p = monthlyPlan('stickers', {...s, fixed:20000}, null, s.quantity);
+  assert.deepEqual([p.net,p.balance,p.untilPayout], [-5023,16046,13954]);
+  assert.equal(monthlyPlan('stickers',s,null,28930).untilPayout,1);
+  assert.equal(monthlyPlan('stickers',s,null,28931).untilPayout,0);
+  assert.equal(monthlyPlan('stickers',s,100000).afterFees,100000);
+});
+
+test('예제 스티커 PNG의 크기를 확인하고 잘못된 이름이나 형식을 알린다', async () => {
+  const inspect = require('./articles/stickers/tools.js');
+  const sample = (name, width, height) => {
+    const bytes = Buffer.from('89504e470d0a1a0a0000000d494844520000000000000000','hex');
+    bytes.writeUInt32BE(width,16);
+    bytes.writeUInt32BE(height,20);
+    return {name, slice:(a,b) => new Blob([bytes.subarray(a,b)])};
+  };
+  assert.equal(await inspect(sample('main.png',240,240)), '');
+  assert.equal(await inspect(sample('24.PNG',740,640)), '');
+  assert.equal(await inspect(sample('tab.png',240,240)), '240 × 240 → 96 × 74');
+  assert.equal(await inspect(sample('07.png',640,740)), '640 × 740 → 740 × 640');
+  assert.match(await inspect(sample('25.png',740,640)), /이름/);
+  assert.match(await inspect({name:'01.png',slice:()=>new Blob([])}), /PNG/);
 });

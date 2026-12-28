@@ -1,0 +1,26 @@
+<figure class="sticker-test" data-case-demo>
+<figcaption><!--RESULT--></figcaption>
+<small>연습용 PNG 파일 · 가로 × 세로, 픽셀 기준</small>
+<div class="ai-actions">
+<button type="button" data-case="fix" aria-pressed="true">검사 결과</button>
+<button type="button" data-case="batch" aria-pressed="false">검사 전 26장</button>
+</div>
+<div data-case-show="fix">
+<div class="size-fix"><b>07.png</b><span>640 × 740 → <strong>740 × 640</strong></span></div>
+<div class="size-fix"><b>tab.png</b><span>240 × 240 → <strong>96 × 74</strong></span></div>
+<p>7번은 가로와 세로가 뒤바뀌었고, 탭 이미지는 대표 이미지 크기로 저장했어요. 나머지 24장은 크기가 맞았어요.</p>
+</div>
+<div data-case-show="batch" hidden>
+<p>대표 이미지 <b>main.png</b> 240 × 240<br>탭 이미지 <b>tab.png</b> 96 × 74<br>스티커 <b>01.png ~ 24.png</b> 각각 740 × 640</p>
+<div class="png-grid" aria-label="검사한 스티커 번호">
+<span>01</span><span>02</span><span>03</span><span>04</span><span>05</span><span>06</span><span>07</span><span>08</span><span>09</span><span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span>
+</div>
+</div>
+<details class="png-check" hidden>
+<summary>내 PNG 파일도 검사하기</summary>
+<p>위 예시와 같은 이름으로 저장한 파일을 골라 보세요. 여러 장을 함께 선택할 수 있어요. 이 검사는 기기에서 실행하며 파일을 전송하거나 수정하지 않아요.</p>
+<p>main.png는 240 × 240, tab.png는 96 × 74, 01.png부터 24.png까지는 740 × 640으로 비교해요. 가로와 세로만 확인하므로 등록 전 <a href="https://sixth-maple-b6a.notion.site/e5ad43730a0d82fc91fd8177ae0536a5?pvs=25">현재 규격</a>도 확인하세요.</p>
+<input aria-label="크기를 확인할 PNG 파일 선택" type="file" multiple accept="image/png,.png">
+<div role="status" aria-live="polite"></div>
+</details>
+</figure>

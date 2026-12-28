@@ -123,7 +123,7 @@
     const prep = c.prep ?? 0, extra = c.extra ?? 0;
     const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
       job: c.minutes - prep - extra, prep, extra };
-    if (c.unit === '원' && c.threshold) return { ...cfg, pay: c.pay, prior: 0, threshold: c.threshold };
+    if (c.unit === '원' && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
     if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
     return { ...cfg, pay: c.pay };
   };
@@ -267,7 +267,7 @@
     output('monthlyUnits', won(showBalance ? plan.balance : plan.afterFees));
     const info = [];
     if (volume) {
-      if (showBalance) info.push('계좌 지급 기준 ' + won(cfg.threshold) + (plan.untilPayout
+      if (showBalance) info.push((slug === 'stickers' ? '정산 신청 기준 ' : '계좌 지급 기준 ') + won(cfg.threshold) + (plan.untilPayout
         ? '까지 ' + won(plan.untilPayout) + ' 남았어요.' : '을 채웠어요.'));
       if (goal !== null) info.push(plan.remaining
         ? '월 목표까지 ' + won(Number(plan.remaining)) + ' 부족해요.' : '월 목표를 달성해요.');
@@ -281,6 +281,7 @@
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
         blog: '조회수만으로 광고 수입을 알 수 없어 글 수와 시간을 계산하지 않아요.',
+        stickers: '작가 등급과 제작 방식에 따라 정산율이 달라 필요한 판매 건수와 시간을 계산하지 않아요.',
         elements: '그림을 쓸 때마다 받는 금액이 달라 필요한 그림 수와 시간을 계산하지 않아요.',
         survey: '설문마다 받는 포인트가 달라 필요한 설문 수와 시간을 계산하지 않아요.',
         affiliate: '주문마다 받는 수수료가 달라 필요한 글 수와 시간을 계산하지 않아요.',

@@ -62,6 +62,22 @@ class GuideTest(unittest.TestCase):
                 self.assertIn('왕복 이동', html)
                 self.assertIn('id="monthlyGoal"', html)
 
+    def test_focus_flex_stickers(self):
+        guides = load_articles()
+        for slug in ('focus', 'flex'):
+            meta, story = guides[slug]
+            self.assertEqual(meta['calc']['exampleLimit'], 1)
+            self.assertIn('data-assumption="prep"', render(meta))
+            self.assertNotIn('id="ai-case"', story)
+        meta, story = guides['stickers']
+        self.assertIn('id="ai-case"', story)
+        self.assertIn('class="png-check"', story)
+        self.assertIn('type="file"', story)
+        self.assertIn('id="m-prior"', render(meta))
+        self.assertRegex(render(meta), r'id="m-prior"[^>]*value="1069"')
+        self.assertIn('13,954원', story)
+        self.assertIn('5,023원', story)
+
     def test_products_and_cleaning(self):
         guides = load_articles()
         cleaning = guides['cleaning'][0]
@@ -394,8 +410,8 @@ class GuideTest(unittest.TestCase):
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
                     slug = path.split('/')[2]
-                    with_ai = slug in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products', 'typing', 'korean')
-                    inline = slug in ('pet', 'typing', 'korean')
+                    with_ai = slug in posts
+                    inline = bool(posts.get(slug, {}).get('inline'))
                     self.assertEqual(page.ids['ai-case'], int(with_ai))
                     self.assertEqual('data-case-demo' in text, inline)
                     self.assertEqual(any('tjguide-cases.' in url for url in page.assets), inline)
