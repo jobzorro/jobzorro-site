@@ -8,7 +8,9 @@ html.hz-on[data-dzp="home"] main { padding-top:0 !important; }
 html.hz-on .hz { position:relative; height:1350vh; margin-top:calc(-1 * var(--hz-h)); color-scheme:dark;
   --ink:#f3f3f3; --ink-soft:#d6d6d6; --muted:#b4b4b4; --paper:#0b0b0b; --mist:#1c1c1c; --line:#4a4a4a; --hairline:#2c2c2c; --mark:rgba(198,255,61,.34); --fill:#f3f3f3; --fillfg:#0b0b0b; color:var(--ink); }
 html.hz-on .hz-stage { position:sticky; top:0; height:100vh; height:100svh; overflow:hidden; background:#0b0b0b; }
-html.hz-on .hz-c { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; }
+html.hz-on .hz-c { position:absolute; inset:0; width:100%; height:100%; z-index:2; pointer-events:none; opacity:0; transition:opacity .7s; }
+html.hz-on .hz-c.on { opacity:1; }   /* 준비가 끝나면 스르륵 나타난다 */
+html.hz-on .hz-under { visibility:hidden; }   /* 끝 장면의 연두 화면은 그때까지 숨긴다 */
 html.hz-on .hz-shade { position:absolute; inset:0; z-index:2; pointer-events:none; background:linear-gradient(90deg,rgba(6,7,7,.86),rgba(6,7,7,.45) 42%,transparent 66%); }
 /* 첫 글자와 검색 = 원래 홈의 제목 칸 */
 html.hz-on[data-dzp="home"] section.hz-t0 { position:absolute; z-index:4; left:0; right:0; top:50%; margin:-190px auto 0; padding-top:0 !important; padding-bottom:0 !important; pointer-events:none; }
