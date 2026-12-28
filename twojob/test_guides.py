@@ -52,6 +52,26 @@ class GuideTest(unittest.TestCase):
         for item in ('14306', '14666', '14944', '193,400원', '23,499원', 'id="outfit-time"'):
             self.assertIn(item, article)
 
+    def test_new_guides(self):
+        guides = load_articles()
+        for slug in ('exam', 'typing', 'shirts'):
+            self.assertIn('id="demand"', guides[slug][1])
+        self.assertIn('82,195원', guides['exam'][1])
+        self.assertIn('23,499원', guides['typing'][1])
+        self.assertIn('4,296원', guides['shirts'][1])
+        self.assertIn('id="exam-minutes"', guides['exam'][1])
+        self.assertIn('id="shirt-sales"', guides['shirts'][1])
+        post = features.read_cases()['typing']
+        self.assertEqual(post['url'], '/twojob/typing/#ai-case')
+        self.assertEqual(len(post['media']), 3)
+        with (features.SOURCE / 'typing/media/orders.csv').open(encoding='utf-8-sig') as f:
+            rows = list(csv.reader(f))
+        displayed = re.findall(r'<tr[^>]*>(.*?)</tr>', post['body'])
+        self.assertEqual([re.findall(r'<t[dh][^>]*>(.*?)</t[dh]>', row) for row in displayed], rows)
+        self.assertEqual(len(rows), 9)
+        self.assertEqual([(r[0], r[2], r[3]) for r in rows if r[1] == '소금빵'],
+                         [('연못점', '12', '1800'), ('숲길점', '21', '1800')])
+
     def test_ai_examples(self):
         posts = features.read_cases()
         for post in posts.values():
@@ -184,7 +204,7 @@ class GuideTest(unittest.TestCase):
         for fact in ('새 사료', '물', '화장실', '놀이', '소파', '장난감', '퇴실'):
             self.assertIn(fact, message)
             self.assertIn(fact, log)
-        for slug in ('stock','products','excel','shorts','pet'):
+        for slug in ('stock','products','excel','shorts','pet','typing'):
             source = posts[slug]['body']
             self.assertLess(source.index('data-case-demo'),source.index('<blockquote'))
             for match in re.finditer('<blockquote', source):
@@ -281,8 +301,9 @@ class GuideTest(unittest.TestCase):
                 elif path != '/twojob/':
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
-                    with_ai = path.split('/')[2] in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products')
-                    inline = path == '/twojob/pet/'
+                    slug = path.split('/')[2]
+                    with_ai = slug in ('shorts', 'excel', 'stock', 'notion', 'pet', 'products', 'typing')
+                    inline = slug in ('pet', 'typing')
                     self.assertEqual(page.ids['ai-case'], int(with_ai))
                     self.assertEqual('data-case-demo' in text, inline)
                     self.assertEqual(any('tjguide-cases.' in url for url in page.assets), inline)
@@ -290,7 +311,11 @@ class GuideTest(unittest.TestCase):
                         self.assertIn('value="ai-case"', text)
                     if inline:
                         self.assertIn('data-inline-case', text)
-                        self.assertNotIn('/twojob/ai/pet/', text)
+                        self.assertNotIn(f'href="/twojob/ai/{slug}/"', text)
+                        for item in posts[slug]['media']:
+                            self.assertIn('/twojob/' + item, text)
+                            self.assertEqual((out / 'twojob' / item).read_bytes(),
+                                             (features.SOURCE / item[3:]).read_bytes())
                     elif with_ai:
                         self.assertIn(f'href="/twojob/ai/{path.split("/")[2]}/"', text)
                 self.assertFalse([i for i, count in page.ids.items() if count > 1], path)
@@ -307,7 +332,8 @@ class GuideTest(unittest.TestCase):
                         self.assertTrue((out / target[1:]).read_bytes().startswith(b'PK'))
                         continue
                     if '/media/' in target:
-                        self.assertTrue(target.startswith(path + 'media/'))
+                        media_path = '/twojob/ai/typing/' if path == '/twojob/typing/' else path
+                        self.assertTrue(target.startswith(media_path + 'media/'))
                         self.assertTrue((out / target[1:]).is_file())
                         continue
                     self.assertIn(target, pages, (path, link))

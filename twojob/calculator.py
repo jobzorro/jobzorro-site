@@ -13,6 +13,12 @@ OPTIONS = {
               "팔린 건마다 따로 일하지 않았다면 건당 시간은 0분으로 두세요. 촬영과 등록 시간은 월 추가 시간에 넣어요."),
     "excel": ("주문 건수", (0, 1, 4, 8, 16), "상담·작업·검수", "작업비",
               "수식 여러 개를 묶어 주문받았다면 묶음 전체를 한 건으로 보고 정산액과 작업 시간을 함께 바꿔 주세요."),
+    "exam": ("근무 횟수", (0, 1, 2, 3, 4), "집합부터 종료·왕복", "일급",
+             "일급이 같은 날끼리 세세요. 집합부터 끝나는 시각까지 점심시간을 포함하고, 왕복 교통비와 추가로 든 식비는 건별 비용에 넣어요."),
+    "typing": ("주문 건수", (0, 1, 2, 4, 8), "본문·표 입력", "작업비",
+               "페이지 수와 표 개수가 같아도 글자 수에 따라 시간이 달라져요. 한 주문 전체의 작업비에서 수수료를 뺀 뒤 입력하세요."),
+    "shirts": ("판매량", (0, 1, 2, 3, 10), "판매 후 응대", "디자인 수익",
+               "출고가 끝나 정산 대상인 수량만 넣어요. 샘플을 따로 사지 않은 달에는 샘플 비용을 월 고정비에서 빼세요."),
     "products": ("등록 건수", (0, 100, 120, 140, 200), "자료 확인·등록·수정", "등록비",
                  "같은 단가로 일을 마친 건만 세세요. 의류 예시를 보려면 건당 1,500원으로 바꾸고, 실제 사진 작업 시간까지 포함하세요."),
     "cleaning": ("방문 횟수", (0, 1, 3, 4, 8), "청소·이동·준비", "방문료",
@@ -42,13 +48,13 @@ def _settings(meta):
         inputs.extend([field("price", "개당 판매가", "달러", .99, 9999, .01),
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
-        inputs.append(field("pay", "수수료 뺀 정산액", "원/" + unit))
+        inputs.append(field("pay", "공제 전 일급" if slug == "exam" else "수수료 뺀 정산액", "원/" + unit))
     inputs.extend([field("cost", "건별 비용", "원/" + unit),
-                   field("fixed", "월 고정비", "원"),
+                   field("fixed", "샘플비 등 월 고정비" if slug == "shirts" else "월 고정비", "원"),
                    field("base", "월 추가 시간", "시간", 0, 744, .01)])
     if "prep" in cfg:
         inputs.append(field("prep", "왕복 이동" if slug == "pet" else "상담·자료 준비", "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products"}), 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)

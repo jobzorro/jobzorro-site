@@ -12,7 +12,8 @@ function config(id) {
 }
 const cases = {
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
-  cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520]
+  cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
+  exam:[75000,630], typing:[31332,420], shirts:[4296,360]
 };
 test('원고별 초기 정산액과 투입 시간', () => {
   for (const [slug, expected] of Object.entries(cases)) {
@@ -57,4 +58,22 @@ test('상품 등록은 수주가 없으면 상담 시간만 남고, 실제 완�
   }
   assert.equal(monthlyPlan('products', {...c, cost:1000}, 1), null);
   assert.equal(monthlyPlan('products', {...c, cost:1200}, 1), null);
+});
+test('시험 감독·타이핑·티셔츠의 월별 예시와 수입이 없는 달', () => {
+  for (const [id, cases] of Object.entries({
+    exam:[[0,0,30],[1,75000,630],[2,150000,1230]],
+    typing:[[0,0,60],[2,15666,240],[3,23499,330],[4,31332,420]],
+    shirts:[[0,-15000,360],[1,-5352,360],[2,4296,360],[3,13944,360]]
+  })) {
+    for (const [units, amount, time] of cases) {
+      const p = monthlyPlan(id, config(id), null, units);
+      assert.deepEqual([p.net,p.minutes],[amount,time]);
+    }
+    const c = config(id);
+    assert.equal(monthlyPlan(id, {...c, cost:c.pay}, 1000), null);
+    assert.equal(monthlyPlan(id, {...c, cost:c.pay+1}, 1000), null);
+  }
+  assert.equal(monthlyPlan('shirts',{...config('shirts'),fixed:0},null,2).net,19296);
+  assert.equal(monthlyPlan('shirts',config('shirts'),4296).required,2n);
+  assert.equal(monthlyPlan('shirts',config('shirts'),4297).required,3n);
 });

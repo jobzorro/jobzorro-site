@@ -501,3 +501,29 @@ h2,h3,.dek{text-wrap:pretty}
 .tj-story #evenings input{display:block;width:100%;height:44px;margin:0;accent-color:var(--hl);touch-action:pan-y}
 .tj-story #evenings .upload-scale{margin-top:-8px;font-size:14px;color:var(--muted)}
 .tj-story #evenings output{display:block;margin-top:12px;font-weight:650;word-break:keep-all}
+
+/* 주문서 두 장에 서로 다르게 적힌 수량과 단가를 비교한다. */
+.tj-story #read .order-proof{background:var(--soft);border-radius:16px;padding:clamp(12px,3vw,22px)}
+.tj-story #read .order-proof figcaption{font-size:18px;line-height:1.5;color:var(--ink)}
+.tj-story .order-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0 10px}
+.tj-story .order-switch button,.tj-story #read .order-csv{display:flex;align-items:center;justify-content:center;text-align:center;gap:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px;padding:6px 8px;font-size:16px;line-height:1.35;font-weight:680;color:var(--ink);text-decoration:none}
+.tj-story .order-switch button[aria-pressed=true]{background:var(--lime);border-color:transparent;color:#1b2b0f}
+.tj-story .order-proof img{display:block;width:100%;height:auto;max-width:415px;margin:auto;border-radius:8px}
+.tj-story #read .order-proof p{font-size:16px;line-height:1.6;margin:10px 0 22px}
+.tj-story #read .order-proof table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;table-layout:auto;margin:0 0 12px;color:var(--ink)}
+.tj-story #read .order-proof caption{text-align:left;font-weight:740;font-size:17px;margin-bottom:8px}
+.tj-story #read .order-proof caption span{display:block;font-size:14px;color:var(--muted);font-weight:500}
+.tj-story #read .order-proof :is(th,td){font-size:16px;line-height:1.4;letter-spacing:-.035em;background:none;white-space:normal;padding:8px 5px;border:0;border-bottom:1px solid var(--line);text-align:right}
+.tj-story #read .order-proof :is(th,td):nth-child(-n+2){text-align:left}
+.tj-story #read .order-proof tr.bread{background:var(--shade);color:var(--hl);font-weight:700}
+.tj-story #read .order-proof .order-csv small{font-size:14px;color:var(--muted)}
+
+.tj-story #exam-ride,.tj-story #read .shirt-output{background:var(--paper);margin:14px 0;padding:14px;border-radius:10px;font-size:16px;line-height:1.5;color:var(--ink)}
+.tj-story #exam-ride label{display:flex;justify-content:space-between;gap:8px}
+.tj-story #exam-ride input{width:100%;display:block;height:44px;accent-color:var(--hl);touch-action:pan-y}
+.tj-story #exam-ride output,.tj-story #read .shirt-output{display:block;font-weight:650}
+.tj-story #exam-ride b{color:var(--hl)}
+.tj-story .shirt-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:16px 0 12px}
+.tj-story .shirt-switch button{border:1px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px;padding:6px;font-size:16px;line-height:1.35;font-weight:680;color:var(--ink)}
+.tj-story .shirt-switch button[aria-pressed=true]{background:var(--lime);border-color:transparent;color:#1b2b0f}
+.tj-story #read #shirt-sales tbody tr:nth-child(3){background:var(--shade);color:var(--hl);font-weight:700}
