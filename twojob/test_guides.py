@@ -42,6 +42,22 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_milk_art_stay(self):
+        guides = load_articles()
+        for slug, field in [('milk', 'job'), ('art', 'job'), ('stay', 'pay')]:
+            meta, story = guides[slug]
+            self.assertEqual(render(meta).count(f'data-assumption="{field}"'), 4 if slug == 'stay' else 2)
+            self.assertIn('id="demand"', story)
+        self.assertIn('id="milk-by"', guides['milk'][1])
+        self.assertIn('배달 전후 이동', render(guides['milk'][0]))
+        art = render(guides['art'][0])
+        self.assertIn('id="m-prior"', art)
+        self.assertIn('data-value="90" data-quantity="2"', art)
+        stay = render(guides['stay'][0])
+        for pay, cost, teams in [(58065, 8000, 8), (116130, 10000, 4),
+                                 (58065, 8000, 7), (116130, 10000, 3)]:
+            self.assertIn(f'data-value="{pay}" data-cost="{cost}" data-quantity="{teams}"', stay)
+
     def test_recurring_work_and_non_cash_rewards(self):
         guides = load_articles()
         for slug in ('warehouse', 'event', 'clip'):

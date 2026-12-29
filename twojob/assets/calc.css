@@ -56,7 +56,7 @@
   & :is(.m-buttons, .m-pets) button[aria-pressed=true] {
     color: var(--hl); border-color: var(--hl); background: var(--shade);
   }
-  & .m-buttons + .m-label { margin-top: 16px; }
+  & .m-buttons + .m-label, & .m-field + .m-label { margin-top: 16px; }
   & .m-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   & #monthlyOutput {
     background: var(--surface); border-radius: 13px; padding: clamp(14px, 4cqi, 22px); margin-top: 16px;

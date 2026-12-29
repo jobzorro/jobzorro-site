@@ -134,7 +134,7 @@
     const prep = c.prep ?? 0, extra = c.extra ?? 0;
     const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
       job: c.minutes - prep - extra, prep, extra };
-    if (c.unit === '원' && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
+    if ((c.unit === '원' || meta.slug === 'art') && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
     if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
     return { ...cfg, pay: c.pay };
   };
@@ -191,7 +191,20 @@
   }
 
   // These are the schedules in the articles. Allow readers to try other schedules.
-  function scheduleNote(meta, count, cfg) {
+  function scheduleNote(meta, plan, cfg) {
+    const count = plan.n;
+    if (meta.slug === 'art') {
+      const capacity = Math.floor(240 / plan.durationPerUnit);
+      const balance = '출금 전 잔액 ' + won(plan.balance) + ' · ' + (plan.untilPayout
+        ? '출금 기준까지 ' + won(plan.untilPayout) + ' 남아요.' : '출금 기준을 채워요.');
+      return balance + (count > capacity ? ' 한 달에 그림 작업을 네 시간만 한다면 ' + capacity + '건까지 마칠 수 있어요.' : '');
+    }
+    if (meta.slug === 'stay') {
+      const two = cfg.pay === meta.calc.pay && cfg.cost === meta.calc.cost;
+      const one = cfg.pay === 58065 && cfg.cost === 8000;
+      if (one) return count > 8 ? '1박씩 받아도 네 주 동안 금·토요일에 받을 수 있는 손님은 여덟 팀까지예요.' : '';
+      if (!two) return count > 4 ? '금·토요일 밤만 4주간 빌려주면 2박씩 네 팀, 1박씩 여덟 팀까지 받아요.' : '';
+    }
     if (meta.slug === 'serial' && [857, 670].includes(cfg.pay)) {
       if (count >= 10n) return '한 편에 1천 원이면 이번 달 판매만으로 출금 기준 1만 원을 채워요.';
       return '한 편에 1천 원이고 이전 잔액이 없다면 출금 기준까지 ' + (10n - count) + '건 더 팔려야 해요.';
@@ -230,7 +243,7 @@
             + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
           : '남는 돈이 없어 목표를 채울 수 없어요.');
-        const note = plan && scheduleNote(meta, plan.n, values);
+        const note = plan && scheduleNote(meta, plan, values);
         if (note) result.textContent += ' · ' + note;
       }
       row.append(name, result);
@@ -240,7 +253,8 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {handler: '세전 보상 합계', market: '결제 수수료 뺀 판매액', serial: '작가 몫 합계',
+    const incomeLabel = {art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
+      handler: '세전 보상 합계', market: '결제 수수료 뺀 판매액', serial: '작가 몫 합계',
       shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
     if (slug === 'notion') {
       const usd = Number(plan.n) * cfg.price;
@@ -259,6 +273,8 @@
       [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
       ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
       ['월 추가 시간', duration(cfg.base * 60)]);
+    if (slug === 'art') entries.push(['이전 잔액', won(cfg.prior)], ['출금 전 잔액', won(plan.balance)],
+      ['출금 기준', won(cfg.threshold)]);
     for (const [title, value] of entries) {
       const row = document.createElement('div');
       const label = document.createElement('span'), amount = document.createElement('b');
@@ -349,7 +365,8 @@
     for (const b of all('[data-assumption]')) {
       const sameJob = b.dataset.job === undefined || cfg.job === Number(b.dataset.job);
       const sameCost = b.dataset.cost === undefined || cfg.cost === Number(b.dataset.cost);
-      pressed(b, sameJob && sameCost && cfg[b.dataset.assumption] === Number(b.dataset.value));
+      const sameQuantity = b.dataset.quantity === undefined || (!invalidCount && cfg.quantity === Number(b.dataset.quantity));
+      pressed(b, sameJob && sameCost && sameQuantity && cfg[b.dataset.assumption] === Number(b.dataset.value));
     }
     for (const b of all('[data-pet-fee]')) {
       pressed(b, cfg.pay === Number(b.dataset.petFee) && cfg.job === Number(b.dataset.petTime));
@@ -397,7 +414,7 @@
         gap = extra > 0 ? '목표보다 ' + won(extra) + ' 더 남아요.' : '월 목표를 달성해요.';
       }
     }
-    const note = scheduleNote(current, plan.n, cfg);
+    const note = scheduleNote(current, plan, cfg);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
     const stock = volume && inventoryCashFlow(slug, current.calc, cfg, plan);
     if (stock) {
@@ -511,6 +528,7 @@
     find('#m-' + b.dataset.assumption).value = b.dataset.value;
     if (b.dataset.job !== undefined) find('#m-job').value = b.dataset.job;
     if (b.dataset.cost !== undefined) find('#m-cost').value = b.dataset.cost;
+    if (b.dataset.quantity !== undefined) quantity.value = b.dataset.quantity;
     update();
   };
   find('#customButton').onclick = () => {

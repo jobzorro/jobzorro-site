@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  milk:[576000,2160], art:[18000,300], stay:[424520,420],
   handler:[28000,300], market:[21000,840], serial:[8570,720],
   shopper:[37000,90], snap:[66000,180], used:[9900,120],
   label:[367705,1200], vend:[1302335,1320], video:[0,1200],
@@ -30,6 +31,33 @@ test('원고별 초기 정산액과 투입 시간', () => {
     const result = monthlyPlan(slug, c, null, c.quantity);
     assert.deepEqual([Math.round(result.net),result.minutes],expected,slug);
     assert.equal(result.required, null);
+  }
+});
+test('우유 배달은 일급에서 유류비를 한 번 빼고 매일 왕복한다', () => {
+  const cfg = config('milk');
+  for (const [days, job, net, minutes] of [[8,300,576000,2640],[9,240,648000,2430],[9,300,648000,2970]]) {
+    const p = monthlyPlan('milk', {...cfg, job}, null, days);
+    assert.deepEqual([p.net, p.minutes], [net, minutes]);
+  }
+  assert.equal(monthlyPlan('milk', cfg, 648001).required, 10n);
+});
+test('그림을 완성한 날의 작가 몫과 이전 잔액을 합친 출금 기준', () => {
+  const cfg = config('art');
+  const p = monthlyPlan('art', {...cfg, prior:4499, cost:500}, null, 1);
+  assert.deepEqual([p.net, p.balance, p.untilPayout], [4000,8999,1]);
+  const carried = monthlyPlan('art', {...cfg, prior:4500, cost:500}, null, 1);
+  assert.deepEqual([carried.net, carried.balance, carried.untilPayout], [4000,9000,0]);
+  const two = monthlyPlan('art', {...cfg, job:90}, null, 2);
+  assert.deepEqual([two.net, two.minutes, two.untilPayout], [9000,240,0]);
+  assert.equal(monthlyPlan('art', {...cfg, prior:4500}, 9000).required, 2n);
+  assert.equal(monthlyPlan('art', cfg, null, 0).minutes, 60);
+});
+test('빈방의 숙박 기간과 손님 교체 횟수를 바꿀 때의 비용과 시간', () => {
+  const two = config('stay'), one = {...two, pay:58065, cost:8000};
+  for (const [cfg, teams, net, minutes] of [[two,4,424520,420],[one,8,400520,780],
+      [two,3,318390,330],[one,7,350455,690],[{...one,fixed:87500},0,-87500,60]]) {
+    const p = monthlyPlan('stay', cfg, null, teams);
+    assert.deepEqual([p.net, p.minutes], [net, minutes]);
   }
 });
 test('0건이어도 고정비와 한 번 드는 시간이 남는다', () => {
