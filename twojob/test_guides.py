@@ -42,6 +42,23 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_futsal_resale_and_document_sales(self):
+        guides = load_articles()
+        game = render(guides['futsal'][0])
+        for cost in (3000, 0):
+            self.assertIn(f'data-assumption="cost" data-value="{cost}"', game)
+        shoe = render(guides['resale'][0])
+        for price in (200000, 195000, 190000):
+            pay = price - round((2500 + price * .06) * 1.1)
+            self.assertIn(f'data-assumption="pay" data-value="{pay}"', shoe)
+            self.assertIn(f'{pay:,}원', guides['resale'][1])
+        docs = render(guides['notes'][0])
+        prior = 0
+        for amount in (1500, 1600, 2000, 4950):
+            self.assertIn(f'data-volume="{amount}" data-prior="{prior}"', docs)
+            prior += amount
+        self.assertIn(f'{prior:,}원', guides['notes'][1])
+
     def test_shop_hours_app_balance_and_location_fees(self):
         guides = load_articles()
         store = render(guides['store'][0])

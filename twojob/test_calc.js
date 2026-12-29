@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  futsal:[176000,1500], resale:[4550,150], notes:[4950,60],
   store:[361200,2580], app:[-1258,240], home:[55400,270],
   caddie:[600000,1560], imports:[408306,5400], zepeto:[7250,240],
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
@@ -475,4 +476,37 @@ test('집을 빌려주지 않은 달에도 문의 시간을 남기고 정리 비
   const long = monthlyPlan('home',{...c,pay:178200,job:540},null,1);
   assert.deepEqual([long.net,long.minutes],[174200,630]);
   assert.equal(monthlyPlan('home',c,55401).required,2n);
+});
+
+test('풋살 진행 횟수와 왕복 비용을 바꿔도 일정을 찾은 시간은 남는다', () => {
+  const c = config('futsal');
+  for (const [n,cost,net,minutes] of [[0,3000,0,60],[7,3000,154000,1320],[8,3000,176000,1500],[8,0,200000,1500]]) {
+    const plan = monthlyPlan('futsal',{...c,cost},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('futsal',c,176001).required,9n);
+});
+
+test('운동화는 팔린 수량의 손익과 재고에 쓴 돈을 구분한다', () => {
+  const c = config('resale');
+  for (const [n,price,net,cash] of [[0,200000,0,-350000],[1,200000,4550,-170450],[2,200000,9100,9100],
+                                    [1,195000,-120,-175120],[1,190000,-4790,-179790]]) {
+    const cfg = {...c,pay:price-Math.round((2500 + price*0.06)*1.1)};
+    const plan = monthlyPlan('resale',cfg,100000,n);
+    assert.equal(plan.net,net);
+    assert.equal(plan.required,price===200000?22n:null);
+    assert.deepEqual(monthlyPlan.inventoryCashFlow('resale',c,cfg,plan),{left:2-n,cash});
+  }
+  assert.equal(monthlyPlan.inventoryCashFlow('resale',c,c,monthlyPlan('resale',c,null,3)),null);
+  assert.equal(monthlyPlan.inventoryCashFlow('resale',c,{...c,cost:150000},monthlyPlan('resale',c,null,1)),null);
+});
+
+test('자료 판매 누적 잔액은 출금 기준과 대조하고 월수입은 당월 적립금만 쓴다', () => {
+  const c = config('notes');
+  for (const [prior,amount,short] of [[0,1500,4000],[1500,1600,2400],[3100,2000,400],
+                                      [5100,399,1],[5100,400,0],[5100,4950,0]]) {
+    const plan = monthlyPlan('notes',{...c,prior,fixed:500},null,amount);
+    assert.deepEqual([plan.net,plan.balance,plan.untilPayout],[amount-500,prior+amount,short]);
+  }
+  assert.equal(monthlyPlan('notes',c,100000).required,100000n);
 });

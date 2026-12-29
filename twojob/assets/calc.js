@@ -34,13 +34,13 @@
       remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
   }
 
-  // A bracelet uses all of its materials upfront. Books only incur packaging
-  // at dispatch, so we only know the upfront portion in the original example.
+  // Books and shoes incur packing or delivery costs only at dispatch.
+  // If the combined unit cost changes, the upfront share is unknown.
   function inventoryCashFlow(slug, example, cfg, plan) {
     if (plan.n > example.exampleLimit) return null;
-    if (slug !== 'market' && (slug !== 'used' || cfg.cost !== example.cost)) return null;
+    if (slug !== 'market' && (!['used', 'resale'].includes(slug) || cfg.cost !== example.cost)) return null;
     const left = example.exampleLimit - Number(plan.n);
-    const upfront = slug === 'market' ? cfg.cost : 1000;
+    const upfront = slug === 'market' ? cfg.cost : slug === 'resale' ? 175000 : 1000;
     return { left, cash: plan.net - left * upfront };
   }
 
@@ -168,7 +168,7 @@
   const changed = (meta, cfg) => Object.entries(defaults(meta)).some(([key, value]) => cfg[key] !== value);
   const source = (meta, cfg) => {
     if (!changed(meta, cfg)) return '예시';
-    return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+    return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -247,7 +247,7 @@
             : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            ? ({ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : '세전 ' + won(plan.net) + ' · ' + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
@@ -264,7 +264,8 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {store: '공제 전 급여 합계', home: '촬영 적립액 합계', art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
+    const incomeLabel = {futsal: '세전 진행비 합계', resale: '수수료와 부가세 뺀 정산액 합계',
+      store: '공제 전 급여 합계', home: '촬영 적립액 합계', art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
       handler: '세전 보상 합계', market: '결제 수수료 뺀 판매액', serial: '작가 몫 합계',
       shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
     if (slug === 'notion') {
@@ -278,13 +279,13 @@
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
     } else if (byAmount) {
-      const measure = ['ice','imports','petride','app'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+      const measure = ['ice','imports','petride','app','notes'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
       if (mode === 'volume') {
         if (cfg.threshold) entries.push(['이전 잔액', won(cfg.prior)], ['누적 잔액', won(plan.balance)],
-          ['최소 지급액', won(cfg.threshold)]);
+          [slug === 'notes' ? '출금에 필요한 최소 잔액' : '최소 지급액', won(cfg.threshold)]);
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
     } else entries.push([byDay ? '일급' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
@@ -341,14 +342,23 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['ice', 'petride', 'vend', 'imports', 'app'].includes(slug);
+    const specificMeasure = ['ice', 'petride', 'vend', 'imports', 'app', 'notes'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
     output('monthlyUnits', won(showBalance ? plan.balance : plan.afterFees));
     const info = [];
     if (volume) {
-      if (showBalance) info.push((slug === 'app' ? '100달러 지급 기준 환산액 ' : slug === 'stickers' ? '정산 신청 기준 ' : '계좌 지급 기준 ') + won(cfg.threshold) + (plan.untilPayout
+      if (showBalance && slug === 'notes') {
+        info.push('출금에 필요한 잔액 ' + won(cfg.threshold) + (plan.untilPayout
+          ? '까지 ' + won(plan.untilPayout) + ' 남았어요.' : '을 채웠어요.'));
+        const fee = 500, step = 5000;
+        const amount = Math.floor((plan.balance - fee) / step) * step;
+        // Larger requests have separate withholding rules.
+        if (amount > 0 && amount <= 125000) {
+          info.push(won(amount) + '을 찾으면 수수료 ' + won(fee) + '을 내고 ' + won(plan.balance - amount - fee) + '이 남아요.');
+        }
+      } else if (showBalance) info.push((slug === 'app' ? '100달러 지급 기준 환산액 ' : slug === 'stickers' ? '정산 신청 기준 ' : '계좌 지급 기준 ') + won(cfg.threshold) + (plan.untilPayout
         ? '까지 ' + won(plan.untilPayout) + ' 남았어요.' : '을 채웠어요.'));
       if (goal !== null) info.push(plan.remaining
         ? '월 목표까지 ' + won(Number(plan.remaining)) + ' 부족해요.' : '월 목표를 달성해요.');
@@ -365,6 +375,7 @@
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
         ice: '지출이 그대로일 때 필요한 매출이에요. 상품을 더 사야 한다면 그 비용도 넣어 보세요. 판매 개수와 시간은 계산하지 않아요.',
+        notes: '이번 달에 필요한 판매 수익이에요. 자료마다 가격과 수수료가 달라 판매 횟수와 작업 시간은 계산하지 않아요.',
         app: '이번 달 광고만으로 벌어야 할 금액이에요. 필요한 다운로드 수와 개발 시간은 계산하지 않아요.',
         imports: '물건값과 배송비 등을 빼고 주문에서 남아야 할 돈이에요. 주문마다 달라 건수와 시간은 계산하지 않아요.',
         petride: '이동 거리마다 정산액과 충전비가 달라 필요한 운행 건수와 시간을 계산하지 않아요. 더 멀리 가면 비용도 높여 보세요.',
@@ -474,14 +485,20 @@
     }
     const note = scheduleNote(current, plan, cfg);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
+    if (volume && slug === 'futsal' && plan.n === 7n) {
+      gap = [gap, '나머지 한 번이 취소돼 보상 3천 원을 받으면 ' + won(plan.net + 3000)
+        + ', 긴급 양도비 2만 5천 원을 내야 한다면 ' + won(plan.net - 25000) + '이에요.'].filter(Boolean).join(' ');
+    }
     const stock = volume && inventoryCashFlow(slug, current.calc, cfg, plan);
     if (stock) {
       const { left, cash } = stock;
       const change = cash === 0 ? '변하지 않아요.' : won(Math.abs(cash)) + (cash > 0 ? ' 늘어요.' : ' 줄어요.');
-      const when = slug === 'market' ? '팔찌 12개에 들어간 재료비와 포장비를 모두 미리 냈다면'
+      const when = slug === 'resale'
+        ? (plan.n ? '이번 달에 두 켤레를 35만 원에 사고 판매 대금을 받았다면' : '이번 달에 두 켤레를 35만 원에 샀다면')
+        : slug === 'market' ? '팔찌 12개에 들어간 재료비와 포장비를 모두 미리 냈다면'
         : plan.n ? '이번 달에 열 권을 1만 원에 사고 판매 대금을 모두 받았다면' : '이번 달에 열 권을 1만 원에 사기만 했다면';
       gap = [gap, when + ', 현금은 ' + change,
-        left ? '아직 ' + left + unit + (slug === 'market' ? '가' : '이') + ' 남아 있어요.' : '준비한 수량을 다 팔았어요.'].filter(Boolean).join(' ');
+        left ? '아직 ' + left + unit + (slug === 'used' ? '이' : '가') + ' 남아 있어요.' : '준비한 수량을 다 팔았어요.'].filter(Boolean).join(' ');
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
