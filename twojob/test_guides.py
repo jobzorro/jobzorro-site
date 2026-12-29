@@ -42,6 +42,19 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_ledger_months_and_course_production(self):
+        guides = load_articles()
+        ice = render(guides['ice'][0])
+        for amount, spend in [(6940600, 7225878), (10770200, 9579700), (10889800, 9871791), (11344600, 9050069)]:
+            self.assertIn(f'data-volume="{amount}" data-fixed="{spend}"', ice)
+        self.assertIn('상품값·월세 등 총지출', ice)
+        ride = render(guides['petride'][0])
+        for amount, spend, hours in [(0, 0, 1), (431196, 19857, 20), (516922, 33657, 28)]:
+            self.assertIn(f'data-volume="{amount}" data-fixed="{spend}" data-base="{hours}"', ride)
+        course = render(guides['course'][0])
+        for hours in [20, 2]:
+            self.assertIn(f'data-assumption="base" data-value="{hours}"', course)
+
     def test_milk_art_stay(self):
         guides = load_articles()
         for slug, field in [('milk', 'job'), ('art', 'job'), ('stay', 'pay')]:

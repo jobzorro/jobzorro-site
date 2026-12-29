@@ -18,6 +18,7 @@ const cases = {
   blog:[599,120], elements:[4845,60], delivery:[16776,480],
   survey:[6075,120], driver:[110496,960], affiliate:[21170,120],
   warehouse:[264752,1440], event:[45000,300],
+  petride:[411339,1200], ice:[1018009,1200], course:[33000,1200],
   milk:[576000,2160], art:[18000,300], stay:[424520,420],
   handler:[28000,300], market:[21000,840], serial:[8570,720],
   shopper:[37000,90], snap:[66000,180], used:[9900,120],
@@ -32,6 +33,29 @@ test('원고별 초기 정산액과 투입 시간', () => {
     assert.deepEqual([Math.round(result.net),result.minutes],expected,slug);
     assert.equal(result.required, null);
   }
+});
+test('펫택시의 충전비 등 월 지출과 예약을 찾은 시간은 한 번만 반영한다', () => {
+  const october = {...config('petride'), fixed:33657, base:28};
+  const result = monthlyPlan('petride', october, null, 516922);
+  assert.deepEqual([result.net, result.minutes], [483265, 1680]);
+  assert.equal(monthlyPlan('petride', october, 483265).afterFees, 516922);
+  const none = monthlyPlan('petride', {...october, fixed:0, base:1}, null, 0);
+  assert.deepEqual([none.net, none.minutes], [0, 60]);
+});
+test('무인 가게는 매출에서 매입비를 포함한 지출을 한 번 뺀다', () => {
+  for (const [amount, fixed, net] of [[6940600,7225878,-285278],[10770200,9579700,1190500],[11344600,9050069,2294531],[0,100000,-100000]]) {
+    const cfg = {...config('ice'), fixed};
+    const p = monthlyPlan('ice', cfg, null, amount);
+    assert.equal(p.net, net);
+    assert.equal(monthlyPlan('ice', cfg, 100000).afterFees, fixed + 100000);
+  }
+});
+test('녹화 강의는 판매 횟수와 별개로 제작과 답변 시간이 든다', () => {
+  const cfg = config('course');
+  const none = monthlyPlan('course', cfg, null, 0);
+  assert.deepEqual([none.net, none.minutes], [0, 1200]);
+  const later = monthlyPlan('course', {...cfg, base:2}, 33001, 5);
+  assert.deepEqual([later.net, later.minutes, later.required], [165000, 120, 2n]);
 });
 test('우유 배달은 일급에서 유류비를 한 번 빼고 매일 왕복한다', () => {
   const cfg = config('milk');

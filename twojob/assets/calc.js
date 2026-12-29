@@ -162,7 +162,10 @@
     return cfg;
   }
   const changed = (meta, cfg) => Object.entries(defaults(meta)).some(([key, value]) => cfg[key] !== value);
-  const source = (meta, cfg) => changed(meta, cfg) ? '직접 입력' : '예시';
+  const source = (meta, cfg) => {
+    if (!changed(meta, cfg)) return '예시';
+    return ['ice', 'course', 'petride'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+  };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
     for (const field of fields) field.value = cfg[field.name];
@@ -236,7 +239,7 @@
         const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
         if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? '비용을 빼기 전 ' + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            ? ({ice: '매출 ', petride: '운행 정산액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : '세전 ' + won(plan.net) + ' · ' + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
@@ -261,7 +264,9 @@
       entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
     }
     if (byAmount) {
-      entries.push([mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입', won(plan.afterFees)],
+      const measure = slug === 'ice' ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+        : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
+      entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
       if (mode === 'volume') {
         if (cfg.threshold) entries.push(['이전 잔액', won(cfg.prior)], ['누적 잔액', won(plan.balance)],
@@ -296,7 +301,9 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const amountLabel = slug === 'vend' ? '원가를 뺀 돈' : '비용 차감 전 ' + calculator.dataset.measure;
+    const specificMeasure = ['ice', 'petride', 'vend'].includes(slug);
+    const amountLabel = specificMeasure ? calculator.dataset.measure
+      : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
     output('monthlyUnits', won(showBalance ? plan.balance : plan.afterFees));
     const info = [];
@@ -307,7 +314,8 @@
         ? '월 목표까지 ' + won(Number(plan.remaining)) + ' 부족해요.' : '월 목표를 달성해요.');
       const costNote = slug === 'vend' && cfg.base === current.calc.base
         ? ' · 방문과 이동만 22시간 가정, 주문·반품 시간 별도' : '';
-      output('basis', source(current, cfg) + (slug === 'vend' ? ' · 원가를 뺀 돈 ' : ' · 이번 달 수입 ') + won(plan.afterFees)
+      const basis = specificMeasure ? calculator.dataset.measure : '이번 달 수입';
+      output('basis', source(current, cfg) + ' · ' + basis + ' ' + won(plan.afterFees)
         + ' · 비용 ' + won(cfg.fixed) + (showBalance ? ' · 이전 잔액 ' + won(cfg.prior) : '') + costNote);
       output('monthlyHours', duration(plan.minutes));
       output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
@@ -316,6 +324,8 @@
       info.push(gap > 0 ? '입력한 수입 ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
+        ice: '지출이 그대로일 때 필요한 매출이에요. 상품을 더 사야 한다면 그 비용도 넣어 보세요. 판매 개수와 시간은 계산하지 않아요.',
+        petride: '이동 거리마다 정산액과 충전비가 달라 필요한 운행 건수와 시간을 계산하지 않아요. 더 멀리 가면 비용도 높여 보세요.',
         label: '과제마다 보수와 배정량이 달라 필요한 작업 건수와 시간을 계산하지 않아요.',
         vend: '상품 원가를 빼고 남아야 하는 금액이에요. 품목마다 원가가 달라 필요한 판매 개수는 계산하지 않아요.',
         video: '광고가 표시된 횟수와 단가가 달라 필요한 조회수나 영상 수를 계산하지 않아요.',
@@ -357,7 +367,8 @@
     }
     for (const b of all('[data-volume]')) {
       const sameBase = b.dataset.base === undefined || Number(b.dataset.base) === cfg.base;
-      pressed(b, !invalidCount && sameBase && Number(b.dataset.volume) === cfg.quantity);
+      const sameFixed = b.dataset.fixed === undefined || Number(b.dataset.fixed) === cfg.fixed;
+      pressed(b, !invalidCount && sameBase && sameFixed && Number(b.dataset.volume) === cfg.quantity);
     }
     if (!error && slug === 'shorts' && cfg.job + cfg.prep + cfg.extra === 0) {
       error = '한 편에 걸리는 시간을 합쳐서 1분 이상 입력해 주세요.';
@@ -522,6 +533,7 @@
   for (const b of all('[data-volume]')) b.onclick = () => {
     quantity.value = b.dataset.volume;
     if (b.dataset.base !== undefined) find('#m-base').value = b.dataset.base;
+    if (b.dataset.fixed !== undefined) find('#m-fixed').value = b.dataset.fixed;
     update();
   };
   for (const b of all('[data-assumption]')) b.onclick = () => {
