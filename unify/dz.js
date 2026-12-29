@@ -311,8 +311,61 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPo
   else if (k === 'jobs' && s.length > 1) k = 'job';
   else if ((k === 'news' || k === 'industry' || k === 'interview') && s.length > 1) k += '-sub';
   window.dzPage = function (n) { dzPost('/ev', { k: 'page', n: n }); };
+  window.dzPageKey = k;
   dzPage(k);
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.askz'); if (a) dzPage('ask-company'); });
+})();
+// 12-29 대표님: 실제로 온 사람 수(MAU) 세기. 이 브라우저에 임의 번호 하나를 두고 '사람인지·어디서 왔는지·어느 메뉴인지'만 보낸다
+//   화면 주소는 밖에서 처음 들어온 화면만 보내고, 사이트 안에서 옮겨 다닌 화면은 메뉴 이름만 보낸다. 사이트 안에서 검색한 말·입력한 글은 안 보낸다. 개인정보처리방침의 '방문 통계 끄기'를 누르거나 브라우저가 추적 거부(GPC)를 켜 두면 아무것도 안 한다
+(function () {
+  var KEY = 'dz_stat', OFF = 'dz_stat_off';
+  window.dzStatOff = function (v) { try { if (v === undefined) return localStorage.getItem(OFF) === '1'; if (v) { localStorage.setItem(OFF, '1'); localStorage.removeItem(KEY); } else localStorage.removeItem(OFF); } catch (x) {} return !!v; };
+  if (location.hostname !== 'job.jobzorro.kr' || dzStatOff() || navigator.globalPrivacyControl) return;
+  var S, isNew = 0, day = new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+  try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
+  if (!S || !/^[a-z0-9]{16}$/.test(S.i) || !(Date.now() - S.t < 31536e6)) {   // 1년이 지나면 새 번호로 바꾼다
+    var a = new Uint8Array(16); try { crypto.getRandomValues(a); } catch (x) { return; }
+    S = { i: [].map.call(a, function (v) { return 'abcdefghijklmnopqrstuvwxyz012345'[v & 31]; }).join(''), t: Date.now() }; isNew = 1;
+  }
+  if (S.d !== day) { S.d = day; S.h = 0; S.l = []; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (x) { return false; } }
+  if (!save()) return;   // 저장이 막힌 브라우저는 열 때마다 새 기기로 잡히므로 세지 않는다
+  function send(o) { if (dzStatOff()) return; o.i = S.i; try { fetch(DZ_API + '/hit', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).catch(function () {}); } catch (x) {} }
+  // 오늘 찾아본 회사·연봉·직무가 몇 곳인지 (0·1·2곳 이상). 이름은 이 브라우저에서만 비교하고 보내지 않는다
+  function look() {
+    var p = location.pathname, m = /^\/(company|salary|jobs)\//.exec(p); if (!m) return 0;
+    var h = location.hash.slice(1), one = /^\/(company\/c|salary\/co|jobs)\/[^\/]+\/?$/.test(p) ? p : (h.length > 1 ? p + h : '');
+    if (!one || S.l.length >= 2) return 0;
+    for (var v = 5381, i = 0; i < one.length; i++) v = (v * 33 ^ one.charCodeAt(i)) >>> 0;
+    if (S.l.indexOf(v) >= 0) return 0;
+    S.l.push(v); save(); return 1;
+  }
+  function start() {
+    var ref = null, z = '', q = '', u = new URLSearchParams(location.search);
+    try { ref = document.referrer ? new URL(document.referrer) : null; } catch (x) {}
+    if (ref && ref.hostname !== location.hostname && /(^|\.)(daum\.net|bing\.com|nate\.com|zum\.com)$/.test(ref.hostname)) q = (ref.searchParams.get('q') || ref.searchParams.get('query') || '').slice(0, 40);
+    z = u.get('z') || (u.get('utm_source') ? u.get('utm_source').toLowerCase().replace(/[^a-z]/g, '').slice(0, 12) + (u.get('utm_campaign') ? '.' + u.get('utm_campaign').replace(/[^0-9a-zA-Z가-힣_-]/g, '-').slice(0, 30) : '') : '');
+    look();
+    var inside = ref && ref.hostname === location.hostname, path = inside ? '/' + (location.pathname.split('/')[1] ? location.pathname.split('/')[1] + '/' : '') : location.pathname;
+    var app = false; try { app = matchMedia('(display-mode: standalone)').matches || /^android-app:\/\/kr\.jobzorro/.test(document.referrer); } catch (x) {}
+    send({ n: isNew, k: window.dzPageKey || '', p: path, r: ref ? (ref.protocol === 'android-app:' ? 'android-app:' + ref.hostname : ref.hostname) : '', q: q, z: z, w: navigator.webdriver ? 1 : 0, h: S.h || 0, l: S.l.length, a2hs: app ? 1 : 0 });
+    if (u.has('z')) { u.delete('z'); try { history.replaceState(history.state, '', location.pathname + (u.toString() ? '?' + u : '') + location.hash); } catch (x) {} }   // 꼬리표는 읽고 지운다 (이 주소를 다시 공유해도 섞이지 않게)
+    // 사람 확인: 화면을 만지거나 누르거나 글자를 치거나 휠을 굴린 때, 또는 보이는 채로 10초
+    if (!S.h) {
+      var ev = ['pointerdown', 'keydown', 'wheel', 'touchstart'], sec = 0, tm;
+      var ok = function (n) { if (S.h) return; S.h = n; save(); clearInterval(tm); ev.forEach(function (e) { removeEventListener(e, on, true); }); send({ h: n, l: S.l.length, w: navigator.webdriver ? 1 : 0 }); };
+      var on = function (e) { if (e.isTrusted) ok(1); };
+      ev.forEach(function (e) { addEventListener(e, on, { capture: true, passive: true }); });
+      tm = setInterval(function () { if (document.visibilityState === 'visible' && ++sec >= 10) ok(2); }, 1000);
+    }
+    var again = function () { if (look()) send({ h: S.h || 0, l: S.l.length }); };
+    addEventListener('hashchange', again);
+    ['pushState', 'replaceState'].forEach(function (k) { var f = history[k]; history[k] = function () { var r = f.apply(this, arguments); setTimeout(again, 0); return r; }; });
+    // 상담 신청 완료: 신청 화면의 '접수됐어요' 칸이 열리는 순간
+    var dn = /^\/apply\//.test(location.pathname) && document.getElementById('done');
+    if (dn && window.MutationObserver) { var mo = new MutationObserver(function () { if (!dn.hidden) { mo.disconnect(); send({ h: S.h || 1, a: 'done' }); } }); mo.observe(dn, { attributes: true, attributeFilter: ['hidden'] }); }
+  }
+  if (document.prerendering) document.addEventListener('prerenderingchange', start, { once: true }); else start();   // 미리 불러오기만 한 화면은 세지 않는다
 })();
 // 12-26 직무 상세: 칸 바로가기에서 지금 보는 칸 표시
 (function () {
