@@ -551,3 +551,8 @@ h2,h3,.dek{text-wrap:pretty}
 #caddie-days .caddie-picker:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 #caddie-days button{border:1px solid var(--line);border-radius:9px;font-size:14px;min-height:44px;color:var(--ink);background:var(--surface);font-weight:650;padding:4px 1px}
 #caddie-days button[aria-pressed=true]{background:var(--lime);color:#141610}
+
+#app-income [data-view-picker]:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#app-income button {color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;min-height:44px;font-size:14px;font-weight:650}
+#app-income button[aria-pressed=true] {color:#141610;background:var(--lime);border-color:transparent}
+#app-income .app-surplus {font-weight:750;color:var(--hl)}

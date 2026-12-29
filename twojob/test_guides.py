@@ -42,6 +42,20 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_shop_hours_app_balance_and_location_fees(self):
+        guides = load_articles()
+        store = render(guides['store'][0])
+        for pay, cost in [(32100, 2000), (37450, 2000), (37450, 10000)]:
+            self.assertIn(f'data-value="{pay}" data-cost="{cost}" data-job="180"', store)
+        app, ledger = guides['app']
+        self.assertIn('id="app-income"', ledger)
+        self.assertIn('data-view="net"', ledger)
+        for gross, prior in [(70, 0), (12152, 34468), (9492, 132398)]:
+            self.assertIn(f'data-volume="{gross}" data-prior="{prior}"', render(app))
+        for amount, minutes in [(59400, 180), (178200, 540)]:
+            self.assertIn(f'data-value="{amount}" data-job="{minutes}"', render(guides['home'][0]))
+
+
     def test_weekends_and_income_presets(self):
         guides = load_articles()
         caddie, calendar = guides['caddie']

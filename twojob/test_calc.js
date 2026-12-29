@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  store:[361200,2580], app:[-1258,240], home:[55400,270],
   caddie:[600000,1560], imports:[408306,5400], zepeto:[7250,240],
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
   cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
@@ -441,4 +442,37 @@ test('제페토 월 목표는 원화 반올림 전 필요한 젬을 올림한다
   assert.equal(monthlyPlan('zepeto',c,159000).required,5000n);
   assert.equal(monthlyPlan('zepeto',{...c,fixed:1},159000).required,5001n);
   assert.equal(monthlyPlan('zepeto',c,32,1).remaining,1n);
+});
+
+test('편의점은 가산과 왕복 교통비를 출근마다 반영한다', () => {
+  const c = config('store');
+  const late = {...c,pay:37450};
+  for (const [cfg,net] of [[late,425400],[{...late,cost:10000},329400],[{...c,cost:10000},265200]]) {
+    const p = monthlyPlan('store',cfg,null,12);
+    assert.deepEqual([p.net,p.minutes],[net,2580]);
+  }
+  assert.equal(monthlyPlan('store',c,null,0).minutes,60);
+  assert.equal(monthlyPlan('store',c,361201).required,13n);
+});
+
+test('앱 광고 수익은 월 회비를 빼고 미지급 잔액은 비용과 별도로 누적한다', () => {
+  const c = config('app');
+  for (const [prior,q,net,gap] of [[0,0,-10750,140000],[0,70,-10680,139930],[34468,12152,1402,93380],
+                                  [132398,7601,-3149,1],[132398,7602,-3148,0],[132398,9492,-1258,0]]) {
+    const p = monthlyPlan('app',{...c,prior},null,q);
+    assert.deepEqual([p.net,p.balance,p.untilPayout],[net,prior+q,gap]);
+  }
+  assert.equal(monthlyPlan('app',{...c,fixed:0},null,9492).net,9492);
+  assert.equal(monthlyPlan('app',c,100000).required,110750n);
+});
+
+test('집을 빌려주지 않은 달에도 문의 시간을 남기고 정리 비용은 예약당 한 번만 센다', () => {
+  const c = config('home');
+  for (const [n,net,minutes] of [[0,0,30],[1,55400,270],[2,110800,510]]) {
+    const p = monthlyPlan('home',c,null,n);
+    assert.deepEqual([p.net,p.minutes],[net,minutes]);
+  }
+  const long = monthlyPlan('home',{...c,pay:178200,job:540},null,1);
+  assert.deepEqual([long.net,long.minutes],[174200,630]);
+  assert.equal(monthlyPlan('home',c,55401).required,2n);
 });
