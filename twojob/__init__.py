@@ -47,7 +47,13 @@ def load_articles(posts=None):
                         or (('threshold' in calc or slug == 'blog') and
                             (type(calc.get('threshold')) is not int or calc['threshold'] <= 0))):
                     raise ValueError(f'{slug}: 월 수입 합계와 지급 기준을 확인하세요')
-            if 'prior' in calc and ((calc['unit'] != '원' and slug != 'art')
+            if slug == 'zepeto' and (calc['unit'] != '젬' or calc.get('threshold') != 5000
+                                     or 'prior' not in calc or type(calc.get('rate')) not in (int, float)
+                                     or not 1 <= calc['rate'] <= 100000 or round(calc['rate'], 2) != calc['rate']
+                                     or calc['pay'] != 1 or calc['quantity'] > 1000000
+                                     or calc['cost'] or calc['minutes']):
+                raise ValueError('제페토 지급 기준과 원화 환율을 확인하세요')
+            if 'prior' in calc and ((calc['unit'] != '원' and slug not in {'art', 'zepeto'})
                                     or type(calc.get('threshold')) is not int or calc['threshold'] <= 0
                                     or type(calc['prior']) is not int or not 0 <= calc['prior'] <= 100000000):
                 raise ValueError(f'{slug}: 이전 잔액과 최소 지급액을 확인하세요')

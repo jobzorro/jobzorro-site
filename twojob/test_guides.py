@@ -42,6 +42,25 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_weekends_and_income_presets(self):
+        guides = load_articles()
+        caddie, calendar = guides['caddie']
+        self.assertEqual(calendar.count('data-sat='), 12)
+        self.assertIn('data-sat="5,5,1500000" data-sun="5,5,1410000"', calendar)
+        self.assertIn('data-value="320000" data-job="660"', render(caddie))
+        imports, practice = guides['imports']
+        for margin, hours in [(621494, 84), (1019594, 93), (908306, 90)]:
+            self.assertIn(f'data-volume="{margin}" data-base="{hours}"', render(imports))
+        self.assertEqual(practice.count('id="ai-case"'), 1)
+        self.assertIn('data-case="source"', practice)
+        zem = render(guides['zepeto'][0])
+        for name in ['prior', 'rate', 'fixed', 'base']:
+            self.assertIn(f'name="{name}"', zem)
+        self.assertNotIn('name="pay"', zem)
+        for n in [227, 228]:
+            self.assertIn(f'data-volume="{n}"', zem)
+
+
     def test_ledger_months_and_course_production(self):
         guides = load_articles()
         ice = render(guides['ice'][0])

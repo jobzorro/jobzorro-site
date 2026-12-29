@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  caddie:[600000,1560], imports:[408306,5400], zepeto:[7250,240],
   shorts:[360000,1080], pet:[96000,480], notion:[24394,1220],
   cleaning:[120000,600], excel:[62664,420], stock:[7860,360], products:[200000,2520],
   exam:[75000,630], typing:[31332,420], shirts:[4296,360],
@@ -400,4 +401,44 @@ test('유료 연재는 집필 회차와 구매 건수를 나누고 경로별 수
     assert.equal(monthlyPlan('serial', search, null, n).net,expected);
   }
   assert.equal(monthlyPlan('serial', search, 8570).required,13n);
+});
+
+test('캐디는 두 팀을 맡아도 왕복 시간과 교통비를 하루 한 번만 센다', () => {
+  const c = config('caddie');
+  const two = monthlyPlan('caddie', {...c,pay:320000,job:660}, null, 4);
+  assert.deepEqual([two.net,two.minutes], [1240000,2880]);
+  assert.equal(monthlyPlan('caddie', {...c,pay:120000}, null, 4).net,440000);
+  assert.equal(monthlyPlan('caddie', {...c,pay:240000,job:660}, null, 4).net,920000);
+  assert.equal(monthlyPlan('caddie', c, 600000).required,4n);
+  assert.equal(monthlyPlan('caddie', c, 600001).required,5n);
+  assert.equal(monthlyPlan('caddie', c, null, 0).minutes,0);
+});
+
+test('구매대행에서는 반품을 반영한 주문 수익에서 월 비용만 뺀다', () => {
+  const c = config('imports');
+  for (const [q,hours,net] of [[621494,84,121494],[1019594,93,519594],[908306,90,408306],[0,90,-500000]]) {
+    const result = monthlyPlan('imports', {...c,base:hours}, null, q);
+    assert.deepEqual([result.net,result.minutes],[net,hours * 60]);
+  }
+  assert.equal(monthlyPlan('imports', {...c,fixed:0}, null, 908306).net,908306);
+  assert.equal(monthlyPlan('imports', c, 408306).required,908306n);
+});
+
+test('제페토는 이전 잔액을 출금에만 더하고, 월수입은 새로 확정된 젬만 환산한다', () => {
+  const c = config('zepeto');
+  for (const [q,net,remaining] of [[0,0,228],[227,7218.6,1],[228,7250.4,0],[519,16504.2,0]]) {
+    const p = monthlyPlan('zepeto', c, null, q);
+    assert.deepEqual([p.net,p.balance,p.untilPayout],[net,c.prior+q,remaining]);
+  }
+  const changed = monthlyPlan('zepeto', {...c,prior:0,fixed:10000,rate:1400.25}, null, 5000);
+  assert.deepEqual([changed.balance,changed.net], [5000,138426.5]);
+});
+
+test('제페토 월 목표는 원화 반올림 전 필요한 젬을 올림한다', () => {
+  const c = config('zepeto');
+  const p = monthlyPlan('zepeto',c,100000);
+  assert.deepEqual([p.required,p.net,p.fewer], [3145n,100011,21n]);
+  assert.equal(monthlyPlan('zepeto',c,159000).required,5000n);
+  assert.equal(monthlyPlan('zepeto',{...c,fixed:1},159000).required,5001n);
+  assert.equal(monthlyPlan('zepeto',c,32,1).remaining,1n);
 });

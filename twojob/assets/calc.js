@@ -5,9 +5,11 @@
   function monthlyPlan(id, cfg, goal, volume = null) {
     if (cfg.kind === 'clip-points') return null;
     const scale = 100000000n;
+    const exchange = BigInt(Math.round((cfg.rate ?? 0) * 100));
+    const zem = id === 'zepeto';
     const principal = id === 'notion'
-      ? (BigInt(Math.round(cfg.price * 100)) * 92n - 4000n) * BigInt(Math.round(cfg.rate * 100)) * 99n
-      : BigInt(cfg.pay) * scale;
+      ? (BigInt(Math.round(cfg.price * 100)) * 92n - 4000n) * exchange * 99n
+      : zem ? 106n * exchange * scale / (5000n * 100n) : BigInt(cfg.pay) * scale;
     const margin = principal - BigInt(cfg.cost) * scale;
     const fixed = BigInt(cfg.fixed) * scale;
     const target = BigInt(goal ?? 0) * scale + fixed;
@@ -24,7 +26,8 @@
     const shortage = v => v > 0n ? (v + scale - 1n) / scale : 0n;
     // Previous unpaid earnings count toward payout eligibility, never toward this month's profit.
     const afterFees = unscale(principal * n);
-    const balance = cfg.threshold ? (cfg.prior ?? 0) + afterFees : null;
+    // ZEPETO checks the confirmed balance in ZEM, independent of the USD/KRW rate.
+    const balance = cfg.threshold ? (cfg.prior ?? 0) + (zem ? Number(n) : afterFees) : null;
     const untilPayout = balance === null ? null : Math.max(0, cfg.threshold - balance);
     return { n, required, minutes, durationPerUnit, net, afterFees, balance, untilPayout,
       unitPay: unscale(principal), margin: unscale(margin), hourly: minutes > 0 ? net * 60 / minutes : null,
@@ -134,6 +137,7 @@
     const prep = c.prep ?? 0, extra = c.extra ?? 0;
     const cfg = { quantity: c.quantity, fixed: c.fixed, cost: c.cost, base: c.base,
       job: c.minutes - prep - extra, prep, extra };
+    if (meta.slug === 'zepeto') return { ...cfg, rate:c.rate, prior:c.prior, threshold:c.threshold };
     if ((c.unit === '원' || meta.slug === 'art') && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
     if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
     return { ...cfg, pay: c.pay };
@@ -146,7 +150,7 @@
     if (!saved) return cfg;
     if (meta.calc.kind === 'clip-points') return clipPlan(saved) ? saved : cfg;
     for (const key of Object.keys(cfg)) {
-      if (meta.calc.unit === '원' && ['pay','cost','job','prep','extra'].includes(key)) continue;
+      if (['원', '젬'].includes(meta.calc.unit) && ['pay','cost','job','prep','extra'].includes(key)) continue;
       if (key === 'threshold' && meta.slug !== 'blog') continue;
       const value = saved[key];
       const decimal = ['base', 'rate', 'price'].includes(key);
@@ -164,7 +168,7 @@
   const changed = (meta, cfg) => Object.entries(defaults(meta)).some(([key, value]) => cfg[key] !== value);
   const source = (meta, cfg) => {
     if (!changed(meta, cfg)) return '예시';
-    return ['ice', 'course', 'petride'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+    return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -237,9 +241,13 @@
         result.textContent = '2027년 선발 시 Npay ' + format(points) + 'P · 현금 월수입에서 제외';
       } else {
         const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
-        if (meta.calc.unit === '원') {
+        if (meta.slug === 'zepeto') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({ice: '매출 ', petride: '운행 정산액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            ? format(plan.n) + '젬 필요 · 작업량 추정 불가'
+            : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
+        } else if (meta.calc.unit === '원') {
+          result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
+            ? ({ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : '세전 ' + won(plan.net) + ' · ' + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
@@ -263,8 +271,14 @@
       const usd = Number(plan.n) * cfg.price;
       entries.push(['월 판매액', usd.toLocaleString('en-US', { style: 'currency', currency: 'USD' })]);
     }
-    if (byAmount) {
-      const measure = slug === 'ice' ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+    if (slug === 'zepeto') {
+      entries.push(['1젬당 환산액', exactWon(plan.unitPay)],
+        [mode === 'goal' ? '필요한 확정 수익' : '이달에 확정된 수익', format(plan.n) + '젬'],
+        ['원화 환산액', exactWon(plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', exactWon(plan.net)]);
+      if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
+        ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
+    } else if (byAmount) {
+      const measure = ['ice','imports','petride'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
@@ -296,12 +310,38 @@
       root.append(note);
     }
   }
+  function showZem(cfg, plan, volume) {
+    const inZem = value => format(value) + '젬';
+    output('netLabel', volume ? '월수입 · 세전 환산' : '목표 월수입 · 세전');
+    output('monthlyNet', volume ? (plan.remaining > 0n && Math.round(plan.net) === goal
+      ? exactWon(plan.net) : won(plan.net)) : won(goal));
+    output('qtyLabel', volume ? '출금 전 잔액' : '필요한 확정 수익');
+    output('monthlyUnits', inZem(volume ? plan.balance : plan.n));
+    const notes = [];
+    if (volume) {
+      notes.push('출금 기준 ' + inZem(cfg.threshold) + (plan.untilPayout
+        ? '까지 ' + inZem(plan.untilPayout) + ' 남았어요.' : '을 채웠어요. 신청 기간을 확인하세요.'));
+      if (goal !== null) notes.push(plan.remaining > 0n
+        ? '목표까지 ' + inZem(plan.required - plan.n) + ' 더 필요해요.' : '월 목표를 채웠어요.');
+      output('basis', '이전 잔액 ' + inZem(cfg.prior) + ' + 이번 달 ' + inZem(plan.n)
+        + ' · 이번 달 지출 ' + won(cfg.fixed) + ' · 달러당 ' + exactWon(cfg.rate));
+      output('monthlyHours', duration(plan.minutes));
+      output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
+    } else {
+      notes.push(inZem(plan.n - 1n) + '이면 목표까지 ' + won(Number(plan.fewer)) + ' 부족해요.');
+      output('basis', '이번 달 지출 ' + won(cfg.fixed) + ' 포함 · 달러당 ' + exactWon(cfg.rate)
+        + ' · 아이템마다 확정되는 수익이 달라 판매 개수와 시간은 계산하지 않아요.');
+    }
+    output('gap', notes.join(' '));
+    find('#gap').hidden = false;
+    find('.m-time').hidden = !volume;
+  }
   function showAmount(cfg, plan, volume) {
     // Even a valid income target says nothing about the traffic or working time it will take.
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['ice', 'petride', 'vend'].includes(slug);
+    const specificMeasure = ['ice', 'petride', 'vend', 'imports'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
@@ -325,6 +365,7 @@
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
         ice: '지출이 그대로일 때 필요한 매출이에요. 상품을 더 사야 한다면 그 비용도 넣어 보세요. 판매 개수와 시간은 계산하지 않아요.',
+        imports: '물건값과 배송비 등을 빼고 주문에서 남아야 할 돈이에요. 주문마다 달라 건수와 시간은 계산하지 않아요.',
         petride: '이동 거리마다 정산액과 충전비가 달라 필요한 운행 건수와 시간을 계산하지 않아요. 더 멀리 가면 비용도 높여 보세요.',
         label: '과제마다 보수와 배정량이 달라 필요한 작업 건수와 시간을 계산하지 않아요.',
         vend: '상품 원가를 빼고 남아야 하는 금액이에요. 품목마다 원가가 달라 필요한 판매 개수는 계산하지 않아요.',
@@ -355,7 +396,9 @@
     if (invalidGoal && custom.value.trim()) error = '목표 월수입을 1원부터 1억 원까지 정수로 입력해 주세요.';
     custom.setAttribute('aria-invalid', String(Boolean(error)));
     quantity.setAttribute('aria-invalid', String(volume && invalidCount));
-    if (volume && invalidCount) error = byAmount ? '이번 달 수입을 0원부터 1억 원까지 정수로 입력해 주세요.'
+    if (volume && invalidCount) error = slug === 'zepeto'
+      ? '이번 달에 확정된 수익을 0젬부터 1,000,000젬까지 정수로 입력해 주세요.'
+      : byAmount ? '이번 달 수입을 0원부터 1억 원까지 정수로 입력해 주세요.'
       : '이번 달 물량에 0부터 1,000,000까지 정수를 입력해 주세요.';
     cfg.quantity = invalidCount ? load(current).quantity : quantity.valueAsNumber;
     for (const field of fields) {
@@ -393,13 +436,15 @@
     find('#breakdown').replaceChildren();
     if (!plan) {
       output('monthError', error || (waiting
-        ? (byAmount ? '원하는 월수입을 고르면 비용을 빼기 전에 얼마를 벌어야 할지 보여 드려요.'
+        ? (slug === 'zepeto' ? '원하는 월수입을 고르면 이번 달에 몇 젬이 확정돼야 하는지 보여 드려요.'
+          : byAmount ? '원하는 월수입을 고르면 비용을 빼기 전에 얼마를 벌어야 할지 보여 드려요.'
           : '원하는 월수입을 고르거나 직접 입력하면 필요한 물량과 시간을 보여 드려요.')
         : '한 건에 드는 비용이 정산액 이상이에요. 지금 조건으로는 더 일해도 목표를 채울 수 없어요.'));
       return;
     }
-    if (byAmount) {
-      showAmount(cfg, plan, volume);
+    if (byAmount || slug === 'zepeto') {
+      if (slug === 'zepeto') showZem(cfg, plan, volume);
+      else showAmount(cfg, plan, volume);
       breakdown(cfg, plan);
       return;
     }

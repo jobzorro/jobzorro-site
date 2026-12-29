@@ -534,16 +534,20 @@ h2,h3,.dek{text-wrap:pretty}
 #read .ad-history tbody :is(td,th) { padding-block:6px }
 
 /* In-article result and evidence panels. */
-.tj-story #read :is(.sticker-test, .serial-test) {background:var(--soft);padding:clamp(14px,4vw,24px);border-radius:14px}
-.tj-story #read :is(.sticker-test, .serial-test) figcaption {font-size:20px;line-height:1.45}
-.tj-story #read :is(.sticker-test, .serial-test) small {display:block;color:var(--muted);font-size:14px;margin:4px 0 14px}
-.tj-story #read :is(.sticker-test, .serial-test) .ai-actions {display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 14px}
-.tj-story #read :is(.sticker-test, .serial-test) button {min-height:46px;font:inherit;font-weight:700;font-size:16px;border-radius:9px;color:var(--ink);background:var(--paper);border:1px solid var(--line);cursor:pointer}
-.tj-story #read :is(.sticker-test, .serial-test) button[aria-pressed=true] {color:#122000;background:var(--lime);border-color:transparent}
-.tj-story #read :is(.sticker-test, .serial-test) p,.tj-story #read .png-check [role=status] {font-size:16px;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) {background:var(--soft);padding:clamp(14px,4vw,24px);border-radius:14px}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) figcaption {font-size:20px;line-height:1.45}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) small {display:block;color:var(--muted);font-size:14px;margin:4px 0 14px}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) .ai-actions {display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 14px}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) button {min-height:46px;font:inherit;font-weight:700;font-size:16px;border-radius:9px;color:var(--ink);background:var(--paper);border:1px solid var(--line);cursor:pointer}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) button[aria-pressed=true] {color:#122000;background:var(--lime);border-color:transparent}
+.tj-story #read :is(.sticker-test, .serial-test, .pack-test) p,.tj-story #read .png-check [role=status] {font-size:16px;line-height:1.6;margin:12px 0;overflow-wrap:anywhere}
 .tj-story #read .size-fix {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:3px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:16px;padding:10px 0}
 .tj-story #read .size-fix strong {color:var(--hl)}
 .tj-story #read .png-check {margin:12px 0 0;border-top:1px solid var(--line)}
 .tj-story #read .png-check input {width:100%;min-width:0;font:inherit;font-size:15px}
 .tj-story #read .png-grid {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
 .tj-story #read .png-grid span {padding:5px 0;text-align:center;background:var(--paper);border-radius:6px;font-size:15px;font-variant-numeric:tabular-nums}
+
+#caddie-days .caddie-picker:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+#caddie-days button{border:1px solid var(--line);border-radius:9px;font-size:14px;min-height:44px;color:var(--ink);background:var(--surface);font-weight:650;padding:4px 1px}
+#caddie-days button[aria-pressed=true]{background:var(--lime);color:#141610}
