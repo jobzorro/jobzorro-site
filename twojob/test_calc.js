@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  haul:[39200,1560], proofread:[365984,1560], boardclass:[540000,1200],
   dish:[228000,1980], cardnews:[303320,1080], dance:[-442535,1200],
   giftdesk:[188000,780], invite:[15020,660], kakao:[2129344,960],
   dress:[384000,1260], mingle:[264960,2220], consign:[482832,1800],
@@ -698,4 +699,36 @@ test('댄스 연습실은 월 지출에 따라 손익이 달라지고 관리 시
     assert.deepEqual([p.net,p.minutes],[net,1200]);
   }
   assert.equal(monthlyPlan('dance',c,100000).afterFees,2600000);
+});
+
+test('탁송은 차를 옮긴 날의 교통비와 매월 드는 비용을 구분한다', () => {
+  const c = config('haul');
+  assert.equal(c.fixed,177000+76000+39000);
+  const bus = {...c,pay:90000,cost:35000};
+  for (const [terms,n,net] of [[c,0,-292000],[c,2,39200],[bus,2,-182000],[{...bus,fixed:115000},2,-5000]]) {
+    const p = monthlyPlan('haul',terms,null,n);
+    assert.deepEqual([p.net,p.minutes],[net,(12*n+2)*60]);
+  }
+  assert.equal(monthlyPlan('haul',c,100000).required,3n);
+});
+
+test('교정 범위에 따라 24시간에 맡을 수 있는 원고와 수수료 제외 금액이 바뀐다', () => {
+  const c = config('proofread');
+  for (const [n,pay,job,net] of [[8,46998,135,365984],[4,78330,315,303320],[6,78330,195,459980]]) {
+    const p = monthlyPlan('proofread',{...c,pay,job},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,26*60]);
+  }
+  assert.equal(monthlyPlan('proofread',c,null,0).net,-10000);
+  assert.equal(monthlyPlan('proofread',c,100000).required,3n);
+});
+
+test('보드게임 두 반의 시간은 학생 수와 무관하고 쉬는 달은 수업과 지출이 없다', () => {
+  const c = config('boardclass');
+  for (const [n,net,h] of [[0,0,0],[1,-12900,20],[12,307200,20],[20,540000,20],[32,889200,20]]) {
+    const plan = monthlyPlan('boardclass',c,100000,n);
+    assert.deepEqual([plan.net,plan.minutes,plan.required],[net,h*60,5n]);
+  }
+  const one = monthlyPlan('boardclass',{...c,fixed:12000},17100);
+  assert.deepEqual([one.required,one.fewer],[1n,17100n]);
+  assert.equal(monthlyPlan('boardclass',c,52*c.pay-c.fixed+1).required,53n);
 });

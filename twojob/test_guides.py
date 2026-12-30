@@ -42,6 +42,32 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_return_trip_proofreading_scope_and_enrolment(self):
+        guides = load_articles()
+        for slug, choices, answer in [
+                ('haul', ['data-value="90000" data-cost="35000"', 'data-value="180600" data-cost="15000"'], '39,200원'),
+                ('proofread', ['data-job="135" data-quantity="8"', 'data-job="315" data-quantity="4"'], '365,984원'),
+                ('boardclass', ['data-value="12000"', 'data-value="42000"'], '307,200원')]:
+            meta, body = guides[slug]
+            widget = render(meta)
+            for choice in choices:
+                self.assertIn(choice, widget)
+            self.assertIn(answer, body)
+            self.assertEqual('id="ai-case"' in body, slug == 'proofread')
+        widget = render(guides['boardclass'][0])
+        self.assertNotIn('name="job"', widget)
+        self.assertIn('월·수·금', widget)
+
+    def test_proofread_recipe_keeps_the_two_matching_pages(self):
+        case = features.read_cases()['proofread']
+        self.assertTrue(case['inline'])
+        self.assertEqual(case['url'], '/twojob/proofread/#ai-case')
+        for summary in ['110g', '호두 20g', '우유 100mL']:
+            self.assertIn(summary, case['body'])
+        pages = ['12', '26', '43']
+        self.assertEqual(re.findall(r'data-case-show="([0-9]+)"', case['body']), pages)
+        self.assertEqual(re.findall(r'data-case="([0-9]+)"', case['body']), pages)
+
     def test_kitchen_shifts_design_fees_and_rental_expenses(self):
         guides = load_articles()
         for slug, key, amounts, answer in [

@@ -18,12 +18,16 @@
     if (n === null) return null;
 
     const durationPerUnit = cfg.prep + cfg.job + cfg.extra;
-    const minutes = cfg.base * 60 + Number(n) * durationPerUnit;
-    const total = margin * n - fixed;
+    // Zero pupils represents a month with no classes or spending. A target still includes the full cost of reopening.
+    const classByStudent = id === 'boardclass';
+    const closed = classByStudent && n === 0n;
+    const minutes = closed ? 0 : cfg.base * 60 + Number(n) * durationPerUnit;
+    const total = closed ? 0n : margin * n - fixed;
     const unscale = v => Number(v) / Number(scale);
     const net = unscale(total);
     const gap = BigInt(goal ?? 0) * scale - total;
     const shortage = v => v > 0n ? (v + scale - 1n) / scale : 0n;
+    const fewer = classByStudent && n === 1n ? BigInt(goal ?? 0) : shortage(gap + margin);
     // Previous unpaid earnings count toward payout eligibility, never toward this month's profit.
     const afterFees = unscale(principal * n);
     // ZEPETO checks the confirmed balance in ZEM, independent of the USD/KRW rate.
@@ -31,7 +35,7 @@
     const untilPayout = balance === null ? null : Math.max(0, cfg.threshold - balance);
     return { n, required, minutes, durationPerUnit, net, afterFees, balance, untilPayout,
       unitPay: unscale(principal), margin: unscale(margin), hourly: minutes > 0 ? net * 60 / minutes : null,
-      remaining: shortage(gap), fewer: shortage(gap + margin), reached: principal * n >= 40000n * scale };
+      remaining: shortage(gap), fewer, reached: principal * n >= 40000n * scale };
   }
 
   // Books and shoes incur packing or delivery costs only at dispatch.
@@ -171,7 +175,7 @@
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
       'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
-      'dish', 'cardnews', 'dance'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -220,6 +224,10 @@
       return '한 편에 1천 원이고 이전 잔액이 없다면 출금 기준까지 ' + (10n - count) + '건 더 팔려야 해요.';
     }
     const {exampleLimit, exampleNote} = meta.calc;
+    if (meta.slug === 'proofread') {
+      const limit = Math.floor(24 * 60 / plan.durationPerUnit);
+      return count > limit ? '4주에 24시간이면 지금 조건으로 ' + limit + '건까지 마칠 수 있어요. 사흘 마감이 겹치는지도 확인하세요.' : '';
+    }
     if (meta.calc.unit === '일' && count > 31) return '한 달은 길어도 31일이에요. 이 근무 일수는 한 달에 채울 수 없어요.';
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
   }
@@ -294,8 +302,12 @@
           [['notes', 'contest'].includes(slug) ? '출금에 필요한 최소 잔액' : '최소 지급액', won(cfg.threshold)]);
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
-    } else entries.push([byDay ? '일급' : slug === 'tutor' ? '학생 한 명당 과외비' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : slug === 'tutor' ? '학생 한 명당 남는 돈' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
-      [byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
+    } else if (slug === 'boardclass') {
+      entries.push(['학생 한 명당 4주 강사료', won(plan.unitPay)], ['두 반 강사료 합계', won(plan.afterFees)],
+        ['교통비와 게임 구입비 등', won(plan.n ? cfg.fixed : 0)], ['세전 월수입', won(plan.net)],
+        ['수업·준비·이동·연락', duration(plan.minutes)]);
+    } else entries.push([slug === 'haul' ? '수수료·통행료 뺀 하루 운송료' : byDay ? '일급' : slug === 'tutor' ? '학생 한 명당 과외비' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : slug === 'tutor' ? '학생 한 명당 남는 돈' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
+      [slug === 'haul' ? '수수료·통행료 뺀 운송료 합계' : byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
       [byDay ? '근무일별 비용 합계' : slug === 'tutor' ? '중개료와 교통비 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
       ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : slug === 'tutor' ? '수업·준비·이동 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
       [slug === 'premium' ? '글 준비와 작성' : '월 추가 시간', duration(cfg.base * 60)]);
@@ -502,6 +514,10 @@
     }
     const note = scheduleNote(current, plan, cfg);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
+    if (volume && slug === 'haul' && plan.n > 1n && cfg.pay === 180600 && cfg.cost === 15000) {
+      const oneBusDay = plan.net - plan.margin + (90000 - 35000);
+      gap = [gap, '이 중 하루만 버스로 돌아오면 세전 월수입은 ' + won(oneBusDay) + '이에요.'].filter(Boolean).join(' ');
+    }
     if (volume && slug === 'sponsor' && plan.n > 1n && plan.unitPay > 0) {
       gap = [gap, '한 편 값만 이달에 받는다면 세전 ' + won(plan.unitPay)
         + '이 들어오고, 나머지 ' + won(plan.afterFees - plan.unitPay) + '은 더 기다려야 해요.'].filter(Boolean).join(' ');
@@ -528,7 +544,13 @@
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
-    const terms = [source(current, cfg), (byDay ? '일급 ' : slug === 'tutor' ? '1명 과외비 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
+    if (slug === 'boardclass') {
+      output('basis', plan.n ? [source(current, cfg), '학생당 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed)].join(' · ')
+        : '수업도 지출도 없는 달로 계산했어요.');
+      breakdown(cfg, plan);
+      return;
+    }
+    const terms = [source(current, cfg), (slug === 'haul' ? '수수료·통행료 뺀 하루 운송료 ' : byDay ? '일급 ' : slug === 'tutor' ? '1명 과외비 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
       (byDay ? '하루 비용 ' : slug === 'tutor' ? '학생 한 명당 비용 ' : '건별 비용 ') + won(cfg.cost), (slug === 'carwash' ? '이번 달 장비비 등 ' : '월 고정비 ') + won(cfg.fixed)];
     if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
     if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
