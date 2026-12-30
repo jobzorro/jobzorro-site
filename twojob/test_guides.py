@@ -42,6 +42,35 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_weekend_travel_and_seller_ads(self):
+        guides = load_articles()
+        for slug, key, values in [('dress', 'cost', [4000, 10000, 20000]),
+                                  ('mingle', 'cost', [3000, 16500]),
+                                  ('consign', 'fixed', [0, 484051, 584051])]:
+            widget = render(guides[slug][0])
+            for value in values:
+                self.assertIn(f'data-assumption="{key}" data-value="{value}"', widget)
+        self.assertIn('38만 4천 원', guides['dress'][1])
+        self.assertIn('156,960원', guides['mingle'][1])
+        self.assertIn('482,832원', guides['consign'][1])
+
+    def test_consign_product_losses_include_items_without_sales(self):
+        demo = features.read_cases()['consign']
+        self.assertTrue(demo['inline'])
+        self.assertEqual(demo['url'], '/twojob/consign/#ai-case')
+        body = demo['body']
+        def rows(key):
+            raw = re.search(r'<textarea data-' + key + r'[^>]*>(.*?)</textarea>', body, re.S)[1]
+            return [(name, int(value)) for name, value in csv.reader(raw.splitlines(), delimiter='\t')]
+        by_product = Counter()
+        for name, value in rows('orders'):
+            by_product[name] += value
+        by_product.subtract(dict(rows('ads')))
+        losses = {key: -value for key, value in by_product.items() if value < 0}
+        self.assertEqual(losses, {'수세미': 2000, '컵솔': 1000})
+        for key, value in losses.items():
+            self.assertIn(f'{key} · {value:,}원 손해', body)
+
     def test_tutor_lesson_costs_study_sales_and_car_statements(self):
         guides = load_articles()
         tutor = render(guides['tutor'][0])

@@ -1,0 +1,38 @@
+<figure class="pack-test consign-test" data-case-demo>
+<figcaption><!--RESULT--></figcaption>
+<small data-month>한 달 가상 주문 7건 · 무료 실습</small>
+<div class="ai-actions">
+<button type="button" data-case="result" aria-pressed="true">손해 난 상품</button>
+<button type="button" data-case="source" aria-pressed="false">자료 바꾸기</button>
+</div>
+<div data-case-show="result">
+<div data-losses>
+<p><strong>수세미 · 2,000원 손해</strong><br>주문 4건에서 남은 돈 6,000원 − 광고비 8,000원</p>
+<p><strong>컵솔 · 1,000원 손해</strong><br>주문 0건에서 남은 돈 0원 − 광고비 1,000원</p>
+</div>
+<small>주문별 금액은 수수료를 뗀 정산액에서 공급처에 낸 상품값과 배송비를 뺀 돈이에요. 그 밖의 비용은 빼기 전이에요.</small>
+</div>
+<div data-case-show="source" hidden>
+<p>같은 달의 상품명과 금액 두 열만 제목 없이 붙여 넣으세요. 고객 정보는 넣지 마세요. 이 브라우저에서만 계산해요.</p>
+<label>주문 한 건마다 남은 돈(원)
+<small>정산액에서 공급처에 낸 돈을 뺀 금액이에요. 주문이 없으면 비워 두세요.</small>
+<textarea data-orders rows="5" autocomplete="off" spellcheck="false">수세미	1500
+고무장갑	2000
+수세미	1500
+행주	1200
+수세미	1500
+고무장갑	2000
+수세미	1500</textarea></label>
+<label>상품별 한 달 광고비(원)
+<small>안 팔린 상품도 한 줄씩 넣으세요. 광고를 안 했다면 0을 적으세요.</small>
+<textarea data-ads rows="4" autocomplete="off" spellcheck="false">수세미	8000
+고무장갑	1000
+행주	0
+컵솔	1000</textarea></label>
+<p role="alert" data-problem hidden></p>
+<div class="ai-actions">
+<button type="button" data-run>계산하기</button>
+<button type="button" data-reset>예시로 복원</button>
+</div>
+</div>
+</figure>

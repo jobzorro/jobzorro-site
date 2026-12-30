@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  dress:[384000,1260], mingle:[264960,2220], consign:[482832,1800],
   tutor:[104000,900], study:[1000000,1200], towncar:[377174,360],
   scooter:[20000,360], scrub:[11030,260], contest:[8932,480],
   carwash:[288000,1260], sponsor:[30000,240], premium:[44680,480],
@@ -603,4 +604,34 @@ test('차량 대여는 추천 보너스를 빼고 정산받은 돈에서 따로 
     assert.deepEqual([plan.net,plan.minutes],[net,(count+1)*60]);
   }
   assert.equal(monthlyPlan('towncar',c,100000).afterFees,404687);
+});
+
+test('드레스 도우미 준비와 이동은 예식마다 반복하고 월 조율 시간은 한 번만 더한다', () => {
+  const c = config('dress');
+  for (const [n,cost,net,hours] of [[0,4000,0,1],[1,4000,96000,6],[4,4000,384000,21],[4,10000,360000,21],[4,20000,320000,21]]) {
+    const p = monthlyPlan('dress',{...c,cost},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,60*hours]);
+  }
+  assert.equal(monthlyPlan('dress',c,384001).required,5n);
+});
+
+test('소개팅 진행 알바의 행사 시간과 왕복 교통비는 실제 출근한 횟수만큼 더한다', () => {
+  const c = config('mingle');
+  for (const [n,cost,net,minutes] of [[0,3000,0,60],[1,3000,33120,330],[4,3000,132480,1140],
+      [8,3000,264960,2220],[8,16500,156960,2220]]) {
+    const p = monthlyPlan('mingle',{...c,cost},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('mingle',c,264961).required,9n);
+});
+
+test('위탁판매에서 상품값과 수수료를 뺀 금액에 월 광고비를 한 번만 적용한다', () => {
+  const c = config('consign');
+  assert.equal(c.quantity,2278780+259000-1418630-152267);
+  for (const [amount,fixed,net] of [[0,484051,-484051],[484051,484051,0],[966883,484051,482832],
+      [966883,584051,382832],[966883,0,966883]]) {
+    const p = monthlyPlan('consign',{...c,fixed},null,amount);
+    assert.deepEqual([p.net,p.minutes],[net,1800]);
+  }
+  assert.equal(monthlyPlan('consign',c,100000).afterFees,584051);
 });

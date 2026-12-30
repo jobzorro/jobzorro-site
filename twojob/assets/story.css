@@ -556,3 +556,17 @@ h2,h3,.dek{text-wrap:pretty}
 #app-income button {color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;min-height:44px;font-size:14px;font-weight:650}
 #app-income button[aria-pressed=true] {color:#141610;background:var(--lime);border-color:transparent}
 #app-income .app-surplus {font-weight:750;color:var(--hl)}
+
+/* 상품별 광고비 */
+.tj-story #read .consign-test label {display:block;font-weight:700;margin:14px 0}
+.tj-story #read .consign-test small {font-weight:500;line-height:1.55;margin-bottom:8px}
+.tj-story #read .consign-test textarea {display:block;box-sizing:border-box;width:100%;min-width:0;resize:vertical;padding:10px;border-radius:8px;border:1px solid var(--muted);color:var(--ink);background:var(--paper);font:400 16px/1.55 system-ui;tab-size:8;overflow-wrap:anywhere}
+.tj-story #read .consign-test textarea:focus-visible {outline:2px solid var(--hl);outline-offset:3px}
+.tj-story #read .consign-test [data-run] {background:var(--lime);color:#122000}
+.tj-story #read .consign-test [data-problem] {font-weight:700;color:var(--ink)}
+.tj-story #read .consign-test [data-losses] p {padding:10px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+
+#read[data-slug="dress"] .crosscheck thead th:first-child{width:16%}
+#read[data-slug="dress"] .crosscheck thead th:last-child{width:31%}
+#read[data-slug="mingle"] #pay .crosscheck thead th:first-child{width:21%}
+#read[data-slug="mingle"] #pay .crosscheck thead th:last-child{width:43%}
