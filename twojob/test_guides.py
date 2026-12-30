@@ -42,6 +42,31 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_wedding_shift_invitation_and_emoji_estimates(self):
+        guides = load_articles()
+        for slug, key, amounts, answer in [
+                ('giftdesk', 'cost', [3000, 10000, 20000], '188,000원'),
+                ('invite', 'fixed', [0, 62950], '15,020원'),
+                ('kakao', 'fixed', [0, 10000, 30000], '2,068,774원')]:
+            meta, body = guides[slug]
+            widget = render(meta)
+            for amount in amounts:
+                self.assertIn(f'data-assumption="{key}" data-value="{amount}"', widget)
+            self.assertIn(answer, body)
+            self.assertEqual('id="ai-case"' in body, slug == 'invite')
+        for value in (0, 2139344, 3449627):
+            self.assertIn(f'data-volume="{value}"', widget)
+
+    def test_invitation_calendar_starts_with_the_right_day(self):
+        demo = features.read_cases()['invite']
+        self.assertTrue(demo['inline'])
+        self.assertEqual(demo['url'], '/twojob/invite/#ai-case')
+        self.assertIn('2027년 5월 15일 토요일', demo['body'])
+        self.assertIn('data-month="2027-06-13"', demo['body'])
+        self.assertIn('data-download', demo['body'])
+        dates = re.findall(r'<text [^>]*>([0-9]+)</text>', demo['body'])
+        self.assertEqual(list(map(int, dates)), list(range(1, 32)))
+
     def test_weekend_travel_and_seller_ads(self):
         guides = load_articles()
         for slug, key, values in [('dress', 'cost', [4000, 10000, 20000]),

@@ -1,0 +1,15 @@
+<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <rect width="320" height="180" rx="18" fill="#efddd6"/>
+ <g transform="rotate(-15 116 99)">
+  <rect x="44" y="56" width="143" height="92" rx="6" fill="#b87077"/>
+  <path d="M44 60L116 116L187 60M44 143L103 106M187 143L130 106" fill="none" stroke="#f7cfc2" stroke-width="2"/>
+  <circle cx="116" cy="113" r="13" fill="#943c51"/>
+ </g>
+ <g transform="rotate(9 197 85)">
+  <rect x="125" y="17" width="153" height="140" rx="4" fill="#fffdf8"/>
+  <text x="201" y="53" font-family="Georgia,serif" font-style="italic" font-size="29" fill="#a44559" text-anchor="middle">May</text>
+  <path d="M143 65H259" stroke="#dcabaa"/>
+  <path d="M150 78H255M150 96H255M150 114H255M150 132H255" stroke="#ab9590" stroke-width="5" stroke-dasharray="0 17" stroke-linecap="round"/>
+  <path d="M252 109C211 81 246 73 252 86C258 73 293 81 252 109Z" fill="#a44559"/>
+ </g>
+</svg>

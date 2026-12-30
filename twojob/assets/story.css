@@ -570,3 +570,28 @@ h2,h3,.dek{text-wrap:pretty}
 #read[data-slug="dress"] .crosscheck thead th:last-child{width:31%}
 #read[data-slug="mingle"] #pay .crosscheck thead th:first-child{width:21%}
 #read[data-slug="mingle"] #pay .crosscheck thead th:last-child{width:43%}
+
+/* 청첩장 달력 */
+.tj-story #read .invite-test :is(button,input) {min-width:0;box-sizing:border-box;font:600 16px/1.4 system-ui;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-height:46px}
+.tj-story #read .invite-test :is(button,input):focus-visible {outline:3px solid var(--ink);outline-offset:2px}
+.tj-story #read .invite-test .invite-fields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(205px,100%),1fr));align-items:end;gap:8px}
+.tj-story #read .invite-test label {font-weight:700;font-size:15px;display:grid;min-width:0;gap:4px}
+.tj-story #read .invite-test input {width:100%;padding:8px}
+.tj-story #read .invite-test .invite-dates {display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.tj-story #read .invite-test [data-calendar] svg {display:block;margin:15px auto;width:100%;max-width:400px;height:auto;border-radius:8px;background:#fffdf9;letter-spacing:normal}
+.tj-story #read .invite-test button[data-case] {color:#a44559;background:#fff;border:1px solid #bb9a9e}
+.tj-story #read .invite-test button[data-case="sage"] {color:#38675b;border-color:#93aba2}
+.tj-story #read .invite-test button[data-case="rose"][aria-pressed=true] {color:#fff;background:#a44559}
+.tj-story #read .invite-test button[data-case="sage"][aria-pressed=true] {color:#fff;background:#38675b}
+.tj-story #read .invite-test [data-download] {width:100%;background:var(--ink);color:var(--paper);margin-bottom:6px}
+.tj-story #read .invite-test [data-download]:disabled {opacity:.5;cursor:default}
+.tj-story #read .invite-test small:last-child {margin-bottom:0}
+:root[data-theme=dark] .tj-story #read .invite-test input {color-scheme:dark}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme=light]) .tj-story #read .invite-test input {color-scheme:dark}
+}
+
+#read[data-slug="kakao"] .crosscheck thead th:first-child{width:21%}
+#read[data-slug="giftdesk"] .crosscheck thead th:first-child{width:25%}
+#read[data-slug="invite"] #demand figure:nth-of-type(2) thead th:first-child{width:20%}
+#read[data-slug="invite"] #demand figure:nth-of-type(2) thead th:last-child{width:33%}

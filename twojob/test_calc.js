@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  giftdesk:[188000,780], invite:[15020,660], kakao:[2129344,960],
   dress:[384000,1260], mingle:[264960,2220], consign:[482832,1800],
   tutor:[104000,900], study:[1000000,1200], towncar:[377174,360],
   scooter:[20000,360], scrub:[11030,260], contest:[8932,480],
@@ -634,4 +635,34 @@ test('위탁판매에서 상품값과 수수료를 뺀 금액에 월 광고비�
     assert.deepEqual([p.net,p.minutes],[net,1800]);
   }
   assert.equal(monthlyPlan('consign',c,100000).afterFees,584051);
+});
+
+test('축의금 접수는 교통비와 현장 시간을 예식마다 차감한다', () => {
+  const c = config('giftdesk');
+  for (const [n,cost,net,hours] of [[0,3000,0,1],[1,3000,47000,4],[2,3000,94000,7],[4,3000,188000,13],[4,20000,120000,13]]) {
+    const p = monthlyPlan('giftdesk',{...c,cost},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,60*hours]);
+  }
+  assert.equal(monthlyPlan('giftdesk',c,188001).required,5n);
+});
+
+test('청첩장 인쇄·포장·배송은 주문마다, 재인쇄 한 번은 월 추가 비용으로 계산한다', () => {
+  const c = config('invite');
+  assert.equal(c.cost,62950+4800+3000+10800);
+  for (const [n,fixed,net,hours] of [[0,0,0,2],[1,0,15020,11],[2,0,30040,20],[1,62950,-47930,11],[4,62950,-2870,38]]) {
+    const p = monthlyPlan('invite',{...c,fixed},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,60*hours]);
+  }
+  assert.equal(monthlyPlan('invite',c,30041).required,3n);
+  assert.equal(monthlyPlan('invite',{...c,fixed:62950},1).required,5n);
+});
+
+test('카카오톡 이모티콘은 과세 전 정산액에서 월 비용만 빼고 목표로 판매 수를 추정하지 않는다', () => {
+  const c = config('kakao');
+  assert.equal(c.quantity,2068774+70570);
+  for (const [n,fixed,net] of [[0,10000,-10000],[0,0,0],[2139344,10000,2129344],[3449627,30000,3419627]]) {
+    const p = monthlyPlan('kakao',{...c,fixed},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,960]);
+  }
+  assert.equal(monthlyPlan('kakao',c,100000).afterFees,110000);
 });
