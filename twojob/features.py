@@ -110,13 +110,12 @@ def article(post, posts, guides):
     tool_label = escape(post.get('tool_label', '실습에 사용한 도구 · Codex'))
     others = ''.join(f"""<a href="{p['url']}"><small>{job_title(p, guides)}</small>
                          <b>{escape(p['title'])}</b></a>""" for p in posts.values() if p != post)
-    return f"""<main class="tj field field-report">
-      <nav class="field-nav" aria-label="이 글과 연결된 페이지">
-        <a href="{back}">‹ {label}</a>
-        <a href="{INDEX}">AI 사례 전체</a>
+    return f"""<main class="tj field field-report tj-detail">
+      <nav class="crumbs" aria-label="경로">
+        <a href="/twojob/">투잡 도감</a> › <a href="{INDEX}">AI 활용 사례</a> › <a href="{back}">{guide_title}</a>
       </nav>
       <article id="field-body" data-report="{post['slug']}">
-        <h1>{escape(post['title'])}</h1>
+        <h1 class="name">{escape(post['title'])}</h1>
         <p class="case-start">{escape(post['intro'])}</p>
         {post['body']}
         <div class="field-date"><b>{tool_label}</b>

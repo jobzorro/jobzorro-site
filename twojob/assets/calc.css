@@ -5,15 +5,15 @@
   color: var(--ink);
   padding: clamp(13px, 4vw, 25px);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 12px;
   line-height: 1.52;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
-  scroll-margin-top: 92px;
+  scroll-margin-top: var(--read-offset, 92px);
 
   & [hidden] { display: none !important }
-  & :is(button, input, a, summary) { min-height: 44px; scroll-margin-top: 92px; }
+  & :is(button, input, a, summary) { min-height: 44px; scroll-margin-top: var(--read-offset, 92px); }
   & :is(button, input) { min-width: 0; box-sizing: border-box; }
   & button { font-size: 14px; font-weight: 680; line-height: 1.4; }
   & :is(.m-header, .m-label, .m-time, #breakdown > div) {
@@ -82,7 +82,7 @@
     text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--muted);
     margin-top: 4px; font-size: 14px;
   }
-  & details { margin: 14px 0 0; border-block: 1px solid var(--line); scroll-margin-top: 95px; }
+  & details { margin: 14px 0 0; border-block: 1px solid var(--line); scroll-margin-top: var(--read-offset, 95px); }
   & details + details { margin-top: -1px; }
   & summary { font-size: 16px; padding: 14px 1px; }
   & .inside { font-size: 15px; padding: 0 1px 18px; }

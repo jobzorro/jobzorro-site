@@ -95,22 +95,6 @@
       if (jump.value) location.hash = jump.value;
       jump.selectedIndex = 0;
     });
-    const links = all('.tj-toc nav a');
-    const sections = links.map(a => document.getElementById(a.hash.slice(1)));
-    let scheduled = false;
-    function highlight() {
-      const active = sections.filter(s => s.getBoundingClientRect().top <= 195).pop() || sections[0];
-      links.forEach(a => {
-        if (a.hash === '#' + active.id) a.setAttribute('aria-current','location');
-        else a.removeAttribute('aria-current');
-      });
-      scheduled = false;
-    }
-    addEventListener('scroll', () => {
-      if (!scheduled) requestAnimationFrame(highlight);
-      scheduled = true;
-    }, {passive:true});
-    highlight();
   }
   addEventListener('storage', e => { if (e.key === key || !e.key) restore(); });
   addEventListener('pageshow', e => { if (e.persisted) restore(); });

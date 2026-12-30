@@ -265,11 +265,11 @@ header.zn nav .sm .dz-newi { display:none; }
 html[data-dzp="industry"] .jobpage .summary + .indcards { margin-top:24px; }
 main.jobpage .d-body { padding-left:0 !important; padding-right:0 !important; }
 @media (max-width:640px) { html[data-dzp="company"] main.sp, html[data-dzp="salary"] main.sp { padding-left:20px !important; padding-right:20px !important; } }
-/* PC 시작선 두 가지로: 넓은 화면(목록·지도·면접)은 1320, 읽는 화면(회사·연봉·직무 상세)은 840 */
+/* PC 시작선 두 가지로: 넓은 화면(목록·지도·면접)은 1320, 읽는 화면(회사·연봉·직무·투잡 상세)은 840 */
 @media (min-width:641px) {
   html[data-dzp="industry"] main.jobpage:has(.indcards), html[data-dzp="interview"] main.iqpage { max-width:1320px !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
-  html[data-dzp="jobs"] main.jobpage, html[data-dzp="interview"] main.jobpage:not(.iqpage), html[data-dzp="company"] main.sp:not(:has(> h1.lh)), html[data-dzp="salary"] main.sp { max-width:880px !important; margin-left:auto !important; margin-right:auto !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
-  html[data-dzp="jobs"] main.jobpage h1.name, html[data-dzp="company"] main.sp:not(:has(> h1.lh)) h1, html[data-dzp="salary"] main.sp h1 { font-size:56.5px; line-height:1.08; }   /* dz.js 85% → 48px */
+  html[data-dzp="twojob"] main.tj-detail, html[data-dzp="jobs"] main.jobpage, html[data-dzp="interview"] main.jobpage:not(.iqpage), html[data-dzp="company"] main.sp:not(:has(> h1.lh)), html[data-dzp="salary"] main.sp { max-width:880px !important; margin-left:auto !important; margin-right:auto !important; padding-left:20px !important; padding-right:20px !important; box-sizing:border-box; }
+  html[data-dzp="twojob"] main.tj-detail h1.name, html[data-dzp="jobs"] main.jobpage h1.name, html[data-dzp="company"] main.sp:not(:has(> h1.lh)) h1, html[data-dzp="salary"] main.sp h1 { font-size:56.5px; line-height:1.08; }   /* dz.js 85% → 48px */
 }
 /* 직무 상세 칸 바로가기 (회사 화면과 같은 모양) */
 .jnav { position:sticky; top:57px; z-index:12; display:flex; gap:4px; margin:20px -20px 0; padding:8px 20px; overflow-x:auto; scrollbar-width:none; background:var(--dz-bg, var(--paper, #fff)); border-bottom:1px solid var(--line, #e6e6e6); }

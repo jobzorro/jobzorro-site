@@ -1,32 +1,31 @@
 /* The case collection and standalone features share the guide palette. */
-.tj.field {max-width:760px;--edit:#a34115;--edit-fill:#ffe8d7;--kept:#28734e;padding-top:clamp(20px,4vw,42px);letter-spacing:-.027em}
+.tj.field {--edit:#a34115;--edit-fill:#ffe8d7;--kept:#28734e;}
+.tj.field-index {max-width:760px;padding-top:clamp(20px,4vw,42px);letter-spacing:-.027em}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}}
 :root[data-theme="dark"] .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}
 .tj.field * {box-sizing:border-box}
-.tj.field h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:900;letter-spacing:-.04em;line-height:1.36}
-.tj.field h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:900;text-wrap:balance}
+.tj.field-index h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:900;letter-spacing:-.04em;line-height:1.36}
+.tj.field-index h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:900;text-wrap:balance}
 .tj.field h2 {font-size:clamp(20px,4vw,28px);margin:0 0 18px}
 .tj.field h3 {font-size:clamp(19px,4vw,22px);margin:34px 0 12px;font-weight:760}
 .tj.field p {color:var(--text);font-size:clamp(16px,3.8vw,17px);line-height:1.68;letter-spacing:-.025em}
 .tj.field :is(b,strong){color:var(--ink);font-weight:740}
 .tj.field :is(button,summary){touch-action:manipulation;cursor:pointer}
-.tj.field .field-nav,.tj.field .field-date {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
-.tj.field .field-nav {font-weight:680;margin:-10px 0 9px;letter-spacing:-.035em;font-size:15px;color:var(--ink)}
-.tj.field .field-nav a {display:inline-flex;align-items:center;min-height:44px}
-.tj.field .field-nav a+a,.tj.field .field-date b {color:var(--hl)}
+.tj.field .field-date {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}
+.tj.field .field-date b {color:var(--hl)}
 .tj.field .field-date {margin:30px 0 14px;padding-top:18px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
-.tj.field.field-report h1,.tj.field-index h2 {text-wrap:balance}
+.tj.field-index h2 {text-wrap:balance}
 .tj.field #field-body .field-lead {display:block;font-size:clamp(20px,5.3vw,27px);font-weight:835;line-height:1.37;letter-spacing:-.05em;text-wrap:balance}
 .tj.field #field-body .field-lead+span {font-weight:500;line-height:1.53;font-size:16px;color:var(--text);text-wrap:pretty}
 .tj.field #field-body .ai-demo figcaption:has(.field-lead){display:grid;gap:6px;margin:0 0 15px}
-.tj.field #field-body h2 {text-wrap:balance}
+.tj.field #field-body p {letter-spacing:normal;font-size:15px;line-height:1.6}
 .tj.field #field-body section ol>li::marker {font-weight:700}
 .tj.field #field-body section + details {margin-top:28px}
-.tj.field #field-body section {padding:0;border:none;margin:42px 0 0}
+.tj.field #field-body section {padding:0;border:none;margin:30px 0 0}
 .tj.field #field-body :is(p,ol,ul,blockquote)+p {margin-top:16px}
 .tj.field #field-body :is(p,li) a {text-decoration-line:underline;text-underline-offset:4px;text-decoration-color:var(--hl);text-decoration-thickness:1.5px;color:var(--ink)}
 .tj.field #field-body :is(p,li) a:hover {color:var(--hl)}
-.tj.field #field-body :is(ul,ol) {padding:0 0 0 22px;margin:18px 0;font-size:17px;line-height:1.72}
+.tj.field #field-body :is(ul,ol) {padding:0 0 0 22px;margin:18px 0;font-size:15px;line-height:1.6}
 .tj.field #field-body li+li {margin-top:14px}
 .tj.field #field-body li::marker {color:var(--hl);font-weight:770}
 .tj.field #field-body details {border-radius:12px;background:var(--soft);padding:0 16px;margin:24px 0}
@@ -62,8 +61,7 @@
   .tj.field .field-heading {grid-template-columns:minmax(0,1fr) 74px}
   .tj.field .field-heading h2 {font-size:19px}
   .tj.field .field-action {font-size:15px}
-  .tj.field .field-nav {font-size:14px}
-  .tj.field h1 {font-size:29px}
+  .tj.field-index h1 {font-size:29px}
 }
 .tj.field #field-body .ai-demo {background:var(--soft);margin:0 0 24px;padding:clamp(12px,3.85vw,24px);border-radius:15px;overflow:hidden}
 .tj.field #field-body .ai-demo figcaption {font-weight:760;font-size:16px;line-height:1.45;letter-spacing:-.032em;display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin-bottom:11px}
@@ -167,7 +165,7 @@
 .tj.field #field-body .formula-fold .formula-demo {padding:0;margin:0}
 .tj.field #field-body .copy-lines {white-space:pre-line}
 .tj.field #field-body mark {background:var(--edit-fill);color:var(--edit);font-weight:700;border-radius:3px}
-.tj.field #field-body .case-start {margin:15px 0 20px;line-height:1.64}
+.tj.field #field-body .case-start {margin:14px 0 20px;font-size:17px;line-height:1.5;color:var(--ink);font-weight:700;max-width:70ch}
 .tj.field #field-body .plan-demo {margin-top:20px}
 .tj.field #field-body .plan-demo .field-lead {font-size:19px;letter-spacing:-.035em}
 .tj.field #field-body .plan-demo figcaption small {font-size:14px}

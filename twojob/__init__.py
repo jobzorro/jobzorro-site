@@ -4,6 +4,7 @@ from html import escape as esc, unescape
 import json
 from pathlib import Path
 from shutil import copyfile
+from urllib.parse import quote
 import re
 
 from . import features
@@ -176,25 +177,29 @@ def story(meta, article, all_meta):
     slug = meta['slug']
     headings = [(i or 'calculator', esc(unescape(re.sub('<[^>]+>', '', t))) or calculator_title(meta))
                 for i, t in HEADINGS.findall(article)]
-    ai_link = '<a href="#ai-case">AI 활용</a>' if any(i == 'ai-case' for i, _ in headings) else ''
+    # 요약 탭도 실제 글 순서를 따른다. 전체 목차에는 모든 절의 원래 제목을 남긴다.
+    labels = {'work': '하는 일', 'demand': '핵심 질문', 'pay': '수입·정산', 'calculator': '계산기',
+              'ai-case': 'AI 활용', 'start': '시작하기', 'evidence': '출처'}
     options = ''.join(f'<option value="{i}">{t}</option>' for i, t in headings)
-    toc = ''.join(f'<a href="#{i}">{t}</a>' for i, t in headings)
+    tabs = ''.join(f'<a href="#{i}">{labels[i]}</a>' for i, _ in headings if i in labels)
+    topic = f'/twojob/?topic={quote(meta["category"])}#catalog'
     related = [m for m in all_meta if m['category'] == meta['category'] and m != meta][:2]
     next_links = ''.join(f'''<a href="/twojob/{m['slug']}/"><b>{esc(m['title'])} ↗</b>
                             <span>{esc(m['question'])}</span></a>''' for m in related)
     more = '<h2>같은 방식으로 돈을 버는 다른 일</h2>' + next_links if related else ''
-    return f'''<main class="tj tj-story">
-      <aside class="tj-toc"><a href="/twojob/">← 투잡 도감</a><nav aria-label="이 글의 목차">{toc}</nav></aside>
+    return f'''<main class="tj tj-story tj-detail">
       <article id="read" data-slug="{slug}">
-        <div class="tj-byline"><a href="/twojob/">투잡 도감</a> / {esc(meta['category'])}{save_button(meta)}</div>
-        <h1>{esc(meta['title'])}</h1>
-        <p class="dek">{esc(meta['lead'])}</p>
-        <p class="hook13"><a href="#demand">{esc(meta['question'])}</a></p>
+        <nav class="crumbs" aria-label="경로"><a href="/twojob/">투잡 도감</a> › <a href="{topic}">{esc(meta['category'])}</a> › <span aria-current="page">{esc(meta['title'])}</span></nav>
+        <h1 class="name">{esc(meta['title'])}</h1>
         <div class="tj-byline"><time datetime="{meta['checked']}">{meta['checked'].replace('-', '. ')} 자료 확인</time>
-        <a href="#evidence">출처 보기</a></div>
+          <a href="#evidence">출처 보기</a></div>
+        <p class="tagline"><a href="#demand">{esc(meta['question'])}</a></p>
+        <p class="summary">{esc(meta['lead'])}</p>
+        <div class="tj-actions"><a href="#calculator">{calculator_title(meta).replace('계산기', '계산하기')} →</a>{save_button(meta)}</div>
         <p role="status" class="tj-status"></p>
-        <div class="tj-quick"><select aria-label="이 글의 목차" id="tj-jump"><option value="">목차</option>{options}</select>
-          {ai_link}<a href="#calculator">{calculator_title(meta)} ↓</a></div>
+        <nav class="jnav" aria-label="본문 바로가기">
+          <select aria-label="이 글의 목차" id="tj-jump"><option value="">목차</option>{options}</select>{tabs}
+        </nav>
         {article.replace(MARK, render(meta))}
         <div class="tj-more">{more}<a href="/twojob/#catalog">투잡 전체 보기 →</a></div>
       </article>

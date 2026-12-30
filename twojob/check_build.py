@@ -78,6 +78,19 @@ def check(out):
             require((f'href="#{anchor}"' in menu) == (path in jobs), f'{path} 메뉴 {anchor}')
             if path in jobs:
                 require(page.count(f'id="{anchor}"') == 1, f'{path} 본문 {anchor}')
+        if path in jobs or path in examples:
+            require('tj-detail"' in page and 'class="crumbs"' in page, f'{path} 상세 화면·경로 누락')
+            require(one(r'<h1 class="name">([^<]+)</h1>') == (jobs.get(path) or examples[path]),
+                    f'{path} 상세 제목 불일치')
+        if path in jobs:
+            nav = one(r'<nav class="jnav"[^>]*>([\s\S]*?)</nav>')
+            body = one(r'<article id="read"[^>]*>([\s\S]*?)</article>')
+            sections = re.findall(r'<(?:section|div(?= id="calculator")) id="([a-z0-9-]+)"', body)
+            options = re.findall(r'<option value="([a-z0-9-]+)"', nav)
+            require(options == sections, f'{path} 목차 항목 또는 순서 확인')
+            tabs = re.findall(r'href="#([^"]+)"', nav)
+            anchors = {'work', 'demand', 'pay', 'calculator', 'start', 'evidence', 'ai-case'}
+            require(tabs == [i for i in sections if i in anchors], f'{path} 바로가기 순서 확인')
         if path + '#ai-case' in examples:
             require(page.count('id="ai-case"') == 1, f'{path} 실습 위치')
 

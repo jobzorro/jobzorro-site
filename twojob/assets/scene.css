@@ -1,10 +1,10 @@
 .tj-story .tj-scene {
-  margin:22px 0 26px;
+  margin:16px 0 20px;
   padding:clamp(13px,3.8vw,20px);
   color:var(--ink);
   border:1px solid var(--line);
   background:var(--surface);
-  border-radius:18px;
+  border-radius:12px;
   font-size:16px;
   line-height:1.55;
   isolation:isolate;
