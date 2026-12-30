@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  archive:[47000,210], voice:[100800,540], bottle:[1200,60],
   sunday:[196000,1260], closet:[31800,60], minigame:[-9658,480],
   packing:[348000,1980], office:[282000,1020], cafe:[483000,2700],
   pcclean:[802000,3960], slides:[250000,2010], paperbook:[4400,240],
@@ -765,6 +766,48 @@ test('종이책 판매 부수에 따라 인세만 달라지고 매달 쓰는 시
   assert.equal(monthlyPlan('paperbook',c,10000).required,12n);
   const higher = monthlyPlan('paperbook',{...c,pay:2700},10000,8);
   assert.deepEqual([higher.net,higher.minutes,higher.required],[11600,240,8n]);
+});
+
+test('문서 상자 정리 일당과 현장 시간은 함께 바뀌며 왕복과 구직 시간은 따로 더한다', () => {
+  const c = config('archive');
+  assert.deepEqual([c.pay,c.job,c.prep],[50000,90,60]);
+  for (const [pay,job] of [[50000,90],[100000,540]]) {
+    for (const days of [0,1,2,3]) {
+      const p = monthlyPlan('archive',{...c,pay,job},100000,days);
+      assert.deepEqual([p.net,p.minutes,p.required],[(pay-3000)*days,60+(60+job)*days,pay===50000?3n:2n]);
+    }
+  }
+});
+
+test('대화 녹음은 같은 여덟 시간에 대기가 길어지면 녹음 횟수가 줄고 장비비는 한 번만 든다', () => {
+  const c = config('voice');
+  assert.deepEqual([c.pay,c.job,c.prep],[4200,15,5]);
+  for (const [prep,count] of [[5,24],[15,16]]) {
+    for (const fixed of [0,39000]) {
+      const terms = {...c,prep,fixed};
+      const p = monthlyPlan('voice',terms,100000,count);
+      assert.deepEqual([p.net,p.minutes,p.required],[4200*count-fixed,540,fixed ? 34n : 24n]);
+      const idle = monthlyPlan('voice',terms,null,0);
+      assert.deepEqual([idle.net,idle.minutes],[0-fixed,60]);
+    }
+  }
+});
+
+test('페트병 적립의 이전 잔액은 출금 기준에만 더하고 월수입과 목표 일수에는 반영하지 않는다', () => {
+  const c = config('bottle');
+  assert.deepEqual([c.threshold,c.prior,c.pay],[2000,0,300]);
+  for (const pay of [100,300,500]) {
+    for (const prior of [0,799,800]) {
+      for (const days of [0,4,7,8]) {
+        const p = monthlyPlan('bottle',{...c,pay,prior},100000,days);
+        const balance = prior + pay*days;
+        assert.deepEqual([p.net,p.minutes,p.balance,p.untilPayout,p.required],
+          [pay*days,days*15,balance,Math.max(0,2000-balance),BigInt(Math.ceil(100000/pay))]);
+      }
+    }
+  }
+  const goal = monthlyPlan('bottle',c,100000);
+  assert.deepEqual([goal.n,goal.net,goal.minutes,goal.fewer],[334n,100200,5010,100n]);
 });
 
 test('일요일 매장 근무는 네 시간 일당에 휴게와 출퇴근 시간을 반영한다', () => {

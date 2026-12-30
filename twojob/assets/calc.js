@@ -147,7 +147,7 @@
       job: c.minutes - prep - extra, prep, extra };
     if (meta.slug === 'cafe') return { ...cfg, pay:c.pay, materials:c.materials };
     if (meta.slug === 'zepeto') return { ...cfg, rate:c.rate, prior:c.prior, threshold:c.threshold };
-    if ((c.unit === '원' || meta.slug === 'art') && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
+    if ((c.unit === '원' || meta.slug === 'art' || meta.slug === 'bottle') && c.threshold) return { ...cfg, pay: c.pay, prior: c.prior ?? 0, threshold: c.threshold };
     if (meta.slug === 'notion') return { ...cfg, price: c.price, rate: c.rate };
     return { ...cfg, pay: c.pay };
   };
@@ -179,7 +179,7 @@
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
       'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
-      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe', 'sunday', 'closet', 'minigame'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe', 'sunday', 'closet', 'minigame', 'archive', 'voice', 'bottle'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -211,6 +211,20 @@
   // These are the schedules in the articles. Allow readers to try other schedules.
   function scheduleNote(meta, plan, cfg) {
     const count = plan.n;
+    if (meta.slug === 'voice') {
+      // A conversation must fit into one evening, even if the unused minutes add up to another take.
+      const perEvening = Math.floor(60 / plan.durationPerUnit);
+      const max = perEvening * 8;
+      if (count <= max) return '';
+      return perEvening ? '저녁 한 시간에 ' + perEvening + '회씩, 4주 동안 매주 이틀이면 ' + max + '회까지 가능해요. 더 하려면 다른 날에도 시간을 내야 해요.'
+        : '대기와 녹음을 합치면 한 번에 한 시간이 넘어요. 더 긴 시간이 필요해요.';
+    }
+    if (meta.slug === 'bottle') {
+      if (count > 31n) return '한 달은 길어도 31일이에요. 지금 적립액으로 이 일수를 한 달에 채울 수 없어요.';
+      const eligibility = plan.untilPayout ? '환전 기준까지 ' + won(plan.untilPayout) + ' 남았어요.' : '환전 신청 기준을 채워요.';
+      return '누적 ' + format(plan.balance) + 'P · ' + eligibility +
+        (count > meta.calc.exampleLimit ? ' ' + meta.calc.exampleNote : '');
+    }
     if (meta.slug === 'art') {
       const capacity = Math.floor(240 / plan.durationPerUnit);
       const balance = '출금 전 잔액 ' + won(plan.balance) + ' · ' + (plan.untilPayout
@@ -238,6 +252,9 @@
       return count > limit ? '4주에 24시간이면 지금 조건으로 ' + limit + '건까지 마칠 수 있어요. 사흘 마감이 겹치는지도 확인하세요.' : '';
     }
     if (meta.calc.unit === '일' && count > 31) return '한 달은 길어도 31일이에요. 이 근무 일수는 한 달에 채울 수 없어요.';
+    if (meta.slug === 'archive' && cfg.pay === 100000 && cfg.job === 540 && count > 1n) {
+      return '가정역 공고는 하루만 모집했어요. 이틀 이상 일하려면 다른 일자리도 구해야 해요.';
+    }
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
   }
   // The time estimate for a batch of six garments cannot predict the time to source more.
@@ -307,6 +324,17 @@
         ['원화 환산액', exactWon(plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', exactWon(plan.net)]);
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
+    } else if (slug === 'bottle') {
+      entries.push(['하루 적립액', won(plan.unitPay)], ['이번 달 적립액', won(plan.afterFees)],
+        ['교통비 등 하루 지출 합계', won(cfg.cost * Number(plan.n))], ['그 밖의 월 지출', won(cfg.fixed)],
+        ['이번 달 적립액에서 지출을 뺀 금액', won(plan.net)], ['이전 잔액', format(cfg.prior) + 'P'],
+        ['환전 전 누적액', format(plan.balance) + 'P'], ['환전 신청 기준', format(cfg.threshold) + 'P'],
+        ['추가로 들인 시간', duration(plan.minutes)]);
+    } else if (slug === 'voice') {
+      entries.push(['녹음 한 번당 보수', won(plan.unitPay)], ['녹음료 합계', won(plan.afterFees)],
+        ['녹음별 지출 합계', won(cfg.cost * Number(plan.n))], ['장비와 송금 등 월 지출', won(cfg.fixed)],
+        ['세전 월수입', won(plan.net)], ['실제 녹음', duration(cfg.job * Number(plan.n))],
+        ['대기와 점검', duration(cfg.prep * Number(plan.n))], ['신청과 안내 확인', duration(cfg.base * 60)]);
     } else if (slug === 'sunday') {
       entries.push(['하루 일당', won(plan.unitPay)], ['급여 합계', won(plan.afterFees)],
         ['교통비 등 합계', won(cfg.cost * Number(plan.n))], ['그 밖의 월 지출', won(cfg.fixed)],
@@ -586,6 +614,18 @@
       find('.m-time').hidden = more;
       output('basis', [source(current, cfg), '한 벌당 정산액 ' + won(plan.unitPay), '회수비 등 지출 ' + won(cfg.fixed),
         more ? '추가 준비 시간 미정' : '준비 ' + duration(cfg.base * 60)].join(' · '));
+      breakdown(cfg, plan);
+      return;
+    }
+    if (slug === 'bottle') {
+      output('basis', [source(current, cfg), '이번 달 적립 ' + won(plan.afterFees), '지출 ' + won(cfg.fixed + cfg.cost * Number(plan.n)),
+        '이전 잔액 ' + format(cfg.prior) + 'P'].join(' · '));
+      breakdown(cfg, plan);
+      return;
+    }
+    if (slug === 'voice') {
+      output('basis', [source(current, cfg), '녹음 ' + duration(cfg.job) + '에 ' + won(cfg.pay), '대기·준비 ' + duration(cfg.prep),
+        '이번 달 지출 ' + won(cfg.fixed + cfg.cost * Number(plan.n))].join(' · '));
       breakdown(cfg, plan);
       return;
     }

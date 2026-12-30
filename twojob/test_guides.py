@@ -42,6 +42,37 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_archive_shifts_and_voice_recording_presets(self):
+        guides = load_articles()
+        for slug, unit, volumes, field, coupled, pairs in [
+            ('archive', '일', [0, 1, 2, 3], 'pay', 'job', [(50000, 90), (100000, 540)]),
+            ('voice', '회', [0, 8, 16, 24], 'prep', 'quantity', [(5, 24), (15, 16)]),
+        ]:
+            with self.subTest(slug=slug):
+                meta, _ = guides[slug]
+                self.assertEqual(meta['calc']['unit'], unit)
+                self.assertEqual(meta['calc']['exampleLimit'], max(volumes))
+                widget = render(meta)
+                for value in volumes:
+                    self.assertIn(f'data-volume="{value}"', widget)
+                for value, other in pairs:
+                    self.assertRegex(widget, f'data-assumption="{field}" data-value="{value}"[^>]*data-{coupled}="{other}"')
+        voice = render(guides['voice'][0])
+        for value in [0, 39000]:
+            self.assertIn(f'data-assumption="fixed" data-value="{value}"', voice)
+
+    def test_bottle_days_and_prior_balance(self):
+        meta, _ = load_articles()['bottle']
+        self.assertEqual(meta['calc']['unit'], '일')
+        self.assertEqual(meta['calc']['exampleLimit'], 4)
+        self.assertEqual(meta['calc']['threshold'], 2000)
+        widget = render(meta)
+        self.assertIn('id="m-prior"', widget)
+        for value in [0, 4, 7, 8]:
+            self.assertIn(f'data-volume="{value}"', widget)
+        for value in [100, 300, 500]:
+            self.assertIn(f'data-assumption="pay" data-value="{value}"', widget)
+
     def test_sunday_attendance_and_clothing_payouts(self):
         guides = load_articles()
         for slug, unit, limit, volumes in [('sunday', '회', 4, [0, 1, 4, 5]),

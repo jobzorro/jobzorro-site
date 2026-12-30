@@ -56,7 +56,7 @@ def load_articles(posts=None):
                                      or calc['pay'] != 1 or calc['quantity'] > 1000000
                                      or calc['cost'] or calc['minutes']):
                 raise ValueError('제페토 지급 기준과 원화 환율을 확인하세요')
-            if 'prior' in calc and ((calc['unit'] != '원' and slug not in {'art', 'zepeto'})
+            if 'prior' in calc and ((calc['unit'] != '원' and slug not in {'art', 'zepeto', 'bottle'})
                                     or type(calc.get('threshold')) is not int or calc['threshold'] <= 0
                                     or type(calc['prior']) is not int or not 0 <= calc['prior'] <= 100000000):
                 raise ValueError(f'{slug}: 이전 잔액과 최소 지급액을 확인하세요')
