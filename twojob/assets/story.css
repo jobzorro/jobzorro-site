@@ -275,6 +275,11 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #read .crosscheck th:last-child,#read .crosscheck td:last-child{padding-right:0}
 #read .crosscheck thead th{color:var(--muted);font-size:14px;font-weight:600}
 #read .crosscheck tbody tr:last-child td{font-weight:740}
+#read[data-slug="bmart"] #demand .crosscheck thead th:first-child{width:41%}
+#read[data-slug="bmart"] #demand .crosscheck thead th:last-child{width:34%}
+#read[data-slug="bmart"] #pay .crosscheck thead th:first-child{width:19%}
+#read[data-slug="expert"] .crosscheck thead th:first-child{width:14%}
+#read[data-slug="expert"] .crosscheck thead th:nth-child(3){width:26%}
 #read[data-slug="brunch"] .crosscheck thead th:first-child{width:16%}
 #read[data-slug="brunch"] .crosscheck thead th:last-child{width:32%}
 #read[data-slug="boardclass"] .crosscheck thead th:first-child{width:25%}

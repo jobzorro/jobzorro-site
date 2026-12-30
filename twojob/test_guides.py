@@ -42,6 +42,35 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_bmart_paid_time_and_shifts(self):
+        widget = render(load_articles()['bmart'][0])
+        for pay, job, shifts in [(41280, 240, 3), (61920, 360, 2), (43860, 240, 3)]:
+            self.assertIn(f'data-assumption="pay" data-value="{pay}" data-job="{job}" data-quantity="{shifts}"', widget)
+            self.assertEqual(job * shifts, 720)
+        self.assertIn('id="m-prep"', widget)
+
+    def test_expert_and_local_time_independent_of_cash(self):
+        guides = load_articles()
+        for slug, amounts, hours in [('expert', [0, 25413, 237184, 160946], [8, 16]),
+                                     ('local', [0, 86000, 135000], [4, 8])]:
+            meta, _ = guides[slug]
+            self.assertEqual(meta['calc']['unit'], '원')
+            widget = render(meta)
+            for value in amounts:
+                self.assertIn(f'data-volume="{value}">', widget)
+            for value in hours:
+                self.assertIn(f'data-assumption="base" data-value="{value}"', widget)
+        self.assertIn('비용 뺀 판매대금', render(guides['local'][0]))
+
+    def test_local_ai_case_shows_seller_checks(self):
+        demo = features.read_cases()['local']
+        self.assertTrue(demo['inline'])
+        self.assertEqual(demo['url'], '/twojob/local/#ai-case')
+        self.assertIn('data-case-show="draft"', demo['body'])
+        self.assertIn('data-case-show="checked"', demo['body'])
+        self.assertIn('USB 수신기', demo['body'])
+        self.assertIn('IT동아', demo['body'])
+
     def test_cafeteria_shifts_have_travel_and_work(self):
         meta, _ = load_articles()['cafeteria']
         widget = render(meta)

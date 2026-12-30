@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  bmart:[114840,960], expert:[160946,480], local:[135000,240],
   cafeteria:[134000,720], brunch:[9000,480], bungeo:[2324130,7200],
   checkout:[110000,810], live:[12000,1200], laundry:[2462429,1500],
   archive:[47000,210], voice:[100800,540], bottle:[1200,60],
@@ -952,5 +953,41 @@ test('붕어빵은 현금과 카드 지출을 모두 차감하고 월별 예시�
     const p = monthlyPlan('bungeo',terms,null,sales);
     assert.deepEqual([p.net,p.minutes],[net,base*60]);
     assert.equal(monthlyPlan('bungeo',terms,100000).afterFees,100000+cash+card);
+  }
+});
+
+test('B마트는 같은 유급 12시간도 출근 횟수와 야간 가산에 따라 비용과 소요 시간이 다르다', () => {
+  const c = config('bmart');
+  for (const [pay,job,n,net,time] of [[41280,240,3,114840,960],[61920,360,2,117840,900],[43860,240,3,122580,960]]) {
+    const terms = {...c,pay,job};
+    const p = monthlyPlan('bmart',terms,net,n);
+    assert.deepEqual([p.net,p.minutes,p.required],[net,time,BigInt(n)]);
+    assert.equal(monthlyPlan('bmart',terms,net+1).required,BigInt(n+1));
+  }
+  assert.equal(monthlyPlan('bmart',c,null,0).minutes,60);
+});
+
+test('엑스퍼트 정산액에는 이미 결제 수수료와 이용 수수료가 반영됐다', () => {
+  const c = config('expert');
+  for (const [gross,fees,received] of [[0,0,0],[190000,29054,160946],[280000,42816,237184]]) {
+    assert.equal(gross-fees,received);
+    for (const base of [8,16]) {
+      const terms = {...c,base,fixed:10000};
+      const p = monthlyPlan('expert',terms,null,received);
+      assert.deepEqual([p.net,p.minutes],[received-10000,base*60]);
+      assert.equal(monthlyPlan('expert',terms,100000).afterFees,110000);
+    }
+  }
+});
+
+test('당근은 판매한 물건값에서 이번 달에 거래하느라 쓴 비용만 뺀다', () => {
+  const c = config('local');
+  for (const [amount,fixed,net] of [[0,3000,-3000],[3000,3000,0],[86000,0,86000],[135000,3000,132000]]) {
+    for (const base of [4,8]) {
+      const terms = {...c,base,fixed};
+      const p = monthlyPlan('local',terms,null,amount);
+      assert.deepEqual([p.net,p.minutes],[net,base*60]);
+      assert.equal(monthlyPlan('local',terms,100000).afterFees,100000+fixed);
+    }
   }
 });
