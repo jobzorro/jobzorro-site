@@ -2,6 +2,7 @@
 corpus/
 # 빌드 결과물 (Actions 에서 다시 만든다)
 site/
+/site-preview/
 # 프로필 원본(5MB)과 참고 스크린샷은 제외, 줄인 profile_web.jpg 만 올린다
 assets/profile.jpg
 assets/참고.jpg

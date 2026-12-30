@@ -1,0 +1,83 @@
+.tj-story .tj-scene {
+  margin:16px 0 20px;
+  padding:clamp(13px,3.8vw,20px);
+  color:var(--ink);
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:12px;
+  font-size:16px;
+  line-height:1.55;
+  isolation:isolate;
+}
+.tj-story .tj-scene figcaption {
+  color:var(--ink);
+  font-size:clamp(17px,4.6vw,20px);
+  letter-spacing:-.04em;
+  font-weight:810;
+  line-height:1.4;
+  margin:0 0 13px;
+  text-wrap:pretty;
+}
+.tj-scene .scene-art {
+  position:relative;
+  display:block;
+  width:100%;
+  border-radius:12px;
+  overflow:hidden;
+  color:#20271e;
+}
+.tj-scene .scene-art > svg {display:block;width:100%;height:auto}
+.tj-scene .scene-options {
+  display:flex;
+  gap:6px;
+  margin-top:12px;
+}
+.tj-story .scene-options > button {
+  flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px;
+  border-radius:11px;
+  font-size:clamp(14px,3.9vw,16px);
+  font-weight:670; line-height:1.35;
+  color:var(--text);
+  border:1px solid var(--line);
+  background:var(--surface);
+}
+.tj-story .scene-options > button[aria-pressed="true"] {
+  color:#161c0b; border-color:#91c407; background:var(--lime); font-weight:790;
+}
+.tj-story .scene-options > button:active {transform:translateY(1px)}
+.tj-story .tj-scene .scene-result {
+  display:block; margin:13px 0 0;
+  color:var(--text); font-size:16px; line-height:1.58;
+}
+.tj-story .scene-result :is(b,strong){color:var(--ink)}
+.tj-story .tj-scene .scene-note{display:block;color:var(--muted);font-size:13px;line-height:1.48;margin:10px 0 0}
+@media (max-width:350px){
+  .tj-story .tj-scene{margin-inline:-6px;padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tj-scene *{animation:none!important;transition:none!important}
+}
+
+/* 본문의 짧은 설명과 함께 보는 그림. 긴 실습을 펼쳐도 첫 답은 그대로 보인다. */
+.tj-story .tj-scene.scene-compact {
+  margin:14px 0;
+  padding:12px;
+  border-radius:15px;
+}
+.tj-story .scene-compact[data-format="illustration"] {
+  max-width:480px;
+  margin-inline:auto;
+}
+.tj-story .scene-compact figcaption {
+  font-size:16px;
+  margin-bottom:9px;
+}
+.tj-story .scene-compact .scene-result {font-size:15px;margin-top:8px;line-height:1.5}
+.tj-story .scene-compact .scene-options>button {min-height:44px}
+.tj-story .scene-compact .scene-note {margin:6px 0 0;line-height:1.46}
+.tj-story #read .scene-compact details.scene-more {border:0;border-top:1px solid var(--line);margin:9px 0 -6px}
+.tj-story #read .scene-more summary {min-height:44px;padding:7px 0;font-size:15px;line-height:1.38}
+.tj-story #read .scene-more[open] {padding-bottom:8px}
+.tj-story #read .scene-more summary:after {width:13px;height:13px}
+.tj-story #read .scene-more summary svg {width:70px;height:auto;border-radius:6px}
+.tj-story #read .scene-more[open] summary svg {display:none}

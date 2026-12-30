@@ -1,0 +1,21 @@
+<svg class="case-art" viewBox="0 -52 320 284" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <rect y="-52" width="320" height="284" fill="#d4e6f4"/>
+ <g stroke="#1d2f36" stroke-linejoin="round" stroke-width="2.5">
+  <path fill="#dfa468" d="m50 67 76-30 71 26-76 32Z"/>
+  <path fill="#f2bd80" d="m50 67 71 28v63l-71-28Z"/>
+  <path fill="#c68c53" d="m121 95 76-32v63l-76 32Z"/>
+  <path fill="#f9e8c6" d="m78 56 19-8 71 27v27l-19 8V83Z"/>
+  <rect x="68" y="84" width="46" height="35" rx="4" fill="#fff" transform="skewY(21) translate(-9 -16)"/>
+  <g transform="rotate(7 224 72)">
+   <rect x="184" y="25" width="92" height="114" rx="9" fill="#fffefa"/>
+   <path d="M196 45h60m-60 13h42m-42 54h26" fill="none"/>
+   <path d="M197 80h61" fill="none" stroke="#d9fc5a" stroke-width="24"/>
+  </g>
+  <circle cx="246" cy="120" r="24" fill="#dbff58"/>
+  <path d="m235 120 8 8 14-17" fill="none" stroke-width="4"/>
+ </g>
+ <g font-family="sans-serif" font-weight="800" fill="#1d2f36">
+  <text x="68" y="117" font-size="21" transform="rotate(21 68 117)">50</text>
+  <text x="202" y="83" font-size="23" transform="rotate(7 202 83)">100</text>
+ </g>
+</svg>

@@ -1,0 +1,49 @@
+<figure class="pack-test recipe-check" data-case-demo>
+<figcaption><!--RESULT--></figcaption>
+<small>쪽을 골라 원고와 AI가 더한 값을 비교해 보세요.</small>
+<div class="recipe-select" role="group" aria-label="요리책 원고 쪽 선택">
+<button type="button" data-case="12" aria-pressed="true">12쪽<br>케이크</button>
+<button type="button" data-case="26" aria-pressed="false">26쪽<br>쿠키</button>
+<button type="button" data-case="43" aria-pressed="false">43쪽<br>머핀</button>
+</div>
+<div aria-live="polite" aria-atomic="true">
+<div data-case-show="12">
+<div class="recipe-copy">
+<b>12쪽 · 사과 케이크</b>
+<p>재료표　<mark>버터 100g</mark>, 설탕 60g</p>
+<p>만드는 법　반죽에 <mark>버터 80g</mark>과 설탕 40g을 넣는다. 사과 위에 <mark>버터 30g</mark>과 나머지 설탕을 올린다.</p>
+</div>
+<div class="recipe-result">
+<b>AI가 찾은 차이</b>
+<strong>버터 80g + 30g = 110g</strong>
+<p>재료표보다 10g 더 들어가요. 설탕은 60g에서 40g을 쓰고 남은 20g을 올리면 양이 맞아요.</p>
+<b>작가에게 보낼 질문 초안</b>
+<p>12쪽 사과 케이크 재료표에는 버터가 100g인데, 반죽에 80g, 사과 위에 30g을 쓰면 110g이에요. 실제로 만드실 때 각각 몇 g씩 쓰셨는지 알려 주시겠어요?</p>
+</div>
+</div>
+<div data-case-show="26" hidden>
+<div class="recipe-copy">
+<b>26쪽 · 견과 쿠키</b>
+<p>재료표　버터 90g, <mark>호두 50g</mark></p>
+<p>만드는 법　버터 90g과 <mark>호두 30g</mark>을 넣어 반죽한다. <mark>호두 20g</mark>은 잘게 다져 위에 뿌린다.</p>
+</div>
+<div class="recipe-result">
+<b>AI가 확인한 합계</b>
+<strong>호두 30g + 20g = 50g</strong>
+<p>반죽에 넣는 호두만 보면 20g이 모자라요. 위에 뿌리는 양까지 합치면 재료표와 같아요. 버터도 양쪽 모두 90g이에요.</p>
+</div>
+</div>
+<div data-case-show="43" hidden>
+<div class="recipe-copy">
+<b>43쪽 · 바나나 머핀</b>
+<p>재료표　<mark>버터 70g</mark>, 우유 100mL</p>
+<p>만드는 법　<mark>버터 10g</mark>으로 틀을 바른다. 남은 <mark>버터 60g</mark>과 우유 100mL를 반죽에 넣는다.</p>
+</div>
+<div class="recipe-result">
+<b>AI가 확인한 합계</b>
+<strong>버터 10g + 60g = 70g</strong>
+<p>틀을 바른 버터까지 세면 재료표와 같아요. 우유도 양쪽 모두 100mL예요.</p>
+</div>
+</div>
+</div>
+</figure>

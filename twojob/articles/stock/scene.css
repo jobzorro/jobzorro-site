@@ -1,0 +1,21 @@
+.tj-story [data-scene="stock"].scene-compact {max-width:480px;margin-inline:auto}
+[data-scene="stock"] .boot-print{aspect-ratio:1.8;container-type:inline-size;background:#24382e}
+[data-scene="stock"] .boot-print img{
+  width:100%;height:100%;object-fit:cover;object-position:50% 98%;
+  display:block;max-width:none;border:0;border-radius:0
+}
+[data-scene="stock"][data-view="close"] .boot-print img{object-position:50% 2%}
+[data-scene="stock"] .boot-copy{
+  position:absolute;inset:0;padding:6%;display:flex;flex-direction:column;justify-content:center;
+  pointer-events:none;color:#fff;text-shadow:0 1px 4px #0009;letter-spacing:-.04em;
+  background:linear-gradient(90deg,#03100755,transparent 85%)
+}
+[data-scene="stock"] .boot-copy strong {font-size:clamp(18px,6.8cqw,40px);font-weight:900;letter-spacing:-.055em;line-height:1.25;color:#fff}
+[data-scene="stock"] .boot-copy span {margin-top:4%;font-size:clamp(13px,4.45cqw,25px);font-weight:640;line-height:1.52}
+.tj-story [data-scene="stock"] .boot-toggle {
+  display:block;min-height:44px;margin:0;padding:3px 1px;font-size:14px;line-height:1.4;
+  color:var(--ink);text-decoration:underline;text-decoration-color:var(--muted);text-underline-offset:4px
+}
+.tj-story [data-scene="stock"] .scene-result{margin:2px 0 0;min-height:3em}
+
+.tj-story [data-scene="stock"] figcaption{margin:-7px 0 3px;gap:0 4px}

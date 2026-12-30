@@ -143,8 +143,30 @@ go();addEventListener("hashchange",go)})();</script>
     if (cs.length < 3) C.forEach(function (c) { if (cs.length < 3 && cs.indexOf(c) < 0 && plain(c[0]).indexOf(k) > 0) cs.push(c); });
     cs.slice(0, 3).forEach(function (c) { out.push(['company/#' + encodeURIComponent(c[0]), c[0], '회사 판단']); });
     J.filter(function (j) { return plain(j[1]).indexOf(k) >= 0; }).slice(0, 3).forEach(function (j) { out.push(['jobs/' + j[0] + '/', j[1], '직무 사전']); });
+    // 도감과 AI 사례는 같은 제목이라도 각 글의 URL을 쓴다. 예전 오픈 안내에는 url이 없다.
+    var tj = window.REF_DATA || {};
+    function match(items, label, limit) {
+      var hits = (items || []).filter(function (t) {
+        return plain([t.title, t.cat].concat(t.tags || []).join(' ')).indexOf(k) >= 0;
+      }).sort(function (a, b) {
+        function rank(t) { var s = plain(t.title); return s === k ? 0 : s.indexOf(k) === 0 ? 1 : s.indexOf(k) >= 0 ? 2 : 3; }
+        return rank(a) - rank(b);
+      });
+      hits.slice(0, limit).forEach(function (t) { out.push([t.url || 'twojob/', t.title, label]); });
+      return hits.length;
+    }
+    var jobsFound = match(tj.jobs, '투잡 연구소', 3);
+    var caseLabel = 'AI 활용 사례', caseLimit = 2;
+    var casesFound = match(tj.cases, caseLabel, caseLimit);
+    if (casesFound && k === plain(caseLabel)) {
+      // 코너 이름을 입력하고 Enter를 눌러도 전체 사례가 열린다.
+      out.unshift(['twojob/ai/', '전체 사례 ' + casesFound + '편 보기', caseLabel, 1]);
+    } else if (casesFound > caseLimit) {
+      out.push(['twojob/ai/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 사례 ' + casesFound + '편 보기', caseLabel, 1]);
+    }
     out.push(['salary/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '연봉 연구소', 1]);
     out.push(['jobs/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 직무 찾기', '직무 사전', 1]);
+    if (jobsFound || !casesFound) out.push([tj.cases ? 'twojob/?q=' + encodeURIComponent(v.trim()) + '#catalog' : 'twojob/', '‘' + v.trim() + '’ 투잡 찾기', '투잡 연구소', 1]);
     return out;
   }
   // 12-26 박아 둔 회사에 없으면(몰로코 등) 회사 판단 검색 목록을 한 번 받아 이어 찾는다 (회사 판단 화면과 같은 파일이라 그쪽에서 다시 안 받는다)
@@ -173,7 +195,7 @@ go();addEventListener("hashchange",go)})();</script>
   document.addEventListener('click', function (e) { if (!e.target.closest('.hb-find')) box.hidden = true; });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
-    var v = q.value.trim(); if (!v) { q.focus(); return; }
+    var v = q.value.trim(); if (!plain(v)) { q.focus(); return; }
     var a = box.querySelectorAll('a'), r = rows(v);
     location.href = sel >= 0 && a[sel] ? a[sel].getAttribute('href') : r[0][0];   // 고른 줄 → 없으면 맨 위 줄(맞는 회사·직무 → 없으면 연봉 연구소 검색)
   });

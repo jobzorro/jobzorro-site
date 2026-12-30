@@ -1,0 +1,144 @@
+<section id="work">
+<h2>붕어빵 틀은 열 칸, 몇 번째 손님부터 기다릴까요?</h2>
+<figure class="tj-scene scene-compact" data-scene="bungeo" data-format="interactive" data-order="12">
+<figcaption>한 사람에 네 마리씩 주문할 때</figcaption>
+<svg class="scene-art" viewBox="0 0 500 246" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="bun-wood" x2=".1" y2="1">
+      <stop stop-color="#ffd6a0"/><stop offset="1" stop-color="#efa372"/>
+    </linearGradient>
+    <linearGradient id="bun-iron" x2=".3" y2="1">
+      <stop stop-color="#555551"/><stop offset="1" stop-color="#23272d"/>
+    </linearGradient>
+    <linearGradient id="bun-crust" x2=".15" y2="1">
+      <stop stop-color="#fff1a8"/><stop offset=".38" stop-color="#ffc45f"/><stop offset=".78" stop-color="#ef9131"/><stop offset="1" stop-color="#bd591d"/>
+    </linearGradient>
+    <path id="bun-outline" d="M-39 1Q-35-14-20-19L-14-25Q-11-27-9-22Q-4-29-2-23Q5-27 5-19Q13-16 21-7Q32-18 39-15L36 0L39 16Q33 19 21 9Q16 14 10 18Q11 25 4 22Q0 28-4 22Q-11 28-14 21Q-32 19-39 7Q-43 5-39 1Z"/>
+    <g id="bun-hole">
+      <use href="#bun-outline" transform="translate(0 2) scale(1.075 1.16)" fill="#29292b" stroke="#85817a" stroke-width="2"/>
+      <use href="#bun-outline" transform="scale(1.075 1.16)" fill="#1c1e23" stroke="#15171a" stroke-width="3"/>
+      <path d="M-37 5Q-30 16-13 17M26 7L36 14" fill="none" stroke="#454748" stroke-width="2"/>
+    </g>
+    <g id="bun-row">
+      <use href="#bun-hole"/><use x="91" href="#bun-hole"/><use x="182" href="#bun-hole"/><use x="273" href="#bun-hole"/><use x="364" href="#bun-hole"/>
+    </g>
+    <g id="bun-fish">
+      <use href="#bun-outline" fill="url(#bun-crust)" stroke="#933f14" stroke-width="2"/>
+      <g fill="none" stroke="#b35a1c" stroke-width="2.4">
+        <path d="M-10-19Q-1-9-9 0M-9 10Q-11 15-16 18M-10 6Q-3 0 4 4Q1 10-10 6Z" fill="#ffbe52"/>
+        <path d="M-2-16Q5-12-2-8Q5-4-1 0M6-14Q13-10 6-6Q13-2 6 2Q13 6 6 10Q12 14 5 17M14-7Q20-3 14 1Q20 5 14 9M-1 11Q5 14-2 18"/>
+        <path d="M25-5L34-11M25 1L33 1M25 7L34 12"/>
+      </g>
+      <path d="M-33-5Q-26-14-15-15M-5-18L1-18M9-13L14-10" fill="none" stroke="#fff1a4" stroke-width="3"/>
+      <ellipse cx="-20" cy="6" rx="5" ry="3" fill="#f47634"/>
+      <path d="M-36 3Q-33 9-28 5" fill="none" stroke="#6e381f" stroke-width="2.5"/>
+      <circle cx="-24" cy="-4" r="4.3" fill="#47291e"/>
+      <circle cx="-25.5" cy="-5.5" r="1.4" fill="#fff2bb"/>
+    </g>
+    <g id="bun-screw">
+      <circle r="4" fill="#b4b0a6" stroke="#1b2227" stroke-width="1.6"/><path d="M-1.5 1.5L1.5-1.5" stroke="#555"/>
+    </g>
+  </defs>
+  <rect width="500" height="246" fill="url(#bun-wood)"/>
+  <g fill="none" stroke="#ce784a" stroke-width="1.5" opacity=".65">
+    <path d="M-5 30L509 30M-8 124L504 124M-8 220L513 220M26 232Q130 226 184 234T285 236M266 13Q389 6 478 14M20 9Q142 18 176 14"/>
+  </g>
+  <path d="M0 0H144L111 38L0 47ZM381 246L500 204V246Z" fill="#399f8f"/>
+  <path d="M0 15L125 4M24 0L45 23M80 0L94 32M416 246L500 215M476 215L488 246" stroke="#bae3c9" stroke-width="5" opacity=".75"/>
+  <rect x="9" y="34" width="482" height="184" rx="23" fill="#9f4c2a" opacity=".55"/>
+  <rect x="9" y="25" width="482" height="184" rx="22" fill="#252528" stroke="#342423" stroke-width="3"/>
+  <rect x="9" y="21" width="482" height="180" rx="22" fill="url(#bun-iron)" stroke="#1d2326" stroke-width="3"/>
+  <rect x="16" y="28" width="468" height="166" rx="16" fill="none" stroke="#75746e" stroke-width="2"/>
+  <path d="M27 111H473" stroke="#202124" stroke-width="3"/>
+  <use href="#bun-screw" x="25" y="39"/><use href="#bun-screw" x="475" y="39"/>
+  <use href="#bun-screw" x="25" y="183"/><use href="#bun-screw" x="475" y="183"/>
+  <g transform="translate(68 72)">
+    <use href="#bun-row"/>
+    <use href="#bun-fish"/><use x="91" href="#bun-fish"/><use x="182" href="#bun-fish"/><use x="273" href="#bun-fish"/><use x="364" href="#bun-fish"/>
+  </g>
+  <g transform="translate(68 151)">
+    <use href="#bun-row"/>
+    <use href="#bun-fish"/><use x="91" href="#bun-fish"/><use x="182" href="#bun-fish"/>
+    <g class="fish-last"><use x="273" href="#bun-fish"/><use x="364" href="#bun-fish"/></g>
+  </g>
+  <g stroke="#fff" stroke-width="4" opacity=".88" fill="none">
+    <path d="M113 42C124 30 104 19 114 8M129 32Q133 24 128 18M351 44Q356 34 350 29T350 11M368 33Q371 27 366 21"/>
+  </g>
+  <path d="M220 205H280V219H220Z" fill="#332e29"/>
+  <rect x="177" y="211" width="146" height="20" rx="9" fill="#8a4225" stroke="#48271e" stroke-width="3"/>
+  <path d="M187 217H300" stroke="#e18945" stroke-width="4"/>
+  <g fill="#ffe894"><circle cx="94" cy="115" r="2"/><circle cx="99" cy="106" r="3"/><circle cx="405" cy="107" r="3"/><circle cx="411" cy="110" r="1.5"/><circle cx="203" cy="37" r="2"/></g>
+</svg>
+<div class="oven-count"><span>첫 판<b data-first>10마리</b></span><span>다음 판<b data-wait>2마리</b></span></div>
+<div class="scene-options" role="group" aria-label="손님 수" hidden>
+<button type="button" value="8" aria-pressed="false">2명 · 8마리</button>
+<button type="button" value="12" aria-pressed="true">3명 · 12마리</button>
+<button type="button" value="16" aria-pressed="false">4명 · 16마리</button>
+</div>
+<p class="scene-result" aria-live="polite">세 번째 손님 몫 두 마리가 모자라요.</p>
+</figure>
+<p>혼자 팔면 빵이 익는 동안 주문도 받고, 봉지에 담고, 입금도 확인해야 해요.</p>
+<p><a href="https://m.blog.naver.com/haeeeesol/223872058362">열 칸짜리 틀을 쓰던 판매자</a>는 주말에 지인의 도움을 받았어요. 둘이 먹은 식비도 지출로 기록했고요.</p>
+</section>
+
+<section id="demand">
+<h2>주말에만 붕어빵을 팔면 한 달에 얼마나 남을까요?</h2>
+<p><strong>이 가게의 2024년 12월 주말 닷새 매출은 123만 800원이에요. 주말에 얼마가 남았는지는 장부만으론 알 수 없어요.</strong> 토요일에 쓸 반죽을 금요일에 미리 사기도 했거든요. 주말 지출만 세면 그 반죽값을 놓쳐요.</p>
+<figure class="crosscheck">
+<figcaption>12월에 붕어빵을 판 날 <span>한 가게에서 매출을 기록한 날만 세었어요. 일요일엔 22일 하루만 매출이 있었어요.</span></figcaption>
+<table>
+<thead><tr><th scope="col">요일</th><th scope="col">영업일</th><th scope="col">매출</th></tr></thead>
+<tbody>
+<tr><th scope="row">토요일</th><td>4일</td><td>1,159,500원</td></tr>
+<tr><th scope="row">일요일</th><td>1일</td><td>71,300원</td></tr>
+<tr><th scope="row">월~금</th><td>20일</td><td>3,827,200원</td></tr>
+</tbody>
+</table>
+</figure>
+<p>토요일엔 하루에 24만 8천 원에서 30만 7,500원까지 팔았어요. 하지만 일요일엔 하루치 기록밖에 없어요. 토요일에 팔린 만큼 일요일에도 팔린다고 보고 한 달에 여덟 번씩 장사할 계획을 세우기엔 근거가 부족해요.</p>
+<p>주말만 장사할 생각이라면 먼저 <strong>자릿세를 한 달치 다 내야 하는지, 여는 날만 낼 수 있는지</strong> 물어보세요. 한 달치를 내야 한다면 평일 손님 없이 그 비용까지 벌어야 하니까요.</p>
+</section>
+
+<section id="pay">
+<h2>평일에도 문을 연 12월엔 얼마나 남았을까요?</h2>
+<p>손님이 현금으로 내거나 계좌로 보낸 돈을 모두 합치면 505만 8천 원이에요. 장부 맨 위의 현금 잔액은 258만 1천 원이에요. 여기서 카드로 쓴 25만 6,870원도 빼야 해요. <strong>장부에 적은 비용을 모두 빼면 232만 4,130원</strong>이 남아요.</p>
+<figure class="crosscheck">
+<figcaption>한 가게의 두 달 매출과 지출 <span>11월엔 22일부터 장사했고 자릿세를 내지 않았어요. 12월엔 자릿세를 냈어요. 단위는 원이에요.</span></figcaption>
+<table>
+<thead><tr><th scope="col">2024년</th><th scope="col">11월 9일간</th><th scope="col">12월 25일간</th></tr></thead>
+<tbody>
+<tr><th scope="row">매출</th><td>2,193,700</td><td>5,058,000</td></tr>
+<tr><th scope="row">현금 지출</th><td>884,500</td><td>2,477,000</td></tr>
+<tr><th scope="row">카드 지출</th><td>290,260</td><td>256,870</td></tr>
+<tr><th scope="row">남은 돈</th><td>1,018,940</td><td>2,324,130</td></tr>
+</tbody>
+</table>
+</figure>
+<p>11월에는 첫 영업 전날 쓴 18만 2,240원도 넣었어요. 지출에는 반죽과 속재료, 봉투, 가스, 장갑 등이 들어가요. 월말에 재료가 얼마나 남았는지, 자릿세만 따로 얼마였는지는 알 수 없어요. 지인이 도와준 자리에 사람을 고용한다면 인건비도 더 들어요.</p>
+</section>
+
+<section id="time">
+<h2>처음처럼 줄이 계속 섰을까요?</h2>
+<p>술집이 많은 동네라 금요일과 토요일에 손님이 몰렸어요. 그런데 12월 중순부터는 네 시간 동안 10만 원어치도 못 팔아 한두 시간 더 문을 연 날도 있었어요. 1~15일엔 12일 동안 하루 평균 약 24만 1천 원을 팔았는데 16~31일엔 13일 동안 하루 평균 약 16만 6천 원을 팔았어요.</p>
+<p>판매자는 평일엔 평균 네 시간, 주말엔 다섯~여섯 시간 일했고 마감 청소에 30분쯤 걸렸다고 했어요. 그 시간에 청소까지 포함했는지는 분명하지 않아요. 계산기에서는 주말에 다섯 시간 반 동안 팔고 청소에 30분을 더 잡았어요. 이렇게 하면 <strong>주말 닷새만 해도 30시간</strong>이에요.</p>
+<p>12월 전체를 같은 방식으로 계산하면 평일에만 4시간 반씩 20일, 90시간을 써요. 주말까지 더하면 <strong>총 120시간</strong>이에요. 이때 매출 5,058,000원에서 현금과 카드 지출을 합친 2,733,870원을 뺀 게 위의 2,324,130원이에요. 장보기와 이동, 지인이 도운 시간은 빠져 있어요.</p>
+<p>토요일 네 번을 기준으로 일요일 하루를 더 연다면 어떨까요? 위 가게의 일요일 매출 71,300원에서 그날 더 든 재료비와 가스비, 추가 자릿세를 빼야 해요. 이 비용이 71,300원을 넘으면 6시간을 더 쓰고도 남는 돈은 줄어요.</p>
+<p>계산기에서 ‘주말 닷새’를 누르면 주말 매출 1,230,800원과 30시간이 들어가요. 지출은 비워 뒀어요. 그 닷새에 쓸 재료비와 가스비, 실제 계약할 자릿세 등을 합쳐 넣어 보세요.</p>
+</section>
+
+<!--CALCULATOR-->
+
+<section id="start">
+<h2>가게 앞을 빌리면 거기서 바로 구워도 될까요?</h2>
+<p><strong>계약금을 보내기 전에 그 자리에서 직접 구워 팔 수 있는지 관할 시·군·구 위생 담당 부서에 확인하세요.</strong> 예를 들어 <a href="https://www.nyj.go.kr/www/contents.do?key=2995">남양주시의 음식점 옥외영업 안내</a>에는 가게 밖 영업 공간에 시설을 설치하거나 거기서 조리할 수 없다고 나와요. 주인이 빌려 주겠다고 해도 따로 확인해야 해요.</p>
+<blockquote>이 주소에서 주말에만 붕어빵을 구워 팔려고 해요. 사진에 표시한 곳에 가스식 붕어빵 틀을 놓고 싶어요. 여기에서 조리할 수 있나요? 어떤 영업 신고와 시설이 필요한가요?</blockquote>
+<p>주소와 현장 사진, 사용할 장비를 가지고 문의하세요. <a href="https://www.gm.go.kr/pt/partInfo/hc/hc02/hc02_01.jsp">광명시의 영업 신고 안내</a>처럼 건물 용도와 위생교육 수료증, 건강진단결과서도 확인할 항목이에요. 위 가게의 신고 내역은 공개되지 않았어요.</p>
+<p>장소가 정해지면 마차 대여 업체에 설치비와 꼭 사야 하는 반죽의 최소 주문량을 물어보세요. 위 판매자는 마차를 빌려 주는 업체에서 재료를 샀어요. 주말 이틀만 팔 거라면 일요일에 남은 반죽을 어떻게 처리할지도 비용에 넣어야 해요.</p>
+<p><a href="https://m.blog.naver.com/iris0955/223730131121">퇴근 후 붕어빵을 팔던 다른 판매자</a>는 매주 영업시간을 공지한 뒤 그때에 맞춰 기다리는 손님도 생겼대요. 내 영업 예정 시간에 토요일과 일요일 한 번씩 현장에 가 보세요. 지나는 사람과 근처 간식 가게에서 사 가는 사람을 요일별로 따로 세어 보세요.</p>
+</section>
+
+<section id="evidence">
+<h2>어디에서 확인했나요?</h2>
+<p><a href="https://m.blog.naver.com/haeeeesol/223872058362">솔이 님이 2025년 5월에 공개한 후기와 두 장의 가계부</a>에서 2024년 11월과 12월 매출, 지출, 일한 날을 확인했어요. 글에서 순수익으로 소개한 현금 잔액에서 카드 지출까지 뺐어요. 요일별 합계와 기간별 하루 평균은 장부를 보고 직접 계산했어요. 주말만 따로 영업했을 때 남을 돈은 알 수 없어요.</p>
+<p><a href="https://m.blog.naver.com/iris0955/223730131121">직장인 부부의 영업시간 공지 경험</a>은 다른 가게 이야기예요. 영업 장소와 서류는 <a href="https://www.nyj.go.kr/www/contents.do?key=2995">남양주시</a>와 <a href="https://www.gm.go.kr/pt/partInfo/hc/hc02/hc02_01.jsp">광명시</a> 안내를 참고했어요. 실제로 장사할 곳의 관할 기관에서 다시 확인하세요.</p>
+</section>

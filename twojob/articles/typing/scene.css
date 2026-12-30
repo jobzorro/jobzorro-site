@@ -1,0 +1,52 @@
+[data-scene="typing"] .paper-turn {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  border-radius: 13px;
+}
+[data-scene="typing"] .scene-art {
+  height: auto;
+  stroke: none;
+}
+[data-scene="typing"] .scene-result span {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.2;
+  padding: 4px 7px;
+  color: #15503f;
+  background: #c5f5df;
+  border-radius: 6px;
+}
+[data-scene="typing"] .paper-back span {
+  background: #ffe4cc;
+  color: #9b330d;
+}
+[data-scene="typing"][data-side="front"] .scene-result .paper-back,
+[data-scene="typing"][data-side="back"] .scene-result .paper-front {
+  display: none;
+}
+[data-scene="typing"] .scene-art .paper-back,
+[data-scene="typing"][data-side="back"] .paper-face {
+  transform: scaleX(-1);
+}
+[data-scene="typing"][data-side="front"] .scene-art .paper-back,
+[data-scene="typing"][data-side="back"] .scene-art .paper-front {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-scene="typing"] .paper-face { transition: transform .38s ease-in-out; }
+  [data-scene="typing"] .scene-art :is(.paper-front,.paper-back) { transition: opacity 0s .19s; }
+}
+
+[data-scene="typing"] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(88px,24%,132px);
+  align-items:center;
+  column-gap:10px;
+}
+[data-scene="typing"] > :is(figcaption,.scene-result,.scene-note){grid-column:1/-1}
+[data-scene="typing"] .scene-options{flex-direction:column;margin:0}
+[data-scene="typing"] .paper-turn{overflow:hidden}
+[data-scene="typing"] .paper-turn svg{max-height:190px}

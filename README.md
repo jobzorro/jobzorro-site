@@ -8,6 +8,8 @@
 | 연봉 연구소 | https://job.jobzorro.kr/salary/ |
 | 회사 판단 연구소 | https://job.jobzorro.kr/company/ |
 | 회사 목록 | https://job.jobzorro.kr/company/list/ |
+| [투잡 도감 제작·검수](twojob/PRODUCTION.md) | https://job.jobzorro.kr/twojob/ |
+| AI 활용 사례 | https://job.jobzorro.kr/twojob/ai/ |
 | 취업뉴스 | https://job.jobzorro.kr/news/ |
 | 면접 질문 | https://job.jobzorro.kr/interview/ |
 | 취업조로 소개 · 상담 | https://job.jobzorro.kr/zorro/ · https://jobzorro.kr/ |
@@ -36,6 +38,14 @@ python build.py --no-news       # 뉴스 탭 없이
 - 수동(Run workflow): 예약과 동일.
 
 뉴스 수집기 자체 설명은 `news-collector/README.md`. (2026-10-15 이전에는 별도 저장소 `career-briefing`이었고, 그 페이지는 더 이상 갱신되지 않는다.)
+
+## 공유 이미지
+
+기본 빌드는 입구와 도감의 이미지를 생성하고 회사·연봉·직무 등 기존 이미지는 `assets/share/`에서 복사합니다. 기존 섹션의 원본 PNG까지 다시 만들 때는 `python build.py --refresh-share`를 사용하고 변경된 문구와 수치를 확인합니다.
+
+운영 이미지의 머리글·메뉴·제목에는 에스코어 드림 3·5·6, 설명에는 나눔바른고딕, 로고에는 Black Han Sans를 씁니다. [출처와 라이선스](assets/fonts/LICENSES.txt)는 글꼴 원본과 함께 보관합니다. 별도 설치나 빌드 중 다운로드는 필요 없습니다.
+
+빌드 시 `seo.py`가 각 원본의 SHA-256을 확인합니다. 파일이 없거나 달라졌다면 저장소의 원본을 복구합니다. 글꼴을 의도적으로 교체할 때는 라이선스와 체크섬, 기준 이미지도 함께 검토합니다. `python -m unittest twojob.test_share_fonts`로 운영 이미지와 조판 일치 여부를 검사합니다.
 
 ## 데이터
 

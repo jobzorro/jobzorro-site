@@ -1,0 +1,4 @@
+.tj-story [data-scene="brunch"] .letter {display:grid;grid-template-columns:clamp(52px,15vw,72px) 1fr;gap:12px;align-items:center;font-size:15px;line-height:1.5}
+[data-scene="brunch"] .letter svg {display:block;width:100%;height:auto;stroke:none}
+[data-scene="brunch"] .letter strong {font-size:15px;display:block;color:var(--hl);margin-top:5px}
+[data-scene="brunch"] figcaption span {color:var(--hl);font-weight:670;font-size:14px}

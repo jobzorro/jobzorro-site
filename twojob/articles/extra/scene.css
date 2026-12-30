@@ -1,0 +1,9 @@
+[data-scene="extra"] .ex-angles {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  margin-top:6px;
+  line-height:1.4;
+  font-weight:660;
+  font-size:14px;
+  text-align:center;
+}

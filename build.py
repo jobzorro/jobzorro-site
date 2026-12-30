@@ -23,6 +23,8 @@ import hashlib
 import pwa
 import unify
 import seo
+import twojob
+from io import BytesIO
 import html as _html
 import json
 import os
@@ -650,10 +652,10 @@ _NAV_LOGO = {"rel": "", "wh": "", "rel_d": ""}   # 빌드 시작 때 prepare_nav
 
 
 def prepare_nav_logo(out_dir: Path) -> None:
-    """로고 그림 두 장(밝은·검은 화면용)을 (글꼴이 있는 PC 면) 다시 만들고 site/assets/ 에 내용 해시 이름으로 복사한다."""
+    """저장소의 로고 글꼴로 밝은 화면과 어두운 화면용 로고를 만들고 site/assets/ 에 내용 해시 이름으로 복사한다."""
     for key, name, dark in (("rel", NAV_LOGO_FILE, False), ("rel_d", NAV_LOGO_DARK_FILE, True)):
         src = ASSETS / "brand" / name
-        seo.brand_logo(src, dark=dark)   # 글꼴이 없으면(Actions) 저장소에 있는 그림 그대로
+        seo.brand_logo(src, dark=dark)
         stem, ext = name.rsplit(".", 1)
         _NAV_LOGO[key] = "assets/" + _hashed(out_dir / "assets", stem, "." + ext, src.read_bytes())
     try:
@@ -767,8 +769,9 @@ def hub_page(data: dict, hub: dict, base_url: str, og: str, logo: str) -> str:
         _lab = f"{int(_d[5:7])}월 {int(_d[8:10])}일" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", _d or "") else ""
         news_html = ('<section aria-labelledby="hbNewsH"><div class="hb-h"><h2 id="hbNewsH">오늘의 취업뉴스' + (f" · {_lab}" if _lab else "") + '</h2><a href="news/">전체 보기 →</a></div><ol class="hb-news">'
                      + "".join(f'<li><a href="news/"><span class="n">{i + 1}</span><b>{esc(a["title"])}</b></a></li>' for i, a in enumerate(hub["news"])) + "</ol></section>")
-    title = f"{SITE_NAME} — 직무·연봉·회사 판단을 한곳에서"
+    title = f"{SITE_NAME} — 직무·연봉·회사 판단·투잡을 한곳에서" if hub.get("twojob") else f"{SITE_NAME} — 직무·연봉·회사 판단을 한곳에서"
     desc = (f"{TAGLINE}. " + (f"회사 판단 {nf(hub['company'])}곳, " if hub["company"] else "") + (f"연봉 {nf(hub['salary'])}곳, " if hub["salary"] else "")
+            + (f"투잡 도감 {nf(hub['twojob'])}편, " if hub.get("twojob") else "")
             + f"직무 {nf(hub['jobs'])}개, 매일 아침 취업뉴스까지. 취업·이직 컨설턴트 취업조로가 만든 {SITE_NAME}.")
     h = (BASE / "template_hub.html").read_text(encoding="utf-8")
     for ph in ("/*__SEO__*/", "/*__SHARED_CSS__*/", "/*__NAV__*/", "/*__FOOTER__*/", "/*__DOORS__*/", "/*__NEWS__*/", "/*__TICKER__*/", "/*__JOB_IDS__*/", "/*__HUB_JOBS__*/[]", "/*__HUB_COS__*/[]"):
@@ -1355,7 +1358,37 @@ def check_jobs(data: dict) -> None:
             raise SystemExit(f"[{job['id']}] 존재하지 않는 전환 직무 id: {bad}")
 
 
-def build(out_dir: Path, with_news: bool) -> None:
+def guide_share(image, path, name, content):
+    """목록은 코너별 그림, 상세는 직무 사전과 같은 유형별 색과 마스크를 쓴다."""
+    from PIL import ImageColor
+    from twojob.covers import COLORS
+
+    guides, posts = content
+    if path == "twojob/":
+        seo.og_image(image, "두 번째\n월급 찾기", f"투잡 {len(guides)}개, 내 시간에 맞춰\n한 달 수입 계산하기",
+                     "투잡 도감", "퇴근 후 6시,", art="guide")
+        return
+    if path.startswith("twojob/ai/"):
+        accent, bg = map(ImageColor.getrgb, COLORS["AI 활용 사례"])
+    if path == "twojob/ai/":
+        seo.og_image(image, "투잡에 AI\n활용하기", f"쇼츠 편집부터 상품 등록까지\n작업 사례 {len(posts)}건",
+                     "AI 활용 사례", "어디에 쓰면 편할까?", art="guide-ai", accent=accent, bg=bg)
+        return
+    slug = path.rstrip("/").split("/")[-1]
+    if path.startswith("twojob/ai/"):
+        post = posts[slug]
+        section = "AI 활용 사례"
+        label = guides[post["guide"]][0]["title"] if post["guide"] else post["job"]
+        intro = re.split(r"(?<=[.?!])\s", post["summary"], maxsplit=1)[0]
+    else:
+        meta = guides[slug][0]
+        section, label, intro = "투잡 도감", meta["category"], meta["question"]
+        accent, bg = map(ImageColor.getrgb, COLORS[label])
+    seo.og_image(image, name, intro, section, label, accent=accent, bg=bg, guide_detail=True)
+
+
+def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True, refresh_share: bool = False) -> None:
+    seo.check_share_fonts()
     data = json.loads((BASE / "data" / "jobs.json").read_text(encoding="utf-8"))
     global TICK
     TICK = ticker_items(data)   # 검은 띠 (홈·뉴스·함께하기 공용, 매 빌드 새로 계산)
@@ -1418,17 +1451,22 @@ def build(out_dir: Path, with_news: bool) -> None:
     _base = _cfg.get("baseUrl") or "https://jobzorro.github.io/jobzorro-site/"
     seo.VERIFY = _cfg.get("verification", {}) or {}
     _n_jobs = len(data["jobs"]); _n_ev = data["meta"].get("sourceDocs", 0) + sum(j["sources"].get("public", 0) for j in data["jobs"])
-    # 공유 이미지: 글꼴이 있는 PC 에서 assets/share/ 에 만들어 git 에 넣고, 빌드 때 site/assets/ 로 복사 (Actions 엔 한글 글꼴이 없다)
-    # 2026-11-11: 모든 그림 왼쪽 위에 같은 '취업이직연구소' 표시(seo.brand_mark). 입구·직무 사전·산업 그림을 새로 만들고, 이 블록을 직무 사전 쪽을 쓰기 전으로 옮김
+    # 공통 이미지는 기존 게시본을 복사한다. 원본 PNG 갱신은 --refresh-share로만 수행한다.
+    # 입구의 글 수와 도감 문구는 빌드마다 바뀔 수 있어 메모리에서 별도 생성한다.
     base_url = _base
     share = BASE / "assets" / "share"; share.mkdir(exist_ok=True)
     (out_dir / "assets").mkdir(exist_ok=True)
     hub = hub_numbers(data)   # 입구 화면·공유 그림에 쓰는 지금 숫자
-    if seo.fonts_available():
+    guide_content = twojob.load_content() if twojob_guides else None
+    if guide_content:
+        hub["twojob"] = len(guide_content[0])
+    if guide_content or refresh_share:
         _short = lambda n: (f"{n / 10000:.1f}만" if n >= 10000 else f"{n:,}")
         seo.HUB_ART = [("회사 판단", _short(hub["company"]) if hub["company"] else "S~F", "곳" if hub["company"] else "판정"), ("연봉", _short(hub["salary"]) if hub["salary"] else "직급별", "곳" if hub["salary"] else ""),
-                       ("직무", str(_n_jobs), "개"), ("투잡", "150", "개")]   # 12-20 대표님: 통합 메뉴에 맞춰 넷째 칸 취업뉴스 → 투잡
-        seo.og_image(share / "og.png", "제대로 된\n정보와 자료로", "연봉 연구소 · 회사 판단 연구소 · 투잡 연구소\n직무 사전 · 커뮤니티 · 취업뉴스", "", "감 말고", art="hub", foot="취업조로가 만든 " + SITE_NAME)
+                       ("직무", str(_n_jobs), "개"), ("투잡", str(hub.get("twojob", 150)), "개")]   # 12-20 대표님: 통합 메뉴에 맞춰 넷째 칸 취업뉴스 → 투잡
+        hub_image = BytesIO() if guide_content else share / "og.png"
+        seo.og_image(hub_image, "제대로 된\n정보와 자료로", "연봉 연구소 · 회사 판단 연구소 · 투잡 연구소\n직무 사전 · 커뮤니티 · 취업뉴스", "", "감 말고", art="hub", foot="취업조로가 만든 " + SITE_NAME)
+    if refresh_share:
         seo.og_image(share / "og-jobs.png", "그 직무의 진짜 모습", f"현직자 인터뷰·자료 {_n_ev:,}건으로 정리한 직무 {_n_jobs}개 · 하는 일 · 연봉 · 들어가는 길", "직무 사전", "채용공고엔 안 나오는")
         # 2026-10-27 사용자: 카톡 미리보기를 섹션마다 다른 그림·이야기로 (오른쪽 그림 art)
         n_sal = _salary_count()
@@ -1453,12 +1491,19 @@ def build(out_dir: Path, with_news: bool) -> None:
         for _i in _inds:
             _n = sum(1 for j in data["jobs"] if _i["id"] in j.get("ind", []))
             seo.og_image(share / "industry" / f"{_i['id']}.png", f"{_i['name']} 산업", f"이 산업에서 뽑는 직무 {_n}개 · 전용 직무 · 같은 직무가 여기서는 어떻게 다른지", "직무 사전 · 산업별 직무", "이 산업엔 어떤 직무가 있을까")
-    else:
-        print("  (한글 글꼴이 없어 공유 이미지는 다시 만들지 않고 assets/share 의 기존 파일을 씁니다)")
     import shutil as _sh, hashlib as _hl
     og_made = set()   # 이번 빌드에서 쓴 공유 이미지 (나머지 옛 해시 파일은 빌드 끝에 지운다)
+    def generated_share(folder, stem, image):
+        name = _hashed(out_dir / folder, stem, ".png", image.getvalue())
+        rel = f"{folder}/{name}"
+        og_made.add(rel)
+        return seo.abs_url(base_url, rel)
+
     def share_url(rel: str) -> str:
         """assets/share/<rel> 을 site/assets/ 로 복사하되 파일명에 내용 해시를 붙인다 (카카오 등이 옛 이미지를 캐시하지 않도록)."""
+        if rel == "og.png" and guide_content:
+            (out_dir / "assets" / rel).write_bytes(hub_image.getvalue())
+            return generated_share("assets", "og", hub_image)
         src = share / rel
         if not src.exists():
             return seo.abs_url(base_url, "assets/og.png")
@@ -1487,6 +1532,7 @@ def build(out_dir: Path, with_news: bool) -> None:
                 .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
                 .replace("/*__FAB__*/", fab_html("../"))
                 .replace("/*__ALL_JOBS__*/", all_jobs_html(data, "../"))
+                .replace("/*__CARD_MASK__*/", (BASE / "assets/card-mask.svg").read_text(encoding="utf-8").strip())
                 .replace("/*__SKI__*/{}", json.dumps(skill_icons.P, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
                 .replace("/*__ROOT__*/", "../")   # 2026-11-11: 직무 사전이 /jobs/ 로 옮겨져 사이트 루트는 한 칸 위
                 # 상단 띠 숫자: 직무·인터뷰가 늘면 자동으로 바뀐다
@@ -1543,7 +1589,6 @@ def build(out_dir: Path, with_news: bool) -> None:
         avatar = ASSETS / "profile_web.jpg"  # 원본(5MB)은 저장소에 안 올리고 줄인 파일만 올린다
     if avatar.exists():
         # 원본은 수 MB 세로 사진이라 웹용(정사각 640px)으로 줄여 박는다. EXIF 회전도 반영.
-        from io import BytesIO
         from PIL import Image, ImageOps
         im = ImageOps.exif_transpose(Image.open(avatar)).convert("RGB")
         im = ImageOps.fit(im, (640, 640), centering=(0.5, 0.3))  # 얼굴이 위쪽에 있는 세로 사진 기준
@@ -1662,7 +1707,7 @@ def build(out_dir: Path, with_news: bool) -> None:
     entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("zorro/recruit-new/", updated, "monthly", "0.7"), ("zorro/recruit-old/", updated, "monthly", "0.7"), ("zorro/turnover-change/", updated, "monthly", "0.7"), ("zorro/turnover-quit/", updated, "monthly", "0.7"), ("biz/", updated, "monthly", "0.5"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
     for j in data["jobs"]:
         jid = j["id"]
-        if seo.fonts_available():
+        if refresh_share:
             _ac, _bg = GROUP_COLORS.get(j["group"], ((198, 255, 61), (11, 11, 11)))
             seo.og_image(share / "jobs" / f"{jid}.png", j["name"], j["tagline"], f"직무 사전 · {gname.get(j['group'], '')}", "채용공고엔 안 나오는 진짜 모습", accent=_ac, bg=_bg)
         og_job = share_url(f"jobs/{jid}.png")
@@ -1741,7 +1786,7 @@ def build(out_dir: Path, with_news: bool) -> None:
         encoding="utf-8")
     seo.write_robots(out_dir, base_url)
     seo.write_llms(out_dir, base_url, data["jobs"], data["meta"]["groups"], updated, data["meta"].get("sourceDocs", 0),
-                   inds=data["meta"].get("industries", []), stamp=today)
+                   inds=data["meta"].get("industries", []), stamp=today, twojob=guide_content)
     print(f"직무 페이지 {len(data['jobs'])}개 + robots.txt · llms.txt -> {out_dir / 'jobs'}")
     print(f"무료 상담 신청 폼 -> {out_dir / 'apply' / 'index.html'} (전송: {cfg_public['formEndpoint'] or '미연결'})")
 
@@ -2033,10 +2078,42 @@ def build(out_dir: Path, with_news: bool) -> None:
         print(f"After 6PM: /after6pm/ (파일 {sum(1 for f in dst.rglob('*') if f.is_file())}개)")
     if lm_seen:
         save_lastmod(lm_state, lm_seen)
+    # 도감도 직무처럼 문서마다 고유 주소·공유 그림·탐색 경로를 갖는다.
+    guide_search = None
+    twojob.clean_generated(out_dir)
+    if guide_content:
+        def guide_page(path, title, description, body, includes):
+            key = path.strip("/").replace("/", "-")
+            name = title.rsplit(" — ", 1)[0]
+            trail = [(SITE_NAME, ""), ("투잡 도감", "twojob/")]
+            if path.startswith("twojob/ai/"):
+                trail.append(("AI 활용 사례", "twojob/ai/"))
+            if path != trail[-1][1]:
+                trail.append((name, path))
+            image = BytesIO()
+            guide_share(image, path, name, guide_content)
+            og = generated_share("assets/og", key, image)
+            is_index = path in ("twojob/", "twojob/ai/")
+            ld = (seo.hub_ld(base_url, trail[-1][0], path, description, trail=trail)
+                  if is_index else [seo.breadcrumb_ld(base_url, trail)])
+            head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og, ld)
+            body_tag = '<body class="v2">' if is_index else "<body>"
+            return (f'<!doctype html>\n<html lang="ko" data-tj-page="{key}">\n<head>\n<meta charset="utf-8">\n'
+                    '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+                    + head + fonts + css_link("/") + includes + "</head>\n" + body_tag + "\n"
+                    + nav_html("twojob/", "/", logo_nav) + body + footer_html("/", logo, "")
+                    + "</body>\n</html>\n")
+        guide_search = twojob.generate(out_dir, guide_page, _hashed, entries, content=guide_content)
     # 2026-12-29 GEO 추가 점검: llms.txt 에 곧 여는 곳(오픈 뒤에는 바로 가는 주소)과 같은 운영자의 다른 곳을 적는다
     with open(out_dir / "llms.txt", "a", encoding="utf-8") as f:
         _od = unify.OPEN_DAY
-        if today < _od.isoformat():
+        # 공개한 도감과 AI 사례는 write_llms가 이미 글별로 안내한다. 예고 날짜는 별도로 적용한다.
+        if guide_content:
+            if today < _od.isoformat():
+                f.write(f"\n## 곧 여는 곳\n- [커뮤니티]({base_url}community/)는 {_od.year}년 {_od.month}월 {_od.day}일에 연다.\n")
+            else:
+                f.write(f"\n## 커뮤니티\n- [커뮤니티]({base_url}community/): 취업·이직·투잡 고민을 묻고 답하는 곳\n")
+        elif today < _od.isoformat():
             f.write(f"\n## 곧 여는 곳\n- 투잡 연구소({base_url}twojob/)와 커뮤니티({base_url}community/)는 {_od.year}년 {_od.month}월 {_od.day}일에 연다. 그 전에는 안내 화면만 있다\n")
         else:
             f.write(f"\n## 투잡 연구소 · 커뮤니티\n- [투잡 연구소]({base_url}twojob/): 직장인 투잡을 수익·시간·난이도로 비교\n- [커뮤니티]({base_url}community/): 취업·이직·투잡 고민을 묻고 답하는 곳\n")
@@ -2054,7 +2131,7 @@ def build(out_dir: Path, with_news: bool) -> None:
         (out_dir / name).unlink(missing_ok=True)
     audit_links(data, BASE / "assets" / "share")
     fin = finish_pages(out_dir, base_url)   # 2026-11-17: 아래 7가지를 쪽마다 한 번 읽고 한 번 쓰기로 (전엔 1.27만 쪽을 7번 훑어 2시간 넘게 걸림)
-    uni = unify.apply(out_dir, base_url)   # 2026-12-20 대표 '지금 시안대로 홈페이지 전부 바꿔줘': 조로의 JOB연구소 통합 화면 (unify.py · unify/)
+    uni = unify.apply(out_dir, base_url, guides=guide_search)   # 2026-12-20 대표 '지금 시안대로 홈페이지 전부 바꿔줘': 조로의 JOB연구소 통합 화면 (unify.py · unify/)
     print(f"통합 화면(조로의 JOB연구소): {uni['pages']}개 페이지" + (" · 경고: " + " / ".join(uni['warn']) if uni['warn'] else ""))
     print(f"인앱 브라우저 → 기본 브라우저 전환: {fin['inapp']}개 페이지")
     print(f"다크모드 지원 표시(color-scheme): {fin['color']}개 페이지")
@@ -2202,8 +2279,10 @@ def finish_pages(out_dir: Path, base_url: str) -> dict:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=BASE / "site", type=Path)
+    ap.add_argument("--twojob-guides", action=argparse.BooleanOptionalAction, default=True, help="투잡 도감 생성 (기본 켬, --no-twojob-guides 로 예고 화면 유지)")
+    ap.add_argument("--refresh-share", action="store_true", help="회사·연봉·직무 등 기존 공유 이미지 원본을 assets/share에 다시 생성")
     ap.add_argument("--no-news", action="store_true")
     ap.add_argument("--preview", action="store_true", help="미리보기용: 연봉·회사·놀이터 폴더 복사를 건너뛴다 (배포 빌드에는 쓰지 않음)")
     a = ap.parse_args()
     PREVIEW = a.preview
-    build(a.out, not a.no_news)
+    build(a.out, not a.no_news, twojob_guides=a.twojob_guides, refresh_share=a.refresh_share)

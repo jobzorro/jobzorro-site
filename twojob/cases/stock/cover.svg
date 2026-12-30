@@ -1,0 +1,22 @@
+<svg class="case-art" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="40 0 236 162">
+ <defs>
+  <linearGradient id="cover-wet-pavers" x2="0.3" y2="1"><stop stop-color="#778e9c"/><stop offset="1" stop-color="#304653"/></linearGradient>
+  <linearGradient id="cover-boot-shade"><stop stop-color="#e89513"/><stop offset=".45" stop-color="#ffdf50"/><stop offset="1" stop-color="#ffc12a"/></linearGradient>
+  <g id="cover-wet-drop"><ellipse rx="2.5" ry="3.4" fill="#a96708" opacity=".5"/><ellipse cy="-.8" rx="2.3" ry="2.7" fill="#ffea95"/><circle cx="-.7" cy="-2" r="1.1" fill="#fff"/></g>
+  <g id="cover-rain-boot">
+   <path d="M1 4H48L46 55Q47 64 69 67Q88 70 87 89L83 94H6L3 85 7 64Z" fill="url(#cover-boot-shade)"/>
+   <path d="M2 3Q23 -5 47 3V11Q26 16 2 11Z" fill="#f79224"/>
+   <ellipse cx="25" cy="4" rx="23" ry="4" fill="#a75b1a"/><path d="M0 84Q49 89 88 84L87 94Q71 100 36 95L28 93V97H2Z" fill="#1c3943"/>
+   <path d="M12 19L16 54M52 72Q68 71 76 78" stroke="#fff7b0" stroke-width="4" fill="none" stroke-linecap="round"/>
+   <use href="#cover-wet-drop" x="26" y="23"/><use href="#cover-wet-drop" x="38" y="33"/><use href="#cover-wet-drop" x="32" y="46"/><use href="#cover-wet-drop" x="20" y="61"/><use href="#cover-wet-drop" x="27" y="65"/><use href="#cover-wet-drop" x="53" y="80"/>
+  </g>
+ </defs>
+ <rect width="320" height="162" fill="url(#cover-wet-pavers)"/>
+ <path d="M0 22L320 62M0 75L320 130M182 0L0 106M320 18L95 162M320 90L250 162" stroke="#253941" stroke-width="2" opacity=".55"/>
+ <path d="M0 129Q55 106 119 131T240 131T320 128V162H0Z" fill="#b2d5df" opacity=".55"/>
+ <g fill="none" stroke="#b6dee5" opacity=".6"><ellipse cx="33" cy="120" rx="19" ry="3"/><ellipse cx="33" cy="120" rx="8" ry="1.5"/><ellipse cx="148" cy="30" rx="12" ry="2"/><ellipse cx="105" cy="146" rx="21" ry="4"/></g>
+
+ <g>
+  <use href="#cover-rain-boot" transform="translate(168 -25)scale(1.75)"/><use href="#cover-rain-boot" transform="translate(43 -23)scale(1.88)"/>
+ </g>
+</svg>

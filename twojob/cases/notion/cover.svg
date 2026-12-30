@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="case-art" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 180 160">
+  <rect width="180" height="160" fill="#ffe18e"/>
+  <g transform="rotate(-6 85 80)">
+    <rect x="28" y="34" width="126" height="106" rx="12" fill="#995331"/>
+    <rect x="24" y="30" width="126" height="106" rx="12" fill="#ffc6a2"/>
+    <rect x="21" y="26" width="126" height="106" rx="12" fill="#fffdf3"/>
+    <path d="M21 54V38q0-12 12-12h102q12 0 12 12v16Z" fill="#ee6546"/>
+    <g fill="#8e3628">
+      <circle cx="48" cy="39" r="6"/><circle cx="84" cy="39" r="6"/><circle cx="120" cy="39" r="6"/>
+    </g>
+    <path d="M48 20v18m36-18v18m36-18v18" stroke="#252b41" stroke-width="8" stroke-linecap="round"/>
+    <path d="M47 21v8m36-8v8m36-8v8" stroke="#697085" stroke-width="2.5" stroke-linecap="round"/>
+    <g fill="#efdfc5">
+      <rect x="34" y="64" width="19" height="13" rx="3"/>
+      <rect x="61" y="64" width="19" height="13" rx="3"/>
+      <rect x="88" y="64" width="19" height="13" rx="3"/>
+      <rect x="115" y="64" width="19" height="13" rx="3"/>
+      <rect x="34" y="85" width="19" height="13" rx="3"/>
+      <rect x="61" y="85" width="19" height="13" rx="3"/>
+    </g>
+    <rect x="31" y="83" width="105" height="40" rx="7" fill="#252b41"/>
+    <text x="37" y="111" font-family="monospace" font-size="22" font-weight="800" fill="#fffdf3">09:00</text>
+  </g>
+  <circle cx="144" cy="112" r="27" fill="#163b36"/>
+  <circle cx="144" cy="108" r="26" fill="#c6ff3d" stroke="#163b36" stroke-width="3"/>
+  <path d="m132 108 8 8 16-17" stroke="#163b36" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

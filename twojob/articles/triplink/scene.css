@@ -1,0 +1,37 @@
+[data-scene="triplink"] .pickup-choices {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:12px;
+}
+[data-scene="triplink"] .pickup-choices b {
+  display:block;
+  margin:10px 0 5px;
+  font-size:15px;
+}
+[data-scene="triplink"] .pickup-choices .scene-options {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  margin:0;
+  gap:4px;
+}
+[data-scene="triplink"] .pickup-choices .scene-options button {min-height:44px;padding-inline:2px}
+@media (max-width: 385px) {
+  [data-scene="triplink"] .scene-result {min-height:4.74em}
+}
+
+.tj-story [data-scene="triplink"] figcaption{display:block}
+[data-scene="triplink"] figcaption a{color:var(--hl);text-decoration:underline;text-underline-offset:3px}
+[data-scene="triplink"] .booking-line {
+  display:grid;gap:6px;padding:0;margin:0;
+  list-style:none;font-size:15px;line-height:1.5;counter-reset:step
+}
+[data-scene="triplink"] .booking-line li {
+  position:relative;background:var(--soft);padding:7px 8px 7px 37px;border-radius:8px;counter-increment:step
+}
+[data-scene="triplink"] .booking-line li:before {
+  content:counter(step);position:absolute;left:8px;top:8px;
+  background:var(--shade);color:var(--hl);width:21px;line-height:21px;font-weight:750;text-align:center;border-radius:50%
+}
+[data-scene="triplink"] .booking-line b{color:var(--hl)}
+[data-scene="triplink"] .booking-limit{margin:9px 0 0;font-size:15px;line-height:1.52}
+[data-scene="triplink"] details p{font-size:15px;margin-bottom:10px}

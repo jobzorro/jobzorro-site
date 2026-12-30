@@ -1,0 +1,14 @@
+[data-scene="coupon"] .coffee-ticket {
+  display:grid;grid-template-columns:24% 1fr;align-items:center;
+  overflow:hidden;background:#fff1d9;color:#4a3222;border-radius:10px;
+  font-size:clamp(14px,3.9vw,16px);line-height:1.45;
+}
+[data-scene="coupon"] .coffee-ticket svg {width:100%;height:81px;display:block;stroke:none;background:#ffda98}
+[data-scene="coupon"] .coffee-ticket > div {display:grid;align-self:stretch;align-items:center;padding:6px 12px;border-left:2px dashed #d1a977}
+[data-scene="coupon"] .coffee-ticket span {display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+[data-scene="coupon"] .coffee-ticket strong {font-size:1.05em}
+[data-scene="coupon"] .coffee-ticket span:first-child strong {color:#096151}
+@media(max-width:355px){
+  [data-scene="coupon"] .coffee-ticket {grid-template-columns:21% 1fr}
+  [data-scene="coupon"] .coffee-ticket > div {padding-inline:7px}
+}

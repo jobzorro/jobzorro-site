@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="case-art" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 180 160">
+<rect width="180" height="160" fill="#dce5fc"/>
+<g transform="rotate(-8 90 80)">
+<rect x="21" y="23" width="120" height="120" rx="12" fill="#7588d6"/>
+<rect x="27" y="16" width="120" height="120" rx="12" fill="#fff"/>
+<g fill="#abc3fb"><circle cx="51" cy="41" r="13"/><circle cx="87" cy="41" r="13"/><circle cx="123" cy="41" r="13"/><circle cx="51" cy="76" r="13"/><circle cx="123" cy="76" r="13"/><circle cx="51" cy="111" r="13"/><circle cx="87" cy="111" r="13"/><circle cx="123" cy="111" r="13"/></g>
+<g transform="translate(88 76)"><circle r="24" fill="#e1ff7b" stroke="#18293d" stroke-width="6"/><path d="M18 18l28 28" stroke="#18293d" stroke-width="10" stroke-linecap="round"/><path d="M-9-3h1M8-3h1M-7 6q7 6 14 0" stroke="#18293d" stroke-width="4" fill="none" stroke-linecap="round"/></g></g></svg>

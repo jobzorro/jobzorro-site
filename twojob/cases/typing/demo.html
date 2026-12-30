@@ -1,0 +1,32 @@
+<figure class="order-proof" data-case-demo>
+<figcaption><!--RESULT--></figcaption>
+<div class="order-switch" role="group" aria-label="원본 주문서 바꾸기">
+<button type="button" data-case="lake" aria-pressed="true">연못점 주문서</button>
+<button type="button" data-case="wood" aria-pressed="false">숲길점 주문서</button>
+</div>
+<div aria-live="polite">
+<div data-case-show="lake">
+<img src="/twojob/ai/typing/media/order-1.jpg" width="960" height="668" alt="연못점 주문서. 품목, 수량, 단가 순서. 소금빵 12개에 단가 1,800원.">
+<p>연못점은 가운데 칸이 수량이에요. 숲길점도 눌러 보세요.</p>
+</div>
+<div data-case-show="wood" hidden>
+<img src="/twojob/ai/typing/media/order-2.jpg" width="960" height="668" alt="숲길점 주문서. 품목, 단가, 수량 순서. 소금빵 단가 1,800원에 21개.">
+<p>숲길점은 맨 오른쪽이 수량이에요. 아래에서 21이 어느 칸에 들어갔는지 보세요.</p>
+</div>
+</div>
+<table>
+<caption>AI가 두 매장을 합친 표 <span>수량은 개, 단가는 원</span></caption>
+<thead><tr><th scope="col">매장</th><th scope="col">품목</th><th scope="col">수량</th><th scope="col">단가</th></tr></thead>
+<tbody>
+<tr class="bread"><td>연못점</td><td>소금빵</td><td>12</td><td>1800</td></tr>
+<tr><td>연못점</td><td>단팥빵</td><td>6</td><td>1500</td></tr>
+<tr><td>연못점</td><td>크림빵</td><td>8</td><td>2100</td></tr>
+<tr><td>연못점</td><td>식빵</td><td>4</td><td>3600</td></tr>
+<tr><td>숲길점</td><td>식빵</td><td>5</td><td>3600</td></tr>
+<tr class="bread"><td>숲길점</td><td>소금빵</td><td>21</td><td>1800</td></tr>
+<tr><td>숲길점</td><td>크림빵</td><td>6</td><td>2100</td></tr>
+<tr><td>숲길점</td><td>치아바타</td><td>7</td><td>2800</td></tr>
+</tbody>
+</table>
+<a class="order-csv" href="/twojob/ai/typing/media/orders.csv" download="orders.csv">엑셀에서 열어 볼 표 받기 <small>CSV</small></a>
+</figure>

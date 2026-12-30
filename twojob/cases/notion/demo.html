@@ -1,0 +1,24 @@
+<figure class="ai-demo trip-demo" data-case-demo>
+<figcaption><!--RESULT--><small>가상 일정으로 노션의 동작을 잡조로에서 재현한 예시</small></figcaption>
+<div class="trip-input"><div>여행 일정표</div><div class="trip-fields"><div><small>장소</small><b>수족관</b></div><div><small>예약한 날</small><b>4월 10일</b></div></div>
+<small>방문일</small>
+<div class="ai-actions" role="group" aria-label="수족관 방문일 선택">
+<button type="button" data-case="day3" aria-pressed="true">5월 3일</button>
+<button type="button" data-case="day4" aria-pressed="false">5월 4일</button>
+</div></div>
+<div class="ai-feedback" aria-live="polite">
+<b>같은 일정의 달력 보기</b>
+<div data-case-show="day3">
+<div class="trip-calendar">
+<div><small>5월 3일</small><b>숙소 체크인</b><b class="fish-event"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 6l10 6-10 7z" fill="#61aee4"/><ellipse cx="23" cy="13" rx="14" ry="10" fill="#3283c7"/><path d="M19 9q-9 5 0 9M15 9q-9 5 0 9" fill="none" stroke="#c3e8ff" stroke-width="1.8"/><circle cx="30" cy="11" r="2.1" fill="#fff"/></svg>수족관</b></div>
+<div><small>5월 4일</small><b>해변 산책</b></div>
+</div>
+<p>방문일을 5월 4일로 바꿔 보세요.</p>
+</div><div data-case-show="day4" hidden>
+<div class="trip-calendar">
+<div><small>5월 3일</small><b>숙소 체크인</b></div>
+<div><small>5월 4일</small><b>해변 산책</b><b class="fish-event"><svg viewBox="0 0 40 26" aria-hidden="true"><path d="M3 6l10 6-10 7z" fill="#61aee4"/><ellipse cx="23" cy="13" rx="14" ry="10" fill="#3283c7"/><path d="M19 9q-9 5 0 9M15 9q-9 5 0 9" fill="none" stroke="#c3e8ff" stroke-width="1.8"/><circle cx="30" cy="11" r="2.1" fill="#fff"/></svg>수족관</b></div>
+</div>
+<p>수족관이 3일에서 사라지고 4일로 옮겨졌어요.</p>
+</div>
+</div></figure>
