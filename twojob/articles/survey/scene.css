@@ -1,3 +1,4 @@
+.tj-story [data-scene="survey"].scene-compact {max-width:480px;margin-inline:auto}
 [data-scene="survey"] .survey-paths {
   display:grid;
   grid-template-columns:1fr 1fr;

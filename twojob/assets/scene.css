@@ -64,6 +64,10 @@
   padding:12px;
   border-radius:15px;
 }
+.tj-story .scene-compact[data-format="illustration"] {
+  max-width:480px;
+  margin-inline:auto;
+}
 .tj-story .scene-compact figcaption {
   font-size:16px;
   margin-bottom:9px;
