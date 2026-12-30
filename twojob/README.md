@@ -15,7 +15,7 @@ python3 -m http.server 8946 --bind 127.0.0.1 --directory site-preview
 - `/twojob/`에는 도감 목록을, `/twojob/<slug>/`에는 원고 한 편을 둡니다. 계산기와 출처 탭은 도감 상세에서만 보입니다.
 - `/twojob/ai/`에는 AI 사례를 모읍니다. 별도 글은 `/twojob/ai/<slug>/`, 본문 실습은 `/twojob/<guide>/#ai-case`로 연결합니다. 같은 본문을 두 페이지로 발행하지 않습니다.
 - 홈 검색 결과와 목록은 원고의 제목과 주소를 공유합니다. 검색어를 가지고 도감으로 가면 `/twojob/?q=검색어#catalog`에서 목록을 바로 거릅니다.
-- 독립 주소마다 대표 URL, 공유 그림, 탐색 경로와 사이트맵 항목을 생성합니다. 공유 그림은 빌드 산출물입니다. 공통 글꼴이 없는 환경에서는 저장소의 Black Han Sans로 그립니다.
+- 독립 주소마다 대표 URL, 공유 그림, 탐색 경로와 사이트맵 항목을 생성합니다. 공유 그림은 빌드할 때 생성합니다. 직무 사전과 같은 글꼴을 사용하며 긴 제목과 설명은 단어 사이에서 두 줄로 나눕니다. [공통 글꼴과 갱신 방법](../README.md#공유-이미지)을 참고하세요.
 - 운영 도메인의 `/ev` 조회 키는 빌드가 정합니다. 예를 들어 `twojob-shorts`와 `twojob-ai-shorts`는 각각 도감과 별도 AI 글을 가리킵니다. 검색어·입력값·해시는 키에 넣지 않습니다. 본문 실습은 해당 도감과 한 페이지로 셉니다. 기기 통계 `/hit`의 메뉴는 계속 `twojob`입니다. 도감에서 방문 통계 거부 또는 GPC를 켜면 두 요청을 모두 보내지 않습니다.
 - 기존 예고 화면으로 되돌리려면 빌드에 `--no-twojob-guides`를 붙입니다. 같은 출력 폴더에서는 `twojob/.guides`에 기록된 페이지와 미디어를 정리하고 검색 파일을 교체합니다. 예전 `--twojob-guides` 명령도 그대로 사용할 수 있습니다.
 
@@ -61,7 +61,7 @@ PC 목록은 직무 사전의 마스크 그림과 카드 스타일을 공유하�
 ## 확인
 
 ```sh
-python3 -m unittest twojob.test_guides
+python3 -m unittest twojob.test_guides twojob.test_share_fonts
 node --test twojob/test_calc.js
 ```
 

@@ -6,11 +6,12 @@ SEO · GEO(생성형 엔진 최적화) 보조 모듈 — build.py 가 쓴다.
 - og_image(): 공유용 이미지 1200x630 (직무 이름이 들어간 버전 포함)
 - sitemap / robots / llms.txt
 """
+from functools import lru_cache
+import hashlib
 import html
 from io import BytesIO
 import json
 import urllib.parse
-import os
 import re
 from datetime import date
 import skill_icons
@@ -446,23 +447,38 @@ JOB_PAGE_CSS = """
 
 # ───────────────────────── 공유 이미지 ─────────────────────────
 
-FONT_DIRS = [Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "Windows" / "Fonts", Path("C:/Windows/Fonts"), ASSETS / "fonts"]   # assets/fonts: 로고 글자용 Black Han Sans (OFL, 저장소에 둠)
+# 운영 중인 회사·연봉·직무 이미지와 동일한 폰트만 쓴다. 출처는 assets/fonts/LICENSES.txt.
+_SHARE_FONTS = {
+    "BlackHanSans-Regular.ttf": "31960809284026681774a8e52dc19ebcad26cf69b0ad9d560f288296fbb52739",
+    "NanumBarunGothic.ttf": "9b872773134e2e4d8c0b17021266786576db06c843ede0d0b523b214a450756c",
+    "SCDream3.otf": "d52a875b65a8d55e3efef4664379cf4c2765b2949e84d1861d41008e65ccf3aa",
+    "SCDream5.otf": "ab29b870fcd8351cd19f683c2407de2938a1b663440ca1ac82d3c02fc3736b79",
+    "SCDream6.otf": "7dd3e0240002feedd37d0f33033a44e17b1ab11f84a93acf8482184adc33aa1a",
+}
 
 
-FONT_FALLBACK = {"GmarketSansBold.otf": "SCDream6.otf", "GmarketSansMedium.otf": "SCDream5.otf", "GmarketSansLight.otf": "SCDream3.otf"}   # 12-20: 새 PC 에 G마켓 산스가 없어 에스코어 드림으로 대신 (G마켓 산스를 깔면 그쪽을 먼저 씀)
+@lru_cache(maxsize=len(_SHARE_FONTS))
+def _font_data(name: str) -> bytes:
+    path = ASSETS / "fonts" / name
+    try:
+        data = path.read_bytes()
+    except OSError as exc:
+        raise RuntimeError(f"공유 이미지 글꼴을 읽을 수 없습니다. 저장소의 {path} 파일을 복원하세요.") from exc
+    if hashlib.sha256(data).hexdigest() != _SHARE_FONTS[name]:
+        raise RuntimeError(f"공유 이미지 글꼴이 원본과 다릅니다. 저장소의 {path} 파일을 확인하세요.")
+    return data
+
+
+def check_share_fonts() -> None:
+    for name in _SHARE_FONTS:
+        _font_data(name)
 
 
 def _font(name: str, size: int):
     from PIL import ImageFont
-    for n in (name, FONT_FALLBACK.get(name)):
-        for d in FONT_DIRS:
-            if n and (d / n).exists():
-                return ImageFont.truetype(str(d / n), size)
-    return None
-
-
-def fonts_available() -> bool:
-    return all(_font(n, 10) for n in ("GmarketSansBold.otf", "GmarketSansMedium.otf", "GmarketSansLight.otf", "NanumBarunGothic.ttf"))
+    # 파일명이 아닌 바이트를 넘겨 운영체제의 동명 폰트 탐색을 차단한다.
+    # RAQM 설치 여부가 자간과 줄바꿈을 바꾸지 않도록 운영 이미지의 조판 방식을 고정한다.
+    return ImageFont.truetype(BytesIO(_font_data(name)), size, layout_engine=ImageFont.Layout.BASIC)
 
 
 def _wrap(d, text, font, maxw, n=2):
@@ -508,7 +524,7 @@ def brand_mark(h: int, fg=(255, 255, 255), ring=None, text: str = "", white_badg
         badge = Image.new("RGBA", (H, H), (255, 255, 255, 255))
         mask = hole
     badge.putalpha(mask)
-    f = _font("BlackHanSans-Regular.ttf", int(H * 31 / 44)) or _font("GmarketSansBold.otf", int(H * 27 / 44))
+    f = _font("BlackHanSans-Regular.ttf", int(H * 31 / 44))
     tmp = ImageDraw.Draw(Image.new("L", (10, 10)))
     x0, y0, x1, y1 = tmp.textbbox((0, 0), text, font=f)
     k = math.tan(math.radians(9))
@@ -530,21 +546,19 @@ def brand_mark(h: int, fg=(255, 255, 255), ring=None, text: str = "", white_badg
 
 def brand_logo(out: Path, h: int = 96, dark: bool = False) -> bool:
     """상단 메뉴 로고 그림(투명 바탕)을 만든다. dark=False: 밝은 화면용(검은 네모·검은 글자), dark=True: 검은 화면용(흰 네모·흰 글자).
-    글꼴이 없으면 만들지 않는다(저장소의 기존 파일 사용)."""
-    if not (_font("BlackHanSans-Regular.ttf", 10) or _font("GmarketSansBold.otf", 10)):
-        return False
+    공유 이미지와 같은 로고 글꼴을 쓴다."""
     out.parent.mkdir(parents=True, exist_ok=True)
     (brand_mark(h, fg=(255, 255, 255), white_badge=True) if dark else brand_mark(h, fg=(11, 11, 11))).save(out, optimize=True)
     return True
 
 
-def _art(im, d, kind, ACC, INK, font=_font):
+def _art(im, d, kind, ACC, INK):
     """공유 이미지 오른쪽 그림 (페이지마다 다르게, 2026-10-27 사용자: 카톡 미리보기를 각자 다르게)."""
     from PIL import Image, ImageDraw
     PAPER, GRAY, DIM = (255, 255, 255), (70, 70, 70), (38, 38, 38)
     x0, x1, y0, y1 = 730, 1130, 110, 470
     if kind == "hub":         # 연구소 입구: 문 네 개(회사·연봉·직무·뉴스)와 지금 숫자. 숫자는 build.py 가 HUB_ART 에 넣는다
-        f_n = font("GmarketSansBold.otf", 46); f_l = font("GmarketSansMedium.otf", 22)
+        f_n = _font("SCDream6.otf", 46); f_l = _font("SCDream5.otf", 22)
         tw, th, g = 192, 168, 16
         for i, (lb, num, unit) in enumerate(HUB_ART[:4]):
             tx, ty = x0 + 10 + (i % 2) * (tw + g), y0 + 4 + (i // 2) * (th + g)
@@ -556,7 +570,7 @@ def _art(im, d, kind, ACC, INK, font=_font):
     elif kind == "guide":     # 투잡 도감의 월수입 계산기
         d.rounded_rectangle((x0 + 54, y0, x1 - 54, y1), radius=28, fill=(26, 26, 26), outline=GRAY, width=3)
         d.rounded_rectangle((x0 + 78, y0 + 24, x1 - 78, y0 + 106), radius=14, fill=ACC)
-        d.text((x0 + 200, y0 + 65), "월수입", font=font("GmarketSansBold.otf", 36), anchor="mm", fill=INK)
+        d.text((x0 + 200, y0 + 65), "월수입", font=_font("SCDream6.otf", 36), anchor="mm", fill=INK)
         for i in range(9):
             x, y = x0 + 78 + i % 3 * 86, y0 + 126 + i // 3 * 74
             d.rounded_rectangle((x, y, x + 72, y + 60), radius=12, fill=ACC if i == 8 else GRAY)
@@ -577,15 +591,15 @@ def _art(im, d, kind, ACC, INK, font=_font):
         cx0, cy0, cx1, cy1 = x0 + 10, y0 + 30, x1, y1 - 20
         d.rounded_rectangle([cx0 + 12, cy0 + 12, cx1 + 12, cy1 + 12], radius=26, fill=ACC)
         d.rounded_rectangle([cx0, cy0, cx1, cy1], radius=26, fill=(20, 20, 20), outline=PAPER, width=3)
-        f_c = _font("GmarketSansBold.otf", 74)
+        f_c = _font("SCDream6.otf", 74)
         d.text((cx0 + 34, cy0 + 40), "COMING", font=f_c, fill=(20, 20, 20), stroke_width=3, stroke_fill=PAPER)
         d.text((cx0 + 34, cy0 + 122), "SOON", font=f_c, fill=PAPER)
-        f_p = _font("GmarketSansBold.otf", 26); pill = "2027.01.27 OPEN"
+        f_p = _font("SCDream6.otf", 26); pill = "2027.01.27 OPEN"
         pw = d.textlength(pill, font=f_p)
         d.rounded_rectangle([cx0 + 34, cy1 - 78, cx0 + 34 + pw + 40, cy1 - 32], radius=23, fill=ACC)
         d.text((cx0 + 54, cy1 - 68), pill, font=f_p, fill=INK)
     elif kind == "community":  # 12-20 커뮤니티: 말풍선 셋 (묻고 답하기)
-        f_b = _font("GmarketSansBold.otf", 30)
+        f_b = _font("SCDream6.otf", 30)
         bubbles = [((x0 + 20, y0 + 20, x0 + 330, y0 + 120), "이직 언제 하죠?", (38, 38, 38), PAPER, "l"),
                    ((x0 + 90, y0 + 150, x1 - 10, y0 + 250), "환승이 정답!", ACC, INK, "r"),
                    ((x0 + 20, y0 + 280, x0 + 350, y0 + 380), "투잡 뭐부터?", (38, 38, 38), PAPER, "l")]
@@ -597,15 +611,15 @@ def _art(im, d, kind, ACC, INK, font=_font):
     elif kind == "salary":    # 직급별 연봉 막대: 사원 → 부장, 마지막만 형광
         labels, hs = ["사원", "대리", "과장", "차장", "부장"], [0.34, 0.5, 0.66, 0.82, 1.0]
         bw, gap, base = 58, 22, y1 - 34
-        f = _font("GmarketSansMedium.otf", 22)
+        f = _font("SCDream5.otf", 22)
         for i, (lb, h) in enumerate(zip(labels, hs)):
             bx = x0 + 20 + i * (bw + gap); top = base - int(h * (base - y0 - 40))
             d.rounded_rectangle([bx, top, bx + bw, base], radius=8, fill=ACC if i == 4 else GRAY)
             d.text((bx + bw / 2 - d.textlength(lb, font=f) / 2, base + 10), lb, font=f, fill=(160, 160, 160))
-        fb = _font("GmarketSansBold.otf", 30)
+        fb = _font("SCDream6.otf", 30)
         d.text((x0 + 20 + 4 * (bw + gap) + bw / 2 - d.textlength("₩", font=fb) / 2, y0 + 2), "₩", font=fb, fill=ACC)
     elif kind == "company":   # 판정 버튼 세 개: 내 상황 기준
-        f_t = _font("GmarketSansMedium.otf", 22); f_p = _font("GmarketSansBold.otf", 40)
+        f_t = _font("SCDream5.otf", 22); f_p = _font("SCDream6.otf", 40)
         d.text((x0 + 10, y0 + 6), "내 상황 기준 판정", font=f_t, fill=(160, 160, 160))
         pills = [("가세요", ACC, INK, None), ("조건 보고 가세요", None, PAPER, GRAY), ("다시 생각해요", None, (150, 150, 150), DIM)]
         y = y0 + 52
@@ -618,7 +632,7 @@ def _art(im, d, kind, ACC, INK, font=_font):
         d.line([(x0 + 10 + d.textlength("가세요", font=f_p) + 90, y0 + 94), (x0 + 10 + d.textlength("가세요", font=f_p) + 108, y0 + 112), (x0 + 10 + d.textlength("가세요", font=f_p) + 140, y0 + 72)], fill=ACC, width=8, joint="curve")
     elif kind == "news":      # 신문 한 장: 제목 줄 + 본문 줄 + TODAY
         d.rounded_rectangle([x0 + 10, y0, x1, y1], radius=18, fill=(26, 26, 26), outline=(55, 55, 55), width=2)
-        f_t = _font("GmarketSansBold.otf", 24)
+        f_t = _font("SCDream6.otf", 24)
         d.text((x0 + 40, y0 + 30), "TODAY", font=f_t, fill=ACC)
         d.rectangle([x0 + 40, y0 + 74, x1 - 40, y0 + 104], fill=PAPER)
         d.rectangle([x0 + 40, y0 + 116, x1 - 120, y0 + 146], fill=PAPER)
@@ -626,15 +640,15 @@ def _art(im, d, kind, ACC, INK, font=_font):
             yy = y0 + 168 + i * 30
             d.rectangle([x0 + 40, yy, (x1 - 40) if i % 3 else (x1 - 100), yy + 12], fill=GRAY)
         d.rounded_rectangle([x0 + 40, y1 - 66, x0 + 210, y1 - 28], radius=19, fill=ACC)
-        d.text((x0 + 58, y1 - 58), "Zorro의 한마디", font=_font("GmarketSansMedium.otf", 20), fill=INK)
+        d.text((x0 + 58, y1 - 58), "Zorro의 한마디", font=_font("SCDream5.otf", 20), fill=INK)
     elif kind == "zorro":     # 합격자 숫자
-        f_n = _font("GmarketSansBold.otf", 112); f_l = _font("GmarketSansMedium.otf", 30)
+        f_n = _font("SCDream6.otf", 112); f_l = _font("SCDream5.otf", 30)
         d.text((x0 + 10, y0 + 40), "이직 합격", font=f_l, fill=(160, 160, 160))
         d.text((x0 + 4, y0 + 90), "750+", font=f_n, fill=ACC)
         d.text((x0 + 10, y0 + 250), "신입 합격 350+ · 16년 차", font=f_l, fill=PAPER)
         d.rectangle([x0 + 10, y0 + 300, x0 + 90, y0 + 306], fill=ACC)
     elif kind == "play":      # 어디가 더 많이 줄까?: 회사 카드 두 장 VS + 오늘의 도전 순위
-        f_t = _font("GmarketSansMedium.otf", 22); f_q = _font("GmarketSansBold.otf", 72); f_v = _font("GmarketSansBold.otf", 30)
+        f_t = _font("SCDream5.otf", 22); f_q = _font("SCDream6.otf", 72); f_v = _font("SCDream6.otf", 30)
         d.text((x0 + 10, y0 + 2), "어디가 더 많이 줄까?", font=f_t, fill=(160, 160, 160))
         cw, ct, cb = 165, y0 + 44, y0 + 250
         for i, (fill, fg, line) in enumerate([((26, 26, 26), PAPER, (55, 55, 55)), (ACC, INK, None)]):
@@ -644,14 +658,14 @@ def _art(im, d, kind, ACC, INK, font=_font):
             d.text((cx + cw / 2 - d.textlength(q, font=f_q) / 2, ct + 62), q, font=f_q, fill=fg)
         d.text((x0 + 10 + cw + 25 - d.textlength("VS", font=f_v) / 2, (ct + cb) / 2 - 16), "VS", font=f_v, fill=ACC)
         # 오늘의 도전 순위 세 줄 (1위만 형광)
-        f_r = _font("GmarketSansMedium.otf", 22)
+        f_r = _font("SCDream5.otf", 22)
         for i, (rk, w) in enumerate([("1", 0.92), ("2", 0.74), ("3", 0.58)]):
             yy = cb + 22 + i * 34
             d.text((x0 + 12, yy - 2), rk, font=f_r, fill=ACC if i == 0 else (160, 160, 160))
             d.rounded_rectangle([x0 + 44, yy + 4, x0 + 44 + int(w * 330), yy + 18], radius=7, fill=ACC if i == 0 else GRAY)
     # 2026-10-28 사용자: 직무 비교·직무 진단·면접 질문·개인정보 페이지도 전용 공유 그림
     elif kind == "compare":   # 직무 카드 두 장을 나란히: 항목 줄 + VS
-        f_t = _font("GmarketSansMedium.otf", 22); f_h = _font("GmarketSansBold.otf", 30); f_v = _font("GmarketSansBold.otf", 30)
+        f_t = _font("SCDream5.otf", 22); f_h = _font("SCDream6.otf", 30); f_v = _font("SCDream6.otf", 30)
         d.text((x0 + 10, y0 + 2), "두 직무를 나란히", font=f_t, fill=(160, 160, 160))
         cw, ct, cb = 170, y0 + 44, y1 - 10
         for i, (fill, fg, line, nm) in enumerate([((26, 26, 26), PAPER, (55, 55, 55), "직무 A"), (ACC, INK, None, "직무 B")]):
@@ -663,7 +677,7 @@ def _art(im, d, kind, ACC, INK, font=_font):
                 d.rounded_rectangle([cx + 22, yy, cx + 22 + int(w * (cw - 44)), yy + 14], radius=7, fill=GRAY if i == 0 else INK)
         d.text((x0 + 10 + cw + 25 - d.textlength("VS", font=f_v) / 2, (ct + cb) / 2 - 16), "VS", font=f_v, fill=ACC)
     elif kind == "fit":       # 질문 하나 + 보기 세 개, 하나에 체크 → 결과 '직무 3개'
-        f_t = _font("GmarketSansMedium.otf", 22); f_o = _font("GmarketSansBold.otf", 30)
+        f_t = _font("SCDream5.otf", 22); f_o = _font("SCDream6.otf", 30)
         d.text((x0 + 10, y0 + 2), "Q1 · 최종 학력은?", font=f_t, fill=(160, 160, 160))
         y = y0 + 44
         for i, txt in enumerate(("학사", "석사", "박사")):
@@ -676,7 +690,7 @@ def _art(im, d, kind, ACC, INK, font=_font):
             y += 86
         d.text((x0 + 10, y + 8), "→ 지금 갈 수 있는 직무 3개", font=f_t, fill=ACC)
     elif kind == "interview": # 면접관 질문 말풍선 + 내 답 말풍선 + 의도
-        f_q = _font("GmarketSansBold.otf", 28); f_s = _font("GmarketSansMedium.otf", 22)
+        f_q = _font("SCDream6.otf", 28); f_s = _font("SCDream5.otf", 22)
         d.rounded_rectangle([x0 + 10, y0 + 10, x1 - 60, y0 + 120], radius=22, fill=(26, 26, 26), outline=(55, 55, 55), width=2)
         d.polygon([(x0 + 50, y0 + 118), (x0 + 50, y0 + 150), (x0 + 84, y0 + 118)], fill=(26, 26, 26))
         d.text((x0 + 38, y0 + 30), "Q.", font=f_q, fill=ACC)
@@ -697,11 +711,11 @@ def _art(im, d, kind, ACC, INK, font=_font):
         d.rectangle([cx - 4, cy + 36, cx + 4, cy + 60], fill=INK)
 
 
-def _guide_lines(d, text, font, face, size, width):
+def _guide_lines(d, text, face, size, width):
     """한 줄이 길면 단어 사이에서 두 줄의 폭을 맞춘다. 제목과 질문은 생략하지 않는다."""
     breaks = [i for i, ch in enumerate(text) if ch == " "]
     for px in range(size, 21, -2):
-        f = font(face, px)
+        f = _font(face, px)
         if d.textlength(text, font=f) <= width:
             return f, [text]
         if breaks:
@@ -712,31 +726,12 @@ def _guide_lines(d, text, font, face, size, width):
     raise ValueError(f"투잡 공유 이미지 문구가 너무 깁니다. {text}")
 
 
-def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "", *, bundled_font=False, guide_detail=False) -> bool:
-    """1200x630 공유 이미지. 먹색 바탕, 왼쪽 위에 '취업이직연구소' 표시(brand_mark) + 그 옆에 메뉴 이름(kicker), 얇은 머리글 + 굵은 헤드라인, 오른쪽에 조로 마스크 워터마크.
+def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "", *, guide_detail=False) -> bool:
+    """1200x630 공유 이미지. 먹색 바탕, 왼쪽 위에 사이트 로고(brand_mark) + 그 옆에 메뉴 이름(kicker), 얇은 머리글 + 굵은 헤드라인, 오른쪽에 조로 마스크 워터마크.
     2026-11-11: 모든 그림 왼쪽 위에 같은 사이트 표시, 아래 왼쪽에는 한 줄 소개(foot 로 바꿀 수 있음).
     art 를 주면 마스크 대신 오른쪽에 그 페이지 그림(_art)을 그리고 글은 왼쪽 절반에 두 줄까지 접는다.
-    글꼴이 없으면 False를 돌려준다. 도감과 입구는 bundled_font=True로 저장소의 한글 글꼴을 쓸 수 있다."""
+    guide_detail은 긴 제목과 설명을 생략하지 않고 두 줄까지 사용한다."""
     from PIL import Image, ImageDraw
-    # 도감·입구는 CI에서도 편수와 원고 제목에 맞게 그린다.
-    available = fonts_available()
-    if not available and not bundled_font:
-        return False
-
-    def font(name, size):
-        return _font(name if available else "BlackHanSans-Regular.ttf", size)
-
-    def line(x, y, text, face, color):
-        d.text((x, y), text, font=face, fill=color)
-        # 저장소의 Black Han Sans에는 가운뎃점이 빠져 있다. 글꼴이 비운 자리에 점을 그린다.
-        if guide_detail and "·" in text and not face.getmask("·").getbbox():
-            radius = face.size * 0.07
-            top, bottom = face.getbbox("가")[1::2]
-            cy = y + (top + bottom) / 2
-            for dot in re.finditer("·", text):
-                cx = x + d.textlength(text[:dot.start()], font=face) + d.textlength("·", font=face) / 2
-                d.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=color)
-
     W, H = 1200, 630
     INK, PAPER, BRASS, SOFT, MUTED = (bg or (11, 11, 11)), (255, 255, 255), (accent or (198, 255, 61)), (205, 205, 205), (150, 150, 150)
     im = Image.new("RGB", (W, H), INK)
@@ -754,14 +749,14 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
     if not art:
         im.paste(ghost, (W - 560, H - 540), ghost)
     else:
-        _art(im, d, art, BRASS, INK, font)
+        _art(im, d, art, BRASS, INK)
     # 위 황동 바
     d.rectangle([0, 0, W, 10], fill=BRASS)
-    # 사이트 표시(가면 네모 + 취업이직연구소) + 메뉴 이름
+    # 사이트 로고와 메뉴 이름
     bm = brand_mark(52, fg=PAPER, ring=PAPER)
     im.paste(bm, (78, 50), bm)
     if kicker:
-        f_k = font("GmarketSansMedium.otf", 26)
+        f_k = _font("SCDream5.otf", 26)
         kx = 78 + bm.width + 18
         d.rectangle([kx, 64, kx + 2, 92], fill=(90, 90, 90))
         d.text((kx + 20, 65), kicker, font=f_k, fill=BRASS)
@@ -769,16 +764,16 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
     y = 142
     maxw = 600 if art else 1040
     if light:
-        f_l = font("GmarketSansLight.otf", 44 if art else 48)
+        f_l = _font("SCDream3.otf", 44 if art else 48)
         for ln in (_wrap(d, light, f_l, maxw, 1) if art else [light]):
-            line(78, y, ln, f_l, SOFT)
+            d.text((78, y), ln, font=f_l, fill=SOFT)
         y += 66 if art else 70
     # 굵은 헤드라인 (너비에 맞춰 축소, 2줄까지)
     size = 92
     if art:   # 왼쪽 절반: 두 줄까지 접고, 긴 줄이 maxw 에 들어가는 크기로
         size = 76
         while size > 40:
-            f_b = font("GmarketSansBold.otf", size)
+            f_b = _font("SCDream6.otf", size)
             lines = _wrap(d, title, f_b, maxw, 2)
             if all(d.textlength(l, font=f_b) <= maxw for l in lines) and not lines[-1].endswith("…"):
                 break
@@ -787,22 +782,22 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
             d.text((78, y), ln, font=f_b, fill=PAPER)
             y += size + 12
         if subtitle:
-            f_s = font("NanumBarunGothic.ttf", 26)
+            f_s = _font("NanumBarunGothic.ttf", 26)
             for i, ln in enumerate(_wrap(d, subtitle, f_s, maxw, 2)):
                 d.text((80, y + 14 + i * 36), ln, font=f_s, fill=MUTED)
         subtitle = ""
         title = ""
-    if guide_detail:
-        f_b, lines = _guide_lines(d, title, font, "GmarketSansBold.otf", 88, 1040)
+    elif guide_detail:
+        f_b, lines = _guide_lines(d, title, "SCDream6.otf", size, maxw)
         for ln in lines:
-            line(78, y, ln, f_b, PAPER)
-            y += f_b.size + 10
-        f_s, lines = _guide_lines(d, subtitle, font, "NanumBarunGothic.ttf", 32, 1000)
+            d.text((78, y), ln, font=f_b, fill=PAPER)
+            y += f_b.size + 16
+        f_s, lines = _guide_lines(d, subtitle, "NanumBarunGothic.ttf", 28, 1000)
         for i, ln in enumerate(lines):
-            line(80, y + 12 + i * 42, ln, f_s, SOFT)
+            d.text((80, y + 14 + i * 36), ln, font=f_s, fill=MUTED)
         title = subtitle = ""
     while size > 40 and title:
-        f_b = font("GmarketSansBold.otf", size)
+        f_b = _font("SCDream6.otf", size)
         if d.textlength(title, font=f_b) <= 1040:
             break
         size -= 4
@@ -813,17 +808,12 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
     for ln in lines:
         d.text((78, y), ln, font=f_b, fill=PAPER)
         y += size + 16
-    # 도감은 한 문장을 단어 단위로 줄바꿈한다.
-    if subtitle and bundled_font:
-        f_s = font("NanumBarunGothic.ttf", 28)
-        for i, ln in enumerate(_wrap(d, subtitle, f_s, 1000, 2)):
-            d.text((80, y + 14 + i * 39), ln, font=f_s, fill=SOFT)
-    elif subtitle:
-        f_s = font("NanumBarunGothic.ttf", 28)
+    if subtitle:
+        f_s = _font("NanumBarunGothic.ttf", 28)
         sub = subtitle if d.textlength(subtitle, font=f_s) <= 1000 else subtitle[:int(len(subtitle) * 1000 / d.textlength(subtitle, font=f_s)) - 1] + "…"
         d.text((80, y + 14), sub, font=f_s, fill=MUTED)
     # 아래: 한 줄 소개 + 주소
-    f_u = font("GmarketSansMedium.otf", 26)
+    f_u = _font("SCDream5.otf", 26)
     d.text((80, H - 60 - 34), foot or TAGLINE, font=f_u, fill=SOFT)
     d.text((W - 80 - d.textlength("job.jobzorro.kr", font=f_u), H - 60 - 34), "job.jobzorro.kr", font=f_u, fill=BRASS)
     if isinstance(out, Path):
