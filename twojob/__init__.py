@@ -182,7 +182,7 @@ def clean_generated(out):
         elif features.MEDIA.fullmatch(slug):
             (root / slug).unlink(missing_ok=True)
     for f in (out / 'assets').glob('tjguide-*'):
-        if re.fullmatch(r'tjguide-[a-z0-9-]+\.[0-9a-f]{8}\.(css|js)', f.name):
+        if re.fullmatch(r'tjguide-[a-z0-9-]+\.[0-9a-f]{8}\.(css|js|jpg)', f.name):
             f.unlink()
     marker.unlink()
 
@@ -239,9 +239,18 @@ def generate(out, shell, hashed, entries, *, content=None):
     for post in standalone:
         write(post['url'].lstrip('/'), post['title'] + ' — AI 활용 사례', post['summary'],
               features.article(post, posts, guides), report_assets, post['date'], '0.7')
+    scene_css = None
     for slug, (meta, article) in guides.items():
-        tools = ROOT / 'articles' / slug / 'tools.js'
+        folder = ROOT / 'articles' / slug
+        tools = folder / 'tools.js'
         extras = asset(tools, slug + '-tools') if tools.exists() else ''
+        if 'data-scene=' in article:
+            if scene_css is None:
+                scene_css = asset(assets / 'scene.css', 'scene')
+            extras += scene_css + asset(folder / 'scene.css', slug + '-scene')
+            if '__SCENE_PHOTO__' in article:
+                photo = hashed(out / 'assets', f'tjguide-{slug}-scene', '.jpg', (folder / 'scene.jpg').read_bytes())
+                article = article.replace('__SCENE_PHOTO__', '/assets/' + photo)
         if 'data-inline-case' in article:
             extras += case_script
         write(f'twojob/{slug}/', meta['title'] + ' — 투잡 도감', meta['summary'],

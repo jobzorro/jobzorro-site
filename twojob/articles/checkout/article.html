@@ -1,6 +1,132 @@
 <section id="work">
-<h2>금요일에 들어온 손님이 월요일에 나간다면</h2>
-<p>주말 내내 방이 찼지만 토요일도 일요일도 청소하러 갈 일이 없어요. 손님이 나갈 때만 청소하기로 했다면 돈을 버는 날은 월요일이에요. 주말만 가능한 사람이라면 맡을 수 없는 일정이에요.</p>
+<h2>금요일부터 3박이 다 찼다면, 주말 청소는 몇 번일까요?</h2>
+<p>손님이 퇴실한 직후에만 청소하기로 했어요. 금요일부터 월요일까지 한 팀이 쭉 머물 때와 매일 다른 손님이 올 때를 비교해 보세요.</p>
+<figure class="tj-scene" data-scene="checkout">
+<figcaption>주말에만 일할 수 있다면</figcaption>
+<div class="scene-options room-booking" role="group" aria-label="예약 방식">
+  <button type="button" aria-pressed="true" data-stay="3">한 팀이 3박</button>
+  <button type="button" aria-pressed="false" data-stay="1">세 팀이 1박씩</button>
+</div>
+<div class="room-days">
+  <span><b>금</b>입실</span><span><b>토</b><span data-sat>투숙 중</span></span><span><b>일</b><span data-sun>투숙 중</span></span><span><b>월</b>퇴실·청소</span>
+</div>
+<p class="room-count" aria-live="polite">주말 청소는 <strong>0번</strong>이에요. 월요일에 한 번만 청소해요.</p>
+<div class="scene-art">
+<svg viewBox="0 0 480 313" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="co-wall" x2=".9" y2=".8"><stop stop-color="#fff0d8"/><stop offset="1" stop-color="#ffdca8"/></linearGradient>
+    <linearGradient id="co-sky" x2="0" y2="1"><stop stop-color="#7fc7ee"/><stop offset="1" stop-color="#f8ffe2"/></linearGradient>
+    <pattern id="co-sheet" patternUnits="userSpaceOnUse" width="28" height="28" patternTransform="skewX(-17)">
+      <rect width="28" height="28" fill="#95dcce"/>
+      <path d="M8 0V28M0 8H28" stroke="#42ad9c" stroke-width="6" opacity=".65"/>
+      <path d="M20 0V28M0 20H28" stroke="#f4ffe9" stroke-width="2"/>
+    </pattern>
+    <g id="co-shine" fill="#fffefa"><path d="M0-15Q0-2 10 0Q0 1 0 15Q0 2-10 0Q0-1 0-15Z"/><path d="M11-19Q11-13 17-12Q11-10 11-5Q11-10 5-12Q11-13 11-19Z"/></g>
+    <g id="co-pillow">
+      <path d="M0 7Q14 10 33 6T75 7Q84 4 80 14Q93 30 84 47L87 56Q80 56 77 54Q34 63 7 54L-1 56L2 47Q-6 29 3 15Z" fill="#fffdf1" stroke="#c39070" stroke-width="2"/>
+      <path d="M5 42Q19 49 27 48T79 44L78 52Q35 60 7 52Z" fill="#f1ddbf"/>
+      <path d="M6 15Q13 15 17 23M75 42L66 45M11 43L22 45" fill="none" stroke="#e6bfa9" stroke-width="3"/>
+    </g>
+  </defs>
+  <rect width="480" height="313" fill="url(#co-wall)"/>
+  <path d="M0 167H480V313H0Z" fill="#e8ab74"/>
+  <path d="M0 169H480" stroke="#be7750" stroke-width="8"/>
+  <path d="M0 157H480" stroke="#fff7dd" stroke-width="11"/>
+  <path d="M0 202H480M0 244H480M0 291H480M260 202L274 244M411 244L443 290M311 290L325 313M355 173L367 202" stroke="#cc8859" fill="none" stroke-width="2"/>
+  <path d="M92 84H266L471 310H216Z" fill="#fff3af" opacity=".43"/>
+  <path d="M222 95L364 283M228 93L372 283" stroke="#eeaf79" stroke-width="4" opacity=".52"/>
+  <!-- 햇빛이 드는 창가와 도시 풍경 -->
+  <rect x="130" y="-9" width="167" height="115" rx="3" fill="#bc845d"/>
+  <rect x="134" width="159" height="99" fill="url(#co-sky)"/>
+  <path d="M166 32Q173 23 181 28Q187 7 206 18Q219 14 223 29Q240 27 240 33H166" fill="#fffef4"/>
+  <path d="M142 88V56H179V80H193V50H230V97H142" fill="#9ac8cf"/>
+  <path d="M204 72V57H219V72M155 79V64H167V79" fill="#fff5df"/>
+  <path d="M198 99Q191 84 208 82Q202 62 224 65Q231 49 246 62Q267 53 276 75Q301 68 296 99Z" fill="#72be91"/>
+  <path d="M217 97L243 76M237 88L259 82M269 97L276 82" stroke="#469e76" fill="none" stroke-width="5"/>
+  <path d="M208 0V99M134 45H293" stroke="#fffbef" stroke-width="7"/>
+  <rect x="115" y="97" width="204" height="12" rx="4" fill="#fffdf2"/>
+  <path d="M105 0H168Q165 37 132 74L145 139L86 135Z" fill="#ff925e"/>
+  <path d="M272 0H327L340 139L290 146L302 70Q282 48 272 0Z" fill="#f8774b"/>
+  <path d="M151 0Q151 43 117 76M287 0Q293 45 316 69L309 134" fill="none" stroke="#ffb574" stroke-width="9"/>
+  <path d="M99 68L135 72M301 73L329 70" stroke="#983f35" stroke-width="8"/>
+  <!-- 벽 그림과 벽등 -->
+  <rect x="20" y="10" width="58" height="60" rx="3" fill="#ab5b37"/>
+  <rect x="25" y="15" width="48" height="50" fill="#fff9dd"/>
+  <circle cx="56" cy="33" r="10" fill="#f89552"/>
+  <path d="M30 45Q35 34 45 42L68 57V60H30Z" fill="#75c495"/>
+  <path d="M30 58Q56 37 68 45L68 60H30Z" fill="#34867a"/>
+  <path d="M370 0V32" stroke="#754728" stroke-width="4"/>
+  <circle cx="370" cy="61" r="14" fill="#fff9dd"/>
+  <path d="M337 58Q340 30 370 30Q398 30 403 58Z" fill="#378778" stroke="#26665e" stroke-width="2"/>
+  <path d="M350 47Q355 37 364 37" stroke="#95c8a0" fill="none" stroke-width="4"/>
+  <!-- 나무 서랍장과 화분 -->
+  <ellipse cx="386" cy="216" rx="92" ry="14" fill="#bc6b49" opacity=".44"/>
+  <rect x="324" y="171" width="9" height="47" rx="4" fill="#885035"/>
+  <rect x="440" y="171" width="9" height="47" rx="4" fill="#885035"/>
+  <rect x="310" y="129" width="148" height="75" rx="5" fill="#af6540" stroke="#945236" stroke-width="3"/>
+  <rect x="319" y="145" width="130" height="24" rx="4" fill="#e58e49"/>
+  <rect x="319" y="174" width="130" height="24" rx="4" fill="#e58e49"/>
+  <rect x="300" y="128" width="167" height="14" rx="5" fill="#ffb15e" stroke="#935133" stroke-width="2"/>
+  <path d="M376 156H391M376 186H391" stroke="#834131" stroke-width="6"/>
+  <path d="M432 110Q417 51 453 46Q465 62 432 110M433 108Q458 64 475 86Q474 99 433 108" fill="#3f966f"/>
+  <path d="M432 103Q396 97 403 71Q426 67 432 103M434 102Q455 55 471 69Q468 83 434 102" fill="#84c473"/>
+  <path d="M414 99H450L444 128H420Z" fill="#fff3d4" stroke="#974731" stroke-width="2"/>
+  <path d="M419 110L446 110" stroke="#ff8855" stroke-width="6"/>
+  <!-- 침대 -->
+  <ellipse cx="199" cy="259" rx="185" ry="45" fill="#75b7af"/>
+  <ellipse cx="199" cy="259" rx="170" ry="34" fill="none" stroke="#ffedae" stroke-width="4" stroke-dasharray="4 8"/>
+  <path d="M4 182V114Q4 80 38 80H202Q237 80 237 114V182Z" fill="#cf7340" stroke="#92462e" stroke-width="3"/>
+  <path d="M10 141H231M17 98Q108 103 200 95" fill="none" stroke="#e98d4f" stroke-width="5"/>
+  <path d="M20 242V266M241 242V266" stroke="#964931" stroke-width="15"/>
+  <path d="M0 155L236 154L266 224V251H0Z" fill="#a65436" stroke="#87422b" stroke-width="3"/>
+  <path d="M2 136Q1 126 12 126H220Q233 126 239 138L265 218Q270 236 253 237H0Z" fill="#fff8e3"/>
+  <g class="room-before bed">
+    <use href="#co-pillow" transform="translate(114 111) rotate(-11 46 32)"/>
+    <use href="#co-pillow" transform="translate(35 110) rotate(19 46 32)"/>
+    <path d="M0 178Q26 148 52 165Q79 177 95 143Q102 121 129 147Q157 181 194 153Q233 119 247 174L273 224Q227 264 179 223Q151 247 102 228Q61 211 50 239Q28 264 0 219Z" fill="#ef965a" stroke="#bc6040" stroke-width="2.5"/>
+    <path d="M15 183Q27 154 56 180Q95 189 107 152Q149 192 193 168L216 153Q231 144 239 172M54 217Q89 198 157 222M212 177Q218 216 253 230" fill="none" stroke="#ffd497" stroke-width="9"/>
+    <path d="M0 220Q30 230 47 201M195 160L172 185M195 209Q213 224 229 227" stroke="#c3653c" stroke-width="5" fill="none"/>
+  </g>
+  <g class="room-after bed">
+    <use href="#co-pillow" transform="translate(24 101)"/><use href="#co-pillow" transform="translate(125 101)"/>
+    <path d="M0 148H236Q245 148 248 156L268 220V241H0Z" fill="url(#co-sheet)" stroke="#398278" stroke-width="2"/>
+    <path d="M0 148H246L251 166H0" fill="#fdfff0" stroke="#86cbb1" stroke-width="2"/>
+    <path d="M0 219H265" stroke="#267e6d" stroke-width="3"/>
+    <use href="#co-shine" transform="translate(191 119) scale(1.4)"/>
+  </g>
+  <!-- 수건 -->
+  <g class="room-before towel">
+    <path d="M312 110Q323 94 339 106Q350 91 362 112Q380 93 388 122L405 178Q377 169 359 188L342 140Q336 131 304 132Z" fill="#ffd14b" stroke="#ab6834" stroke-width="2.5"/>
+    <path d="M356 166Q375 149 398 161M319 113L332 131M367 118L380 149" fill="none" stroke="#e89736" stroke-width="4"/>
+  </g>
+  <g class="room-after towel">
+    <rect x="309" y="112" width="88" height="15" rx="7" fill="#fff9e6" stroke="#65aca7" stroke-width="2"/>
+    <rect x="310" y="97" width="86" height="15" rx="7" fill="#a7e5d1" stroke="#65aca7" stroke-width="2"/>
+    <rect x="315" y="81" width="78" height="16" rx="7" fill="#fff9e6" stroke="#65aca7" stroke-width="2"/>
+    <path d="M369 85V94M369 101V108M369 116V124" stroke="#fb8350" stroke-width="6"/>
+    <use href="#co-shine" x="324" y="69"/>
+  </g>
+  <!-- 쓰레기통 -->
+  <ellipse cx="405" cy="286" rx="48" ry="9" fill="#b87451" opacity=".55"/>
+  <path d="M367 224Q401 215 442 224L432 279Q404 295 378 279Z" fill="#fffcde" stroke="#9e6041" stroke-width="2"/>
+  <ellipse cx="405" cy="224" rx="38" ry="9" fill="#a99e80"/>
+  <path d="M383 237L389 276M398 238L400 278M413 238L411 278M428 236L424 276" stroke="#dfd3a9" stroke-width="4"/>
+  <g class="room-before bin">
+    <path d="M418 228L427 185L456 192L441 225Z" fill="#eb6745" stroke="#a34631" stroke-width="2"/>
+    <path d="M426 183L459 191" stroke="#fff9e7" stroke-width="7"/>
+    <path d="M375 224L368 203L382 199L389 184L402 194L421 193L423 219L416 231L389 232Z" fill="#fff" stroke="#b5a293" stroke-width="2"/>
+    <path d="M383 199L399 211L412 205L417 220M402 196L413 205L419 198" stroke="#ccc0b6" stroke-width="3" fill="none"/>
+  </g>
+  <use class="room-after bin" href="#co-shine" x="398" y="207"/>
+</svg>
+<div class="scene-options" role="group" aria-label="월요일에 할 일" hidden>
+  <button type="button" data-task="bed" aria-label="침구 교체" aria-pressed="false"><span>침구</span></button>
+  <button type="button" data-task="towel" aria-label="수건 보충" aria-pressed="false"><span>수건</span></button>
+  <button type="button" data-task="bin" aria-label="쓰레기 비우기" aria-pressed="false"><span>쓰레기</span></button>
+</div>
+</div>
+<p class="scene-result" aria-live="polite">손님이 나갔어요. 침구를 갈고 수건을 채운 뒤 쓰레기를 비워요.</p>
+</figure>
 <p><a href="https://m.blog.naver.com/mysun1982/223529961273">한 숙소의 청소 조건</a>을 보면 오전 11시 반부터 오후 3시 사이에 방 두 개와 주방, 화장실을 치워요. 침구를 갈고 비품을 채운 뒤 사진을 보내고 쓰레기까지 버려야 한 번이 끝나요.</p>
 <p>담당자는 처음엔 두 시간, 익숙해진 뒤에는 장기 투숙객이 나간 날을 빼고 한 시간 반쯤 걸렸다고 해요. 처음 정한 청소비는 한 번에 2만 1천 원, 7박 이상 묵은 손님이 나가면 4만 2천 원이었어요. 청소비는 일주일에 한 번씩 받았어요.</p>
 </section>

@@ -898,6 +898,21 @@ class GuideTest(unittest.TestCase):
             row = panel.split(f'{code} · ', 1)[1].split('</tr>', 1)[0]
             self.assertEqual(re.sub('<[^>]+>', '', row), name + option + amount + qty)
 
+    def test_work_scenes(self):
+        guides = load_articles()
+        for slug in ('typing', 'bungeo', 'checkout', 'triplink', 'stock', 'exam'):
+            with self.subTest(slug=slug):
+                work = guides[slug][1].split('</section>', 1)[0]
+                self.assertEqual(work.count(f'data-scene="{slug}"'), 1)
+                self.assertIn('aria-live="polite"', work)
+                self.assertIn('<figcaption>', work)
+                if slug == 'stock':
+                    self.assertIn('__SCENE_PHOTO__', work)
+                else:
+                    svg = re.search(r'<svg .*?</svg>', work, re.S)
+                    self.assertIsNotNone(svg)
+                    ElementTree.fromstring(svg[0])
+
     def test_preview(self):
         with TemporaryDirectory() as tmp:
             out = Path(tmp)
@@ -956,6 +971,16 @@ class GuideTest(unittest.TestCase):
                     self.assertEqual(page.ids['calculator'], 1)
                     self.assertEqual(page.ids['tj-data'], 1)
                     slug = path.split('/')[2]
+                    has_scene = 'data-scene=' in guides[slug][1]
+                    self.assertEqual(any('tjguide-scene.' in url for url in page.assets), has_scene)
+                    self.assertNotIn('__SCENE_PHOTO__', text)
+                    if has_scene:
+                        for asset in (slug + '-scene', slug + '-tools'):
+                            self.assertTrue(any('tjguide-' + asset + '.' in url for url in page.assets), slug)
+                    if slug == 'stock':
+                        photo = re.search(r'src="/assets/(tjguide-stock-scene\.[a-f0-9]{8}\.jpg)"', text)
+                        self.assertIsNotNone(photo)
+                        self.assertTrue((out / 'assets' / photo[1]).read_bytes().startswith(b'\xff\xd8'))
                     with_ai = slug in posts
                     inline = bool(posts.get(slug, {}).get('inline'))
                     self.assertEqual(page.ids['ai-case'], int(with_ai))

@@ -1,6 +1,84 @@
 <section id="work">
 <h2>토요일엔 혼자 굽고 주문까지 받을 수 있을까요?</h2>
-<p>손님 셋이 붕어빵 네 마리씩을 주문했어요. 틀에 열 마리까지 들어간다면 두 마리는 다음 판을 기다려야 해요. 그사이에 새 손님에게 주문을 받고, 다 익은 빵을 봉지에 담고, 입금도 확인해야 하죠.</p>
+<p>손님들이 한 사람에 네 마리씩 주문한다고 해 볼게요. 몇 번째 손님부터 다음 판을 기다려야 할까요?</p>
+<figure class="tj-scene" data-scene="bungeo" data-order="12">
+<figcaption>한 번에 열 마리까지 구워요</figcaption>
+<svg class="scene-art" viewBox="0 0 500 246" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="bun-wood" x2=".1" y2="1">
+      <stop stop-color="#ffd6a0"/><stop offset="1" stop-color="#efa372"/>
+    </linearGradient>
+    <linearGradient id="bun-iron" x2=".3" y2="1">
+      <stop stop-color="#555551"/><stop offset="1" stop-color="#23272d"/>
+    </linearGradient>
+    <linearGradient id="bun-crust" x2=".15" y2="1">
+      <stop stop-color="#fff1a8"/><stop offset=".38" stop-color="#ffc45f"/><stop offset=".78" stop-color="#ef9131"/><stop offset="1" stop-color="#bd591d"/>
+    </linearGradient>
+    <path id="bun-outline" d="M-39 1Q-35-14-20-19L-14-25Q-11-27-9-22Q-4-29-2-23Q5-27 5-19Q13-16 21-7Q32-18 39-15L36 0L39 16Q33 19 21 9Q16 14 10 18Q11 25 4 22Q0 28-4 22Q-11 28-14 21Q-32 19-39 7Q-43 5-39 1Z"/>
+    <g id="bun-hole">
+      <use href="#bun-outline" transform="translate(0 2) scale(1.075 1.16)" fill="#29292b" stroke="#85817a" stroke-width="2"/>
+      <use href="#bun-outline" transform="scale(1.075 1.16)" fill="#1c1e23" stroke="#15171a" stroke-width="3"/>
+      <path d="M-37 5Q-30 16-13 17M26 7L36 14" fill="none" stroke="#454748" stroke-width="2"/>
+    </g>
+    <g id="bun-row">
+      <use href="#bun-hole"/><use x="91" href="#bun-hole"/><use x="182" href="#bun-hole"/><use x="273" href="#bun-hole"/><use x="364" href="#bun-hole"/>
+    </g>
+    <g id="bun-fish">
+      <use href="#bun-outline" fill="url(#bun-crust)" stroke="#933f14" stroke-width="2"/>
+      <g fill="none" stroke="#b35a1c" stroke-width="2.4">
+        <path d="M-10-19Q-1-9-9 0M-9 10Q-11 15-16 18M-10 6Q-3 0 4 4Q1 10-10 6Z" fill="#ffbe52"/>
+        <path d="M-2-16Q5-12-2-8Q5-4-1 0M6-14Q13-10 6-6Q13-2 6 2Q13 6 6 10Q12 14 5 17M14-7Q20-3 14 1Q20 5 14 9M-1 11Q5 14-2 18"/>
+        <path d="M25-5L34-11M25 1L33 1M25 7L34 12"/>
+      </g>
+      <path d="M-33-5Q-26-14-15-15M-5-18L1-18M9-13L14-10" fill="none" stroke="#fff1a4" stroke-width="3"/>
+      <ellipse cx="-20" cy="6" rx="5" ry="3" fill="#f47634"/>
+      <path d="M-36 3Q-33 9-28 5" fill="none" stroke="#6e381f" stroke-width="2.5"/>
+      <circle cx="-24" cy="-4" r="4.3" fill="#47291e"/>
+      <circle cx="-25.5" cy="-5.5" r="1.4" fill="#fff2bb"/>
+    </g>
+    <g id="bun-screw">
+      <circle r="4" fill="#b4b0a6" stroke="#1b2227" stroke-width="1.6"/><path d="M-1.5 1.5L1.5-1.5" stroke="#555"/>
+    </g>
+  </defs>
+  <rect width="500" height="246" fill="url(#bun-wood)"/>
+  <g fill="none" stroke="#ce784a" stroke-width="1.5" opacity=".65">
+    <path d="M-5 30L509 30M-8 124L504 124M-8 220L513 220M26 232Q130 226 184 234T285 236M266 13Q389 6 478 14M20 9Q142 18 176 14"/>
+  </g>
+  <path d="M0 0H144L111 38L0 47ZM381 246L500 204V246Z" fill="#399f8f"/>
+  <path d="M0 15L125 4M24 0L45 23M80 0L94 32M416 246L500 215M476 215L488 246" stroke="#bae3c9" stroke-width="5" opacity=".75"/>
+  <rect x="9" y="34" width="482" height="184" rx="23" fill="#9f4c2a" opacity=".55"/>
+  <rect x="9" y="25" width="482" height="184" rx="22" fill="#252528" stroke="#342423" stroke-width="3"/>
+  <rect x="9" y="21" width="482" height="180" rx="22" fill="url(#bun-iron)" stroke="#1d2326" stroke-width="3"/>
+  <rect x="16" y="28" width="468" height="166" rx="16" fill="none" stroke="#75746e" stroke-width="2"/>
+  <path d="M27 111H473" stroke="#202124" stroke-width="3"/>
+  <use href="#bun-screw" x="25" y="39"/><use href="#bun-screw" x="475" y="39"/>
+  <use href="#bun-screw" x="25" y="183"/><use href="#bun-screw" x="475" y="183"/>
+  <g transform="translate(68 72)">
+    <use href="#bun-row"/>
+    <use href="#bun-fish"/><use x="91" href="#bun-fish"/><use x="182" href="#bun-fish"/><use x="273" href="#bun-fish"/><use x="364" href="#bun-fish"/>
+  </g>
+  <g transform="translate(68 151)">
+    <use href="#bun-row"/>
+    <use href="#bun-fish"/><use x="91" href="#bun-fish"/><use x="182" href="#bun-fish"/>
+    <g class="fish-last"><use x="273" href="#bun-fish"/><use x="364" href="#bun-fish"/></g>
+  </g>
+  <g stroke="#fff" stroke-width="4" opacity=".88" fill="none">
+    <path d="M113 42C124 30 104 19 114 8M129 32Q133 24 128 18M351 44Q356 34 350 29T350 11M368 33Q371 27 366 21"/>
+  </g>
+  <path d="M220 205H280V219H220Z" fill="#332e29"/>
+  <rect x="177" y="211" width="146" height="20" rx="9" fill="#8a4225" stroke="#48271e" stroke-width="3"/>
+  <path d="M187 217H300" stroke="#e18945" stroke-width="4"/>
+  <g fill="#ffe894"><circle cx="94" cy="115" r="2"/><circle cx="99" cy="106" r="3"/><circle cx="405" cy="107" r="3"/><circle cx="411" cy="110" r="1.5"/><circle cx="203" cy="37" r="2"/></g>
+</svg>
+<div class="scene-options" role="group" aria-label="손님 수" hidden>
+<button type="button" value="8" aria-pressed="false">2명 · 8마리</button>
+<button type="button" value="12" aria-pressed="true">3명 · 12마리</button>
+<button type="button" value="16" aria-pressed="false">4명 · 16마리</button>
+</div>
+<div class="oven-count"><span>첫 판<b data-first>10마리</b></span><span>다음 판<b data-wait>2마리</b></span></div>
+<p class="scene-result" aria-live="polite">세 번째 손님에게 드릴 네 마리 중 두 마리는 다음 판에 구워야 해요.</p>
+</figure>
+<p>다음 판을 굽는 사이에 새 손님에게 주문을 받고, 다 익은 빵을 봉지에 담고, 입금도 확인해야 하죠.</p>
 <p><a href="https://m.blog.naver.com/haeeeesol/223872058362">한 붕어빵 판매자</a>도 열 마리짜리 틀을 썼어요. 주말에는 혼자 감당하기 어려워 지인의 도움을 받았대요. 도와준 사람과 함께 먹은 식비도 지출에 포함했어요.</p>
 </section>
 

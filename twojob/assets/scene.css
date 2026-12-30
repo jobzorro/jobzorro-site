@@ -1,0 +1,59 @@
+.tj-story .tj-scene {
+  margin:22px 0 26px;
+  padding:clamp(13px,3.8vw,20px);
+  color:var(--ink);
+  border:1px solid var(--line);
+  background:var(--surface);
+  border-radius:18px;
+  font-size:16px;
+  line-height:1.55;
+  isolation:isolate;
+}
+.tj-story .tj-scene figcaption {
+  color:var(--ink);
+  font-size:clamp(17px,4.6vw,20px);
+  letter-spacing:-.04em;
+  font-weight:810;
+  line-height:1.4;
+  margin:0 0 13px;
+  text-wrap:pretty;
+}
+.tj-scene .scene-art {
+  position:relative;
+  display:block;
+  width:100%;
+  border-radius:12px;
+  overflow:hidden;
+  color:#20271e;
+}
+.tj-scene .scene-art > svg {display:block;width:100%;height:auto}
+.tj-scene .scene-options {
+  display:flex;
+  gap:6px;
+  margin-top:12px;
+}
+.tj-story .scene-options > button {
+  flex:1 1 0; min-width:0; min-height:44px; padding:8px 4px;
+  border-radius:11px;
+  font-size:clamp(14px,3.9vw,16px);
+  font-weight:670; line-height:1.35;
+  color:var(--text);
+  border:1px solid var(--line);
+  background:var(--surface);
+}
+.tj-story .scene-options > button[aria-pressed="true"] {
+  color:#161c0b; border-color:#91c407; background:var(--lime); font-weight:790;
+}
+.tj-story .scene-options > button:active {transform:translateY(1px)}
+.tj-story .tj-scene .scene-result {
+  display:block; margin:13px 0 0;
+  color:var(--text); font-size:16px; line-height:1.58;
+}
+.tj-story .scene-result :is(b,strong){color:var(--ink)}
+.tj-story .tj-scene .scene-note{display:block;color:var(--muted);font-size:13px;line-height:1.48;margin:10px 0 0}
+@media (max-width:350px){
+  .tj-story .tj-scene{margin-inline:-6px;padding:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .tj-scene *{animation:none!important;transition:none!important}
+}

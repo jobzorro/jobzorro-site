@@ -1,0 +1,79 @@
+[data-scene="checkout"] .room-days {
+  display: grid;
+  grid-template-columns: .7fr repeat(3,1fr);
+  gap: 4px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+[data-scene="checkout"] .room-days > span {
+  display: grid;
+  background: var(--soft);
+  padding: 6px 0;
+  border-radius: 9px;
+}
+[data-scene="checkout"] .room-days > span:last-child { color: #173a30; background: #b2f0d8 }
+[data-scene="checkout"] .scene-art { position: relative }
+[data-scene="checkout"] .scene-art > svg { display: block; width: 100%; height: auto }
+[data-scene="checkout"] .scene-art .scene-options {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+[data-scene="checkout"] .scene-art .scene-options button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  white-space: nowrap;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  box-shadow: none;
+}
+[data-scene="checkout"] [data-task="bed"] { top: 64%; left: 28% }
+[data-scene="checkout"] [data-task="towel"] { top: 44%; left: 71% }
+[data-scene="checkout"] [data-task="bin"] { top: 82%; left: 83% }
+[data-scene="checkout"] [data-task] span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 9px;
+  font-size: 13px;
+  line-height: 1.15;
+  font-weight: 750;
+  box-shadow: 0 2px 5px #361f1938;
+  border-radius: 18px;
+  border: 1.5px solid #202729;
+  color: #151f22;
+  background: #fffdf9;
+}
+[data-scene="checkout"] [data-task] span::before {
+  content: '+';
+  font-size: 16px;
+  line-height: 1;
+  font-weight: 800;
+}
+[data-scene="checkout"] [data-task][aria-pressed="true"] span { background: #ceff58 }
+[data-scene="checkout"] [data-task][aria-pressed="true"] span::before { content: '✓' }
+[data-scene="checkout"] .room-after,
+[data-scene="checkout"].bed-done .room-before.bed,
+[data-scene="checkout"].towel-done .room-before.towel,
+[data-scene="checkout"].bin-done .room-before.bin { display: none }
+[data-scene="checkout"].bed-done .room-after.bed,
+[data-scene="checkout"].towel-done .room-after.towel,
+[data-scene="checkout"].bin-done .room-after.bin { display: inline }
+
+[data-scene="checkout"] .room-booking {margin:0 0 10px}
+[data-scene="checkout"].room-nightly .room-days>span:is(:nth-child(2),:nth-child(3)){background:#b2f0d8;color:#12392f}
+.tj-story [data-scene="checkout"] .room-count {font-size:16px;min-height:3.2em;margin:10px 0;line-height:1.55}
+.tj-story [data-scene="checkout"] .room-count strong {font-weight:860;color:var(--hl)}
+
+[data-scene="checkout"] .scene-result {min-height:3.16em}
