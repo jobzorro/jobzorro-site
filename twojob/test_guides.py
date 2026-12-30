@@ -42,6 +42,19 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_scooter_fuel_scrub_prices_and_contest_balance(self):
+        guides = load_articles()
+        for key, name, values in [('scooter', 'cost', (500, 1000)), ('scrub', 'pay', (3000, 2500))]:
+            widget = render(guides[key][0])
+            for amount in values:
+                self.assertIn(f'data-assumption="{name}" data-value="{amount}"', widget)
+        contest = render(guides['contest'][0])
+        for amount, prior in [(33440, 0), (0, 33440), (8932, 33440), (624000, 0)]:
+            self.assertIn(f'data-volume="{amount}" data-prior="{prior}"', contest)
+        self.assertIn('42,372원', guides['contest'][1])
+        self.assertIn('7,060원', guides['scrub'][1])
+        self.assertIn('20,000원', guides['scooter'][1])
+
     def test_carwash_equipment_sponsor_rates_and_premium_hours(self):
         guides = load_articles()
         for key, name, values in [('carwash', 'fixed', (0, 250000)),

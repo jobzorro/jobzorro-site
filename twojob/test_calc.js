@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  scooter:[20000,360], scrub:[11030,260], contest:[8932,480],
   carwash:[288000,1260], sponsor:[30000,240], premium:[44680,480],
   futsal:[176000,1500], resale:[4550,150], notes:[4950,60],
   store:[361200,2580], app:[-1258,240], home:[55400,270],
@@ -538,4 +539,36 @@ test('네이버 유료 연재는 글을 쓰는 시간과 구독료 결제 수를
     assert.deepEqual([plan.net,plan.minutes],[net,base*60]);
   }
   assert.equal(monthlyPlan('premium',c,44681).required,11n);
+});
+
+test('킥보드 대수별로 기름값을 빼고 출발과 귀가 시간은 따로 더한다', () => {
+  const c = config('scooter');
+  for (const [n,cost,net,minutes] of [[0,500,0,60],[5,500,5000,135],[20,1000,10000,360],[50,500,50000,810]]) {
+    const plan = monthlyPlan('scooter',{...c,cost},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('scooter',c,20001).required,21n);
+  assert.equal(monthlyPlan('scooter',{...c,cost:1500},1),null);
+});
+
+test('수세미를 열 개 미리 만들면 재료비와 제작 시간은 주문이 없어도 든다', () => {
+  const c = config('scrub');
+  for (const [n,pay,net,cash,minutes] of [[0,3000,0,-7940,360],[2,3000,4412,-1940,380],
+    [3,3000,6618,1060,390],[5,3000,11030,7060,410],[5,2500,8530,4560,410],[10,3000,22060,22060,460]]) {
+    const cfg = {...c,pay};
+    const plan = monthlyPlan('scrub',cfg,null,n);
+    const stock = monthlyPlan.inventoryCashFlow('scrub',c,cfg,plan);
+    assert.deepEqual([plan.net,stock.cash,plan.minutes+stock.left*cfg.job],[net,cash,minutes]);
+  }
+  assert.equal(monthlyPlan.inventoryCashFlow('scrub',c,c,monthlyPlan('scrub',c,null,11)),null);
+  assert.equal(monthlyPlan('scrub',c,100000).required,46n);
+});
+
+test('공모전 출금 기준에는 전월 잔액을 더하고 월수입에는 이달 지출만 뺀다', () => {
+  const c = config('contest');
+  for (const [n,balance,short] of [[0,33440,6560],[6559,39999,1],[6560,40000,0],[8932,42372,0]]) {
+    const plan = monthlyPlan('contest',{...c,fixed:4000},null,n);
+    assert.deepEqual([plan.net,plan.balance,plan.untilPayout],[n-4000,balance,short]);
+  }
+  assert.equal(monthlyPlan('contest',{...c,fixed:4000},100000).afterFees,104000);
 });
