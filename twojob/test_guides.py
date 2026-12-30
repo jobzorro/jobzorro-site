@@ -42,6 +42,27 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_barista_shifts_and_travel(self):
+        meta, _ = load_articles()['barista']
+        widget = render(meta)
+        self.assertEqual(meta['calc']['exampleLimit'], 16)
+        for visits in (0, 12, 14, 16):
+            self.assertIn(f'data-volume="{visits}">', widget)
+        for value in (30, 60):
+            self.assertIn(f'data-assumption="prep" data-value="{value}"', widget)
+
+    def test_monimo_and_triplink_independent_hours(self):
+        guides = load_articles()
+        for slug, amounts, hours in [('monimo', (0, 4622, 4442, 6594), (1, 2, 3)),
+                                     ('triplink', (0, 1562, 39964, 1851), (2, 4))]:
+            widget = render(guides[slug][0])
+            for amount in amounts:
+                self.assertIn(f'data-volume="{amount}">', widget)
+            for value in hours:
+                self.assertIn(f'data-assumption="base" data-value="{value}"', widget)
+        self.assertIn('적립금 − 지출', render(guides['monimo'][0]))
+        self.assertNotIn('data-volume="118761"', render(guides['triplink'][0]))
+
     def test_goshi_visit_counts_and_wages(self):
         widget = render(load_articles()['goshi'][0])
         for pay, job, visits in [(26000, 120, 14), (13000, 60, 28), (26000, 120, 12)]:

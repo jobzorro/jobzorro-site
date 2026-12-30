@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  barista:[462000,2940], monimo:[6594,60], triplink:[39964,120],
   goshi:[364000,2160], printshop:[171888,2880], coupon:[8920,900],
   bmart:[114840,960], expert:[160946,480], local:[135000,240],
   cafeteria:[134000,720], brunch:[9000,480], bungeo:[2324130,7200],
@@ -1026,6 +1027,42 @@ test('기프티콘은 판매 수수료를 이미 뺀 금액에서 추가 지출�
       const p = monthlyPlan('coupon',terms,null,received);
       assert.deepEqual([p.net,p.minutes],[net,base*60]);
       assert.equal(monthlyPlan('coupon',terms,100000).afterFees,100000+fixed);
+    }
+  }
+});
+
+test('카페 마감 근무는 이동 시간과 교통비를 출근한 횟수만큼 더한다', () => {
+  const c = config('barista');
+  for (const [n,net,time] of [[12,462000,2940],[14,539000,3420],[16,616000,3900]]) {
+    const p = monthlyPlan('barista',c,net,n);
+    assert.deepEqual([p.net,p.minutes,p.required],[net,time,BigInt(n)]);
+    assert.equal(monthlyPlan('barista',c,net+1).required,BigInt(n+1));
+    const bus = monthlyPlan('barista',{...c,prep:60,cost:3000},null,n);
+    assert.deepEqual([bus.net,bus.minutes],[net-3000*n,time+30*n]);
+  }
+  assert.equal(monthlyPlan('barista',c,null,0).minutes,60);
+});
+
+test('모니머니는 이번 달 적립금에서 추가 지출만 빼고 활동 시간은 따로 입력한다', () => {
+  const c = config('monimo');
+  for (const amount of [0,4622,4442,6594]) {
+    for (const base of [1,2,3]) {
+      const terms = {...c,base,fixed:1000};
+      const p = monthlyPlan('monimo',terms,null,amount);
+      assert.deepEqual([p.net,p.minutes],[amount-1000,base*60]);
+      assert.equal(monthlyPlan('monimo',terms,100000).afterFees,101000);
+    }
+  }
+});
+
+test('여행 예약 수수료는 지급 예정 누계와 구분하고 새로 쓴 돈을 차감한다', () => {
+  const c = config('triplink');
+  for (const [amount,fixed,net] of [[0,0,0],[1562,2000,-438],[3520,20000,-16480],[39964,0,39964],[1851,0,1851]]) {
+    for (const base of [2,4]) {
+      const terms = {...c,base,fixed};
+      const p = monthlyPlan('triplink',terms,null,amount);
+      assert.deepEqual([p.net,p.minutes],[net,base*60]);
+      assert.equal(monthlyPlan('triplink',terms,100000).afterFees,100000+fixed);
     }
   }
 });

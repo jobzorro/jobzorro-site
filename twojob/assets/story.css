@@ -275,6 +275,12 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #read .crosscheck th:last-child,#read .crosscheck td:last-child{padding-right:0}
 #read .crosscheck thead th{color:var(--muted);font-size:14px;font-weight:600}
 #read .crosscheck tbody tr:last-child td{font-weight:740}
+#read[data-slug="barista"] .crosscheck thead th:first-child{width:41%}
+#read[data-slug="barista"] .crosscheck thead th:last-child{width:34%}
+#read[data-slug="monimo"] .crosscheck thead th:first-child{width:17%}
+#read[data-slug="monimo"] .crosscheck thead th:last-child{width:49%}
+#read[data-slug="triplink"] .crosscheck thead th:first-child{width:13%}
+#read[data-slug="triplink"] .crosscheck thead th:last-child{width:33%}
 #read[data-slug="goshi"] .crosscheck thead th:first-child{width:43%}
 #read[data-slug="goshi"] .crosscheck thead th:last-child{width:33%}
 #read[data-slug="printshop"] .crosscheck thead th:first-child{width:15%}
