@@ -42,6 +42,34 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_kitchen_shifts_design_fees_and_rental_expenses(self):
+        guides = load_articles()
+        for slug, key, amounts, answer in [
+                ('dish', 'pay', [31500, 63000], '228,000원'),
+                ('cardnews', 'pay', [78330, 117495], '303,320원'),
+                ('dance', 'fixed', [1500000, 2500000], '442,535원')]:
+            meta, body = guides[slug]
+            widget = render(meta)
+            for amount in amounts:
+                self.assertIn(f'data-assumption="{key}" data-value="{amount}"', widget)
+            self.assertIn(answer, body)
+            self.assertEqual('id="ai-case"' in body, slug == 'cardnews')
+        dish = render(guides['dish'][0])
+        self.assertIn('data-value="31500" data-job="180"', dish)
+        self.assertIn('data-value="63000" data-job="420"', dish)
+        for value in (0, 2057465, 2314732):
+            self.assertIn(f'data-volume="{value}"', render(guides['dance'][0]))
+
+    def test_cardnews_shows_five_panels_for_one_order(self):
+        demo = features.read_cases()['cardnews']
+        self.assertTrue(demo['inline'])
+        self.assertEqual(demo['url'], '/twojob/cardnews/#ai-case')
+        self.assertIn('9,000원', demo['body'])
+        self.assertIn('data-cn-save', demo['body'])
+        numbers = list('12345')
+        self.assertEqual(re.findall(r'data-case-show="([0-9]+)"', demo['body']), numbers)
+        self.assertEqual(re.findall(r'data-case="([0-9]+)"', demo['body']), numbers)
+
     def test_wedding_shift_invitation_and_emoji_estimates(self):
         guides = load_articles()
         for slug, key, amounts, answer in [

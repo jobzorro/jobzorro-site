@@ -170,7 +170,8 @@
   const source = (meta, cfg) => {
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
-      'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
+      'dish', 'cardnews', 'dance'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -249,8 +250,8 @@
             : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
-            : '세전 ' + won(plan.net) + (['study', 'towncar'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
+            ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            : '세전 ' + won(plan.net) + (['dance', 'study', 'towncar'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
             + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
@@ -266,7 +267,8 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {giftdesk: '접수 보수 합계', invite: '정산액 합계', dress: '예식 보수 합계', mingle: '진행 보수 합계', tutor: '월 과외비 합계', scooter: '세전 운반 보수', scrub: '수수료 뺀 판매 대금',
+    const incomeLabel = {dish: '세전 급여 합계', cardnews: '정산액 합계',
+      giftdesk: '접수 보수 합계', invite: '정산액 합계', dress: '예식 보수 합계', mingle: '진행 보수 합계', tutor: '월 과외비 합계', scooter: '세전 운반 보수', scrub: '수수료 뺀 판매 대금',
       carwash: '세전 세차비 합계', sponsor: '세전 원고료 합계', premium: '수수료 뺀 구독료 합계',
       futsal: '세전 진행비 합계', resale: '수수료와 부가세 뺀 정산액 합계',
       store: '공제 전 급여 합계', home: '촬영 적립액 합계', art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
@@ -283,7 +285,7 @@
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
     } else if (byAmount) {
-      const measure = ['kakao','consign','study','towncar','ice','imports','petride','app','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+      const measure = ['dance','kakao','consign','study','towncar','ice','imports','petride','app','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
@@ -346,7 +348,7 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'notes', 'contest'].includes(slug);
+    const specificMeasure = ['dance', 'kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'notes', 'contest'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
@@ -382,6 +384,7 @@
       info.push(gap > 0 ? '입력한 수입 ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
+        dance: '수수료를 뺀 뒤 필요한 대여 수입이에요. 예약 건수와 관리 시간은 알 수 없어요.',
         kakao: '원천세를 떼기 전 필요한 정산액이에요. 출시 횟수와 작업 시간은 알 수 없어요.',
         consign: '상품값과 배송비, 수수료를 뺀 뒤 남아야 하는 금액이에요. 상품마다 달라 필요한 주문 건수와 작업 시간은 알 수 없어요.',
         study: '운영비가 그대로일 때 필요한 매출이에요. 이용권마다 가격과 기간이 달라 손님 수와 관리 시간은 알 수 없어요.',

@@ -276,7 +276,8 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #read .crosscheck thead th{color:var(--muted);font-size:14px;font-weight:600}
 #read .crosscheck tbody tr:last-child td{font-weight:740}
 #read[data-slug="ice"] .crosscheck thead th:first-child{width:22%}
-#read[data-slug="ice"] #demand .crosscheck thead th:first-child{width:16%}
+#read[data-slug="ice"] #demand .crosscheck thead th:first-child,
+#read[data-slug="dance"] .crosscheck thead th:first-child{width:16%}
 #read .crosscheck p,#read .crosscheck .fine{color:var(--muted);font-size:14px;line-height:1.55;margin:9px 0 0}
 #read .dek a,#read .hook13 a{color:var(--ink);text-underline-offset:4px;text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:1.4px}
 #read .hook13{font-size:18px;font-weight:620;line-height:1.55;margin:13px 0 16px}
@@ -595,3 +596,17 @@ h2,h3,.dek{text-wrap:pretty}
 #read[data-slug="giftdesk"] .crosscheck thead th:first-child{width:25%}
 #read[data-slug="invite"] #demand figure:nth-of-type(2) thead th:first-child{width:20%}
 #read[data-slug="invite"] #demand figure:nth-of-type(2) thead th:last-child{width:33%}
+
+/* 카드뉴스 시안 */
+.tj-story #read .cardnews-note {padding:14px 18px;border-inline-start:3px solid #d94660;background:var(--soft);border-radius:0 10px 10px 0;line-height:1.7}
+.tj-story #read .cardnews-note strong {display:block;margin-bottom:4px;font-size:15px}
+.tj-story #read .cardnews-test .cn-frame {touch-action:pan-y pinch-zoom}
+.tj-story #read .cardnews-test :is(.cn-frame,.cn-pages,[data-cn-save]) {width:100%;max-width:386px;margin-inline:auto;box-sizing:border-box}
+.tj-story #read .cardnews-test [data-case-show][hidden] {display:none}
+.tj-story #read .cardnews-test svg {display:block;width:100%;height:auto;border-radius:8px;letter-spacing:normal}
+.tj-story #read .cardnews-test .cn-pages {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-block:12px 8px}
+.tj-story #read .cardnews-test button {min-width:0;padding:2px 4px}
+.tj-story #read .cardnews-test button:focus-visible {outline:3px solid var(--ink);outline-offset:2px}
+.tj-story #read .cardnews-test [data-cn-save] {display:block;color:var(--paper);background:var(--ink)}
+.tj-story #read .cardnews-test [data-cn-save]:disabled {opacity:.55;cursor:default}
+.tj-story #read .cardnews-test [data-cn-status] {margin:6px 0 0;text-align:center}

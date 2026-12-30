@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  dish:[228000,1980], cardnews:[303320,1080], dance:[-442535,1200],
   giftdesk:[188000,780], invite:[15020,660], kakao:[2129344,960],
   dress:[384000,1260], mingle:[264960,2220], consign:[482832,1800],
   tutor:[104000,900], study:[1000000,1200], towncar:[377174,360],
@@ -665,4 +666,36 @@ test('카카오톡 이모티콘은 과세 전 정산액에서 월 비용만 빼�
     assert.deepEqual([p.net,p.minutes],[net,960]);
   }
   assert.equal(monthlyPlan('kakao',c,100000).afterFees,110000);
+});
+
+test('식당 마감반은 6시간치 급여와 휴게 포함 7시간을 적용한다', () => {
+  const c = config('dish');
+  for (const [n,pay,job,net,hours] of [[0,31500,180,0,1],[4,31500,180,114000,17],
+      [8,31500,180,228000,33],[8,63000,420,480000,65]]) {
+    const p = monthlyPlan('dish',{...c,pay,job},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,hours*60]);
+  }
+  assert.equal(monthlyPlan('dish',c,228001).required,9n);
+});
+
+test('카드뉴스는 한 주문에 다섯 장, 수정은 매번, 도구 비용은 매달 반영한다', () => {
+  const c = config('cardnews');
+  assert.equal(c.extra,30);
+  for (const [n,pay,net,hours] of [[0,78330,-10000,2],[4,78330,303320,18],
+      [3,117495,342485,14],[2,117495,224990,10]]) {
+    const p = monthlyPlan('cardnews',{...c,pay},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,hours*60]);
+  }
+  assert.equal(monthlyPlan('cardnews',{...c,job:300,pay:117495},null,2).minutes,840);
+  assert.equal(monthlyPlan('cardnews',{...c,pay:117495},303320).required,3n);
+});
+
+test('댄스 연습실은 월 지출에 따라 손익이 달라지고 관리 시간은 대여료와 무관하다', () => {
+  const c = config('dance');
+  for (const [n,fixed,net] of [[0,2500000,-2500000],[2057465,2500000,-442535],
+      [2057465,1500000,557465],[2314732,2500000,-185268]]) {
+    const p = monthlyPlan('dance',{...c,fixed},null,n);
+    assert.deepEqual([p.net,p.minutes],[net,1200]);
+  }
+  assert.equal(monthlyPlan('dance',c,100000).afterFees,2600000);
 });
