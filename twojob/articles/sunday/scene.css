@@ -1,0 +1,21 @@
+.tj-story [data-scene="sunday"] figcaption {flex-wrap:nowrap;justify-content:flex-start;gap:10px}
+[data-scene="sunday"] figcaption svg {width:23%;flex:none;max-width:90px}
+.tj-story [data-scene="sunday"] figcaption span {color:var(--ink);font-size:16px;font-weight:750}
+[data-scene="sunday"] figcaption b {display:block;font-size:14px;font-weight:520;line-height:1.55;color:var(--muted)}
+[data-scene="sunday"] .sunday-split {
+  border-radius:5px;height:14px;
+  background:repeating-linear-gradient(to right,transparent 0 calc(100% / 9 - 2px),var(--surface) calc(100% / 9 - 2px) calc(100% / 9)),
+             linear-gradient(to right,#2ca88b 0 88.8889%,#f6ad4e 88.8889% 100%)
+}
+[data-scene="sunday"] .sunday-hours,[data-scene="sunday"] .sunday-rate {
+  display:flex;align-items:center;justify-content:space-between;gap:2px;
+  font-size:14px;font-weight:620;margin:5px 0 0
+}
+[data-scene="sunday"] .sunday-rate {border-top:1px solid var(--line);padding-top:9px;margin-top:9px;font-size:15px}
+[data-scene="sunday"] .sunday-rate strong {font-size:18px;color:var(--hl)}
+
+[data-scene="sunday"] .sunday-hours span::before {
+  content:"";display:inline-block;vertical-align:1px;margin-right:5px;
+  width:9px;height:9px;border-radius:2px;background:#2ca88b
+}
+[data-scene="sunday"] .sunday-hours span+span::before {background:#f6ad4e}

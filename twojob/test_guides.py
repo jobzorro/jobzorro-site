@@ -900,18 +900,40 @@ class GuideTest(unittest.TestCase):
 
     def test_work_scenes(self):
         guides = load_articles()
-        for slug in ('typing', 'bungeo', 'checkout', 'triplink', 'stock', 'exam'):
+        expected = {
+            'typing', 'bungeo', 'checkout', 'triplink', 'stock', 'exam', 'extra',
+            'course', 'monimo', 'brunch', 'notes', 'coupon', 'survey', 'elements',
+            'stickers', 'laundry', 'driver', 'local', 'sunday', 'dance',
+        }
+        scenes = {slug for slug, (_, html) in guides.items() if 'data-scene=' in html}
+        self.assertFalse(expected - scenes)
+        for slug in sorted(scenes):
             with self.subTest(slug=slug):
                 work = guides[slug][1].split('</section>', 1)[0]
-                self.assertEqual(work.count(f'data-scene="{slug}"'), 1)
-                self.assertIn('aria-live="polite"', work)
-                self.assertIn('<figcaption>', work)
+                self.assertEqual(work.count('data-scene='), 1)
+                figure = re.search(rf'<figure [^>]*data-scene="{slug}".*?</figure>', work, re.S)
+                self.assertIsNotNone(figure)
+                scene = figure[0]
+                self.assertIn('tj-scene', scene)
+                self.assertIn('<figcaption', scene)
+                self.assertRegex(scene, r'data-format="(interactive|chart|illustration)"')
+                controls = '<button' in scene or '<input' in scene
+                if 'data-format="interactive"' in scene:
+                    self.assertTrue(controls)
+                if controls:
+                    self.assertIn('aria-live="polite"', scene)
+                    self.assertTrue((Path(__file__).parent / 'articles' / slug / 'tools.js').is_file())
                 if slug == 'stock':
-                    self.assertIn('__SCENE_PHOTO__', work)
-                else:
-                    svg = re.search(r'<svg .*?</svg>', work, re.S)
-                    self.assertIsNotNone(svg)
-                    ElementTree.fromstring(svg[0])
+                    self.assertIn('__SCENE_PHOTO__', scene)
+                drawings = re.findall(r'<svg .*?</svg>', scene, re.S)
+                if slug in expected and slug != 'stock':
+                    self.assertTrue(drawings)
+                self.assertEqual(len(drawings), scene.count('<svg'))
+                ids = set(re.findall(r' id="([^"]+)"', scene))
+                references = set(re.findall(r'(?:href="|url\()#([a-zA-Z0-9_-]+)', ''.join(drawings)))
+                self.assertFalse(references - ids)
+                for svg in drawings:
+                    ElementTree.fromstring(svg)
 
     def test_preview(self):
         with TemporaryDirectory() as tmp:
@@ -975,8 +997,11 @@ class GuideTest(unittest.TestCase):
                     self.assertEqual(any('tjguide-scene.' in url for url in page.assets), has_scene)
                     self.assertNotIn('__SCENE_PHOTO__', text)
                     if has_scene:
-                        for asset in (slug + '-scene', slug + '-tools'):
-                            self.assertTrue(any('tjguide-' + asset + '.' in url for url in page.assets), slug)
+                        folder = Path(__file__).parent / 'articles' / slug
+                        for suffix, file in (('-scene', 'scene.css'), ('-tools', 'tools.js')):
+                            urls = [src for src in page.assets if f'tjguide-{slug}{suffix}.' in src
+                                    and src.endswith(Path(file).suffix)]
+                            self.assertEqual(len(urls), int((folder / file).is_file()), slug)
                     if slug == 'stock':
                         photo = re.search(r'src="/assets/(tjguide-stock-scene\.[a-f0-9]{8}\.jpg)"', text)
                         self.assertIsNotNone(photo)

@@ -32,3 +32,18 @@
 [data-scene="bungeo"][data-order="16"] .oven-count span:last-child { --filled: 60% }
 
 [data-scene="bungeo"] .scene-result {min-height:3.16em}
+
+[data-scene="bungeo"]{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(86px,26%,125px);
+  column-gap:12px;
+  align-items:center;
+}
+[data-scene="bungeo"] :is(figcaption,.scene-options,.scene-result){grid-column:1/-1}
+[data-scene="bungeo"] .scene-art{max-height:160px}
+[data-scene="bungeo"] .oven-count{grid-template-columns:1fr;margin:0;text-align:left;gap:10px}
+[data-scene="bungeo"] .oven-count b{font-size:15px;margin-left:4px}
+[data-scene="bungeo"] .oven-count span::after{margin-top:4px}
+[data-scene="bungeo"] .scene-result{min-height:0}
+[data-scene="bungeo"] .scene-options{margin-top:10px}
+@media(max-width:360px){[data-scene="bungeo"] .scene-options button{padding-inline:2px;font-size:13px}}

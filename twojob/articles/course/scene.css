@@ -1,0 +1,18 @@
+[data-scene="course"] .class-roll {
+  display:grid;
+  grid-template-columns: 1.8fr minmax(112px,1fr);
+  gap:6px;
+  font-size:14px;
+  line-height:1.4;
+  text-align:center;
+}
+[data-scene="course"] .class-roll > div {
+  background:#d5f6eb;
+  color:#134c42;
+  border-radius:9px;
+  padding:4px 2px 6px;
+}
+[data-scene="course"] .class-roll > div + div {background:#f2efeb;color:#504943}
+[data-scene="course"] .class-roll svg {display:block;width:100%;height:clamp(33px,11vw,46px);margin:0 auto 4px;stroke:none}
+[data-scene="course"] .class-payout {display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:14px;margin-top:9px;color:var(--text)}
+[data-scene="course"] .class-payout strong {font-size:18px;color:var(--ink)}

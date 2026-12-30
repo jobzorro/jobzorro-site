@@ -11,8 +11,8 @@
       day.textContent = nightly ? '퇴실·청소' : '투숙 중';
     });
     scene.querySelector('.room-count').innerHTML = nightly
-      ? '주말 청소는 <strong>2번</strong>이에요. 토·일요일에 한 번씩 맡을 수 있어요.'
-      : '주말 청소는 <strong>0번</strong>이에요. 월요일에 한 번만 청소해요.';
+      ? '주말엔 <strong>2번</strong>, 월요일에도 한 번 청소해요.'
+      : '주말엔 <strong>0번</strong>, 월요일에만 청소해요.';
   }));
   const result = scene.querySelector('.scene-result');
   const initial = '그림 속 세 곳을 눌러 방을 정리해 보세요.';

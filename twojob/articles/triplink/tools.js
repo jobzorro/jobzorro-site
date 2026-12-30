@@ -8,7 +8,7 @@
     '5-3': '두 명이 탄 사진만으론 알기 어려워요. 다섯 명이 타고도 캐리어 세 개가 들어가는지 업체에 물어보세요.'
   };
   const result = scene.querySelector('.scene-result');
-  const drawing = scene.querySelector('svg');
+  const drawing = scene.querySelector('.scene-art svg');
   function update() {
     const riders = scene.querySelector('[data-riders][aria-pressed="true"]').dataset.riders;
     const bags = scene.querySelector('[data-bags][aria-pressed="true"]').dataset.bags;

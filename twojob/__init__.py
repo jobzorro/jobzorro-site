@@ -247,7 +247,10 @@ def generate(out, shell, hashed, entries, *, content=None):
         if 'data-scene=' in article:
             if scene_css is None:
                 scene_css = asset(assets / 'scene.css', 'scene')
-            extras += scene_css + asset(folder / 'scene.css', slug + '-scene')
+            extras += scene_css
+            styles = folder / 'scene.css'
+            if styles.is_file():
+                extras += asset(styles, slug + '-scene')
             if '__SCENE_PHOTO__' in article:
                 photo = hashed(out / 'assets', f'tjguide-{slug}-scene', '.jpg', (folder / 'scene.jpg').read_bytes())
                 article = article.replace('__SCENE_PHOTO__', '/assets/' + photo)

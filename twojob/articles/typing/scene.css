@@ -39,3 +39,14 @@
   [data-scene="typing"] .paper-face { transition: transform .38s ease-in-out; }
   [data-scene="typing"] .scene-art :is(.paper-front,.paper-back) { transition: opacity 0s .19s; }
 }
+
+[data-scene="typing"] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(88px,24%,132px);
+  align-items:center;
+  column-gap:10px;
+}
+[data-scene="typing"] > :is(figcaption,.scene-result,.scene-note){grid-column:1/-1}
+[data-scene="typing"] .scene-options{flex-direction:column;margin:0}
+[data-scene="typing"] .paper-turn{overflow:hidden}
+[data-scene="typing"] .paper-turn svg{max-height:190px}

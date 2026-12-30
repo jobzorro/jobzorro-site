@@ -77,3 +77,6 @@
 .tj-story [data-scene="checkout"] .room-count strong {font-weight:860;color:var(--hl)}
 
 [data-scene="checkout"] .scene-result {min-height:3.16em}
+
+.tj-story [data-scene="checkout"] .room-count{min-height:0;margin:7px 0;font-size:15px}
+[data-scene="checkout"] .room-days{margin-bottom:0}

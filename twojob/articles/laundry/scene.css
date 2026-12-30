@@ -1,0 +1,12 @@
+.tj-story [data-scene="laundry"] figcaption {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  column-gap:8px;
+  margin:8px 0 0;
+  text-align:center;
+}
+.tj-story [data-scene="laundry"] figcaption > span {
+  font-size:14px;
+  font-weight:680;
+  color:var(--ink);
+}

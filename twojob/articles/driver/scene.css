@@ -1,0 +1,10 @@
+[data-scene="driver"] .ride-costs {
+  display:grid;grid-template-columns:1fr 1fr;gap:7px;
+  text-align:center;font-size:14px;line-height:1.55;margin-top:8px
+}
+[data-scene="driver"] .ride-costs div {background:#e1faf0;color:#145344;border-radius:9px;padding:6px 0}
+[data-scene="driver"] .ride-costs div+div {background:#ffebe0;color:#8a2e14}
+[data-scene="driver"] .ride-costs b {display:block;font-size:16px}
+@media(min-width:601px) {
+  .tj-story [data-scene="driver"].scene-compact {max-width:506px;margin-inline:auto}
+}
