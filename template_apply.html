@@ -27,8 +27,7 @@
 .f { border:0; margin:0; padding:26px 0 24px; border-top:1px solid var(--ink); min-width:0; }
 .f:first-of-type { border-top:1px solid var(--ink); }
 legend { float:left; width:100%; padding:0; margin:0 0 14px; display:flex; gap:14px; align-items:baseline; font-size:16px; font-weight:700; color:var(--ink); line-height:1.45; }
-legend .num { font-family:var(--display); font-size:13px; font-weight:700; letter-spacing:.08em; color:var(--muted); flex:none; }
-legend .req { color:var(--acc-ink); background:var(--acc); font-family:var(--display); font-size:12px; font-weight:700; letter-spacing:.06em; padding:1px 7px; border-radius:999px; margin-left:auto; flex:none; }
+.must { margin:0 0 12px; font-size:14px; font-weight:700; }
 legend .opt { color:var(--muted); font-weight:500; font-size:13px; }
 .f > *:not(legend) { clear:both; }
 .radios { display:flex; flex-wrap:wrap; gap:8px; }
@@ -63,8 +62,8 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
 .opt-note { margin:6px 0 0 28px; font-size:12.5px; color:var(--muted); }
 .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
 .submit { margin-top:12px; padding-top:24px; border-top:1px solid var(--ink); display:flex; flex-wrap:wrap; align-items:center; gap:16px; }
-.submit button { font-family:var(--display); font-weight:700; font-size:14px; letter-spacing:.06em; text-transform:uppercase; padding:18px 32px; border-radius:999px; background:var(--ink); color:var(--paper); border:0; cursor:pointer; }
-.submit button:hover { background:var(--acc); color:var(--acc-ink); }
+.submit button { font-family:var(--display); font-weight:800; font-size:15px; padding:18px 32px; border-radius:999px; background:var(--acc); color:var(--acc-ink); border:0; cursor:pointer; }
+.submit button:hover { background:var(--ink); color:var(--paper); }
 .submit button:disabled { opacity:.5; cursor:default; }
 .st { font-size:13.5px; color:var(--muted); } .st.bad { color:#b4453a; font-weight:700; }
 .done { padding:40px 0; border-top:1px solid var(--ink); }
@@ -89,6 +88,7 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
 .side p { margin-top:10px; font-size:14px; color:var(--ink-soft); line-height:1.6; }
 .side code { font-family:var(--display); font-weight:700; color:var(--ink); }
 .side .z-btn { margin-top:14px; }
+@media (max-width: 640px) { html body .a-hero { padding-bottom:24px; } }
 @media (max-width: 960px) {
   .layout { grid-template-columns:1fr; gap:32px; }
   .side { position:static; }
@@ -103,7 +103,6 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
   <div class="a-in">
     <div class="kicker"><i></i>Free Consultation · 무료 상담 신청</div>
     <h1><span class="thin">더 이상 취업 고민 혼자 하지 말고</span><span class="line" data-fit>취업 전문가와 <span class="mark">함께하세요.</span></span></h1>
-    <p class="sub">작성해 주시면 취업조로가 확인하고 직접 연락드립니다. 상담은 무료이고, 컨설팅 진행 여부는 상담 뒤에 정하셔도 됩니다.</p>
     <span class="jobpill" id="jobPill" hidden>직무사전에서 넘어온 직무 · <b id="jobPillName"></b></span>
   </div>
 </section>
@@ -114,9 +113,10 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
       <div class="notice" id="notice" hidden></div>
       <form id="applyForm" novalidate>
         <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="must">선택 표시가 없는 칸은 모두 적어 주세요.</p>
 
         <fieldset class="f" id="f-type">
-          <legend><span class="num">01</span>현재 목표하는 취업의 형태<span class="req">필수</span></legend>
+          <legend>현재 목표하는 취업의 형태</legend>
           <div class="radios" role="radiogroup">
             <label class="radio"><input type="radio" name="type" value="신입"><span class="dot"></span>신입</label>
             <label class="radio"><input type="radio" name="type" value="중고신입"><span class="dot"></span>중고신입</label>
@@ -127,13 +127,13 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
         </fieldset>
 
         <fieldset class="f" id="f-name">
-          <legend><span class="num">02</span><label for="name">성함</label><span class="req">필수</span></legend>
+          <legend><label for="name">성함</label></legend>
           <input type="text" id="name" name="name" autocomplete="name" placeholder="홍길동">
           <span class="err">성함을 입력해 주세요.</span>
         </fieldset>
 
         <fieldset class="f" id="f-phone">
-          <legend><span class="num">03</span>연락처 <span class="opt">번호를 한 번 더 확인해 주세요</span><span class="req">필수</span></legend>
+          <legend>연락처 <span class="opt">번호를 한 번 더 확인해 주세요</span></legend>
           <div class="phone">
             <input type="tel" id="p1" inputmode="numeric" maxlength="3" value="010" aria-label="연락처 앞자리"><span>—</span>
             <input type="tel" id="p2" inputmode="numeric" maxlength="4" aria-label="연락처 가운데"><span>—</span>
@@ -144,13 +144,13 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
         </fieldset>
 
         <fieldset class="f" id="f-reason">
-          <legend><span class="num">04</span><label for="reason">신청 사유</label><span class="req">필수</span></legend>
+          <legend><label for="reason">신청 사유</label></legend>
           <textarea id="reason" name="reason" placeholder="예: 하반기 공채 준비 중인데 서류에서 계속 떨어집니다"></textarea>
           <span class="err">신청 사유를 적어 주세요.</span>
         </fieldset>
 
         <fieldset class="f" id="f-status">
-          <legend><span class="num">05</span>재직여부 · 지원 직무 · 사는 곳<span class="req">필수</span></legend>
+          <legend>재직여부 · 지원 직무 · 사는 곳</legend>
           <div class="sub3">
             <div><label for="status">재직여부·연차</label><input type="text" id="status" name="status" placeholder="신입 / 재직 3년차 / 퇴사"></div>
             <div><label for="job">지원 직무</label><input type="text" id="job" name="job" placeholder="예: 서비스 기획"></div>
@@ -161,13 +161,13 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
         </fieldset>
 
         <fieldset class="f" id="f-message">
-          <legend><span class="num">06</span><label for="message">현재 가장 큰 고민이나 컨설팅 관련 궁금한 사항</label><span class="req">필수</span></legend>
+          <legend><label for="message">현재 가장 큰 고민이나 컨설팅 관련 궁금한 사항</label></legend>
           <textarea id="message" name="message" placeholder="한 줄이라도 좋습니다"></textarea>
           <span class="err">한 줄이라도 적어 주세요.</span>
         </fieldset>
 
         <fieldset class="f" id="f-consent">
-          <legend><span class="num">07</span>개인정보 수집 및 이용 동의<span class="req">필수</span></legend>
+          <legend>개인정보 수집 및 이용 동의</legend>
           <details class="policy-wrap"><summary>동의 내용 보기</summary><div class="policy" tabindex="0">
             <p>커리어프로젝트 주식회사(이하 '회사'라 한다)는 개인정보보호법 제30조에 따라 정보 주체의 개인정보를 보호하고 이와 관련한 고충을 신속하고 원활하게 처리할 수 있도록 하기 위하여 다음과 같이 개인정보 처리지침을 수립, 공개합니다.</p>
             <h4>제1조 (개인정보의 처리목적)</h4>
@@ -248,6 +248,26 @@ textarea { min-height:96px; resize:vertical; line-height:1.6; }
     $('jobPillName').textContent = JOBS[jobId]; $('jobPill').hidden = false;
   }
   $('page').value = document.referrer || location.pathname;
+  // 2026-12-29 '취업조로는?'·과정 화면에서 오면 ?s=new|old|car|quit &job=직무id (&cur=&to= 직무 바꾸기) 가 붙어 온다 → 취업 형태·지원 직무를 미리 고른다
+  //   ?type=신입|중고신입|경력(이직)|경력(선퇴사자) 도 받는다. 개인정보는 주소에 넣지 않는다
+  try {
+    var Q = new URLSearchParams(location.search), TY = { 'new': '신입', 'old': '중고신입', 'car': '경력(이직)', 'quit': '경력(선퇴사자)' };
+    var ty = TY[Q.get('s')] || Q.get('type');
+    var r = ty && form.querySelector('input[name=type][value="' + ty.replace(/"/g, '') + '"]');
+    if (r) r.checked = true;
+    var qj = Q.get('job'), qc = Q.get('cur'), qt = Q.get('to'), picked = [];
+    if (qj && JOBS[qj]) { $('job').value = JOBS[qj]; $('jobId').value = qj; picked.push(JOBS[qj]); }
+    else if (qj === 'und') { $('job').value = '아직 못 정함'; picked.push('직무 미정'); }
+    else if (qj === 'chg' && JOBS[qc]) { var tn = JOBS[qt] || '미정'; $('job').value = JOBS[qc] + ' → ' + tn; $('jobId').value = qt && JOBS[qt] ? qt : qc; picked.push(JOBS[qc] + ' → ' + tn); }
+    if (Q.get('from') === 'biz') { var rs2 = $('reason'); if (rs2 && !rs2.value) rs2.value = '[기업 서비스 도입 문의] '; }
+    if (r || picked.length) {
+      $('jobPill').innerHTML = '고른 내용 · <b></b>';
+      $('jobPill').querySelector('b').textContent = [ty].concat(picked).filter(Boolean).join(' · ');
+      $('jobPill').hidden = false;
+      if (picked.length) $('jobHint').textContent = '고르신 직무를 넣어 두었습니다. 바꾸셔도 됩니다.';
+      $('page').value = '취업조로는?' + (Q.get('from') === 'course' ? ' 과정 화면' : '') + ' | ' + [ty].concat(picked).filter(Boolean).join(' · ') + ' | ' + (document.referrer || location.pathname);
+    }
+  } catch (e) {}
   // 직무 진단에서 넘어오면: 진단 답과 추천 직무 5개를 함께 보낸다 (시트의 '신청페이지' 칸에 기록)
   if (jobId === 'fit') {
     var fitData = null; try { fitData = JSON.parse(localStorage.getItem('jz_fit') || 'null'); } catch (e) {}

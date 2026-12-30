@@ -223,7 +223,7 @@ function dzPost(path, body) {
     if (dl) {
       var home = dl.parentNode, after = dl.nextSibling;
       var place = function () {
-        var sh = document.querySelector('.dz-short');
+        var sh = document.querySelector('.dz-short') || document.querySelector('.dz-here');   // 설명 글을 뺀 화면은 .dz-here 자리 (12-30)
         if (phone.matches && sh) { if (sh.nextElementSibling !== dl) sh.parentNode.insertBefore(dl, sh.nextSibling); }
         else if (dl.parentNode !== home) home.insertBefore(dl, after && after.parentNode === home ? after : null);
       };

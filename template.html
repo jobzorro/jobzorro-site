@@ -972,10 +972,11 @@ function jzHome(DATA) {
   var PHONE_N = 20, showAll = false;   // 2026-10-28 모바일: 폰에선 처음 20개만, '더 보기'로 전부
   function renderGrid() {
     var list = filtered();
-    var cut = !showAll && list.length > PHONE_N && matchMedia('(max-width:640px)').matches;
-    $('grid').innerHTML = (cut ? list.slice(0, PHONE_N) : list).map(card).join('');
+    var firstN = matchMedia('(max-width:640px)').matches ? PHONE_N : (document.documentElement.hasAttribute('data-tidy') ? 24 : 1e9);   // 2026-12-30 웹도 24개 먼저
+    var cut = !showAll && list.length > firstN;
+    $('grid').innerHTML = (cut ? list.slice(0, firstN) : list).map(card).join('');
     var mb = $('moreJobs'); if (mb) mb.remove();
-    if (cut) $('grid').insertAdjacentHTML('afterend', '<button type="button" class="more-jobs" id="moreJobs">직무 ' + (list.length - PHONE_N) + '개 더 보기</button>');
+    if (cut) $('grid').insertAdjacentHTML('afterend', '<button type="button" class="more-jobs" id="moreJobs">직무 ' + (list.length - firstN) + '개 더 보기</button>');
     $('empty').hidden = list.length > 0;
     if (!list.length) $('empty').innerHTML = emptyHtml();
     clearTimeout(missT);   // 검색했는데 0개면 1.5초 멈춘 뒤 검색어 하나 기록 (관리 화면 '없던 검색어')

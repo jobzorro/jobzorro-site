@@ -1,0 +1,10 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 스킬·도구 알약 → 목록 글, 겹치는 것만 연두 */
+.tags{display:block!important;padding:0!important}
+.tags li{display:block!important;border:0!important;background:none!important;border-radius:0!important;padding:0 0 0 14px!important;margin:0 0 5px!important;font-size:14.5px!important;line-height:1.6!important;position:relative;color:var(--ink-soft)!important}
+.tags li::before{content:"·";position:absolute;left:2px}
+.tags li.hit{color:var(--ink)!important;font-weight:700!important;background:linear-gradient(transparent 62%,var(--mark,var(--acc)) 62%)!important;display:table!important}
+.trans a{border:0!important;background:none!important;padding:0!important;margin:0 0 8px!important;display:table!important;text-decoration:underline!important;text-underline-offset:4px;min-height:28px;color:var(--ink)!important}
+.lvl{background:none!important;color:var(--ink)!important;padding:0!important;font-size:inherit!important;letter-spacing:0!important}
+/* ── 상단 ── */
+.c-hero.c-hero{padding-bottom:28px!important}@media(max-width:640px){.c-hero.c-hero{padding-bottom:24px!important}}

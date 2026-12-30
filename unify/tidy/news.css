@@ -1,0 +1,14 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 회색 상자 20개 → 왼쪽 연두 줄, 검은 태그 33개 → 밑줄 글자. 일간·주간 고르기는 그대로 */
+.news-why{background:none!important;border-radius:0!important;border:0 solid #c6ff3d!important;border-left-width:3px!important;padding:2px 0 2px 12px!important;margin-left:0!important}
+.news-lead{border-left:0!important;padding-left:0!important}
+.ai-tag{border:0!important;background:none!important;padding:0!important;color:var(--muted)!important}
+.job-tags{padding-left:0!important;margin-left:0!important}
+.job-tag{background:none!important;color:var(--ink-soft)!important;border:0!important;padding:0!important;margin:0 14px 0 0!important;font-weight:600!important;text-decoration:underline!important;text-underline-offset:3px}
+/* ── 상단 ── */
+/* 상단: 설명 글을 빼고 제목 위치는 다른 페이지와 같은 147px */
+section.hero .hero-inner{padding-bottom:28px!important}
+@media(min-width:961px){section.hero .hero-inner{padding-top:30px!important}section.hero .hero-text h1{margin-bottom:37px!important}section.hero .funnel-step{padding-top:7px!important;padding-bottom:7px!important}}
+@media(max-width:640px){section.hero .hero-text h1{margin-bottom:0!important}section.hero .hero-inner{padding-bottom:12px!important}}
+/* 숫자 칸: 아카이빙 133일 · 기사수집 · 지면게재 (12-30 대표) */
+section.hero .funnel-num small{margin-left:2px;font-family:var(--sans);font-size:13px;font-weight:700;letter-spacing:0;color:var(--muted)}

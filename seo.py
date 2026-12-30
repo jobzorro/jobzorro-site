@@ -610,9 +610,9 @@ def _art(im, d, kind, ACC, INK):
         d.text((x0 + 58, y1 - 58), "Zorro의 한마디", font=_font("GmarketSansMedium.otf", 20), fill=INK)
     elif kind == "zorro":     # 합격자 숫자
         f_n = _font("GmarketSansBold.otf", 112); f_l = _font("GmarketSansMedium.otf", 30)
-        d.text((x0 + 10, y0 + 40), "함께한 합격자", font=f_l, fill=(160, 160, 160))
-        d.text((x0 + 4, y0 + 90), "1,100+", font=f_n, fill=ACC)
-        d.text((x0 + 10, y0 + 250), "컨설팅 16년 차", font=f_l, fill=PAPER)
+        d.text((x0 + 10, y0 + 40), "이직 합격", font=f_l, fill=(160, 160, 160))
+        d.text((x0 + 4, y0 + 90), "750+", font=f_n, fill=ACC)
+        d.text((x0 + 10, y0 + 250), "신입 합격 350+ · 16년 차", font=f_l, fill=PAPER)
         d.rectangle([x0 + 10, y0 + 300, x0 + 90, y0 + 306], fill=ACC)
     elif kind == "play":      # 어디가 더 많이 줄까?: 회사 카드 두 장 VS + 오늘의 도전 순위
         f_t = _font("GmarketSansMedium.otf", 22); f_q = _font("GmarketSansBold.otf", 72); f_v = _font("GmarketSansBold.otf", 30)
@@ -878,8 +878,10 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
         f"- [{SITE_NAME} 첫 화면]({abs_url(base, '')}): 직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스로 가는 입구",
         f"- [직무 사전]({abs_url(base, JOBS_HOME)}): 직군·트랙별로 직무를 고르고 상세를 본다",
         f"- [취업뉴스 · 커리어브리핑]({abs_url(base, 'news/')}): 매일 아침 고용·채용·이직·기업 뉴스를 선별하고 취업조로 관점의 한마디를 붙인다",
-        f"- [취업조로와 함께하기]({abs_url(base, 'zorro/')}): 컨설턴트 소개, 상황별(신입·중고신입·경력이직·선퇴사자) 상담 안내",
-        f"- [무료 상담 신청]({abs_url(base, 'apply/')})",
+        f"- [지금 취업조로는?]({abs_url(base, 'zorro/')}): 취업·이직 컨설팅(취업조로) 안내. 컨설턴트 소개, 상황·직무를 고르면 어필 포인트 3개, 합격할 때까지 함께",   # 2026-12-29 홈페이지(아임웹) 이전: 컨설팅 안내는 이제 이 사이트에서
+        f"  - [신입 과정]({abs_url(base, 'zorro/recruit-new/')}) · [중고신입 과정]({abs_url(base, 'zorro/recruit-old/')}) · [경력 이직 과정]({abs_url(base, 'zorro/turnover-change/')}) · [선퇴사자 과정]({abs_url(base, 'zorro/turnover-quit/')}): 과정별 고민·6회 커리큘럼·FAQ",
+        f"  - [기업 서비스(오프보딩 컨설팅)]({abs_url(base, 'biz/')}): 퇴직 예정자 전직지원, 6주 커리큘럼, 패키지 3가지",
+        f"- [무료 상담 신청]({abs_url(base, 'apply/')}): 신청서 하나로 접수. 과정·직무를 고른 채로 열 수 있다(?s=new|old|car|quit&job=직무id)",
         f"- [회사 판단 연구소]({abs_url(base, 'company/')}): '그 회사 가도 될까?' — 평점·직급별 연봉·5개년 재무·뉴스로 회사별 판정, 내 상황을 넣으면 나에게 맞춘 판정",
         f"- [연봉 연구소]({abs_url(base, 'salary/')}): 회사별 신입·사원~부장 직급 추정 연봉(국민연금·사업보고서 기반), 업계 순위, 이직 연봉 계산기",
         f"- [연봉 놀이터]({abs_url(base, 'play/')}): 연봉 자료로 하는 매일 게임과 오늘의 순위",

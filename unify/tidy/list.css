@@ -1,0 +1,11 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 크기가 제각각인 알약 58개 → 가나다는 같은 크기 칸 16개, 업종은 줄 맞춘 표. '회사 판단·연봉' 표시는 목록 안에서도 쓰는 표시라 그대로 */
+.lpills{display:grid!important;gap:0 32px!important;grid-template-columns:repeat(4,minmax(0,1fr))}
+.lpills a{display:flex!important;justify-content:space-between;align-items:center;gap:12px;border:0!important;border-bottom:1px solid rgba(125,125,125,.28)!important;border-radius:0!important;background:none!important;padding:8px 0!important;min-height:50px;font-size:15px!important;line-height:1.35;text-align:left;white-space:normal!important;word-break:keep-all}
+.lpills a small{font-size:13px;flex:none}
+#abc .lpills{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px!important}
+#abc .lpills a{font-size:17px!important;border:1px solid rgba(125,125,125,.45)!important;border-radius:12px!important;padding:8px 14px!important}
+@media(max-width:767px){.lpills{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:0 18px!important}.lpills a{font-size:14px!important;min-height:46px}.lpills a small{font-size:12px}#abc .lpills{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}#abc .lpills a{flex-direction:column;gap:0;padding:7px 4px!important;font-size:16px!important}}
+/* ── 상단 ── */
+.dz-cmleg{margin-top:24px!important}
+@media(max-width:640px){.dz-cmleg{margin-top:14px!important}}

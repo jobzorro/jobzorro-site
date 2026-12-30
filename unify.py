@@ -36,7 +36,7 @@ MENU_NEW = {'company'}   # 위 메뉴·전체 메뉴에 NEW 표시를 달 곳 (�
 # 12-20 대표님: 폰 아래 탭에서 홈을 빼고 연봉을 넣는다 (홈은 위 '조로의 JOB연구소' 로고를 누르면 간다)
 BOTTOM = [('salary', '/salary/', '연봉'), ('company', '/company/', '회사'), ('twojob', '/twojob/', '투잡'), ('jobs', '/jobs/', '직무'), ('community', '/community/', '커뮤니티')]
 ON = [('/salary', 'salary'), ('/play', 'salary'), ('/company', 'company'), ('/twojob', 'twojob'), ('/jobs', 'jobs'),
-      ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'),
+      ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'), ('/biz', 'zorro'),
       ('/interview', 'jobs'), ('/fit', 'jobs'), ('/compare', 'jobs'), ('/industry', 'jobs')]
 SUB = {
     'salary': [('/salary/', '직급별 연봉추정기', ('/salary/',)), ('/play/', '연봉 놀이터', ('/play',)), ('/salary/?tab=net', '실수령액 계산기', ()), ('/salary/?tab=pos', '내 연봉 위치는?', ())],
@@ -45,7 +45,9 @@ SUB = {
     'twojob': [('/twojob/', '투잡 도감', ('/twojob/',)), ('#dz-soon', '유형별 투잡', ()), ('#dz-lecture', '투잡기본기', ()), ('#dz-a6', 'After6PM 게임하기', ())],   # After6PM 은 QA 중(12-20) → 안내만
     'jobs': [('/jobs/', '직무 사전', ('/jobs/',)), ('/interview/', '면접 질문', ('/interview',)), ('/fit/', '1분 직무 진단', ('/fit',)), ('/compare/', '직무 비교', ('/compare',)), ('/industry/', '산업별 직무 지도', ('/industry',))],
     'community': [('/community/', '커뮤니티', ('/community',)), ('/news/', '취업뉴스 <em>매일</em>', ('/news',))],
-    'zorro': [('/zorro/', '취업조로는?', ('/zorro',)), ('/apply/', '무료 상담 신청', ('/apply',))],
+    # 2026-12-29 홈페이지(아임웹) 이전: 네 과정 화면을 하위 탭으로 (폰 아래 탭은 그대로)
+    'zorro': [('/zorro/', '지금 취업조로는?', ('/zorro',)), ('/zorro/recruit-new/', '신입', ('/zorro/recruit-new',)), ('/zorro/recruit-old/', '중고신입', ('/zorro/recruit-old',)),
+              ('/zorro/turnover-change/', '경력 이직', ('/zorro/turnover-change',)), ('/zorro/turnover-quit/', '선퇴사자', ('/zorro/turnover-quit',)), ('/apply/', '무료 상담 신청', ('/apply',))],
 }
 HDR_SET = (
     '<div class="dz-hset"><span class="dz-who" id="dzWho"></span>'
@@ -149,6 +151,7 @@ def footer_fix(html):
              '<button type="button" class="dz-biz-btn" aria-expanded="false" aria-controls="dzBiz">사업자 정보</button>'
              '<a href="/privacy/">개인정보처리방침</a>'
              '<a href="/apply/">상담신청</a>'
+             '<a href="/biz/">기업 서비스</a>'   # 2026-12-29 아임웹 기업 서비스(오프보딩) → /biz/
              '<a href="#qna" class="dz-qna">질문&amp;제보</a></div>')
     html = re.sub(r'<div class="zf-links">.*?</div>', links, html, count=1, flags=re.S)
     html = html.replace('<div class="zf-box">', '<div class="zf-box" id="dzBiz" hidden>', 1)
@@ -218,9 +221,55 @@ def transform(html, path, warn=None):
     html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('dz.js'), 1)
     html = footer_fix(html)
     html = html.replace('<h2>취업조로는<br><b>누구인가요?</b></h2>', '<h2>취업조로는 <b>누구인가요?</b></h2>')
+    if TIDY_ON:
+        html = tidy(html, path, warn)
     if on == 'home' and HZ_ON:
         html = home_scene(html, warn)
     return html
+
+
+# 화면 정리 (2026-12-30 대표님 "세컨드로 붙는 글 다 없애고 간격 맞춰" · "나머진 그대로 고고고"). 모양은 unify/tidy/<이름>.css
+TIDY_ON = True   # False 로 바꾸고 배포하면 정리 전 화면으로 돌아간다
+TIDY = {'/interview/': 'interview', '/jobs/': 'jobs', '/compare/': 'compare', '/fit/': 'fit', '/twojob/': 'twojob',
+        '/company/': 'company', '/salary/': 'salary', '/play/': 'play', '/company/list/': 'list'}
+TIDY_P = {   # 제목 아래 설명 글. 안에 든 id(스크립트가 채우는 숫자)는 숨긴 채 남긴다
+    'interview': r'(<(?:section|div|header)[^>]*class="iq-hero.*?</h1>\s*)<p[^>]*>.*?</p>', 'compare': r'(class="c-hero".*?</h1>\s*)<p[^>]*>.*?</p>', 'fit': r'(class="f-hero".*?</h1>\s*)<p[^>]*>.*?</p>',
+    'jobs': r'()<p class="lede">.*?</p>', 'twojob': r'()<p class="lede">.*?</p>', 'salary': r'()<p class="lead">.*?</p>', 'play': r'()<p class="lead">.*?</p>', 'company': r'()<p class="lead">.*?</p>',
+    'list': r'()<p class="dz-cmsum">.*?</p>', 'news': r'()<p class="hero-sub">.*?</p>'}
+
+
+def tidy_key(path):
+    return TIDY.get(path) or ('news' if path.startswith('/news/') else '')
+
+
+def tidy(html, path, warn=None):
+    k = tidy_key(path)
+    if not k or 'data-tidy=' in html[:3000]:
+        return html
+
+    def cut(m):
+        ids = re.findall(r'<span id="[^"]+"[^>]*>[^<]*</span>', m.group(0)[len(m.group(1)):])
+        return m.group(1) + ('<p class="dz-here" hidden>%s</p>' % ''.join(ids) if k in ('jobs', 'twojob', 'salary', 'play', 'company') else '')
+    html, n = re.subn(TIDY_P[k], cut, html, count=1, flags=re.S)
+    if not n and warn is not None and path in list(TIDY) + ['/news/']:
+        warn.append('화면 정리: 설명 글 못 찾음 ' + path)
+    if path == '/news/':   # 오른쪽 숫자 칸: 아카이빙 · 기사수집 · 지면게재
+        m = re.search(r'<div class="stamp">.*?아카이브 ([\d,]+)일치</div>', html, re.S)
+        n2 = 0
+        if m:
+            html, n2 = re.subn(r'<div class="funnel-step"><div class="funnel-num">([\d,]+)</div><div class="funnel-label">수집</div></div>'
+                               r'<div class="funnel-step"><div class="funnel-num">[\d,]+</div><div class="funnel-label">커리어 관련</div></div>'
+                               r'<div class="funnel-step"><div class="funnel-num">([\d,]+)</div><div class="funnel-label">지면 게재</div></div>',
+                               lambda x: ''.join('<div class="funnel-step"><div class="funnel-num">%s</div><div class="funnel-label">%s</div></div>' % (a, b)
+                                                 for a, b in ((m.group(1) + '<small>일</small>', '아카이빙'), (x.group(1), '기사수집'), (x.group(2), '지면게재'))), html, count=1)
+            if n2:
+                html = html.replace(m.group(0), '', 1)
+        if not n2 and warn is not None:
+            warn.append('화면 정리: 뉴스 숫자 칸 못 찾음')
+    html = html.replace('</head>', '<link rel="stylesheet" href="%s">\n</head>' % asset('tidy/%s.css' % k), 1)
+    if k == 'interview':
+        html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('tidy/interview.js'), 1)
+    return re.sub(r'<html\b', '<html data-tidy="%s"' % k, html, count=1)
 
 
 # 홈 스크롤 장면 (2026-12-27 대표님 "그거 하고나서 바로 배포해"). 장면은 unify/hz/, 모양은 unify/hz.css.
@@ -584,7 +633,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
             continue
         r = rel.as_posix()
         path = '/' + (r[:-len('index.html')] if r.endswith('index.html') else r)
-        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html') else None)
+        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html', 'news/index.html', 'jobs/index.html', 'interview/index.html', 'company/list/index.html') else None)
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1
     return {'pages': n, 'warn': warn, 'colist': cm}
