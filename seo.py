@@ -12,6 +12,7 @@ import urllib.parse
 import os
 import re
 from datetime import date
+import skill_icons
 from pathlib import Path
 
 BASE = Path(__file__).parent
@@ -316,10 +317,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
             + ('<span class="badge gray">공개 인터뷰</span>' if v.get("source") == "public" else '<span class="badge soft">취업조로 인터뷰</span>')
             + "</cite></blockquote>" for v in j["voices"])
         h.append(sec("현직자의 말", f'<div class="voices">{vs}</div>'))
-    h.append(sec("필요한 역량",
-                 f'<div class="skill-row"><span class="k">하드 스킬</span>{tags(j["skills"]["hard"], "big accent")}</div>'
-                 f'<div class="skill-row"><span class="k">소프트 스킬</span>{tags(j["skills"]["soft"], "big")}</div>'
-                 f'<div class="skill-row"><span class="k">자주 쓰는 도구</span>{tags(j["tools"], "big")}</div>'))
+    h.append(sec("필요한 역량", skill_icons.render(j)))   # 2026-12-30 아이콘 카드
     if j.get("terms"):
         h.append(sec(f"필수 용어 TOP {len(j['terms'])}", '<ol class="terms">' + "".join(
             f'<li><div class="tt"><b>{e(t["t"])}</b>' + (f'<span class="te">{e(t["e"])}</span>' if t.get("e") else "") + f'</div><p>{e(t["s"])}</p></li>' for t in j["terms"]) + '</ol>', "5년 차 현직자가 실무에서 쓰는 말"))

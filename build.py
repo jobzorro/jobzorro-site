@@ -15,6 +15,7 @@
 """
 
 import argparse
+import skill_icons
 PREVIEW = False   # --preview: 연봉·회사·놀이터 폴더 복사 생략 (직무사전 미리보기를 빨리 만들 때)
 import base64
 import datetime
@@ -1397,6 +1398,8 @@ def build(out_dir: Path, with_news: bool) -> None:
     # 1) 직무사전
     #    전체 JSON(1.1MB)은 site/data/jobs.json 으로 따로 두고 상세 패널이 첫 클릭 때 한 번 받아 간다.
     #    페이지에는 카드·필터·검색에 쓰는 슬림 버전(slim_job)만 박아 첫 로딩 HTML 을 250KB 아래로 유지한다.
+    for j in data["jobs"]:
+        j["ski"] = skill_icons.keys(j)   # 2026-12-30 역량 아이콘 이름표 (뜨는 창 template.html skillsHtml 이 읽는다)
     full_payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     data["meta"]["dataVersion"] = hashlib.md5(full_payload.encode("utf-8")).hexdigest()[:8]   # JS 가 ?v= 로 붙여 CDN 캐시를 무효화
     (out_dir / "data").mkdir(parents=True, exist_ok=True)
@@ -1484,6 +1487,7 @@ def build(out_dir: Path, with_news: bool) -> None:
                 .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
                 .replace("/*__FAB__*/", fab_html("../"))
                 .replace("/*__ALL_JOBS__*/", all_jobs_html(data, "../"))
+                .replace("/*__SKI__*/{}", json.dumps(skill_icons.P, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
                 .replace("/*__ROOT__*/", "../")   # 2026-11-11: 직무 사전이 /jobs/ 로 옮겨져 사이트 루트는 한 칸 위
                 # 상단 띠 숫자: 직무·인터뷰가 늘면 자동으로 바뀐다
                 .replace("/*__N_DOCS__*/", f'{data["meta"].get("sourceDocs", 0):,}')

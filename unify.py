@@ -608,6 +608,26 @@ def list_sitemap(out_dir: Path, base_url: str) -> int:
     return len(urls)
 
 
+def google_sitemap(out_dir: Path) -> dict:
+    """2026-12-30 대표님: 구글 전용 목록 sitemap-google.xml. 구글이 우리 쪽 2,292개를 읽고도 등록하지 않아, 내용이 충실한 쪽만 따로 모아 서치콘솔에 낸다.
+    직무·뉴스·안내 쪽 전부 + company/data/core.json 에 있는 회사의 판단·연봉 쪽. 다른 검색엔진이 읽는 sitemap.xml 은 그대로 둔다."""
+    import html as H, urllib.parse
+    f = out_dir / 'company' / 'data' / 'core.json'
+    core = set(json.loads(f.read_text(encoding='utf-8'))) if f.exists() else set()
+    if not core:   # 회사 목록이 없으면 반쪽짜리를 내지 않는다
+        return {}
+    rows, n = [], {}
+    for name in ('pages', 'jobs', 'news', 'company', 'salary'):
+        p = out_dir / ('sitemap-%s.xml' % name)
+        for u in re.findall(r'<url>.*?</url>', p.read_text(encoding='utf-8'), re.S) if p.exists() else []:
+            m = re.search(r'/(?:company/c|salary/co)/([^/<]+)/</loc>', u)
+            if m and urllib.parse.unquote(H.unescape(m[1])) not in core:
+                continue
+            rows.append(u); n[name] = n.get(name, 0) + 1
+    (out_dir / 'sitemap-google.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n', encoding='utf-8')
+    return n
+
+
 def apply(out_dir: Path, base_url: str) -> dict:
     out_dir = Path(out_dir)
     dst = out_dir / 'assets' / 'dz'
@@ -621,6 +641,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
         new_page(out_dir, kind, base_url)
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
     print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
+    print('구글 전용 sitemap:', google_sitemap(out_dir) or '회사 자료가 없어 만들지 않음')
     warn, n = [], 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)

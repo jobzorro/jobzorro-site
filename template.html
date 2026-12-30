@@ -129,6 +129,48 @@
 .list li { position: relative; padding-left: 16px; color: var(--fg-soft); margin-bottom: 6px; line-height: 1.55; }
 .list li::before { content: ""; position: absolute; left: 2px; top: .72em; width: 6px; height: 6px; border-radius: 50%; background: var(--fill); }
 .list.mark li::before { background: var(--red); }
+/* 역량 아이콘 카드 (2026-12-30, skill_icons.py) */
+:root { --skz-card:#0b0b0b; --skz-line:#0b0b0b; --skz-lime:#c6ff3d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --skz-card:#1a1a1a; --skz-line:#333; } }
+:root[data-theme="dark"] { --skz-card:#1a1a1a; --skz-line:#333; }
+.skz { container-type:inline-size; word-break:keep-all; overflow-wrap:anywhere; }
+.skz ul { list-style:none; margin:0; padding:0; }
+.skz li { margin:0; }
+.skz svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+.skz .skz-h { font-size:15px; line-height:1.5; font-weight:700; margin:28px 0 12px; display:flex; align-items:baseline; gap:4px 9px; flex-wrap:wrap; color:var(--ink); }
+.skz .skz-h:first-child { margin-top:0; }
+.skz .skz-h small { font-size:13px; font-weight:400; color:var(--ink-soft); }
+.skz-hard { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.skz-hard li { position:relative; overflow:hidden; display:flex; align-items:center; gap:15px; min-height:88px; padding:16px 62px 16px 16px; background:var(--skz-card); border:1px solid var(--skz-line); color:#fff; border-radius:14px; }
+.skz-hard li:last-child:nth-child(odd) { grid-column:1/-1; }
+.skz-hard .skz-i { width:50px; height:50px; border-radius:13px; background:var(--skz-lime); color:#0b0b0b; display:grid; place-items:center; flex:none; }
+.skz-hard .skz-i svg { width:27px; height:27px; }
+.skz-hard b, .skz-soft b { display:block; font-size:15px; line-height:1.45; font-weight:700; }
+.skz-hard small, .skz-soft small { display:block; margin-top:3px; font-size:13px; line-height:1.5; color:#b9b9b9; }
+.skz .skz-g { position:absolute; right:-34px; bottom:-22px; width:92px; height:92px; stroke-width:1; color:#fff; opacity:.13; }
+.skz-soft { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+.skz-soft li { background:var(--surface-2); color:var(--ink); border-radius:14px; padding:18px; }
+.skz-soft b { font-weight:600; }
+.skz-soft small { color:var(--ink-soft); }
+.skz-soft .skz-i { width:44px; height:44px; border-radius:50%; border:1.5px solid var(--ink); background:var(--surface); display:grid; place-items:center; margin-bottom:13px; }
+.skz-tool { display:flex; flex-wrap:wrap; gap:8px; }
+.skz-tool li { display:flex; align-items:center; gap:9px; border:1px solid var(--line); border-radius:11px; padding:9px 13px 9px 11px; font-size:14px; line-height:1.45; font-weight:500; color:var(--ink); }
+.skz-tool svg { width:20px; height:20px; }
+.skz-tool small { font-size:13px; font-weight:400; color:var(--ink-soft); }
+@container (max-width:560px) {
+  .skz-hard { grid-template-columns:1fr; gap:8px; }
+  .skz-hard li { min-height:78px; padding:14px 16px 14px 14px; gap:13px; }
+  .skz .skz-g { display:none; }
+  .skz-soft { grid-template-columns:1fr; gap:8px; }
+  .skz-soft li { display:flex; align-items:center; gap:13px; padding:13px 14px; }
+  .skz-soft .skz-i { margin:0; flex:none; }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .skz-hard .skz-i, .skz-soft .skz-i, .skz .skz-g { transition:transform .25s, background .2s, color .2s; }
+  .skz-hard li:hover .skz-i { transform:rotate(-6deg) scale(1.06); }
+  .skz-hard li:hover .skz-g { transform:translate(-8px,-8px); }
+  .skz-soft li:hover .skz-i { background:var(--skz-lime); color:#0b0b0b; border-color:var(--skz-lime); }
+}
 .skill-row { display: grid; grid-template-columns: 76px 1fr; gap: 8px 12px; align-items: baseline; margin-bottom: 10px; }
 .skill-row .k { font-family: var(--font); font-size: 12px; font-weight: 600; letter-spacing: .01em; text-transform: none; color: var(--ink-soft); }
 .tags.big li { font-size: 13px; padding: 5px 11px; }
@@ -1076,6 +1118,19 @@ function jzHome(DATA) {
       '<a class="more" href="/*__ROOT__*/interview/#career">경력 이직 면접 질문 보기 →</a>';
   }
   var lastFocus = null, current = null;
+  // 역량 아이콘 (2026-12-30): 그림과 이름표는 skill_icons.py 가 만든다. 모양은 render() 와 같게
+  var SKI = /*__SKI__*/{};
+  function skillsHtml(j) {
+    var K = j.ski || [[], [], []];
+    function svg(k, c) { return '<svg' + (c ? ' class="' + c + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + (SKI[k] || SKI.book || '') + '</svg>'; }
+    function txt(x, span) { var m = /^([^()]+?)\s*\(([^()]+)\)$/.exec(x.trim()), a = esc(m ? m[1] : x), b = m ? '<small>' + esc(m[2]) + '</small>' : ''; return span ? '<span>' + a + (b ? ' ' + b : '') + '</span>' : '<b>' + a + '</b>' + b; }
+    function ul(c, arr, f) { return '<ul class="skz-' + c + '">' + arr.map(f).join('') + '</ul>'; }
+    return '<div class="skz"><h4 class="skz-h">하드 스킬 <small>배우고 익히는 실무 능력</small></h4>' +
+      ul('hard', j.skills.hard, function (x, i) { return '<li><span class="skz-i">' + svg(K[0][i]) + '</span><div>' + txt(x) + '</div>' + svg(K[0][i], 'skz-g') + '</li>'; }) +
+      '<h4 class="skz-h">소프트 스킬 <small>일하는 태도와 성향</small></h4>' +
+      ul('soft', j.skills.soft, function (x, i) { return '<li><span class="skz-i">' + svg(K[1][i]) + '</span><div>' + txt(x) + '</div></li>'; }) +
+      '<h4 class="skz-h">자주 쓰는 도구</h4>' + ul('tool', j.tools, function (x, i) { return '<li>' + svg(K[2][i]) + txt(x, 1) + '</li>'; }) + '</div>';
+  }
   function detail(j) {
     var h = '';
     h += '<h2 class="name" id="dName">' + nameHtml(j.name) + '</h2><p class="en">' + esc(j.en) + '</p>';
@@ -1098,9 +1153,7 @@ function jzHome(DATA) {
       var tag = v.source === 'public' ? '<span class="badge gray">공개 인터뷰</span>' : '<span class="badge soft">취업조로 인터뷰</span>';
       return '<blockquote>' + esc(v.quote) + '<cite>' + esc(v.who || '현직자') + tag + '</cite></blockquote>';
     }).join('') + '</div>');
-    h += sec('skills', '필요한 역량', '<div class="skill-row"><span class="k">하드 스킬</span>' + tags(j.skills.hard, 'big accent') + '</div>' +
-      '<div class="skill-row"><span class="k">소프트 스킬</span>' + tags(j.skills.soft, 'big') + '</div>' +
-      '<div class="skill-row"><span class="k">자주 쓰는 도구</span>' + tags(j.tools, 'big') + '</div>');
+    h += sec('skills', '필요한 역량', skillsHtml(j));
     if (j.terms && j.terms.length) h += sec('certs', '필수 용어 TOP ' + j.terms.length, '<ol class="terms">' + j.terms.map(function (t) {
       return '<li><div class="tt"><b>' + esc(t.t) + '</b>' + (t.e ? '<span class="te">' + esc(t.e) + '</span>' : '') + '</div><p>' + esc(t.s) + '</p></li>';
     }).join('') + '</ol>', '5년 차 현직자가 실무에서 쓰는 말');
