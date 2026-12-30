@@ -1,0 +1,102 @@
+name: Twojob pre-merge checks
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/twojob-check.yml'
+      - 'twojob/**'
+      - 'assets/fonts/**'
+      - 'assets/share/jobs/accounting.png'
+      - 'assets/jobzorro_logo.png'
+      - 'build.py'
+      - 'seo.py'
+      - 'unify.py'
+      - 'unify/**'
+      - 'template*.html'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: twojob-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+        if: runner.os == 'Linux'
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: runner.os != 'Linux'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            after6pm
+            assets
+            company/data
+            data
+            google
+            salary/data
+            twojob
+            unify
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --only-binary=:all: Pillow'
+      - name: Build with company and salary data
+        if: runner.os == 'Linux'
+        run: python build.py --no-news
+      - name: Build guide pages
+        if: runner.os != 'Linux'
+        run: python build.py --no-news --preview
+      - run: python -m twojob.check_build site --manifest ${{ runner.os }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: share-check-${{ runner.os }}
+          path: ${{ runner.os }}.json
+          if-no-files-found: error
+          retention-days: 3
+      - run: python -m unittest twojob.test_guides twojob.test_share_fonts
+      - if: runner.os == 'Linux'
+        run: node --test twojob/test_calc.js
+
+  compare:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: share-check-*
+          merge-multiple: true
+          path: results
+      - name: Compare decoded pixels and PNG files
+        shell: python
+        run: |
+          import json
+          from pathlib import Path
+          def read(os):
+              return json.loads(Path(f"results/{os}.json").read_text(encoding="utf-8"))
+          reference = read("macOS")
+          mismatch = False
+          for os in ("Linux", "Windows"):
+              other = read(os)
+              names = set(reference) | set(other)
+              for key in ("rgb", "png"):
+                  diff = sorted(n for n in names if reference.get(n, {}).get(key) != other.get(n, {}).get(key))
+                  print(f"{os} vs macOS, {key}: {len(names)-len(diff)}/{len(names)} match")
+                  if diff:
+                      print(f"Differences: {diff}")
+                      mismatch |= key == "rgb"
+          if mismatch:
+              raise SystemExit("Share image pixels differ")

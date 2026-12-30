@@ -1,5 +1,6 @@
 """통합 빌드 검수. 저장소 루트에서 python3 -m twojob.check_build <빌드 폴더>."""
 import argparse
+import hashlib
 from collections import Counter
 from html import unescape
 import json
@@ -8,12 +9,12 @@ import re
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
 
-from PIL import Image
+from PIL import Image, features, __version__ as pillow_version
 
 from . import load_content
 
 
-def check(out):
+def check(out, manifest=None):
     guides, cases = load_content()
     jobs = {f'/twojob/{slug}/': meta['title'] for slug, (meta, _) in guides.items()}
     examples = {p['url']: p['title'] for p in cases.values()}
@@ -54,6 +55,7 @@ def check(out):
     require(ai.count('class="case-art"') == len(cases), 'AI 삽화 누락')
 
     keys, images, canonical = set(), set(), set()
+    fingerprints = {}
     info = read('llms.txt')
     for path in sorted(paths):
         page = read(path + 'index.html')
@@ -77,9 +79,17 @@ def check(out):
         image = one(r'<meta property="og:image" content="([^"]+)"')
         require(image not in images, f'{path} 공유 그림 중복')
         images.add(image)
-        with Image.open(out / urlsplit(image).path.lstrip('/')) as png:
+        file = out / urlsplit(image).path.lstrip('/')
+        with Image.open(file) as png:
             require(png.size == (1200, 630), f'{path} 공유 그림 크기')
             png.verify()
+        if manifest:
+            with Image.open(file) as png:
+                require(png.mode == 'RGB', f'{path} 공유 이미지 색상 모드')
+                fingerprints[path] = {
+                    'rgb': hashlib.sha256(png.tobytes()).hexdigest(),
+                    'png': hashlib.sha256(file.read_bytes()).hexdigest(),
+                }
         menu = one(r'<nav class="dz-sub"[^>]*>([\s\S]*?)</nav>')
         for anchor in ('calculator', 'evidence'):
             require((f'href="#{anchor}"' in menu) == (path in jobs), f'{path} 메뉴 {anchor}')
@@ -109,10 +119,19 @@ def check(out):
         locs = ElementTree.parse(out / name).findall('.//{*}loc')
         urls = [loc.text for loc in locs if urlsplit(loc.text).path.startswith('/twojob/')]
         require(Counter(urls) == Counter(canonical), f'{name} 누락·중복·이전 주소 확인')
+    if manifest:
+        print(f"Pillow {pillow_version}, FreeType {features.version('freetype2')}")
+        for kind in ('rgb', 'png'):
+            values = {path: row[kind] for path, row in fingerprints.items()}
+            digest = hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest()
+            print(f"{kind} ({len(values)}): {digest}")
+        manifest.write_text(json.dumps(fingerprints, sort_keys=True, indent=2), encoding='utf-8')
     print(f'도감 {len(jobs)}편 · AI 사례 {len(examples)}건 · 독립 주소와 통계 키 {len(keys)}개 확인')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
-    check(parser.parse_args().out)
+    parser.add_argument('--manifest', type=Path, help='공유 이미지별 RGB 픽셀과 PNG 파일의 SHA-256 목록')
+    args = parser.parse_args()
+    check(args.out, args.manifest)
