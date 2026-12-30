@@ -175,7 +175,7 @@
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
       'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
-      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -224,6 +224,11 @@
       return '한 편에 1천 원이고 이전 잔액이 없다면 출금 기준까지 ' + (10n - count) + '건 더 팔려야 해요.';
     }
     const {exampleLimit, exampleNote} = meta.calc;
+    if (meta.slug === 'slides') {
+      const limit = Math.floor(32 * 60 / plan.durationPerUnit);
+      return count > limit ? '4주 동안 작업에 쓸 수 있는 시간이 32시간이면 ' +
+        (limit ? '지금 조건으로 ' + limit + '건까지 마칠 수 있어요.' : '한 건도 끝내기 어려워요.') + ' 견적 시간은 따로 필요해요.' : '';
+    }
     if (meta.slug === 'proofread') {
       const limit = Math.floor(24 * 60 / plan.durationPerUnit);
       return count > limit ? '4주에 24시간이면 지금 조건으로 ' + limit + '건까지 마칠 수 있어요. 사흘 마감이 겹치는지도 확인하세요.' : '';
@@ -302,6 +307,10 @@
           [['notes', 'contest'].includes(slug) ? '출금에 필요한 최소 잔액' : '최소 지급액', won(cfg.threshold)]);
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
+    } else if (slug === 'paperbook') {
+      entries.push(['한 권당 인세', won(plan.unitPay)], ['그달 판매분 인세', won(plan.afterFees)],
+        ['홍보비와 직접 산 책값 등', won(cfg.fixed)], ['세전 월수입', won(plan.net)],
+        ['책을 만들고 알린 시간', duration(plan.minutes)]);
     } else if (slug === 'boardclass') {
       entries.push(['학생 한 명당 4주 강사료', won(plan.unitPay)], ['두 반 강사료 합계', won(plan.afterFees)],
         ['교통비와 게임 구입비 등', won(plan.n ? cfg.fixed : 0)], ['세전 월수입', won(plan.net)],
@@ -544,6 +553,11 @@
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
+    if (slug === 'paperbook') {
+      output('basis', [source(current, cfg), '한 권당 인세 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed)].join(' · '));
+      breakdown(cfg, plan);
+      return;
+    }
     if (slug === 'boardclass') {
       output('basis', plan.n ? [source(current, cfg), '학생당 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed)].join(' · ')
         : '수업도 지출도 없는 달로 계산했어요.');

@@ -42,6 +42,31 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_cleaning_days_presentation_orders_and_book_copies(self):
+        guides = load_articles()
+        for slug, unit, volumes in [('pcclean', '일', [0, 11, 26, 27]),
+                                    ('slides', '건', [0, 1, 2, 3]),
+                                    ('paperbook', '권', [0, 1, 8, 17])]:
+            with self.subTest(slug=slug):
+                meta, body = guides[slug]
+                self.assertEqual(meta['calc']['unit'], unit)
+                widget = render(meta)
+                for value in volumes:
+                    self.assertIn(f'data-volume="{value}"', widget)
+                self.assertNotIn('id="ai-case"', body)
+
+    def test_cleaning_duration_slide_price_and_book_royalty_buttons(self):
+        guides = load_articles()
+        cleaning = render(guides['pcclean'][0])
+        for minutes in (120, 180):
+            self.assertIn(f'data-assumption="job" data-value="{minutes}"', cleaning)
+        slides = render(guides['slides'][0])
+        for pay, minutes in [(150000, 945), (100000, 1200)]:
+            self.assertIn(f'data-assumption="pay" data-value="{pay}" data-job="{minutes}"', slides)
+        books = render(guides['paperbook'][0])
+        for amount in (1800, 2700):
+            self.assertIn(f'data-assumption="pay" data-value="{amount}"', books)
+
     def test_return_trip_proofreading_scope_and_enrolment(self):
         guides = load_articles()
         for slug, choices, answer in [

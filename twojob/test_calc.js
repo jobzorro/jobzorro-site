@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  pcclean:[802000,3960], slides:[250000,2010], paperbook:[4400,240],
   haul:[39200,1560], proofread:[365984,1560], boardclass:[540000,1200],
   dish:[228000,1980], cardnews:[303320,1080], dance:[-442535,1200],
   giftdesk:[188000,780], invite:[15020,660], kakao:[2129344,960],
@@ -731,4 +732,35 @@ test('보드게임 두 반의 시간은 학생 수와 무관하고 쉬는 달은
   const one = monthlyPlan('boardclass',{...c,fixed:12000},17100);
   assert.deepEqual([one.required,one.fewer],[1n,17100n]);
   assert.equal(monthlyPlan('boardclass',c,52*c.pay-c.fixed+1).required,53n);
+});
+
+test('새벽 PC방 청소는 출근한 날만 교통비와 왕복 시간이 들고 일당은 청소 시간과 무관하다', () => {
+  const c = config('pcclean');
+  for (const [days,net,minutes] of [[0,-30000,60],[11,322000,1710],[26,802000,3960],[27,834000,4110]]) {
+    const p = monthlyPlan('pcclean',c,null,days);
+    assert.deepEqual([p.net,p.minutes],[net,minutes]);
+  }
+  const longer = monthlyPlan('pcclean',{...c,job:180},802001,26);
+  assert.deepEqual([longer.net,longer.minutes,longer.required],[802000,5520,27n]);
+});
+
+test('발표 자료는 의뢰 한 건마다 작업 시간을 더하고 견적 비용과 시간은 한 달에 한 번 더한다', () => {
+  const c = config('slides');
+  for (const [n,net,minutes] of [[0,-50000,120],[1,100000,1065],[2,250000,2010],[3,400000,2955]]) {
+    const p = monthlyPlan('slides',c,null,n);
+    assert.deepEqual([p.net,p.minutes],[net,minutes]);
+  }
+  const expanded = monthlyPlan('slides',{...c,pay:100000,job:1200},250000,2);
+  assert.deepEqual([expanded.net,expanded.minutes,expanded.required],[150000,2520,3n]);
+});
+
+test('종이책 판매 부수에 따라 인세만 달라지고 매달 쓰는 시간과 비용은 같다', () => {
+  const c = config('paperbook');
+  for (const [copies,net] of [[0,-10000],[1,-8200],[8,4400],[17,20600]]) {
+    const p = monthlyPlan('paperbook',c,null,copies);
+    assert.deepEqual([p.net,p.minutes],[net,240]);
+  }
+  assert.equal(monthlyPlan('paperbook',c,10000).required,12n);
+  const higher = monthlyPlan('paperbook',{...c,pay:2700},10000,8);
+  assert.deepEqual([higher.net,higher.minutes,higher.required],[11600,240,8n]);
 });
