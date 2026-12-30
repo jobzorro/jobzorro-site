@@ -42,6 +42,27 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_checkout_and_live_choices(self):
+        guides = load_articles()
+        for slug, unit, volumes in [('checkout', '회', [0, 2, 4, 5]), ('live', '원', [0, 12000, 14000])]:
+            with self.subTest(slug=slug):
+                meta, _ = guides[slug]
+                self.assertEqual(meta['calc']['unit'], unit)
+                widget = render(meta)
+                for volume in volumes:
+                    self.assertIn(f'data-volume="{volume}"', widget)
+        self.assertIn('id="m-prep"', render(guides['checkout'][0]))
+        self.assertNotIn('id="m-threshold"', render(guides['live'][0]))
+
+    def test_laundry_paired_months_and_independent_hours(self):
+        meta, _ = load_articles()['laundry']
+        widget = render(meta)
+        for sales, expenses in [(5434500, 2544807), (5152500, 2690071), (6194500, 2480397),
+                                (6422500, 2652867), (7258000, 2513805), (0, 1723000)]:
+            self.assertIn(f'data-volume="{sales}" data-fixed="{expenses}"', widget)
+        for hours in [13, 25]:
+            self.assertIn(f'data-assumption="base" data-value="{hours}"', widget)
+
     def test_archive_shifts_and_voice_recording_presets(self):
         guides = load_articles()
         for slug, unit, volumes, field, coupled, pairs in [

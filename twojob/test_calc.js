@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  checkout:[110000,810], live:[12000,1200], laundry:[2462429,1500],
   archive:[47000,210], voice:[100800,540], bottle:[1200,60],
   sunday:[196000,1260], closet:[31800,60], minigame:[-9658,480],
   packing:[348000,1980], office:[282000,1020], cafe:[483000,2700],
@@ -881,5 +882,42 @@ test('무인카페는 재료비를 매출에 비례해 빼고 고정비까지 �
     assert.equal(plan.required,BigInt(needed));
     assert.equal(plan.net,100000);
     assert.equal(monthlyPlan('cafe',cfg,null,needed-1).net,99999);
+  }
+});
+
+test('숙소 청소는 퇴실 일정에 맞춰 실제로 다녀온 날만 교통비를 뺀다', () => {
+  const c = config('checkout');
+  for (const [n,net,minutes] of [[0,0,60],[2,44000,360],[4,88000,660],[5,110000,810]]) {
+    const p = monthlyPlan('checkout',c,100000,n);
+    assert.deepEqual([p.net,p.minutes,p.required],[net,minutes,5n]);
+  }
+  const p = monthlyPlan('checkout',{...c,cost:5000},100001);
+  assert.deepEqual([p.n,p.net,p.minutes],[6n,120000,960]);
+});
+
+test('방송 시간과 후원 정산액은 독립적이고 치지직 몫은 이미 빠져 있다', () => {
+  const c = config('live');
+  for (const base of [20,28]) {
+    for (const fixed of [0,20000]) {
+      for (const income of [0,12000,14000]) {
+        const p = monthlyPlan('live',{...c,base,fixed},null,income);
+        assert.deepEqual([p.net,p.minutes],[income-fixed,base*60]);
+      }
+      assert.equal(monthlyPlan('live',{...c,base,fixed},100000).afterFees,100000+fixed);
+    }
+  }
+});
+
+test('빨래방은 그달 지출만 빼고 매장과의 거리에 따라 관리 시간만 바뀐다', () => {
+  const c = config('laundry');
+  const months = [[5434500,2544807,2889693],[5152500,2690071,2462429],[6194500,2480397,3714103],
+                  [6422500,2652867,3769633],[7258000,2513805,4744195],[0,1723000,-1723000]];
+  for (const [sales,fixed,net] of months) {
+    for (const base of [13,25]) {
+      const terms = {...c,fixed,base};
+      const p = monthlyPlan('laundry',terms,null,sales);
+      assert.deepEqual([p.net,p.minutes],[net,base*60]);
+      assert.equal(monthlyPlan('laundry',terms,100000).afterFees,100000+fixed);
+    }
   }
 });
