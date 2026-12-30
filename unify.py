@@ -36,7 +36,7 @@ MENU_NEW = {'company'}   # 위 메뉴·전체 메뉴에 NEW 표시를 달 곳 (�
 # 12-20 대표님: 폰 아래 탭에서 홈을 빼고 연봉을 넣는다 (홈은 위 '조로의 JOB연구소' 로고를 누르면 간다)
 BOTTOM = [('salary', '/salary/', '연봉'), ('company', '/company/', '회사'), ('twojob', '/twojob/', '투잡'), ('jobs', '/jobs/', '직무'), ('community', '/community/', '커뮤니티')]
 ON = [('/salary', 'salary'), ('/play', 'salary'), ('/company', 'company'), ('/twojob', 'twojob'), ('/jobs', 'jobs'),
-      ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'),
+      ('/community', 'community'), ('/news', 'community'), ('/zorro', 'zorro'), ('/apply', 'zorro'), ('/biz', 'zorro'),
       ('/interview', 'jobs'), ('/fit', 'jobs'), ('/compare', 'jobs'), ('/industry', 'jobs')]
 SUB = {
     'salary': [('/salary/', '직급별 연봉추정기', ('/salary/',)), ('/play/', '연봉 놀이터', ('/play',)), ('/salary/?tab=net', '실수령액 계산기', ()), ('/salary/?tab=pos', '내 연봉 위치는?', ())],
@@ -45,7 +45,9 @@ SUB = {
     'twojob': [('/twojob/', '투잡 도감', ('/twojob/',)), ('#dz-soon', '유형별 투잡', ()), ('#dz-lecture', '투잡기본기', ()), ('#dz-a6', 'After6PM 게임하기', ())],   # After6PM 은 QA 중(12-20) → 안내만
     'jobs': [('/jobs/', '직무 사전', ('/jobs/',)), ('/interview/', '면접 질문', ('/interview',)), ('/fit/', '1분 직무 진단', ('/fit',)), ('/compare/', '직무 비교', ('/compare',)), ('/industry/', '산업별 직무 지도', ('/industry',))],
     'community': [('/community/', '커뮤니티', ('/community',)), ('/news/', '취업뉴스 <em>매일</em>', ('/news',))],
-    'zorro': [('/zorro/', '취업조로는?', ('/zorro',)), ('/apply/', '무료 상담 신청', ('/apply',))],
+    # 2026-12-29 홈페이지(아임웹) 이전: 네 과정 화면을 하위 탭으로 (폰 아래 탭은 그대로)
+    'zorro': [('/zorro/', '지금 취업조로는?', ('/zorro',)), ('/zorro/recruit-new/', '신입', ('/zorro/recruit-new',)), ('/zorro/recruit-old/', '중고신입', ('/zorro/recruit-old',)),
+              ('/zorro/turnover-change/', '경력 이직', ('/zorro/turnover-change',)), ('/zorro/turnover-quit/', '선퇴사자', ('/zorro/turnover-quit',)), ('/apply/', '무료 상담 신청', ('/apply',))],
 }
 HDR_SET = (
     '<div class="dz-hset"><span class="dz-who" id="dzWho"></span>'
@@ -154,6 +156,7 @@ def footer_fix(html):
              '<button type="button" class="dz-biz-btn" aria-expanded="false" aria-controls="dzBiz">사업자 정보</button>'
              '<a href="/privacy/">개인정보처리방침</a>'
              '<a href="/apply/">상담신청</a>'
+             '<a href="/biz/">기업 서비스</a>'   # 2026-12-29 아임웹 기업 서비스(오프보딩) → /biz/
              '<a href="#qna" class="dz-qna">질문&amp;제보</a></div>')
     html = re.sub(r'<div class="zf-links">.*?</div>', links, html, count=1, flags=re.S)
     html = html.replace('<div class="zf-box">', '<div class="zf-box" id="dzBiz" hidden>', 1)
@@ -228,7 +231,100 @@ def transform(html, path, warn=None, *, guide_count=0):
     html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('dz.js'), 1)
     html = footer_fix(html)
     html = html.replace('<h2>취업조로는<br><b>누구인가요?</b></h2>', '<h2>취업조로는 <b>누구인가요?</b></h2>')
+    if TIDY_ON:
+        html = tidy(html, path, warn)
+    if on == 'home' and HZ_ON:
+        html = home_scene(html, warn)
     return html
+
+
+# 화면 정리 (2026-12-30 대표님 "세컨드로 붙는 글 다 없애고 간격 맞춰" · "나머진 그대로 고고고"). 모양은 unify/tidy/<이름>.css
+TIDY_ON = True   # False 로 바꾸고 배포하면 정리 전 화면으로 돌아간다
+TIDY = {'/interview/': 'interview', '/jobs/': 'jobs', '/compare/': 'compare', '/fit/': 'fit', '/twojob/': 'twojob',
+        '/company/': 'company', '/salary/': 'salary', '/play/': 'play', '/company/list/': 'list'}
+TIDY_P = {   # 제목 아래 설명 글. 안에 든 id(스크립트가 채우는 숫자)는 숨긴 채 남긴다
+    'interview': r'(<(?:section|div|header)[^>]*class="iq-hero.*?</h1>\s*)<p[^>]*>.*?</p>', 'compare': r'(class="c-hero".*?</h1>\s*)<p[^>]*>.*?</p>', 'fit': r'(class="f-hero".*?</h1>\s*)<p[^>]*>.*?</p>',
+    'jobs': r'()<p class="lede">.*?</p>', 'twojob': r'()<p class="lede">.*?</p>', 'salary': r'()<p class="lead">.*?</p>', 'play': r'()<p class="lead">.*?</p>', 'company': r'()<p class="lead">.*?</p>',
+    'list': r'()<p class="dz-cmsum">.*?</p>', 'news': r'()<p class="hero-sub">.*?</p>'}
+
+
+def tidy_key(path):
+    return TIDY.get(path) or ('news' if path.startswith('/news/') else '')
+
+
+def tidy(html, path, warn=None):
+    k = tidy_key(path)
+    if not k or 'data-tidy=' in html[:3000]:
+        return html
+
+    def cut(m):
+        ids = re.findall(r'<span id="[^"]+"[^>]*>[^<]*</span>', m.group(0)[len(m.group(1)):])
+        return m.group(1) + ('<p class="dz-here" hidden>%s</p>' % ''.join(ids) if k in ('jobs', 'twojob', 'salary', 'play', 'company') else '')
+    html, n = re.subn(TIDY_P[k], cut, html, count=1, flags=re.S)
+    if not n and warn is not None and path in list(TIDY) + ['/news/']:
+        warn.append('화면 정리: 설명 글 못 찾음 ' + path)
+    if path == '/news/':   # 오른쪽 숫자 칸: 아카이빙 · 기사수집 · 지면게재
+        m = re.search(r'<div class="stamp">.*?아카이브 ([\d,]+)일치</div>', html, re.S)
+        n2 = 0
+        if m:
+            html, n2 = re.subn(r'<div class="funnel-step"><div class="funnel-num">([\d,]+)</div><div class="funnel-label">수집</div></div>'
+                               r'<div class="funnel-step"><div class="funnel-num">[\d,]+</div><div class="funnel-label">커리어 관련</div></div>'
+                               r'<div class="funnel-step"><div class="funnel-num">([\d,]+)</div><div class="funnel-label">지면 게재</div></div>',
+                               lambda x: ''.join('<div class="funnel-step"><div class="funnel-num">%s</div><div class="funnel-label">%s</div></div>' % (a, b)
+                                                 for a, b in ((m.group(1) + '<small>일</small>', '아카이빙'), (x.group(1), '기사수집'), (x.group(2), '지면게재'))), html, count=1)
+            if n2:
+                html = html.replace(m.group(0), '', 1)
+        if not n2 and warn is not None:
+            warn.append('화면 정리: 뉴스 숫자 칸 못 찾음')
+    html = html.replace('</head>', '<link rel="stylesheet" href="%s">\n</head>' % asset('tidy/%s.css' % k), 1)
+    if k == 'interview':
+        html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('tidy/interview.js'), 1)
+    return re.sub(r'<html\b', '<html data-tidy="%s"' % k, html, count=1)
+
+
+# 홈 스크롤 장면 (2026-12-27 대표님 "그거 하고나서 바로 배포해"). 장면은 unify/hz/, 모양은 unify/hz.css.
+# 움직임 줄이기를 켠 기기와 3D 가 안 되는 기기는 hz-on 이 안 붙어 원래 홈 그대로 보인다.
+HZ_ON = True   # False 로 바꾸고 배포하면 원래 홈으로 돌아간다
+HZ_TWO = ['AI 영상', '웹소설', '파티룸', '타로 상담', '굿즈 제작', '무인카페', '화상과외', '취업컨설팅', '팝업스토어', '바이브코딩', '에어비앤비', '사주 상담', '인스타', '커피 창업', '논문교정', '웨딩부케', '블로그', '공간임대', '치킨집', '보도자료', '주거 컨설팅']
+
+
+def home_scene(html, warn=None):
+    def num(key):
+        m = re.search(r'<a class="door[^"]*" href="%s/">.*?<b class="num">([\d,]+)' % key, html, re.S)
+        return m.group(1) if m else ''
+    co, jobs, two = num('company'), num('jobs'), num('twojob')
+    hero = re.search(r'<section class="hb hb-hero">.*?</section>', html, re.S)
+    if not (hero and co and jobs and two and html.count('<main>') == 1):
+        if warn is not None:
+            warn.append('홈 스크롤 장면을 못 넣음 (제목 칸이나 숫자를 못 찾음)')
+        return html
+    today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
+    twop = '투잡 %s개, 2027년 1월에 문 열어요' % two if today < OPEN_DAY else '투잡 %s개를 비교해 보세요' % two
+    t = lambda n, h, p='': '<div class="hz-x hz-t" id="hzT%d" aria-hidden="true"><h2>%s</h2>%s</div>' % (n, h, '<p>%s</p>' % p if p else '')
+    chip = lambda a, b, c='': '<div class="hz-x hz-chip%s" aria-hidden="true"><span>%s</span><b>%s</b></div>' % (c, a, b)
+    box = ('<div class="hz" id="hz"><div class="hz-stage" id="hzStage"><canvas class="hz-x hz-c" id="hzC" aria-hidden="true"></canvas><div class="hz-x hz-shade" id="hzShade"></div>'
+           + hero.group(0).replace('class="hb hb-hero"', 'class="hb hb-hero hz-t0" id="hzT0"', 1)
+           + '<div class="hz-x hz-cue" id="hzCue"><i></i><span>스크롤해서 들어가기</span><a href="#hzGo">바로 메뉴 보기</a></div>'
+           + t(1, '회사도, 직무도, 투잡도', '간판만 보고 고르기엔 너무 많죠') + t(2, '겉은 다 번듯해요', '채용 공고만 봐서는 알 수 없어요') + t(3, '조로는 속을 봅니다')
+           + t(4, '그 직무, 진짜 무슨 일 할까요?', '직무 %s개, 하는 일부터 면접 질문까지' % jobs)
+           + '<div class="hz-x hz-t" id="hzT5" aria-hidden="true"><b id="hzClock">17:52</b></div>' + t(6, '퇴근하면, 두 번째 직업', twop)
+           + chip('과장 평균 연봉', '6,120만원') + chip('직원 평점', '2.4점') + chip('1년 퇴사율', '31%') + chip('조로의 판정', '다시 생각해요', ' v')
+           + '<div class="hz-x hz-note" id="hzNote" aria-hidden="true">숫자는 보여 주기 위한 예시예요</div>'
+           + '<div class="hz-x hz-under" id="hzUnder"><h2>회사도 일도,<br>속 보고 고르세요</h2><p>회사 %s곳의 판정부터 볼까요?</p>' % co
+           + '<form id="hzForm" role="search" action="company/"><input aria-label="회사 이름" placeholder="가려는 회사 이름" autocomplete="off" enterkeyhint="search"><button type="submit">판정 보기</button></form></div>'
+           + '<a class="hz-x hz-skip" id="hzSkip" href="#hzGo">건너뛰기</a></div></div><div class="hz-go" id="hzGo"></div>')
+    html = html.replace(hero.group(0), box, 1)
+    on = ("<script>(function(){try{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;var c=document.createElement('canvas').getContext('webgl2');if(!c)return;"
+          "var x=c.getExtension('WEBGL_lose_context');if(x)x.loseContext();document.documentElement.classList.add('hz-on','hz-in')}catch(e){}})()</script>")
+    html = html.replace('</head>', '<link rel="stylesheet" href="%s">\n%s\n</head>' % (asset('hz.css'), on), 1)
+    js = json.dumps([asset('hz/' + n) for n in ('three.min.js', 'people.js', 'cars.js', 'scene.js')])
+    run = ("<script>(function(){var R=document.documentElement,off=function(){R.classList.remove('hz-on','hz-in','hz-hide')};if(!R.classList.contains('hz-on'))return;"
+           "var h=document.querySelector('header.zn');if(h)R.style.setProperty('--hz-h',h.offsetHeight+'px');window.ZORRO_TWO=" + json.dumps(HZ_TWO, ensure_ascii=False) + ";"
+           "document.querySelectorAll('#hzCue a,#hzSkip').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();if(!window.hzSkipped){window.hzSkipped=1;window.dzPage&&dzPage('home-skip')}var g=document.getElementById('hzGo');scrollTo({top:g.getBoundingClientRect().top+scrollY-(h?h.offsetHeight:0),behavior:'instant'})})});"
+           "document.getElementById('hzForm').addEventListener('submit',function(e){e.preventDefault();var v=this.querySelector('input').value.trim();location.href='company/'+(v?'#'+encodeURIComponent(v):'')});"
+           + js + ".forEach(function(u){var s=document.createElement('script');s.src=u;s.async=false;s.onerror=off;document.body.appendChild(s)})})()</script>")
+    return html.replace('</body>', run + '\n</body>', 1)
+
 
 
 SOON = {
@@ -522,6 +618,26 @@ def list_sitemap(out_dir: Path, base_url: str) -> int:
     return len(urls)
 
 
+def google_sitemap(out_dir: Path) -> dict:
+    """2026-12-30 대표님: 구글 전용 목록 sitemap-google.xml. 구글이 우리 쪽 2,292개를 읽고도 등록하지 않아, 내용이 충실한 쪽만 따로 모아 서치콘솔에 낸다.
+    직무·뉴스·안내 쪽 전부 + company/data/core.json 에 있는 회사의 판단·연봉 쪽. 다른 검색엔진이 읽는 sitemap.xml 은 그대로 둔다."""
+    import html as H, urllib.parse
+    f = out_dir / 'company' / 'data' / 'core.json'
+    core = set(json.loads(f.read_text(encoding='utf-8'))) if f.exists() else set()
+    if not core:   # 회사 목록이 없으면 반쪽짜리를 내지 않는다
+        return {}
+    rows, n = [], {}
+    for name in ('pages', 'jobs', 'news', 'company', 'salary'):
+        p = out_dir / ('sitemap-%s.xml' % name)
+        for u in re.findall(r'<url>.*?</url>', p.read_text(encoding='utf-8'), re.S) if p.exists() else []:
+            m = re.search(r'/(?:company/c|salary/co)/([^/<]+)/</loc>', u)
+            if m and urllib.parse.unquote(H.unescape(m[1])) not in core:
+                continue
+            rows.append(u); n[name] = n.get(name, 0) + 1
+    (out_dir / 'sitemap-google.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n', encoding='utf-8')
+    return n
+
+
 def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
     out_dir = Path(out_dir)
     dst = out_dir / 'assets' / 'dz'
@@ -539,6 +655,7 @@ def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
             new_page(out_dir, kind, base_url)
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
     print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
+    print('구글 전용 sitemap:', google_sitemap(out_dir) or '회사 자료가 없어 만들지 않음')
     warn, n = [], 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)
@@ -551,7 +668,7 @@ def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
             continue
         r = rel.as_posix()
         path = '/' + (r[:-len('index.html')] if r.endswith('index.html') else r)
-        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html') else None,
+        h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html', 'news/index.html', 'jobs/index.html', 'interview/index.html', 'company/list/index.html') else None,
                        guide_count=len(guides or []))
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1

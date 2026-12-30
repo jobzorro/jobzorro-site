@@ -15,6 +15,7 @@
 """
 
 import argparse
+import skill_icons
 PREVIEW = False   # --preview: 연봉·회사·놀이터 폴더 복사 생략 (직무사전 미리보기를 빨리 만들 때)
 import base64
 import datetime
@@ -594,7 +595,7 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible,a:focus-visibl
 .zf-outro { padding-bottom:30px; margin-bottom:30px; border-bottom:1px solid var(--hairline); }
 .zf-big { display:block; width:100%; height:auto; overflow:visible; }
 .zf-big text { font-family:"Archivo","Noto Sans KR",sans-serif; font-weight:900; font-size:150px; letter-spacing:-.04em; }
-.zf-big .o { fill:none; stroke:var(--ink); stroke-width:2; } .zf-big .s { fill:var(--ink); }
+.zf-big .o { fill:var(--paper); stroke:var(--ink); stroke-width:4; paint-order:stroke; } .zf-big .s { fill:var(--ink); }
 .zf-slogan { margin:20px 0 0; font-size:15px; color:var(--ink-soft); line-height:1.7; }
 .zf-made { display:inline-block; margin-top:6px; font-size:13px; font-weight:700; color:var(--ink); }
 .zf { border-top-color:var(--hairline); }
@@ -697,12 +698,16 @@ def ticker_items(data: dict) -> dict:
         "hub": comp[:1] + sal[:1] + jobs + news[:1] + ["연봉 놀이터 · 오늘의 게임 6개"] + sal[1:] + tail,   # 연구소 입구: 문 순서(회사·연봉·직무·뉴스) 그대로
         "home": jobs + ["회사명·실명 없이 업종과 연차로만"] + sal[:1] + comp + news[:1] + tail,
         "news": news + ["주간 · 월간 랭킹"] + jobs[:1] + sal[:1] + comp[:1] + tail,
-        "zorro": ["함께한 합격자 1,100+", "재무제표로 뜯어보는 기업분석", "생생 면접 스크립트", "1:1 첨삭 · 질의응답 · 관리", "상담은 무료"]
+        "zorro": ["이직 합격 750+ · 신입 합격 350+", "재무제표로 뜯어보는 기업분석", "생생 면접 스크립트", "1:1 첨삭 · 질의응답 · 관리", "상담은 무료"]
                  + jobs[:1] + sal[:1] + comp[:1] + news[:1] + tail[:1],
     }
 
 
 html_escape = _html.escape
+
+
+# 2026-12-28 홈 취업뉴스에 걸지 않는 정치 공방 기사 (news-collector/classifier.py POLITICS 낱말 + 국회·정치권)
+NEWS_POLITICS = re.compile(r"국힘|국민의힘|민주당|혁신당|與|(?<![가-힣])野|(?<![가-힣])여야(?![가-힣])|필리버스터|필버|탄핵|李|이재명|대통령|당대표|원내대표|국회|정치권")
 
 
 def hub_numbers(data: dict) -> dict:
@@ -726,10 +731,13 @@ def hub_numbers(data: dict) -> dict:
     if arch:
         try:
             d = json.loads(Path(arch[-1]).read_text(encoding="utf-8"))
-            arts = [a for s in d.get("sections", []) for a in s.get("articles", []) if a.get("title")]
+            arts = [dict(a, _sec=s.get("key")) for s in d.get("sections", []) for a in s.get("articles", []) if a.get("title")]
             out["newsDate"], out["newsN"] = d.get("date", Path(arch[-1]).stem), len(arts)
             seen = set()
-            for a in sorted(arts, key=lambda a: a.get("score", 0), reverse=True):
+            # 2026-12-28 대표: 정치 공방 기사는 홈에 걸지 않고, 3건 중 1건은 채용 칸 기사로
+            top = [a for a in sorted(arts, key=lambda a: a.get("score", 0), reverse=True) if not NEWS_POLITICS.search(a["title"])]
+            hire = next((a for a in top if a["_sec"] == "hiring"), None)
+            for a in ([hire] if hire else []) + top:
                 ttl = re.sub(r"\s+", " ", a["title"]).strip()
                 if ttl not in seen:
                     seen.add(ttl); out["news"].append({"title": ttl, "source": a.get("source", "")})
@@ -1390,6 +1398,8 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
     # 1) 직무사전
     #    전체 JSON(1.1MB)은 site/data/jobs.json 으로 따로 두고 상세 패널이 첫 클릭 때 한 번 받아 간다.
     #    페이지에는 카드·필터·검색에 쓰는 슬림 버전(slim_job)만 박아 첫 로딩 HTML 을 250KB 아래로 유지한다.
+    for j in data["jobs"]:
+        j["ski"] = skill_icons.keys(j)   # 2026-12-30 역량 아이콘 이름표 (뜨는 창 template.html skillsHtml 이 읽는다)
     full_payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     data["meta"]["dataVersion"] = hashlib.md5(full_payload.encode("utf-8")).hexdigest()[:8]   # JS 가 ?v= 로 붙여 CDN 캐시를 무효화
     (out_dir / "data").mkdir(parents=True, exist_ok=True)
@@ -1423,7 +1433,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
         # 2026-10-27 사용자: 카톡 미리보기를 섹션마다 다른 그림·이야기로 (오른쪽 그림 art)
         n_sal = _salary_count()
         seo.og_image(share / "og-news.png", "오늘의\n취업뉴스", "채용·이직·기업·고용 뉴스를 매일 아침 고르고\nZorro의 한마디를 붙입니다", "취업뉴스", "매일 아침 고른", art="news")
-        seo.og_image(share / "og-zorro.png", "취업조로는?", "13년 현업 · 16년 컨설팅 · 합격자 1,100명+\n신입·중고신입·경력이직 1:1 맞춤 컨설팅", "취업조로는?", "합격의 길로 이끕니다", art="zorro")
+        seo.og_image(share / "og-zorro.png", "취업조로는?", "13년 현업 · 16년 컨설팅 · 이직 750+ · 신입 350+\n신입·중고신입·경력이직 1:1 맞춤 컨설팅", "취업조로는?", "합격의 길로 이끕니다", art="zorro")
         seo.og_image(share / "og-salary.png", "내 연차면\n얼마 받을까", f"회사 {n_sal} 곳의 사원~부장 추정 연봉\n업계 순위 · 연봉 계산기", "연봉 연구소", "그 회사,", art="salary")
         seo.og_image(share / "og-company.png", "이직할까 말까\n내 상황으로", "연차·연봉을 넣으면 평점·연봉·재무를 보고\n갈지 말지 Zorro가 정해 드려요", "회사 판단 연구소", "합격한 그 회사, 나라면?", art="company")
         seo.og_image(share / "og-play.png", "오늘의 도전\n연봉 놀이터", "연봉 줄서기 · 스무고개 퀴즈 · 연봉 스나이퍼\n매일 순위와 명예의 전당", "연봉 연구소 · 연봉 놀이터", "답답할 땐 게임으로 기분풀자", art="play")
@@ -1477,6 +1487,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
                 .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
                 .replace("/*__FAB__*/", fab_html("../"))
                 .replace("/*__ALL_JOBS__*/", all_jobs_html(data, "../"))
+                .replace("/*__SKI__*/{}", json.dumps(skill_icons.P, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
                 .replace("/*__ROOT__*/", "../")   # 2026-11-11: 직무 사전이 /jobs/ 로 옮겨져 사이트 루트는 한 칸 위
                 # 상단 띠 숫자: 직무·인터뷰가 늘면 자동으로 바뀐다
                 .replace("/*__N_DOCS__*/", f'{data["meta"].get("sourceDocs", 0):,}')
@@ -1525,7 +1536,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
     z = (BASE / "template_zorro.html").read_text(encoding="utf-8")
     z = z.replace("/*__TICKER__*/", ticker_spans(TICK["zorro"]))
     z = z.replace("/*__SEO__*/", seo.seo_head(base_url, "취업조로와 함께하기 — 신입·중고신입·경력이직·선퇴사자 취업 컨설팅" + TITLE_TAIL,
-        "누가 봐도 뽑고 싶은 인재의 비밀, 취업조로. 컨설팅 16년 차·합격자 1,100명 이상. 신입·중고신입·경력 이직·선퇴사자 맞춤 컨설팅과 무료 상담 신청 방법.",
+        "누가 봐도 뽑고 싶은 인재의 비밀, 취업조로. 컨설팅 16년 차·이직 합격 750명+·신입 합격 350명+. 신입·중고신입·경력 이직·선퇴사자 맞춤 컨설팅과 무료 상담 신청 방법.",
         "zorro/", og_zorro, [seo.person_ld(base_url), seo.org_ld(base_url, COMPANY), seo.breadcrumb_ld(base_url, [(SITE_NAME, ""), ("취업조로와 함께하기", "zorro/")])]))
     avatar = ASSETS / "profile.jpg"
     if not avatar.exists() and (ASSETS / "profile_web.jpg").exists():
@@ -1544,26 +1555,22 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
             (ASSETS / "profile_web.jpg").write_bytes(buf.getvalue())
     else:
         avatar_html = '<div class="ph"><b>😎</b>프로필 사진 자리<br>(assets/profile.jpg 를 넣으면 표시됩니다)</div>'
-    z = (z.replace("/*__SHARED_CSS__*/", SHARED_CSS)
-          .replace("/*__NAV__*/", nav_html("zorro/index.html", "../", logo_nav))
-          .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
-          .replace("/*__FAB__*/", fab_html("../"))
-          .replace("/*__APPLY__*/", "../" + APPLY)
-          .replace("/*__KAKAO_OPEN__*/", site_cfg.get("kakaoOpen", "https://open.kakao.com/me/zorro"))
-          .replace("/*__EVIDENCE__*/", f"{n_evidence:,}")
-          .replace("/*__JOBS__*/", str(n_jobs))
-          .replace("/*__AVATAR__*/", avatar_html))
-    # 2026-11-03: 상황별 그림 4장도 base64(약 210KB) 대신 webp 파일 + loading="lazy"
-    from io import BytesIO as _BIO
-    from PIL import Image as _Img
-    for key in ("new", "old", "change", "quit"):
-        _im = _Img.open(ASSETS / f"ill_{key}.png"); _b = _BIO(); _im.save(_b, "WEBP", quality=82, method=6)
-        _fn = _hashed(out_dir / "assets" / "zorro", f"ill_{key}", ".webp", _b.getvalue())
-        z = (z.replace(f"/*__ILL_{key.upper()}__*/", f"../assets/zorro/{_fn}")
-              .replace(f"/*__ILL_{key.upper()}_WH__*/", f' width="{_im.width}" height="{_im.height}"'))
-    (out_dir / "zorro").mkdir(exist_ok=True)
-    (out_dir / "zorro" / "index.html").write_text(z, encoding="utf-8")
-    print(f"취업조로와 함께하기 -> {out_dir / 'zorro' / 'index.html'}")
+    # 2026-12-29 홈페이지(아임웹) 이전 1~3단계: '취업조로는?' 영역은 zorro_pages.py 틀 + data/zorro.json 글로 만든다
+    #   /zorro/ (지금 취업조로는?) · /zorro/recruit-new|recruit-old|turnover-change|turnover-quit/ (네 과정) · /biz/ (기업 서비스)
+    #   옛 template_zorro.html 은 쓰지 않는다 (raw/backup/template_zorro_before_zorro_261229.html 에 백업)
+    import zorro_pages
+    _kakao = site_cfg.get("kakaoOpen", "https://open.kakao.com/me/zorro")
+    _zr = zorro_pages.build_all(out_dir, {
+        "base_url": base_url, "seo": seo, "company": COMPANY, "site_name": SITE_NAME, "title_tail": TITLE_TAIL,
+        "nav_html": lambda root: nav_html("zorro/index.html", root, logo_nav),
+        "footer_html": lambda root: footer_html(root, logo, ""),
+        "shared_css": SHARED_CSS, "apply": APPLY, "kakao": _kakao, "og": og_zorro,
+        "avatar": avatar_html.replace('src="../assets/', 'src="/assets/'),
+        "jobs": data["jobs"], "groups": gname,
+    })
+    print(f"취업조로는? 영역 -> {', '.join('/' + e for e in _zr['entries'])}")
+    if _zr["pending"]:
+        print(f"  zorro.json 확인 필요 {len(_zr['pending'])}건 (시안 빌드 ZORRO_DRAFT=1 에서만 화면에 표시): " + " / ".join(x.split(': ', 1)[0] for x in _zr["pending"][:6]) + (" …" if len(_zr["pending"]) > 6 else ""))
 
     # 2-1) 무료 상담 신청 폼: data/site.json 의 formEndpoint(Apps Script 웹앱)로 전송
     cfg_public = {"formEndpoint": site_cfg.get("formEndpoint", ""), "kakaoOpen": site_cfg.get("kakaoOpen", "https://open.kakao.com/me/zorro")}
@@ -1652,7 +1659,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = False) -> Non
     # 2026-11-03: 직무 133쪽·산업 19쪽·면접 쪽마다 박던 같은 CSS(약 62KB)를 assets/site.<해시>.css 하나로
     site_css = _hashed(out_dir / "assets", "site", ".css", css.encode("utf-8"))
     css_link = lambda root: f'<link rel="stylesheet" href="{root}assets/{site_css}">'
-    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
+    entries = [("", today, "daily", "1.0"), ("jobs/", updated, "weekly", "0.9"), ("news/", today, "daily", "0.9"), ("zorro/", updated, "monthly", "0.8"), ("zorro/recruit-new/", updated, "monthly", "0.7"), ("zorro/recruit-old/", updated, "monthly", "0.7"), ("zorro/turnover-change/", updated, "monthly", "0.7"), ("zorro/turnover-quit/", updated, "monthly", "0.7"), ("biz/", updated, "monthly", "0.5"), ("apply/", updated, "monthly", "0.6"), ("compare/", updated, "monthly", "0.6"), ("fit/", updated, "monthly", "0.7"), ]   # 2026-12-12 현직자 3분 인터뷰도 사이트맵에
     for j in data["jobs"]:
         jid = j["id"]
         if seo.fonts_available():

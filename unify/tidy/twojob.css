@@ -1,0 +1,8 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* ── 상단 ── */
+/* 상단: 설명 글을 빼고 제목 → 검색창 44px, 숫자 칸은 검색창과 아래 끝 맞춤 */
+.dz-here{display:none!important}
+.v2-hero .v2-search{margin-top:44px!important}
+@media(min-width:961px){.v2-hero .v2-stats{align-self:end!important;margin:0!important}}
+@media(max-width:640px){.v2-hero .v2-stats{margin-top:14px!important}.v2-hero .v2-search{margin-top:28px!important}}
+.v2-hero{padding-bottom:28px!important}@media(max-width:640px){.v2-hero{padding-bottom:12px!important}}

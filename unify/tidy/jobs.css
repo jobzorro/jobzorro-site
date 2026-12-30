@@ -1,0 +1,19 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 웹: 도구 태그 408개 → 두 줄 글, 자료 수 딱지 → 글자. 폰은 태그가 원래 숨겨져 있어 딱지만 바꾼다 */
+@media(min-width:768px){
+.card .tags{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:13.5px;line-height:1.6;color:var(--muted);padding:0!important}
+.card .tags li{display:inline!important;border:0!important;background:none!important;padding:0!important;margin:0!important;font-size:inherit!important;color:inherit!important;white-space:normal!important}
+.card .tags li+li::before{content:" · "}
+.card .en{display:none!important}
+.card .art{height:116px!important;min-height:0!important;aspect-ratio:auto!important}
+.card .art .kw{font-size:20px!important;line-height:1.05!important}}
+.card-foot .badge{background:none!important;color:var(--muted)!important;padding:0!important;border:0!important;font-weight:600!important;border-radius:0!important}
+.toggles .toggle{border:0!important;background:none!important;padding-left:0!important}
+.more-jobs{margin-top:28px!important;min-height:52px!important;border:1px solid var(--v-ink)!important;border-radius:12px!important;cursor:pointer}
+/* ── 상단 ── */
+/* 상단: 설명 글을 빼고 제목 → 검색창 44px, 숫자 칸은 검색창과 아래 끝 맞춤 */
+.dz-here{display:none!important}
+.v2-hero .v2-search{margin-top:44px!important}
+@media(min-width:961px){.v2-hero .v2-stats{align-self:end!important;margin:0!important}}
+@media(max-width:640px){.v2-hero .v2-stats{margin-top:14px!important}.v2-hero .v2-search{margin-top:28px!important}}
+.v2-hero{padding-bottom:28px!important}@media(max-width:640px){.v2-hero{padding-bottom:24px!important}}

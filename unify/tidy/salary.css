@@ -1,0 +1,10 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 신뢰도 표시·기간 딱지만 글자로. 회사 고르는 버튼과 안내 칸은 그대로 */
+.legend .gchip{background:none!important;border:0!important;box-shadow:none!important;outline:0!important;padding:0!important;color:var(--ink)!important;font-weight:800!important;border-radius:0!important}
+.slide .per{background:none!important;color:var(--muted)!important;padding:0!important;border:0!important;font-weight:600!important}
+/* ── 상단 ── */
+.dz-here{display:none!important}
+html body header.hero.hero div>label.search.search.search{margin-top:44px!important}
+header.hero.hero{padding-bottom:28px!important}
+@media(min-width:961px){header.hero dl.stats{align-self:end!important;margin:0!important}}
+@media(max-width:640px){header.hero dl.stats{margin-top:14px!important}html body header.hero.hero div>label.search.search.search{margin-top:28px!important}header.hero.hero{padding-bottom:24px!important}}

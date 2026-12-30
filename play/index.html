@@ -8,7 +8,7 @@
 <meta property="og:type" content="website"><meta property="og:site_name" content="취업조로"><meta property="og:title" content="연봉 놀이터 · 오늘의 도전"><meta property="og:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당."><meta property="og:url" content="https://job.jobzorro.kr/play/">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="연봉 놀이터 · 오늘의 도전"><meta name="twitter:description" content="회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당.">
 <script>window.__playD = fetch('data/play.json', { cache: 'no-cache' }).then(function (r) { return r.json(); });</script>
-<link rel="modulepreload" href="./play_core.js?v=d5138de1c0"><link rel="preload" as="script" href="js/core.b97b2bcfb7.js">
+<link rel="modulepreload" href="./play_core.js?v=95924ebb09"><link rel="preload" as="script" href="js/core.737e52bff6.js">
 <title>연봉 놀이터</title>
 <style>
 :root { --bg:#ffffff; --ink:#0b0b0b; --soft:#45483f; --muted:#6f7268; --line:#e4e6df; --line2:#cfd2c8; --fill:#f4f5f1; --acc:#c6ff3d; --acc-ink:#0b0b0b; --mark:#c6ff3d; --warn:#b4453a; --good:#3f7d00; --card:#ffffff;
@@ -1612,6 +1612,8 @@ button:not(:disabled):active, a.btn:active { transform:translateY(1px) scale(.97
 .gp .pxst { margin-left:3px; margin-right:3px; }
 .gp .cupbar .lv, .gp .over .lv { font-family:var(--px-font); font-weight:400; letter-spacing:.04em; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; animation:none !important; } .pick:hover:not(:disabled), .offer:hover:not(:disabled), button:not(:disabled):active, a.btn:active, .pick:not(:disabled):active, .offer:not(:disabled):active { transform:none; } }
+/* 12-27 주소(#line 등)로 바로 열 때 브라우저가 게임 상자 자리까지 내려 제목이 가리던 것 */
+#today, #sniper, #road, #cup, #line, #run { scroll-margin-top:400px; }
 </style>
 </head>
 <body>
@@ -1710,9 +1712,9 @@ button:not(:disabled):active, a.btn:active { transform:translateY(1px) scale(.97
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <script type="module">
-import * as PC from './play_core.js?v=d5138de1c0';
+import * as PC from './play_core.js?v=95924ebb09';
 window.PC = PC; window.D = await window.__playD;
-const s = document.createElement('script'); s.src = 'js/core.b97b2bcfb7.js'; document.head.appendChild(s);
+const s = document.createElement('script'); s.src = 'js/core.737e52bff6.js'; document.head.appendChild(s);
 </script>
 
 </body>

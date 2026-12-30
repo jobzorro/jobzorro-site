@@ -179,10 +179,17 @@ LOCAL_PR = re.compile(
 LOCAL_EXEMPT = re.compile(r"서울시|경기도|정부|노동부|고용노동부|기획재정부|교육부|산업부|중기부|통계청|대통령")
 FOREIGN_STAT = re.compile(
     r"(?:美|日|中|英|獨|유럽|미국|일본|중국|호주|독일|프랑스|스리랑카|대만|인도|태국)[\s,]*(?:실업률|고용률|일자리|노동시장|취업률|공무원)")
+# 2026-12-27 점검: 다른 나라 안의 채용 이야기(베트남 IT 채용시장, 日 기업 채용 축소)는 우리 독자가 지원할 자리가 아니다 (−8). 한국 청년·국내 기업이 얽힌 기사는 그대로
+FOREIGN_JOB = re.compile(
+    r"(?:美|日|中(?!企|小)|英|獨|미국|일본|중국|영국|독일|프랑스|유럽|베트남|인도네시아|태국|대만|인도|호주)[^…]{0,16}(?:채용|신입|초봉|취업|입사)")
+FOREIGN_OK = re.compile(r"한국|국내|우리나라|코리아|취준생|삼성|현대|기아|SK|LG|롯데|한화|포스코|CJ|네이버|카카오|쿠팡|주재원|해외 ?취업")
 PR_TRAINING = re.compile(r"(?:인재|인력|전문인력)\s*양성")
 TRAINING_HOST = re.compile(r"대학|대학교|연구원|협약|재단|진흥원|공단|시청|군청|도청")
 # '구조조정'이 사람 자르는 얘기가 아니라 부실기업 정리·금융 얘기일 때 (−8)
 FALSE_FRIEND = re.compile(r"구조조정기업|구조조정 펀드|구조조정 평가|기업 구조조정|부실기업|기업가치|재도약 지원|기보|유암코|캠코|채권단|산업은행|교육청")
+
+# 2026-12-28 대표: 정치 공방 기사 — 지면에는 하루 1건까지(collect_news.bucketize), 홈 3건에는 안 건다(build.py NEWS_POLITICS 와 같은 낱말)
+POLITICS = re.compile(r"국힘|국민의힘|민주당|혁신당|與|(?<![가-힣])野|(?<![가-힣])여야(?![가-힣])|필리버스터|필버|탄핵|李|이재명|대통령|당대표|원내대표|국회의원")
 
 # 통계 수치가 들어간 제목은 신뢰도가 높다 → 보너스
 NUMBER_PATTERN = re.compile(r"\d+[\.,]?\d*\s*(%|명|만|억|조|건|개|위|배|포인트)")
@@ -268,6 +275,8 @@ def classify_detail(title, body="", source_bonus=0, today=None):
         adj["지자체"] = -8
     if FOREIGN_STAT.search(title):
         adj["해외지표"] = -6
+    if FOREIGN_JOB.search(title) and not FOREIGN_OK.search(title):
+        adj["해외채용"] = -8
     if PR_TRAINING.search(title) and TRAINING_HOST.search(title):
         adj["양성홍보"] = -8
     if FALSE_FRIEND.search(title):

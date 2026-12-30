@@ -1,0 +1,11 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* 판정 바뀐 회사: 제목·검색 칸과 왼쪽 줄 맞추기. 이전 판정은 글자, 바뀐 판정만 알약. 이동용 알약 7개는 글자 */
+@media(min-width:768px){.intro{display:block!important}.intro,.chg{max-width:none!important;width:100%!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box!important}}
+.chg-v em:first-child{border-color:transparent!important;background:none!important;color:var(--muted)!important;padding-left:0!important;padding-right:0!important}
+.picks .pill,.lists a{border:0!important;background:none!important;padding:6px 0!important;margin-right:14px}
+.lists a{text-decoration:underline;text-underline-offset:4px}
+/* ── 상단 ── */
+.dz-here{display:none!important}
+.hero-grid form.search{margin-top:44px!important}
+@media(max-width:640px){.hero-grid dl.stats{margin-top:14px!important}.hero-grid form.search{margin-top:28px!important}}
+@media(min-width:961px){.hero-grid dl.stats{align-self:start!important;margin-top:48px!important}}

@@ -36,7 +36,7 @@ from dotenv import load_dotenv
 
 import ai_brief
 import gnews
-from classifier import SECTIONS, classify, slots as section_slots, is_season
+from classifier import SECTIONS, classify, slots as section_slots, is_season, POLITICS
 from sources import all_feeds, source_bonus
 
 # Windows 콘솔에서 한글이 깨지지 않도록
@@ -304,6 +304,18 @@ def _story_sig(title):
     return grams, words, _subject(title), _story_tokens(title)
 
 
+# 2026-12-27 점검: 같은 신문이 같은 날 비슷한 이야기를 나눠 쓴 것 ('대리직 버리고 신입사원으로' · '車 5년경력 버리고 하이닉스 신입으로')은
+#   제목 낱말이 거의 안 겹쳐 따로 실렸다 → 같은 신문이고 두 제목에 같은 '동작 + 신입' 꼴이 있으면 한 사건으로 본다
+STORY_MOVE = re.compile(r"(버리고|그만두고|때려치우고|내려놓고|떠나|포기하고).{0,14}(신입|공무원|공기업|창업)")
+
+
+def _same_move(a, b):
+    if a.get("source") != b.get("source"):
+        return False
+    ma, mb = STORY_MOVE.search(a["title"]), STORY_MOVE.search(b["title"])
+    return bool(ma and mb and ma.group(2) == mb.group(2))
+
+
 def cluster_near_duplicates(articles):
     """
     같은 사안을 다른 제목으로 쓴 기사를 하나로 묶는다.
@@ -317,7 +329,7 @@ def cluster_near_duplicates(articles):
         if not grams:
             continue
         sig = (grams, words, _subject(a["title"]), _story_tokens(a["title"]))
-        leader = next((k for k, s in zip(kept, sigs) if _same_story(sig, s)), None)
+        leader = next((k for k, s in zip(kept, sigs) if _same_story(sig, s) or _same_move(a, k)), None)
         if leader is not None:
             related = leader["related"]
             if len(related) < MAX_RELATED and a["source"] != leader["source"]:
@@ -361,6 +373,9 @@ def bucketize(articles):
                     key=lambda x: (x["score"], x["published"]), reverse=True)
     # 상위권만 비교하면 충분하다 (어차피 그 아래는 지면에 안 나간다)
     ranked = cluster_near_duplicates(ranked[:180]) + ranked[180:]
+    pol = [a for a in ranked if POLITICS.search(a["title"])]   # 정치 공방 기사는 점수 높은 1건만
+    drop = {id(a) for a in pol[1:]}
+    ranked = [a for a in ranked if id(a) not in drop]
 
     buckets = {s["key"]: [] for s in SECTIONS}
     for a in ranked:

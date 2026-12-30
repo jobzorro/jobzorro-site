@@ -1,0 +1,6 @@
+/* 2026-12-30 화면 정리 (대표 "나머진 그대로 고고고"). 끄기: unify.py TIDY_ON = False */
+/* ── 상단 ── */
+.dz-here{display:none!important}
+@media(min-width:961px){header.hero dl.hstats{align-self:end!important;margin:0!important}}
+@media(max-width:640px){header.hero dl.hstats{margin-top:14px!important}}
+header.hero.hero{padding-bottom:28px!important}@media(max-width:640px){header.hero.hero{padding-bottom:24px!important}}

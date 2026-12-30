@@ -1,0 +1,540 @@
+{
+  "title": "CAREER BRIEFING",
+  "date": "2026-12-29",
+  "generated_at": "2026-12-29 07:56",
+  "stats": {
+    "collected": 2175,
+    "deduped": 2024,
+    "recent": 794,
+    "fresh": 743,
+    "relevant": 69,
+    "published": 20,
+    "feeds": 30,
+    "dead_feeds": []
+  },
+  "sections": [
+    {
+      "key": "hiring",
+      "name": "채용 시즌·공고",
+      "en": "HIRING NOW",
+      "desc": "대기업·계열사·중견·외국계·공기업이 지금 사람을 뽑는 공고와 일정",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "Sh수협은행, 하반기 신입 공개채용…다음달 6일까지 서류접수",
+          "lead": "(서울=연합뉴스) 채새롬 기자 = Sh수협은행은 2026년도 하반기 신입 행원을 공개 채용한다고 28일 밝혔다.",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261228112900002",
+          "source": "연합뉴스",
+          "published": "2026-12-28 15:26",
+          "score": 32,
+          "keywords": [
+            "서류접수",
+            "공개채용",
+            "채용",
+            "신입"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "Sh수협은행이 신입 행원 공채 서류를 다음달 6일까지 접수한다.",
+          "ai_why": "금융권 노리는 신입은 지금 바로 쓰세요. 연말 공고는 경쟁자들이 방심할 때라 오히려 기회거든요?",
+          "ai_tags": [
+            "영업"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "대기업 내년 R&D 채용 축소 전망…'AI 인력 대체' IT서 가속",
+          "lead": "(서울=연합뉴스) 박건희 기자 = 내년 국내 중소·중견기업의 연구개발(R&D) 투자와 연구인력은 모두 늘었지만 대기업 투자와 채용 규모는...",
+          "summary": "",
+          "url": "https://www.yna.co.kr/view/AKR20261228151900017",
+          "source": "연합뉴스",
+          "published": "2026-12-28 18:52",
+          "score": 21,
+          "keywords": [
+            "채용",
+            "대기업"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "내년 대기업 R&D 채용은 줄고 IT에서 AI 인력 대체가 빨라질 전망이다.",
+          "ai_why": "개발 신입은 대기업만 보지 말고 중견·중소 R&D도 함께 준비하세요. 연구인력이 늘어난 쪽은 거기거든요.",
+          "ai_tags": [
+            "개발",
+            "기획"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "SK텔레콤 임직원수 5000명 깨졌다…AI 중심 인력구조 재편",
+          "lead": "SK텔레콤 임직원 수가 8년 만에 5000명 아래로 내려갔다.",
+          "summary": "SK텔레콤은 내년부터 신규 채용을 늘려 인공지능(AI) 사업 중심으로 인력 구조를 다시 짠다는 구상이다. 28일 국민연금공단 국민연금 가입자 데이터를 분석한 결과 SK텔레콤 임직원 수는 올해 11월 기준 4982명으로 집계됐다. 올해 1월과 비교하면 126명 감소했다. SK텔레콤 국민연금 가입자가 5000명을 밑돈 것은 2018년 이후 처음이다. SK텔레콤 임직원수는 2017년까지",
+          "url": "https://www.etnews.com/20261228000282",
+          "source": "전자신문",
+          "published": "2026-12-28 14:18",
+          "score": 18,
+          "keywords": [
+            "SK"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "SK텔레콤 임직원이 8년 만에 5000명 아래로 줄었고 AI 중심 재편에 나선다.",
+          "ai_why": "신규 채용을 늘린다니 AI 역량 갖춘 신입은 공고를 준비하세요. 40대 재직자는 직무 전환 계획부터 세우셔야 합니다.",
+          "ai_tags": [
+            "개발",
+            "인사"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "베트남 IT업계, ‘신입사원 대신 AI’…신규 채용 잇따라 축소",
+          "lead": "베트남 IT 업계에서 인공지능(AI) 사용이 늘면서 신입 채용에 대한 수요가 감소 중인 것으로 나타났다.",
+          "summary": "한 현지 채용 플랫폼의 조사에서는 응답한 IT기업 중 절",
+          "url": "https://www.insidevina.com/news/articleView.html?idxno=44837",
+          "source": "인사이드비나",
+          "published": "2026-12-28 09:00",
+          "score": 14,
+          "keywords": [
+            "신입사원",
+            "신규 채용",
+            "채용",
+            "신입"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "베트남 IT기업들이 AI 활용을 늘리며 신입 채용을 줄이고 있다.",
+          "ai_why": "해외도 같은 흐름입니다. 개발 신입은 AI를 잘 쓰는 사람이라는 걸 포트폴리오로 증명하도록 준비하세요.",
+          "ai_tags": [
+            "개발"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "moves",
+      "name": "이직·연봉·HR",
+      "en": "MOVES & PAY",
+      "desc": "경력직 수요, 연봉·성과급, 희망퇴직, 평가·승진, 면접과 채용 프로세스의 변화",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "[단독] “저기는 성과급 520% 준대요”…눈치싸움 시작된 ‘호실적’ 은행권",
+          "lead": "신한銀, 성과급 520% 축포 쏘자 역대급 실적 다른 은행원도 기대 작년 350%보다",
+          "summary": "최대 170%P ↑ 대신 임금인상률은 3%로 제한해",
+          "url": "https://www.mk.co.kr/news/economy/12244487",
+          "source": "매일경제",
+          "published": "2026-12-28 18:48",
+          "score": 24,
+          "keywords": [
+            "성과급"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "신한은행 성과급 520% 소식에 다른 은행원들의 기대감도 커지고 있다.",
+          "ai_why": "은행 경력직은 성과급만 보고 움직이지 마세요. 임금인상률이 3%로 묶였으니 기본급 기준으로 비교하셔야 하거든요?",
+          "ai_tags": [
+            "재무",
+            "인사"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "[단독] 신한은행 성과급 520%+α 역대최대…170%P 뛰었다",
+          "lead": "지난해 350%서 올해 520%로 일반직 임금 인상률 3%로 하향 30일 성과급 150%는 우선지급 전직원 추가격려금도 별도 지급",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/economy/12243923",
+          "source": "매일경제",
+          "published": "2026-12-28 09:54",
+          "score": 24,
+          "keywords": [
+            "성과급"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "신한은행 성과급이 350%에서 520%로 늘고 임금 인상률은 3%로 낮아졌다.",
+          "ai_why": "실적 좋은 회사가 좋은 회사입니다. 금융권 지망 신입은 은행 실적 흐름을 지원동기에 녹이도록 준비하세요.",
+          "ai_tags": [
+            "재무",
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "퇴사 후 전업투자 나서 2억 굴린 20대 女…웃은 건 1년 뿐이었다",
+          "lead": "韓 1인가구 평균 연소비 2100만원전업투자 투자원금 2억으로 가정땐매년 수익률 10%씩 달성해도 빠듯첫해 10% 손실땐 이듬해 39% 벌어야",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/economy/12244375",
+          "source": "매일경제",
+          "published": "2026-12-28 17:35",
+          "score": 21,
+          "keywords": [
+            "퇴사"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "퇴사 후 전업투자는 매년 10% 수익을 내도 생활비 감당이 빠듯하다는 분석이다.",
+          "ai_why": "재직자분들, 선퇴사 후 투자는 말리겠습니다. 월급이 가장 안정적인 수익률이니 회사 다니며 환승을 준비하세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "삼성바이오 노사, 교섭 1년만에 임단협 잠정합의…\"쟁의 중단\"",
+          "lead": "(서울=연합뉴스) 한민구 기자 = 삼성바이오로직스[207940] 노사가 2026년 임금·단체협약(임단협) 잠정합의안을 마련했다.",
+          "summary": "지난해 12월 ...",
+          "url": "https://www.yna.co.kr/view/AKR20261228141700017",
+          "source": "연합뉴스",
+          "published": "2026-12-28 18:49",
+          "score": 20,
+          "keywords": [
+            "임단협",
+            "노사"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "[속보] 삼성바이오 노사 잠정합의…조합원 투표 진행",
+              "source": "매일경제",
+              "url": "https://www.mk.co.kr/news/society/12244480"
+            }
+          ],
+          "ai_line": "삼성바이오로직스 노사가 교섭 1년 만에 임단협 잠정합의안을 마련했다.",
+          "ai_why": "노사 리스크가 걷히면 채용 계획도 다시 돌아갈 여지가 생깁니다. 바이오 지망생은 공고를 기다리며 준비하세요.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        },
+        {
+          "rank": 5,
+          "title": "원청에 매일수록 낮아지는 임금…하청업체 직원 연봉 최대 695만원 차이",
+          "lead": "특정 원청 한 곳에 거래 의존도가 높거나 거래처가 적은 하청업체일수록 임직원의 임금이 낮은 것으로 나타났다.",
+          "summary": "거래하는 원청 업체가 적을수록 하청업체의 임금도 낮았다. 거래하는 원청이 5개 이하인 하청업체의 연평균 급여는 4644만원으로, 31개 이상인 업체보다 849만원 적었다.",
+          "url": "https://www.khan.co.kr/article/202612281715001/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-28 17:15",
+          "score": 20,
+          "keywords": [
+            "연봉"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "거래 원청이 5개 이하인 하청업체 연봉은 31개 이상보다 849만원 적다.",
+          "ai_why": "협력사 지원하는 신입은 거래처 수부터 확인하세요. 한 곳에 매인 회사는 연봉도 미래도 원청이 정하거든요.",
+          "ai_tags": [
+            "구매",
+            "재무"
+          ]
+        },
+        {
+          "rank": 6,
+          "title": "원청 의존도 클수록…작아지는 하청 연봉",
+          "lead": "특정 원청 한 곳에 거래 의존도가 높거나 거래처가 적은 하청업체일수록 임직원의 임금이 낮은 것으로 나타났다.",
+          "summary": "거래하는 원청업체가 적을수록 하청업체의 임금도 낮았다. 거래하는 원청이 5개 이하인 하청업체의 연평균 급여는 4644만원으로, 31개 이상인 업체보다 849만원 적었다.",
+          "url": "https://www.khan.co.kr/article/202612282041025/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news",
+          "source": "경향신문",
+          "published": "2026-12-28 20:41",
+          "score": 17,
+          "keywords": [
+            "연봉"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "원청 의존도가 높고 거래처가 적은 하청업체일수록 임금이 낮게 나타났다.",
+          "ai_why": "이직 준비하는 경력자는 사업보고서에서 매출처 집중도를 보세요. 회사가 직무보다 중요하다는 게 숫자로 나옵니다.",
+          "ai_tags": [
+            "재무",
+            "기획"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "company",
+      "name": "기업·산업 레이더",
+      "en": "COMPANY WATCH",
+      "desc": "실적·적자·사업재편·증설·폐점 — 지원해도 되는 회사인지 가르는 신호",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "워크아웃 대신 회생…대동 M&A 험로 예고",
+          "lead": "워크아웃은 금융채무만 조정협력사 납품대금은 정상 지급회생 신청땐 영업차질 불가피\"정상화 협의에 적극 나설 것\"",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12244385",
+          "source": "매일경제",
+          "published": "2026-12-28 17:36",
+          "score": 35,
+          "keywords": [
+            "M&A",
+            "회생",
+            "워크아웃"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "[현장] 대동, 회생 심문서 \"자율 구조조정 기간 내 M&A 성사시키겠다\"",
+              "source": "뉴시스",
+              "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1JejludWhCa3BUNzN3U2c3OE5ub3pDQnFBOXlqU21tRVNxQ2d6NWRXQVdBbFFtTWgtVS1fSm13VDZrNnJveTJ1SVdLcUtuZXM2YVAtMDdmSkJKQm9zOTE3WdIBeEFVX3lxTFBzMkptNExHTVRNdnRYdENQOHBXdzU5ZVZfVW5YRjNSdzhYRU9Rc1lZb1NZVUd3ZEhZRHplR2VzaXVJQjQ1QmZEYmNLTDNzQ1lnN3BSZUE5VmxKeld5Z0tNNjV0a3lYMld3dHlEd3c2RnlrNWVHUkR4aQ?oc=5"
+            }
+          ],
+          "ai_line": "대동이 워크아웃 대신 회생을 택하면서 M&A와 영업 차질이 예상된다.",
+          "ai_why": "지금 대동 지원은 기다리세요. 회생은 협력사 거래까지 흔들 수 있어 정상화 윤곽을 보고 움직여도 늦지 않습니다.",
+          "ai_tags": [
+            "재무",
+            "구매"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "“영업익 기대보다 1조 적을 수도”…그래도 현대차 목표가 49만원, 이유는 [오늘 나온 보고서]",
+          "lead": "원자재 가격 상승·원화 강세에 4분기 영업익 예상치 밑돌아도 휴머노이드·SDV 상용화 여부 주가에 더욱 큰 영향 미칠 것",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12243880",
+          "source": "매일경제",
+          "published": "2026-12-28 09:12",
+          "score": 30,
+          "keywords": [
+            "영업익",
+            "현대차"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "현대차 4분기 영업익이 예상을 밑돌 수 있지만 목표가 49만원이 제시됐다.",
+          "ai_why": "단기 실적보다 휴머노이드·SDV가 방향입니다. 현대차 지망 신입은 이 키워드로 직무 이해를 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "개발"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "[2027 신년기획] 모든 대만 상장사는 월매출 공시 … 배당성향 韓보다 10%P 높아",
+          "lead": "대만 증시의 힘은 주주환원실적 낱낱이 밝혀 투자판단 도와대만 AI인프라 기업 델타전자정관 고쳐 배당 하한 못박아주주 권익침해 논란 중복상장대만, 모회사 실적 따져 심사",
+          "summary": "",
+          "url": "https://www.mk.co.kr/news/stock/12244434",
+          "source": "매일경제",
+          "published": "2026-12-28 17:45",
+          "score": 27,
+          "keywords": [
+            "매출",
+            "상장"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "대만 상장사는 월매출을 공시하고 배당성향이 한국보다 10%P 높다.",
+          "ai_why": "재무·IR 지망생은 주주환원 이슈를 공부해 두세요. 면접에서 밸류업 질문이 나오면 대만 사례가 좋은 무기거든요.",
+          "ai_tags": [
+            "재무"
+          ]
+        },
+        {
+          "rank": 4,
+          "title": "네이버·카카오, 올해 '역대 최대 매출' 전망…새해 AI 사업 성과가 관건",
+          "lead": "네이버와 카카오가 올해 나란히 역대 최대 매출을 기록할 것으로 전망됐다.",
+          "summary": "다만 인공지능(AI) 인프라 사업에 대규모 투자를 단행한 네이버와 경영 효율화에 집중한 카카오의 수익성은 엇갈릴 것으로 보인다. 새해 양사 모두 AI 사업으로 실질적인 수익을 창출하는 것이 과제로 제기된다. 28일 금융정보업체 에프앤가이드에 따르면 네이버의 올해 연간 매출 컨센서스(증권사 실적 전망치 평균)는 13조6870억원으로 집계됐다. 지난해 12조350억원과 비교해",
+          "url": "https://www.etnews.com/20261228000262",
+          "source": "전자신문",
+          "published": "2026-12-28 15:30",
+          "score": 27,
+          "keywords": [
+            "매출",
+            "카카오",
+            "네이버"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "네이버·카카오가 올해 나란히 역대 최대 매출을 낼 것으로 전망된다.",
+          "ai_why": "둘 다 지원할 만한 회사입니다. 다만 투자형과 효율형으로 갈렸으니 경력자는 본인 성향에 맞춰 골라 준비하세요.",
+          "ai_tags": [
+            "기획",
+            "개발"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "macro",
+      "name": "고용지표·정책",
+      "en": "MACRO",
+      "desc": "통계청 고용동향, 청년고용, 최저임금·실업급여, 노동법 — 시장 전체의 온도",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "당정, 청년 일자리 확대 총력전…청년들 “고용·창업 보호책 마련해야”",
+          "lead": "더불어민주당과 정부가 청년 일자리 확대를 위해 정책적 역량을 집중하기로 했다.",
+          "summary": "조희대 대법원장 탄핵 추진과 한준호 행정안전부 장관 임명 등을 둘러싸고 청년층의 민심 이반이 이어지는 가운데 일자리 문제를 전면에 내세워 민심 회복에 나선 모습이다. 김민석 민주당 대표는 28일 국회 의원회관에서 열린 청년 일자리 정책 당·정·청년 연석회의에서 “청년들에게 가장 중요하고 시급한 문제는 뭐니 뭐니 해도 일자리”라며 “청년들이 더 많은 취업 기회와 일 경",
+          "url": "https://www.etnews.com/20261228000219",
+          "source": "전자신문",
+          "published": "2026-12-28 12:03",
+          "score": 29,
+          "keywords": [
+            "청년 일자리",
+            "일자리",
+            "고용",
+            "청년"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "당정, 청년 일자리 확대 총력…공공기관 채용 늘린다",
+              "source": "애드뉴스인천",
+              "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTFBuTkZCSTRyVkJiR01WWGx5aGwxX2hBZFpOcXE2SndMRFhXbW5IMUhEQzFrSGlTaFRkRjhiSTZxcVFfd2JheUc2a3E5eW1OOGV2d2Voa3c1a3NvaEtiWEN4OUNaNmVJb2ppRkQ0?oc=5"
+            },
+            {
+              "title": "당정, 청년 연석회의 열고 일자리 확대 논의… 고용 지원 강화·정년연장 여파 대응책 마련 총력",
+              "source": "로이슈",
+              "url": "https://news.google.com/rss/articles/CBMiekFVX3lxTE0wTnFZeFdycC1fWTVPd3B4Qk5wYXNIR1NaT1llakZsaTdDOFIzRVh6aVZlZ2hQYWJnVW5OM2lPMDJReHZFSnI2dTNFSUNJS2ZlRkcyODIzWlVsU3ZSS0ZMR2VhamQxV2E3Z0pOLTRPcVh6dTJKQnlvOG9R?oc=5"
+            },
+            {
+              "title": "당정, 청년 일자리 확대 총력…고용·소득 안전망 강화",
+              "source": "일간투데이",
+              "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE4yeE5EUU5xejY2QjBDbWt3U0ZQblhWcDhqbW1LTzIzSTFVbzI0RU9qdG1wV2JSRzJJM0R3cUdSNzRDcUJYUGktLUpLcEhQUXBRVW9iMHFGNi1MV1l0UVl2SExpOGE2OVZwa3NJ?oc=5"
+            }
+          ],
+          "ai_line": "당정이 청년 일자리 확대를 위해 정책 역량을 집중하기로 했다.",
+          "ai_why": "정책은 발표보다 공고가 중요합니다. 신입은 새해 청년 지원사업 공고를 놓치지 않게 알림부터 걸어 두세요.",
+          "ai_tags": [
+            "공통"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "청년 고용률 31개월째 하락…민주당·정부, 일자리 대책 ‘속도’",
+          "lead": "더불어민주당과 정부가 청년 일자리 확대를 위한 정책 마련에 속도를 내고 있다.인공지능(AI) 확산에 따른 산업구조 변화와 기업의 경력직 선호 현상으로 청년층의 취업 문턱이 높아지는 가운데 정년연장에 따른 세대 간 고용 갈등을 최소화하고 신규채용 여력을 확보하는 데 주력한다는 방침이다.",
+          "summary": "",
+          "url": "https://www.iusm.co.kr/news/articleView.html?idxno=1072067",
+          "source": "울산매일 - 울산최초, 최고의 조간신문",
+          "published": "2026-12-28 17:00",
+          "score": 28,
+          "keywords": [
+            "고용률",
+            "청년 고용",
+            "일자리",
+            "고용"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "31개월째 하락한 청년 고용률… 일자리 정책 실효성 시험대",
+              "source": "경인매일",
+              "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBEdlVlZkhQVm9jRTFpOWU1WDdJdjVwcGRGcF8yZG9NejhxbEhTYUI5c3kwcGFPTFNlcnZfY094VEZzanM5WlpxcHo3aTZXdHVzVVNDenNQUml5WEJHQkFLR09mX0RGcHV0?oc=5"
+            }
+          ],
+          "ai_line": "청년 고용률이 31개월째 떨어지자 당정이 일자리 대책에 속도를 낸다.",
+          "ai_why": "기업이 경력직을 선호하니 신입은 인턴·계약직이라도 실무 이력을 먼저 쌓으세요. 중고신입 전략이 현실적입니다.",
+          "ai_tags": [
+            "공통",
+            "인사"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "\"실무경험 청년 AI·첨단산업 재교육…'쉬었음 청년' 채용 기업에 세액공제\" [정책&인물]",
+          "lead": "조승환 여의도연구원장은 \"오늘의 신입사원을 키우지 않는 기업과 사회에는 내일의 숙련된 전문가도 없다\"면서 '쉬었음 청년' 문제 해결에 총력을 기울여야 한다고 강조했다.",
+          "summary": "",
+          "url": "https://www.fnnews.com/news/202612281746334380",
+          "source": "파이낸셜뉴스",
+          "published": "2026-12-28 17:46",
+          "score": 26,
+          "keywords": [
+            "쉬었음",
+            "정책",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "'쉬었음 청년'을 채용한 기업에 세액공제를 주자는 제안이 나왔다.",
+          "ai_why": "쉬고 있는 청년이라면 공백 해명보다 재교육 이력을 만드세요. 정책 논의가 실무경험 재교육 쪽으로 가고 있거든요.",
+          "ai_tags": [
+            "인사",
+            "공통"
+          ]
+        }
+      ]
+    },
+    {
+      "key": "future",
+      "name": "커리어의 변화",
+      "en": "CAREER SHIFT",
+      "desc": "AI가 바꾸는 직무, 40대 이후의 생존, 중장년 재이직, N잡과 멀티커리어",
+      "articles": [
+        {
+          "rank": 1,
+          "title": "이원진 삼성전자 VD사업부장 \"에이전틱 AI, TV 역사 전환점\"",
+          "lead": "삼성전자가 2027년을 'TV 역사의 전환점'으로 꼽았다.",
+          "summary": "'에이전틱(자율) AI'가 매개다.28일 이원진 삼성전자 영상디스플레이(VD)사업부장은 삼성전자 뉴스룸에 '에이전틱 AI 시대, TV의 새로운 역할'이라는 기고문을 공개했다.VD사업부는 TV가 주력이다. 삼성전자는 작년까지 20년 연속 TV 매출과 수량 선두다. 그러나 매출과 손익은 좋지 않다. 매출액은 연간 30조원에서 정체다. 영업이익은 VD사업부와 디지털어플라이언스(DA)사업부 합산 기준 지난 2분기부터 적자다.이 사업부장은 지난 5월 VD사업부를 맡았다. 2027년이",
+          "url": "https://www.techm.kr/news/articleView.html?idxno=158705",
+          "source": "테크M",
+          "published": "2026-12-28 19:41",
+          "score": 32,
+          "keywords": [
+            "사업부",
+            "삼성"
+          ],
+          "image": null,
+          "related": [
+            {
+              "title": "삼성전자 “에이전틱 AI가 TV 재정의할 것”…필요 예측·행위 대행 ‘초개인화 시청 경험’ 제공",
+              "source": "경향신문",
+              "url": "https://www.khan.co.kr/article/202612281549011/?utm_source=khan_rss&utm_medium=rss&utm_campaign=economy_news"
+            }
+          ],
+          "ai_line": "삼성전자 VD사업부가 에이전틱 AI를 앞세워 2027년을 TV 전환점으로 꼽았다.",
+          "ai_why": "적자 사업부의 반전 카드입니다. VD 지원자는 AI 전략이 실적으로 이어지는지 확인하며 기다리세요.",
+          "ai_tags": [
+            "기획",
+            "PM"
+          ]
+        },
+        {
+          "rank": 2,
+          "title": "IT업계서도 밀려나는 청년들…20대 취업자, 50대에 첫 역전",
+          "lead": "[세종=뉴시스]박광온 기자 = 정보통신(IT)업에 종사하는 20대 취업자 수가 처음으로 50대에 추월당한 것으로 나타났다.",
+          "summary": "특히 지난 6월 처음으로 역전된 이후 6개월째 이 같은 현상이 이어지고 있다.인공지능(AI) 확산과 경력직 중심의 채용 관행 등이 맞물리면서 미래 성장산업에서조차 청년층의 노동시장 진입이 어려워지는 모습이다. ◆정보통신업 20대 취업자..",
+          "url": "https://www.newsis.com/view/NISX20261228_0003926600",
+          "source": "뉴시스",
+          "published": "2026-12-29 07:00",
+          "score": 29,
+          "keywords": [
+            "취업자",
+            "청년"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "IT업 20대 취업자가 처음으로 50대에 추월당한 뒤 6개월째 이어지고 있다.",
+          "ai_why": "40대 개발자에겐 경력이 무기가 되는 신호입니다. AI 툴 활용 역량만 더해 재이직을 준비하세요.",
+          "ai_tags": [
+            "개발"
+          ]
+        },
+        {
+          "rank": 3,
+          "title": "[도산아카데미] 송인혁 유니크굿컴퍼니 대표, 내달 8일 AI 시대 조직 혁신 전략 강연",
+          "lead": "도산아카데미는 전자신문과 공동으로 새해 1월 8일 오후 6시30분 서울 강서구 시스원 마곡 사옥 세미나실에서 '제349회 스마트포럼'을 개최한다고 28일 밝혔다.",
+          "summary": "이번 스마트포럼에서는 송인혁 유니크굿컴퍼니 대표가 '나노벤처-AI 시대의 일하는 새로운 방식'을 주제로 강연한다. 송 대표는 삼성전자에서 소프트웨어(SW) 기획·개발을 담당한 뒤 인공지능(AI) 기반 경험 플랫폼 '리얼월드'를 선보인 기업가로, '나노 벤처'의 저자다. 송 대표는 강연",
+          "url": "https://www.etnews.com/20261228000439",
+          "source": "전자신문",
+          "published": "2026-12-29 07:00",
+          "score": 26,
+          "keywords": [
+            "AI 시대",
+            "AI"
+          ],
+          "image": null,
+          "related": [],
+          "ai_line": "송인혁 대표가 1월 8일 AI 시대 일하는 방식을 주제로 강연한다.",
+          "ai_why": "40대 기획자라면 이런 강연 하나쯤 들어 두세요. AI를 도구로 쓰는 감각이 다음 이직의 경쟁력이 됩니다.",
+          "ai_tags": [
+            "기획"
+          ]
+        }
+      ]
+    }
+  ],
+  "briefing": [
+    "오늘 지면은 대기업 R&D와 IT 업계에서 AI가 신입 자리를 줄이는 흐름이 국내외로 겹쳐 보이는 날입니다.",
+    "반면 신한은행 성과급, 네이버·카카오 실적처럼 잘 버는 회사와 회생에 들어간 회사는 확실히 갈리니, 직무보다 회사 실적을 먼저 보셔야 합니다.",
+    "금융권을 노리는 신입이라면 오늘 Sh수협은행 공고부터 열어 다음달 6일 마감 일정을 캘린더에 넣으세요."
+  ]
+}
