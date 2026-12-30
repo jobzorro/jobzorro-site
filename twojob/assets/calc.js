@@ -179,7 +179,7 @@
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
       'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
-      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe', 'sunday', 'closet', 'minigame'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -240,6 +240,11 @@
     if (meta.calc.unit === '일' && count > 31) return '한 달은 길어도 31일이에요. 이 근무 일수는 한 달에 채울 수 없어요.';
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
   }
+  // The time estimate for a batch of six garments cannot predict the time to source more.
+  function exceedsClosetBatch(meta, plan) {
+    return meta.slug === 'closet' && mode === 'goal' && plan.n > meta.calc.exampleLimit;
+  }
+
   function comparison(cfg, valid, waiting) {
     const root = find('#compareRows');
     root.replaceChildren();
@@ -267,11 +272,12 @@
             : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', cafe: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', cafe: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', minigame: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : '세전 ' + won(plan.net) + (['dance', 'study', 'towncar', 'cafe'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
-            + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
+            + (exceedsClosetBatch(meta, plan) ? ' · 추가 준비 시간 미정'
+              : (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes))
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
           : '남는 돈이 없어 목표를 채울 수 없어요.');
         const note = plan && scheduleNote(meta, plan, values);
@@ -301,13 +307,22 @@
         ['원화 환산액', exactWon(plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', exactWon(plan.net)]);
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
+    } else if (slug === 'sunday') {
+      entries.push(['하루 일당', won(plan.unitPay)], ['급여 합계', won(plan.afterFees)],
+        ['교통비 등 합계', won(cfg.cost * Number(plan.n))], ['그 밖의 월 지출', won(cfg.fixed)],
+        ['세전 월수입', won(plan.net)], ['이동·휴식·근무', duration(plan.durationPerUnit * Number(plan.n))],
+        ['공고 확인과 지원', duration(cfg.base * 60)]);
+    } else if (slug === 'closet') {
+      entries.push(['한 벌당 현금 정산액', won(plan.unitPay)], ['판매 정산액 합계', won(plan.afterFees)],
+        ['회수비 등 한 달 지출', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
+      if (!exceedsClosetBatch(current, plan)) entries.push(['준비 시간', duration(plan.minutes)]);
     } else if (slug === 'cafe') {
       entries.push([mode === 'goal' ? '필요한 매출' : '월 매출', won(plan.afterFees)],
         ['재료비 ' + cfg.materials + '%', won(plan.afterFees - cfg.fixed - plan.net)],
         ['월세 등 재료비 외 지출', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
       if (mode === 'volume') entries.push(['관리와 이동', duration(plan.minutes)]);
     } else if (byAmount) {
-      const measure = ['dance','kakao','consign','study','towncar','ice','imports','petride','app','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+      const measure = ['dance','kakao','consign','study','towncar','ice','imports','petride','app','minigame','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
@@ -378,7 +393,7 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['cafe', 'dance', 'kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'notes', 'contest'].includes(slug);
+    const specificMeasure = ['cafe', 'dance', 'kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'minigame', 'notes', 'contest'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
@@ -425,6 +440,7 @@
         ice: '지출이 그대로일 때 필요한 매출이에요. 상품을 더 사야 한다면 그 비용도 넣어 보세요. 판매 개수와 시간은 계산하지 않아요.',
         contest: '수수료를 뺀 상금과 배분액 기준이에요. 몇 번 참여해야 뽑힐지, 몇 시간을 써야 할지는 알 수 없어요.',
         notes: '이번 달에 필요한 판매 수익이에요. 자료마다 가격과 수수료가 달라 판매 횟수와 작업 시간은 계산하지 않아요.',
+        minigame: '필요한 광고 수입이에요. 게임 이용자 수와 작업 시간은 계산하지 않아요.',
         app: '이번 달 광고만으로 벌어야 할 금액이에요. 필요한 다운로드 수와 개발 시간은 계산하지 않아요.',
         imports: '물건값과 배송비 등을 빼고 주문에서 남아야 할 돈이에요. 주문마다 달라 건수와 시간은 계산하지 않아요.',
         petride: '이동 거리마다 정산액과 충전비가 달라 필요한 운행 건수와 시간을 계산하지 않아요. 더 멀리 가면 비용도 높여 보세요.',
@@ -565,6 +581,22 @@
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
+    if (slug === 'closet') {
+      const more = exceedsClosetBatch(current, plan);
+      find('.m-time').hidden = more;
+      output('basis', [source(current, cfg), '한 벌당 정산액 ' + won(plan.unitPay), '회수비 등 지출 ' + won(cfg.fixed),
+        more ? '추가 준비 시간 미정' : '준비 ' + duration(cfg.base * 60)].join(' · '));
+      breakdown(cfg, plan);
+      return;
+    }
+    if (slug === 'sunday') {
+      const terms = [source(current, cfg), '일당 ' + won(plan.unitPay), '교통비 등 하루 ' + won(cfg.cost),
+        '왕복과 휴식 포함 ' + duration(plan.durationPerUnit), '지원 ' + duration(cfg.base * 60)];
+      if (cfg.fixed) terms.push('그 밖의 월 지출 ' + won(cfg.fixed));
+      output('basis', terms.join(' · '));
+      breakdown(cfg, plan);
+      return;
+    }
     if (slug === 'paperbook') {
       output('basis', [source(current, cfg), '한 권당 인세 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed)].join(' · '));
       breakdown(cfg, plan);

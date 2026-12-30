@@ -42,6 +42,34 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_sunday_attendance_and_clothing_payouts(self):
+        guides = load_articles()
+        for slug, unit, limit, volumes in [('sunday', '회', 4, [0, 1, 4, 5]),
+                                           ('closet', '벌', 6, [0, 1, 3, 6])]:
+            with self.subTest(slug=slug):
+                meta, _ = guides[slug]
+                self.assertEqual(meta['calc']['unit'], unit)
+                self.assertEqual(meta['calc']['exampleLimit'], limit)
+                widget = render(meta)
+                for value in volumes:
+                    self.assertIn(f'data-volume="{value}"', widget)
+        closet = render(guides['closet'][0])
+        for field, options in [('pay', [1800, 10600, 19400]), ('fixed', [0, 9000])]:
+            for value in options:
+                self.assertIn(f'data-assumption="{field}" data-value="{value}"', closet)
+
+    def test_minigame_ad_revenue_is_a_monthly_amount(self):
+        meta, _ = load_articles()['minigame']
+        self.assertEqual(meta['calc']['unit'], '원')
+        self.assertFalse(meta['calc'].get('threshold'))
+        widget = render(meta)
+        for amount in [0, 342, 30000]:
+            self.assertIn(f'data-volume="{amount}"', widget)
+        for field in ['fixed', 'base']:
+            self.assertIn(f'id="m-{field}"', widget)
+        for field in ['prior', 'job', 'pay']:
+            self.assertNotIn(f'id="m-{field}"', widget)
+
     def test_packaging_shifts_and_excel_lessons(self):
         guides = load_articles()
         for slug, unit, volumes in [('packing', '일', [0, 1, 2, 4]), ('office', '회', [0, 1, 2, 4])]:

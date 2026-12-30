@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  sunday:[196000,1260], closet:[31800,60], minigame:[-9658,480],
   packing:[348000,1980], office:[282000,1020], cafe:[483000,2700],
   pcclean:[802000,3960], slides:[250000,2010], paperbook:[4400,240],
   haul:[39200,1560], proofread:[365984,1560], boardclass:[540000,1200],
@@ -764,6 +765,41 @@ test('종이책 판매 부수에 따라 인세만 달라지고 매달 쓰는 시
   assert.equal(monthlyPlan('paperbook',c,10000).required,12n);
   const higher = monthlyPlan('paperbook',{...c,pay:2700},10000,8);
   assert.deepEqual([higher.net,higher.minutes,higher.required],[11600,240,8n]);
+});
+
+test('일요일 매장 근무는 네 시간 일당에 휴게와 출퇴근 시간을 반영한다', () => {
+  const c = config('sunday');
+  assert.deepEqual([c.job,c.prep,c.pay],[270,30,13000*4]);
+  for (const days of [0,1,2,3,4,5]) {
+    const plan = monthlyPlan('sunday',c,100000,days);
+    assert.deepEqual([plan.net,plan.minutes,plan.required],[49000*days,60+300*days,3n]);
+  }
+  assert.equal(monthlyPlan('sunday',c,196001).required,5n);
+});
+
+test('중고 옷 판매는 한 벌당 현금 정산액에 판매 수량을 곱하고 회수비를 한 번 뺀다', () => {
+  const c = config('closet');
+  for (const [price,pay] of [[10000,1800],[20000,10600],[30000,19400]]) {
+    assert.equal(pay,price*88/100-7000);
+    for (const fixed of [0,9000]) {
+      const needed = Math.ceil((100000+fixed)/pay);
+      for (const n of [0,1,3,6,needed-1,needed]) {
+        const p = monthlyPlan('closet',{...c,pay,fixed},100000,n);
+        assert.deepEqual([p.net,p.minutes,p.required],[pay*n-fixed,60,BigInt(needed)]);
+      }
+    }
+  }
+  assert.equal(monthlyPlan('closet',c,100000).required,10n);
+});
+
+test('토스 미니게임은 광고 수입이 없어도 쓴 돈과 시간이 남고 목표는 광고 금액으로 계산한다', () => {
+  const c = config('minigame');
+  for (const [amount,net] of [[0,-10000],[342,-9658],[30000,20000],[109999,99999],[110000,100000]]) {
+    const p = monthlyPlan('minigame',c,100000,amount);
+    assert.deepEqual([p.net,p.minutes,p.untilPayout],[net,480,null]);
+  }
+  const goal = monthlyPlan('minigame',c,100000);
+  assert.deepEqual([goal.afterFees,goal.net,goal.durationPerUnit],[110000,100000,0]);
 });
 
 test('상품 포장은 일당과 점심값, 현장에 머무는 시간을 함께 바꾼다', () => {
