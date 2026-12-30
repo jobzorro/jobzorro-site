@@ -42,6 +42,27 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_goshi_visit_counts_and_wages(self):
+        widget = render(load_articles()['goshi'][0])
+        for pay, job, visits in [(26000, 120, 14), (13000, 60, 28), (26000, 120, 12)]:
+            self.assertIn(f'data-assumption="pay" data-value="{pay}" data-job="{job}" data-quantity="{visits}"', widget)
+        self.assertIn('id="m-prep"', widget)
+
+    def test_printshop_expenses_and_coupon_settlements(self):
+        guides = load_articles()
+        printshop = render(guides['printshop'][0])
+        self.assertIn('장부상 남은 돈', printshop)
+        self.assertNotIn('월수입 · 세전', printshop)
+        for sales, expenses in [(1347954, 1804748), (3096210, 1491383),
+                                (1873844, 1701956), (1943424, 1606842)]:
+            self.assertIn(f'data-volume="{sales}" data-fixed="{expenses}"', printshop)
+        coupon = render(guides['coupon'][0])
+        for paid in (0, 1386, 8920, 17272):
+            self.assertIn(f'data-volume="{paid}">', coupon)
+        for widget, hours in [(printshop, (12, 18, 48)), (coupon, (15, 1))]:
+            for value in hours:
+                self.assertIn(f'data-assumption="base" data-value="{value}"', widget)
+
     def test_bmart_paid_time_and_shifts(self):
         widget = render(load_articles()['bmart'][0])
         for pay, job, shifts in [(41280, 240, 3), (61920, 360, 2), (43860, 240, 3)]:

@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  goshi:[364000,2160], printshop:[171888,2880], coupon:[8920,900],
   bmart:[114840,960], expert:[160946,480], local:[135000,240],
   cafeteria:[134000,720], brunch:[9000,480], bungeo:[2324130,7200],
   checkout:[110000,810], live:[12000,1200], laundry:[2462429,1500],
@@ -988,6 +989,43 @@ test('당근은 판매한 물건값에서 이번 달에 거래하느라 쓴 비�
       const p = monthlyPlan('local',terms,null,amount);
       assert.deepEqual([p.net,p.minutes],[net,base*60]);
       assert.equal(monthlyPlan('local',terms,100000).afterFees,100000+fixed);
+    }
+  }
+});
+
+test('고시원은 청소 시간이 같아도 왕복 횟수만큼 비용과 시간이 달라진다', () => {
+  const c = config('goshi');
+  for (const [pay,job,n,net,time] of [[26000,120,14,364000,2160],[13000,60,28,364000,2580],[26000,120,12,312000,1860]]) {
+    const terms = {...c,pay,job};
+    const p = monthlyPlan('goshi',terms,net,n);
+    assert.deepEqual([p.net,p.minutes,p.required],[net,time,BigInt(n)]);
+    assert.equal(monthlyPlan('goshi',terms,net+1).required,BigInt(n+1));
+    assert.equal(monthlyPlan('goshi',{...terms,cost:3000},null,n).net,net-3000*n);
+  }
+  assert.equal(monthlyPlan('goshi',c,null,0).minutes,60);
+});
+
+test('무인 프린트 가게는 매출표 합계와 같은 달 지출을 짝짓고 관리 시간은 따로 둔다', () => {
+  const c = config('printshop');
+  for (const [sales,fixed,net] of [[1347954,1804748,-456794],[3096210,1491383,1604827],
+    [1873844,1701956,171888],[1943424,1606842,336582],[0,1701956,-1701956]]) {
+    for (const base of [12,18,48]) {
+      const terms = {...c,base,fixed};
+      const p = monthlyPlan('printshop',terms,null,sales);
+      assert.deepEqual([p.net,p.minutes],[net,base*60]);
+      assert.equal(monthlyPlan('printshop',terms,100000).afterFees,100000+fixed);
+    }
+  }
+});
+
+test('기프티콘은 판매 수수료를 이미 뺀 금액에서 추가 지출만 빼고 응모 시간은 따로 센다', () => {
+  const c = config('coupon');
+  for (const [received,fixed,net] of [[0,0,0],[0,500,-500],[1400-14,0,1386],[4300+4620,0,8920],[17400-128,500,16772]]) {
+    for (const base of [15,1]) {
+      const terms = {...c,base,fixed};
+      const p = monthlyPlan('coupon',terms,null,received);
+      assert.deepEqual([p.net,p.minutes],[net,base*60]);
+      assert.equal(monthlyPlan('coupon',terms,100000).afterFees,100000+fixed);
     }
   }
 });
