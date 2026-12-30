@@ -102,8 +102,8 @@ def catalog(guides, all_meta):
     # 도감 첫 화면은 실제 원고의 작업 장면과 취재 기록을 편집해 보여 준다.
     scenes = re.findall(r'<svg .*?</svg>', guides['shorts'][1], re.S)[:4]
     stories = [
-        ('cleaning', 'work', '두 시간 일하고 3만 3,600원을 받은 기자가 다시 앱을 켠 이유'),
-        ('notion', 'experience', '생방송을 보던 구독자가 화면 속 표를 사고 싶다고 했어요'),
+        ('cleaning', 'work', '토요일 오전 두 시간, 매주 같은 집에 갈까요?'),
+        ('notion', 'experience', '처음으로 노션 템플릿을 산 사람은 어디서 보고 왔을까요?'),
         ('pet', 'experience', '밥과 물을 다 챙기면 다음 집으로 가도 될까요?'),
     ]
     links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{esc(guides[k][0]["title"])}</small><b>{text}</b><span>↗</span></a>'

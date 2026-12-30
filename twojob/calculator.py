@@ -865,7 +865,7 @@ def render(meta):
         goal_notes = "목표액에 월 지출을 더해요. 시간대별 대여료와 이용 시간이 달라 필요한 예약 건수는 알 수 없어요."
     if slug == "kakao":
         volumes = "".join(f'<button type="button" data-volume="{amount_}">{label}<br>{amount_:,}원</button>'
-                          for amount_, label in zip(presets, ("정산 없음", "농농 11월분", "농농 5월분")))
+                          for amount_, label in zip(presets, ("정산 없음", "2026년 11월분", "2026년 5월분")))
         math_notes = "세금을 떼기 전 정산액에서 이번 달 비용만 빼요. 앞서 출시한 작품도 포함되지만 시간은 이번 달에 쓴 만큼만 나눠요."
         goal_notes = "목표액에 이번 달 비용을 더해요. 판매 건수와 필요한 작업 시간은 알 수 없어요."
     if slug == "consign":
@@ -1038,7 +1038,7 @@ def render(meta):
     elif slug == "scrub":
         payout_note = "위의 월수입은 주문받은 만큼만 만든 경우예요. 열 개를 미리 떠 뒀다면 남은 수세미에도 이번 달에 재료비와 시간이 들어가요."
     elif slug == "contest":
-        payout_note = "2~4월은 젬마의 거래 내역이에요. 우승 예시는 이전 잔액 없이 상금 80만 원에서 수수료 22%를 뺐어요. 통장으로 받을 때는 원천세 3.3%를 떼요."
+        payout_note = "2~4월은 한 디자이너가 적립한 금액이에요. 우승 예시는 이전 잔액 없이 상금 80만 원에서 수수료 22%를 뺐어요. 통장으로 받을 때는 원천세 3.3%를 떼요."
     elif slug == "carwash":
         payout_note = "첫 달에 교육도 받으면 ‘세차비·비용·시간 바꾸기’를 열고 ‘일정·물품 준비와 교육’을 1시간에서 5시간으로 바꾸세요. 실제 입금은 2주 단위예요."
     elif slug == "sponsor":
