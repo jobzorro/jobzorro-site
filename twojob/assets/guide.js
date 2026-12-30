@@ -14,6 +14,10 @@
   const plain = s => s.toLowerCase().replace(/\s+/g, '');
   function filterCards() {
     const term = plain(query.value);
+    one('.tj-discover').hidden = Boolean(term || filter);
+    const edit = one('.tj-edit-query');
+    edit.hidden = !term;
+    edit.textContent = term ? '‘' + query.value.trim() + '’ 검색어 수정' : '';
     let n = 0;
     for (const card of cards) {
       const inGroup = filter === 'saved' ? saved.has(card.dataset.id) : !filter || filter === card.dataset.topic;
@@ -21,6 +25,8 @@
       if (!card.hidden) n++;
     }
     filters.forEach(button => button.setAttribute('aria-pressed', String(filter === button.dataset.filter)));
+    const label = filter === 'saved' ? '저장한 글' : filter || '전체 도감';
+    one('#tj-caption').textContent = term ? '검색 결과' : label;
     one('#tj-count').textContent = n + '편';
     one('#tj-empty').hidden = n > 0;
     one('#tj-empty p').textContent = filter === 'saved' && !term ? '저장한 글이 없어요. 관심 있는 투잡에서 저장을 눌러 보세요.' : '조건에 맞는 글이 없어요.';
@@ -57,13 +63,29 @@
       else if (filter) args.set('topic', filter);
       history.replaceState(null, '', '/twojob/' + (args.size ? '?' + args : '') + '#catalog');
     }
+    const catalog = one('#catalog');
+    function showResults() {
+      // 추천 영역이 접히거나 다시 나타나더라도 목록 첫 줄을 같은 위치에 둔다.
+      catalog.scrollIntoView({block: 'start', behavior: 'instant'});
+    }
     filters.forEach(b => b.addEventListener('click', () => {
       filter = b.dataset.filter;
       if (!filter || filter === 'saved') query.value = '';
       search();
+      showResults();
     }));
     query.addEventListener('input', search);
-    query.form.addEventListener('submit', e => { e.preventDefault(); search(); query.blur(); });
+    query.form.addEventListener('submit', e => {
+      e.preventDefault();
+      search();
+      one('#catalog h2').focus({preventScroll: true});
+      showResults();
+    });
+    one('.tj-edit-query').addEventListener('click', () => {
+      query.focus({preventScroll: true});
+      query.select();
+      query.scrollIntoView({block: 'center'});
+    });
     one('#tj-surprise').addEventListener('click', () => {
       location.href = cards[Math.floor(Math.random() * cards.length)].querySelector('a').href;
     });

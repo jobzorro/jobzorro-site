@@ -34,10 +34,25 @@ def check(out):
         rows = [(r['url'], r['title']) for r in search[kind]]
         require(Counter(rows) == Counter(expected.items()), f'{kind} 검색 주소·제목 불일치')
 
+    # 직무 사전과 같은 글꼴·탐색 구조를 최종 산출물에서 비교한다.
+    jobs_page = read('jobs/index.html')
+    font_links = re.findall(r'href="(https://fonts.googleapis.com/css2[^"]+)"', jobs_page)
+    require(bool(font_links), '직무 사전 글꼴을 확인하세요')
+    home = read('twojob/index.html')
+    for marker in ('class="v2-hero"', 'class="v2-stats"', 'class="v2-search"', 'class="v2-ticker"'):
+        require(marker in home, f'투잡 도감 공통 상단 누락 {marker}')
+    require(home.count('id="tj-query"') == 1, '투잡 검색 입력란 수')
+    require(home.index('id="tj-query"') < home.index('class="tj-feature"'), '투잡 검색 위치')
+    require(f'검색 가능 투잡</dt><dd>{len(guides)}<small>' in home, '도감 글 수 불일치')
+    require(f'AI 활용 사례</dt><dd>{len(cases)}<small>' in home, 'AI 사례 수 불일치')
+
     keys, images, canonical = set(), set(), set()
     info = read('llms.txt')
     for path in sorted(paths):
         page = read(path + 'index.html')
+        require(all(url in page for url in font_links) and '<script data-wf>' in page, f'{path} 공통 글꼴')
+        for marker in ('<header class="zn">', 'class="zb dz-zb5"', 'class="dz-sub"', '/assets/dz/dz.js'):
+            require(marker in page, f'{path} 공통 메뉴 누락 {marker}')
 
         def one(pattern):
             matches = re.findall(pattern, page)

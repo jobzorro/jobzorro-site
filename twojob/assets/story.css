@@ -3,7 +3,7 @@
 [hidden]{display:none!important}
 a,button,summary,input{touch-action:manipulation}
 p,h1,h2,h3,h4,figure,blockquote,ol,dl,dd{margin:0}
-&{font-weight:460;letter-spacing:-.026em;word-break:keep-all;overflow-wrap:anywhere;line-height:1.78}
+&{font-weight:400;letter-spacing:-.015em;word-break:keep-all;overflow-wrap:anywhere;line-height:1.78}
 button,input{font:inherit;letter-spacing:inherit;color:inherit;margin:0}
 button{background:none;border:none;padding:0}
 button,a,summary,input[type=checkbox],input[type=range]{cursor:pointer}
@@ -19,12 +19,12 @@ a:hover,button:hover,summary:hover{color:var(--hl)}
 summary svg{width:19px;height:19px}
 h1,h2,h3,h4,.dek{ text-wrap:balance }
 h1,h2,h3,h4,figcaption{line-height:1.32;letter-spacing:-.04em}
-h1{font-size:clamp(41px,5vw,60px);font-weight:920;letter-spacing:-.063em;margin:13px 0 9px;line-height:1.18}
+h1{font-size:clamp(41px,5vw,60px);font-weight:900;letter-spacing:-.04em;margin:13px 0 9px;line-height:1.18}
 .dek{font-size:clamp(19px,2.15vw,23px);color:var(--ink);font-weight:690;line-height:1.42;letter-spacing:-.036em}
 section{border-top:1px solid var(--line);margin-top:54px;padding-top:45px}
 #work{padding-top:31px;margin-top:0}
-h2{font-weight:840;font-size:clamp(25px,3.05vw,32px);margin-bottom:16px;letter-spacing:-.047em}
-h3{font-size:clamp(20px,2.3vw,23px);margin:35px 0 11px;font-weight:780;line-height:1.43}
+h2{font-weight:900;font-size:clamp(20px,2.4vw,28px);margin-bottom:16px;letter-spacing:-.047em}
+h3{font-size:clamp(18px,2.3vw,22px);margin:35px 0 11px;font-weight:780;line-height:1.43}
 h4{font-size:17px;margin:22px 0 9px}
 figure{margin:25px 0}
 figcaption,.flex{display:flex;align-items:center;justify-content:space-between;gap:6px 14px;flex-wrap:wrap}
@@ -148,10 +148,10 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #evidence ul{padding:0;list-style:none;margin:0;display:grid;grid-template-columns:repeat(2,1fr);gap:11px 20px}
 #evidence li a{font-size:14.5px}
 @media(max-width:600px){
- &{--pad:19px;font-size:16.5px}
+ &{font-size:16px}
  #work{padding-top:24px}
- h1{font-size:39px}
- h2{margin-bottom:13px;font-size:25px}
+ h1{font-size:31px}
+ h2{margin-bottom:13px;font-size:20px}
  section{margin-top:36px;padding-top:32px}
  h3{margin-top:28px}
  .z{display:block;padding:18px}
@@ -302,7 +302,7 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #read[data-slug="dance"] .crosscheck thead th:first-child{width:16%}
 #read .crosscheck p,#read .crosscheck .fine{color:var(--muted);font-size:14px;line-height:1.55;margin:9px 0 0}
 #read .dek a,#read .hook13 a{color:var(--ink);text-underline-offset:4px;text-decoration:underline;text-decoration-color:var(--hl);text-decoration-thickness:1.4px}
-#read .hook13{font-size:18px;font-weight:620;line-height:1.55;margin:13px 0 16px}
+#read .hook13{font-size:16px;font-weight:700;line-height:1.55;margin:13px 0 16px}
 #al-time{font-weight:760;color:var(--hl);padding:4px 0 10px}
 #al-mix .al-out .al-small:last-child{margin:9px 0 0}
 @media(max-width:370px){#read .crosscheck{padding:14px 10px}#read .crosscheck th,#read .crosscheck td{font-size:14px}#read .crosscheck thead th{font-size:13px}}
@@ -446,8 +446,8 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
   .al-weekday {gap:6px}
 }
 h2,h3,.dek{text-wrap:pretty}
-.dek{max-width:34em;line-height:1.59;font-weight:600;font-size:clamp(18px,2vw,21px);color:var(--text)}
-#read p:not([class]){font-size:17.5px;line-height:1.83}
+.dek{max-width:34em;line-height:1.59;font-weight:600;font-size:clamp(16px,1.75vw,19px);color:var(--ink)}
+#read p:not([class]){font-size:17px;line-height:1.72}
 #read p a{text-decoration-color:var(--hl);text-decoration-thickness:1.5px}
 #read blockquote{color:var(--ink);background:var(--shade);padding:16px 22px 16px 20px;border:0;border-left:3px solid var(--hl);border-radius:0 12px 12px 0;font-size:18px;line-height:1.7;font-weight:650;margin:20px 0}
 #work .board{padding:18px;margin:16px 0 25px;border:1px solid var(--line);background:var(--soft);border-radius:17px}
@@ -486,7 +486,7 @@ h2,h3,.dek{text-wrap:pretty}
 #read .al-prices th,#read .al-prices td{padding-inline:4px}
 #read .al-prices th:first-child{width:42%}
 @media(max-width:590px){
-#read p:not([class]){font-size:17px;line-height:1.77}
+#read p:not([class]){font-size:16px;line-height:1.65}
 .sheet{padding:17px 14px}.sheet th,.sheet td{font-size:14.5px;padding:11px 4px}
 .s-clock tbody th{white-space:normal}.sheet figcaption{font-size:17px}
 .s-bundle td:last-child{white-space:normal}

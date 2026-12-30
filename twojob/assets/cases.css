@@ -3,11 +3,11 @@
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}}
 :root[data-theme="dark"] .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}
 .tj.field * {box-sizing:border-box}
-.tj.field h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:820;letter-spacing:-.046em;line-height:1.36}
-.tj.field h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:880;text-wrap:balance}
-.tj.field h2 {font-size:clamp(24px,5vw,31px);margin:0 0 18px}
+.tj.field h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:900;letter-spacing:-.04em;line-height:1.36}
+.tj.field h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:900;text-wrap:balance}
+.tj.field h2 {font-size:clamp(20px,4vw,28px);margin:0 0 18px}
 .tj.field h3 {font-size:clamp(19px,4vw,22px);margin:34px 0 12px;font-weight:760}
-.tj.field p {color:var(--text);font-size:clamp(17px,3.8vw,18px);line-height:1.82;letter-spacing:-.025em}
+.tj.field p {color:var(--text);font-size:clamp(16px,3.8vw,17px);line-height:1.68;letter-spacing:-.025em}
 .tj.field :is(b,strong){color:var(--ink);font-weight:740}
 .tj.field :is(button,summary){touch-action:manipulation;cursor:pointer}
 .tj.field .field-nav,.tj.field .field-date {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:14px}

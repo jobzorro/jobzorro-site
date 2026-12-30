@@ -2068,9 +2068,10 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True) -> None
             og = generated_share("assets/og", key, image)
             head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og,
                                 [seo.breadcrumb_ld(base_url, trail)])
+            body_tag = '<body class="v2">' if path == "twojob/" else "<body>"
             return (f'<!doctype html>\n<html lang="ko" data-tj-page="{key}">\n<head>\n<meta charset="utf-8">\n'
                     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-                    + head + fonts + css_link("/") + includes + "</head>\n<body>\n"
+                    + head + fonts + css_link("/") + includes + "</head>\n" + body_tag + "\n"
                     + nav_html("twojob/", "/", logo_nav) + body + footer_html("/", logo, "")
                     + "</body>\n</html>\n")
         guide_search = twojob.generate(out_dir, guide_page, _hashed, entries, content=guide_content)

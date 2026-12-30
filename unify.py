@@ -220,8 +220,7 @@ def transform(html, path, warn=None, *, guide_count=0):
     html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('dz.js'), 1)
     html = footer_fix(html)
     html = html.replace('<h2>취업조로는<br><b>누구인가요?</b></h2>', '<h2>취업조로는 <b>누구인가요?</b></h2>')
-    # 오픈 안내용 lede·검색창 정리는 정식 도감의 자체 서식과 겹치지 않게 한다.
-    if TIDY_ON and not (guide_count and on == 'twojob'):
+    if TIDY_ON:
         html = tidy(html, path, warn)
     if on == 'home' and HZ_ON:
         html = home_scene(html, warn, guides_open=bool(guide_count))

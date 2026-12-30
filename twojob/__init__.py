@@ -97,7 +97,37 @@ def card(meta):
       <a class="tj-calc-link" href="/twojob/{slug}/#calculator">{calculator_title(meta).replace('계산기','계산하기')} →</a></li>'''
 
 
-def catalog(guides, all_meta):
+def catalog_header(all_meta, topics, case_count):
+    # 직무 사전 및 투잡 예고 페이지와 같은 v2 상단. 통계는 이번 빌드에 들어간 내용만 센다.
+    total = len(all_meta)
+    month = max(m['checked'] for m in all_meta)[:7].replace('-', '.')
+    items = (f'투잡 {total}개 · 유형 {topics}개', '재택·주말 투잡 찾기', '일감과 정산 조건 확인',
+             '월수입 계산하기', f'AI 활용 사례 {case_count}건', 'TWOJOB.LAB')
+    ticker = ''.join(f'<span>{item}</span>' for item in items)
+    return f'''<section class="v2-hero">
+      <div class="v2-in">
+        <div class="v2-hero-grid">
+          <div>
+            <h1><span class="thin">퇴근 후 6시,</span><span class="line" data-fit>두 번째 <span class="mark">월급 찾기.</span></span></h1>
+            <p class="lede">투잡 {total}개의 실제 일감과 수입 기록을 찾아보고 내 일정으로 한 달에 얼마가 남을지 계산해 보세요.</p>
+            <form class="v2-search" action="/twojob/#catalog" role="search">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+              <input name="q" id="tj-query" type="search" placeholder="투잡 이름, 태그로 찾기" autocomplete="off" aria-label="투잡 검색" aria-controls="catalog">
+            </form>
+          </div>
+          <dl class="v2-stats">
+            <div><dt>투잡 유형</dt><dd>{topics}<small>개</small></dd></div>
+            <div><dt>검색 가능 투잡</dt><dd>{total}<small>개</small></dd></div>
+            <div><dt>AI 활용 사례</dt><dd>{case_count}<small>건</small></dd></div>
+            <div><dt>최근 자료 확인</dt><dd>{month}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+    <div class="v2-ticker" aria-hidden="true"><div class="v2-ticker-track">{ticker * 2}</div></div>'''
+
+
+def catalog(guides, all_meta, case_count):
     tags = dict.fromkeys(m['category'] for m in all_meta)
     filters = ''.join(f'<button data-filter="{esc(t)}" aria-pressed="false">{esc(t)}</button>' for t in tags)
     # 도감 첫 화면은 실제 원고의 작업 장면과 취재 기록을 편집해 보여 준다.
@@ -109,27 +139,31 @@ def catalog(guides, all_meta):
     ]
     links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{esc(guides[k][0]["title"])}</small><b>{text}</b><span>↗</span></a>'
                     for k, part, text in stories)
-    return f'''<main class="tj tj-home">
-      <div class="tj-top"><h1>투잡 도감</h1><a href="#catalog">전체 {len(all_meta)}편 보기 ↓</a></div>
-      <a class="tj-feature" href="/twojob/shorts/#demand">
-        <div><small>쇼츠 편집 외주 <i>·</i> 국내 모집 공고</small>
-          <h2>편당 5천 원 더 받으려고<br>영상까지 직접 찾을까?</h2>
-          <span>한 달 40시간으로 비교하기 →</span></div>
-        <div class="tj-reel" aria-hidden="true">{scenes[0]}<div>{''.join(scenes[1:])}</div>
-          <div class="tj-timeline"><i></i><i></i><i></i></div>
-          <div class="tj-stamp"><span>00:00</span><span>00:30</span></div></div>
-      </a>
-      <nav class="tj-topics" aria-label="주제별 모음">
-        <a href="?q=재택#catalog">집에서 하는 일 <span>↘</span></a>
-        <a href="?q=주말#catalog">주말에 할 수 있는 일 <span>↘</span></a>
-        <a href="?q=판매#catalog">한 번 만들어 여러 번 팔기 <span>↘</span></a>
-      </nav>
-      <section class="tj-voices"><h2>해 본 사람들의 이야기</h2>{links}</section>
-      <a class="tj-case-collection" href="/twojob/ai/">AI 활용 사례 모아 보기 <span aria-hidden="true">›</span></a>
+    return f'''{catalog_header(all_meta, len(tags), case_count)}
+    <main class="tj tj-home">
+      <div class="tj-discover">
+        <nav class="tj-topics" aria-label="주제별 모음">
+          <a href="#catalog">전체 {len(all_meta)}편</a>
+          <a href="?q=재택#catalog">재택</a>
+          <a href="?q=주말#catalog">주말</a>
+          <a href="?q=판매#catalog">상품 판매</a>
+          <a href="/twojob/ai/">AI 활용</a>
+        </nav>
+        <a class="tj-feature" href="/twojob/shorts/#demand">
+          <div><small>쇼츠 편집 외주 <i>·</i> 국내 모집 공고</small>
+            <h2>편당 5천 원 더 받으려고<br>영상까지 직접 찾을까?</h2>
+            <span>한 달 40시간으로 비교하기</span></div>
+          <div class="tj-reel" aria-hidden="true">{scenes[0]}<div>{''.join(scenes[1:])}</div>
+            <div class="tj-timeline"><i></i><i></i><i></i></div>
+            <div class="tj-stamp"><span>00:00</span><span>00:30</span></div></div>
+        </a>
+        <section class="tj-voices"><h2>해 본 사람들의 이야기</h2>{links}</section>
+        <a class="tj-case-collection" href="/twojob/ai/">AI 활용 사례 모아 보기 <span aria-hidden="true">›</span></a>
+      </div>
       <section id="catalog">
-        <div class="tj-top"><h2>전체 도감 <span id="tj-count" aria-live="polite">{len(all_meta)}편</span></h2>
+        <div class="tj-top"><h2 tabindex="-1" aria-live="polite"><span id="tj-caption">전체 도감</span> <span id="tj-count">{len(all_meta)}편</span></h2>
         <button type="button" id="tj-surprise">뜻밖의 투잡 보기 ↗</button></div>
-        <form action="/twojob/#catalog" role="search"><input name="q" id="tj-query" type="search" autocomplete="off" aria-label="투잡 검색" placeholder="투잡 이름이나 키워드로 검색"><button>검색</button></form>
+        <button type="button" class="tj-edit-query" hidden></button>
         <div class="tj-filters"><button data-filter="" aria-pressed="true">전체</button>{filters}<button data-filter="saved" aria-pressed="false">저장한 글</button></div>
         <p role="status" class="tj-status"></p>
         <ul class="tj-grid">{''.join(map(card, all_meta))}</ul>
@@ -224,7 +258,7 @@ def generate(out, shell, hashed, entries, *, content=None):
     base = asset(assets / 'guide.css', 'guide')
     shared = base + asset(assets / 'guide.js', 'guide')
     write('twojob/', '투잡 도감', '실제 일감과 판매 기록을 읽고 한 달에 남는 돈과 시간을 비교해 보세요.',
-          catalog(guides, all_meta), shared, all_meta[0]['checked'], '0.8')
+          catalog(guides, all_meta, len(posts)), shared, all_meta[0]['checked'], '0.8')
     includes = shared + asset(assets / 'story.css', 'story') + asset(assets / 'calc.css', 'calc') + asset(assets / 'calc.js', 'calc')
     # 비교에 필요한 항목만 전달한다. 다른 원고의 본문과 소개는 복제하지 않는다.
     terms = [dict(slug=m['slug'], title=m['title'], calc={k: v for k, v in m['calc'].items() if k != 'note'})
