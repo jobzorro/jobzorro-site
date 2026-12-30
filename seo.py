@@ -876,7 +876,7 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
         f"- [{SITE_NAME} 첫 화면]({abs_url(base, '')}): 직무 사전·연봉 연구소·회사 판단 연구소·취업뉴스로 가는 입구",
         f"- [직무 사전]({abs_url(base, JOBS_HOME)}): 직군·트랙별로 직무를 고르고 상세를 본다",
         f"- [취업뉴스 · 커리어브리핑]({abs_url(base, 'news/')}): 매일 아침 고용·채용·이직·기업 뉴스를 선별하고 취업조로 관점의 한마디를 붙인다",
-        f"- [지금 취업조로는?]({abs_url(base, 'zorro/')}): 취업·이직 컨설팅(취업조로) 안내. 컨설턴트 소개, 상황·직무를 고르면 어필 포인트 3개, 합격할 때까지 함께",   # 2026-12-29 홈페이지(아임웹) 이전: 컨설팅 안내는 이제 이 사이트에서
+        f"- [지금 취업조로는?]({abs_url(base, 'zorro/')}): 취업·이직 컨설팅(취업조로) 안내. 컨설턴트 소개, 상황·직무를 고르면 어필 포인트 5개, 합격할 때까지 함께",   # 2026-12-29 홈페이지(아임웹) 이전: 컨설팅 안내는 이제 이 사이트에서
         f"  - [신입 과정]({abs_url(base, 'zorro/recruit-new/')}) · [중고신입 과정]({abs_url(base, 'zorro/recruit-old/')}) · [경력 이직 과정]({abs_url(base, 'zorro/turnover-change/')}) · [선퇴사자 과정]({abs_url(base, 'zorro/turnover-quit/')}): 과정별 고민·6회 커리큘럼·FAQ",
         f"  - [기업 서비스(오프보딩 컨설팅)]({abs_url(base, 'biz/')}): 퇴직 예정자 전직지원, 6주 커리큘럼, 패키지 3가지",
         f"- [무료 상담 신청]({abs_url(base, 'apply/')}): 신청서 하나로 접수. 과정·직무를 고른 채로 열 수 있다(?s=new|old|car|quit&job=직무id)",

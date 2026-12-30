@@ -26,6 +26,31 @@ def load():
     return Z
 
 
+# 3D 그림 (2026-12-30, assets/z3d/*.webp). 만드는 곳: company-check/raw/zorro3d_261230 (lib.js 모양, render.py 뽑기)
+Z3 = {"cur": ["book", "compass", "pencil", "mag", "mic", "medal"], "why": ["mag", "mic", "puzzle"], "steps": ["chat", "compass", "pencil", "coins"],
+      "pains": {"new": ["compass", "mic", "medal"], "old": ["puzzle", "hour", "chat"], "car": ["glass", "phone", "coins"], "quit": ["watch", "cal", "door"]},
+      "checks": {"new": ["stairs", "target", "shield"], "old": ["mag", "folder", "shield"], "car": ["door", "mail", "coins"], "quit": ["plane", "cal", "bldg"]},
+      "tools": {"fit": "target", "jobs": "book", "interview": "mic", "company": "bldg", "salary": "coins", "news": "phone"},
+      "bizwhy": ["shield", "heart", "chart"], "weeks": ["heart", "compass", "pencil", "mag", "mic", "medal"],
+      "group": {"sales": "bag", "marketing": "mega", "planning": "bulb", "support": "card", "finance-industry": "coins", "logistics": "parcel", "service": "bell",
+                "it-data": "laptop", "rnd": "flask", "design-eng": "ruler", "manufacturing": "gear", "quality-safety": "shield", "bio-pharma": "pill", "construction": "hat"},
+      "tip": {"자소서": "pencil", "경력기술서": "pencil", "숫자": "chart", "면접": "mic", "차별점": "medal", "지원": "plane", "제안 받기": "mail", "연봉협상": "coins",
+              "공백": "cal", "다음 회사": "bldg", "생각": "bulb", "진단": "target", "경험": "folder", "공고": "mag", "상담": "chat", "첫 회사": "box", "경력": "bag",
+              "제안": "mail", "순서": "stairs", "속도": "watch", "이어진 직무": "compass", "무기": "shield", "이유": "bulb", "겹치는 힘": "puzzle", "서류": "doc", "증거": "doc", "길": "compass"}}
+
+
+def pic(n, cls="", w=240, h=240, eager=False):
+    """꾸밈 그림이라 alt 는 비운다"""
+    return f'<img class="z3{" " + cls if cls else ""}" src="/assets/z3d/{n}.webp" alt="" width="{w}" height="{h}" {"fetchpriority=\"high\"" if eager else "loading=\"lazy\""} decoding="async">' if n else ""
+
+
+def load_points():
+    """상황 × 직무 어필 포인트에 섞는 직무별 재료 (data/zorro_points.txt): id → [면접 질문, 숫자, 작은 경험]"""
+    p = BASE / "data" / "zorro_points.txt"
+    rows = [x.split("|") for x in p.read_text(encoding="utf-8").splitlines() if x.strip() and x[0] != "#"] if p.exists() else []
+    return {r[0]: [x.strip() for x in r[1:]] for r in rows if len(r) == 4}
+
+
 def chk(obj, key="check"):
     """시안 빌드에서만 '확인 필요' 표시"""
     if not DRAFT or not isinstance(obj, dict) or not obj.get(key):
@@ -537,6 +562,76 @@ main.zr-main h1.zr-t em { background:linear-gradient(transparent 68%, var(--mark
   .zr-tm-nav button { width:44px; }
   .zr-ch { grid-template-columns:1fr 1fr; gap:10px; } .zr-ch a { min-height:64px; padding:12px 14px; }
 }
+
+/* ── 3D 그림 (12-30) ── */
+.z3{display:block;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none}
+:root{--z3p:linear-gradient(160deg,#f3f6e9,#dde8c2)}
+:root[data-theme="dark"]{--z3p:linear-gradient(160deg,#dfe6cf,#b9c896)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--z3p:linear-gradient(160deg,#dfe6cf,#b9c896)}}
+/* 검은 바탕 위: 가장자리를 밝게 */
+:root[data-theme="dark"] .zr-main .z3{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.16))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zr-main .z3{filter:drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 0 5px rgba(255,255,255,.16))}}
+.zr-main .zr-out .z3{filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 0 5px rgba(255,255,255,.14))}
+.zr-main .zr-art .z3,.zr-main .zr-sit .art .z3{filter:none!important}
+:root[data-theme="dark"] .zr-main .zr-out .z3{filter:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zr-main .zr-out .z3{filter:none}}
+/* 첫 화면 장면 */
+.zr-art{overflow:hidden;border-radius:24px;background:var(--z3p)}
+.zr-art .z3{width:100%;padding:18px 14px 10px}
+@media (min-width:961px){.zr-hero .has-art{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);column-gap:40px;align-items:center}
+.zr-hero .has-art .hd{align-self:end}.zr-hero .has-art .zr-art{grid-column:2;grid-row:1 / 3}.zr-hero .has-art .zr-cta{align-self:start}
+main.zr-main .has-art h1.zr-t{font-size:clamp(38px,4.7vw,62px)}}
+@media (max-width:960px){.zr-hero .has-art .zr-art{margin-top:18px}.zr-hero .has-art .zr-cta{margin-top:18px}}
+/* 상황 카드 */
+.zr-sit .art{display:block;margin:-20px -20px 18px;border-radius:15px 15px 0 0;background:var(--z3p);overflow:hidden}
+.zr-sit .art .z3{width:100%;padding:14px 12px 6px;transition:transform .35s cubic-bezier(.2,.8,.3,1.2)}
+.zr-sit:hover .art .z3{transform:scale(1.05) translateY(-2px)}
+/* 카드·고민·회차·도구 */
+.zr-card.pc .z3{width:104px;margin:-4px 0 14px -6px;transition:transform .35s cubic-bezier(.2,.8,.3,1.4)}
+.zr-card.pc:hover .z3,.zr-tool:hover .z3,.zr-cur li:hover .z3,.zr-pains>div:hover .z3,.zr-steps li:hover .z3{transform:rotate(-5deg) scale(1.07)}
+.zr-pains .z3,.zr-steps .z3,.zr-cur .z3,.zr-tool .z3{transition:transform .35s cubic-bezier(.2,.8,.3,1.4)}
+.zr-pains>div{display:flex;align-items:center;gap:16px}.zr-pains .z3{width:92px;flex:none}.zr-pains p{margin:0}
+.zr-steps .z3{width:88px;margin:0 0 10px -4px}
+.zr-cur li>.z3{width:64px;flex:none}
+.zr-cur li{grid-template-columns:64px 52px minmax(0,1fr) minmax(0,260px)!important;align-items:center!important}
+.zr-tool .z3{width:60px;flex:none}.zr-tool{justify-content:flex-start!important;gap:14px}.zr-tool>div{flex:1;min-width:0}
+.zr-others a{padding-block:0!important;overflow:hidden}.zr-others .z3{width:64px;height:92px;object-fit:cover;object-position:50% 8%;margin:12px 0 0 -4px;align-self:flex-end;flex:none}.zr-others a>span{flex:1}
+.zr-weeks .hd{display:flex;align-items:center;justify-content:flex-start!important;gap:8px}.zr-weeks .hd .z3{width:72px;margin:-6px -4px 0 auto}
+/* 상황 × 직무 답 상자 */
+@media (min-width:961px){.zr-pk-in{position:sticky;top:calc(132px + env(safe-area-inset-top,0px))}.zr-out{position:static}}
+.zr-mix{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center;margin-bottom:6px}
+.zr-mix .pp{position:relative;height:172px}
+.zr-mix .p{position:absolute;left:0;bottom:0;width:auto;height:172px}
+.zr-mix .g{position:absolute;right:-4px;bottom:0;width:84px;animation:zrPop .45s cubic-bezier(.2,.9,.3,1.5)}
+.zr-mix .g.q{opacity:.35}
+.zr-mix .tg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.zr-mix .tg b{padding:4px 11px;border:1px solid var(--inkline);border-radius:999px;font-weight:700}.zr-mix .tg b.j{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.zr-mix .tg i{font-style:normal;font-weight:800}
+.zr-out .zr-mix h3{margin-top:12px}
+.zr-out li.ic{display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:14px;padding:12px 0 0;border-top:1px solid var(--inkline)}
+.zr-out ol:has(>.ic){gap:12px}
+.zr-out li.ic::before{display:none}
+.zr-out li.ic .z3{grid-row:1 / 3;width:58px;align-self:center}
+.zr-out li.ic .lb{font-size:13px;font-weight:800;line-height:1.4;color:var(--acc)}
+:root[data-theme="dark"] .zr-out li.ic .lb{color:var(--inkfg)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zr-out li.ic .lb{color:var(--inkfg)}}
+.zr-out li.ic .tx{line-height:1.6}
+.zr-out li.ic{animation:zrIn .4s both}.zr-out li.ic:nth-child(2){animation-delay:.05s}.zr-out li.ic:nth-child(3){animation-delay:.1s}.zr-out li.ic:nth-child(4){animation-delay:.15s}.zr-out li.ic:nth-child(5){animation-delay:.2s}
+@keyframes zrIn{from{opacity:0;transform:translateY(8px)}}
+@keyframes zrPop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
+@keyframes zrFloat{50%{transform:translateY(-7px)}}
+@media (prefers-reduced-motion:no-preference){.zr-art .z3{animation:zrFloat 5s ease-in-out infinite}}
+@media (prefers-reduced-motion:reduce){.zr-main .z3,.zr-out li.ic{animation:none!important;transition:none!important}}
+@media (max-width:640px){
+  .zr-sits{grid-template-columns:1fr 1fr!important;gap:10px!important}
+  .zr-sit{display:flex!important;flex-direction:column!important;padding:16px 14px 14px!important;min-height:0!important}.zr-sit>*{width:auto!important}.zr-sit .art{margin:-16px -14px 12px;align-self:stretch}.zr-sit .q{font-size:12.5px!important}.zr-sit b{font-size:19px!important;margin-top:2px!important}.zr-sit p{font-size:14px!important;margin-top:4px!important}.zr-sit .m{display:flex!important;width:100%!important;margin-top:auto!important;padding-top:10px!important;justify-content:space-between!important}.zr-sit .art .z3{padding:10px 6px 4px}
+  .zr-card.pc{display:grid;grid-template-columns:76px minmax(0,1fr);column-gap:14px;align-items:start}.zr-card.pc .z3{width:76px;margin:0;grid-row:1 / 4}.zr-card.pc>:not(.z3){grid-column:2}
+  .zr-pains{gap:14px!important}.zr-pains .z3{width:72px}
+  .zr-cur li{grid-template-columns:56px minmax(0,1fr)!important;column-gap:14px!important}.zr-cur li>.z3{width:56px;grid-row:1 / 4;grid-column:1}.zr-cur li>.no,.zr-cur li>div,.zr-cur li>.hw{grid-column:2!important;grid-row:auto!important}
+  .zr-cur .no{display:flex;align-items:baseline;gap:5px}.zr-cur .no b{font-size:15px!important}
+  .zr-mix{grid-template-columns:104px minmax(0,1fr);gap:14px}.zr-mix .pp{height:128px}.zr-mix .p{height:128px}.zr-mix .g{width:58px}.zr-mix h3{font-size:18px!important}
+  .zr-out li.ic{grid-template-columns:48px minmax(0,1fr);column-gap:12px}.zr-out li.ic .z3{width:48px;align-self:start}
+}
 """
 
 PICKER_JS = r"""
@@ -549,6 +644,10 @@ PICKER_JS = r"""
   var fixed = root.getAttribute('data-fixed') || '';
   var S = fixed || 'new', touched = !!fixed;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var IC = D.ic;
+  function pic(n, c) { return n ? '<img class="z3' + (c ? ' ' + c : '') + '" src="/assets/z3d/' + n + '.webp" alt="" width="240" height="240" decoding="async">' : ''; }
+  // 머리 그림: 내 상황 인물 + 직무 묶음 소품
+  function mix(g, a, b) { return '<div class="zr-mix"><div class="pp">' + pic('p_' + S, 'p') + pic(g || 'compass', 'g' + (g ? '' : ' q')) + '</div><div class="tt"><span class="tg"><b>' + esc(a) + '</b>' + (b ? '<i>×</i><b class="j">' + esc(b) + '</b>' : '') + '</span>'; }
   function NM(x) { return String(x || '').replace(/\s*\([^)]*\)/g, '').trim(); }
   // 받침: 0 없음, 그 밖 있음 (8 = ㄹ). 영문·숫자는 끝 글자로 어림
   function bat(w) { var c = String(w).replace(/[^가-힣A-Za-z0-9]+$/, '').slice(-1), code = c.charCodeAt(0) - 44032; if (code >= 0 && code <= 11171) return code % 28; return /[lmnrLMNR0136780]$/.test(c) ? 1 : 0; }
@@ -609,39 +708,41 @@ PICKER_JS = r"""
     save();
     if (!v) {   // 직무를 고르기 전: 그 과정의 핵심 3가지
       var b0 = D.courses[S];
-      out.innerHTML = '<h3>' + esc(b0.lines.join(' ')) + '</h3><ol>' + b0.checks.map(function (x) { return '<li><b>' + esc(x[0]) + '</b>. ' + esc(x[1]) + '</li>'; }).join('') + '</ol>'
-        + '<p class="meta">직무까지 고르면 이 자리가 그 직무에 맞춘 어필 포인트로 바뀝니다.</p>'
+      out.innerHTML = mix('', b0.name, '') + '<h3>' + esc(b0.lines.join(' ')) + '</h3></div></div><ol>' + b0.checks.map(function (x, i) { return '<li class="ic">' + pic(D.ci[S][i]) + '<span class="lb">' + esc(x[0]) + '</span><span class="tx">' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>'
+        + '<p class="meta">직무까지 고르면 내 상황과 직무를 섞은 어필 포인트 5개로 바뀝니다.</p>'
         + '<div class="act"><a class="zr-btn pri" href="' + esc(applyUrl('', '', '')) + '">무료 상담 신청하기</a></div>';
       return;
     }
+    var li = function (x, V) { return Array.isArray(x) ? [x[0], tpl(x[1], V || {})] : ['', tpl(x, V || {})]; };
     var C = D.courses[S], T = D.t, h, p, dr = false, tools = ['jobs', 'interview'], job = '', cur = '', to = '';
     var career = S === 'car' || S === 'quit';
     if (v === UND) {
-      h = T.undecided.h; p = T.undecided.p.concat([S === 'new' ? T.undecided.pNew : T.undecided.pCareer]);
+      h = T.undecided.h; p = T.undecided.p.concat(T.undecided.s[S]).map(function (x) { return li(x); });
       tools = ['fit', 'jobs']; job = 'und';
     } else if (v === CHG) {
       var c = byId[$('#zrCur').value], tv = $('#zrTo').value, t = byId[tv];
       if (!c) { out.innerHTML = '<div class="ph"><div><b>' + esc($('#zrCurLbl').textContent) + '</b>지금 직무를 고르면 나옵니다.</div></div>'; return; }
-      var V = { '지금직무': NM(c.n), '지금역량': c.s[0] || '지금 역량', '서류': S === 'new' ? '자소서' : '경력기술서' };
+      var V = { '지금직무': NM(c.n), '지금역량': c.s[0] || '지금 역량', '지금숫자': c.q[1], '지금경험': c.q[2], '서류': S === 'new' || S === 'old' ? '자소서' : '경력기술서' };
       cur = c.i; job = 'chg';
       if (!t) {
-        V['이어진직무'] = (c.t || []).map(function (x) { return byId[x]; }).filter(Boolean).slice(0, 3).map(function (x) { return NM(x.n); }).join(' · ') || '같은 묶음 직무';
-        h = tpl(T.change.open.h, V); p = T.change.open.p.map(function (x) { return tpl(x, V); }).concat([S === 'new' ? T.change.open.pNew : T.change.open.pCareer]);
+        V['이어진직무'] = (c.t || []).map(function (x) { return byId[x]; }).filter(Boolean).slice(0, 3).map(function (x) { return NM(x.n); }).join(', ') || '같은 묶음 직무';
+        h = tpl(T.change.open.h, V); var O = T.change.open; p = O.p.concat(S === 'new' ? O.pNew : O.pCareer, O.pLast, S === 'new' ? O.pLastNew : S === 'quit' ? O.pLastQuit : O.pLastCar).map(function (x) { return li(x, V); });
         tools = ['fit', 'jobs']; to = tv === UND ? 'und' : '';
       } else {
-        V['갈직무'] = NM(t.n); V['갈역량'] = t.s[0] || '새 역량'; dr = t.d; to = t.i;
-        if (near(c, t)) { h = tpl(T.change.near.h, V); p = T.change.near.p.map(function (x) { return tpl(x, V); }).concat([S === 'car' ? T.change.near.pCar : T.change.near.pElse]); }
-        else { h = tpl(T.change.far.h, V); p = T.change.far.p.map(function (x) { return tpl(x, V); }).concat([career ? T.change.far.pCareer : T.change.far.pNew, T.change.far.pLast]); }
+        V['갈직무'] = NM(t.n); V['갈역량'] = t.s[0] || '새 역량'; V['갈질문'] = t.q[0]; V['갈숫자'] = t.q[1]; V['갈경험'] = t.q[2]; dr = t.d; to = t.i;
+        if (near(c, t)) { h = tpl(T.change.near.h, V); p = T.change.near.p.concat(S === 'car' ? T.change.near.pCar : T.change.near.pElse).map(function (x) { return li(x, V); }); }
+        else { h = tpl(T.change.far.h, V); var F = T.change.far; p = (S === 'new' ? F.pNewHead.concat(F.p.slice(1)) : F.p).concat(S === 'new' ? F.pNew : S === 'quit' ? F.pQuit : F.pCareer, F.pLast).map(function (x) { return li(x, V); }); }
         tools = ['jobs', career ? 'salary' : 'interview'];
       }
     } else {
-      var j = byId[v], X = { '직무': NM(j.n), '역량1': j.s[0] || '핵심 역량', '역량2': j.s[1] || j.o || '두 번째 역량' };
-      var tp = T.templates[S]; h = tpl(tp.h, X); p = tp.p.map(function (x) { return tpl(x, X); }); dr = j.d; job = j.i;
+      var j = byId[v], X = { '직무': NM(j.n), '역량1': j.s[0] || '핵심 역량', '역량2': j.s[1] || j.o || '두 번째 역량', '질문': j.q[0], '숫자': j.q[1], '경험': j.q[2], '이어진직무': (j.t || []).map(function (x) { return byId[x]; }).filter(Boolean).slice(0, 2).map(function (x) { return NM(x.n); }).join(', ') || '같은 묶음 직무' };
+      var tp = T.templates[S]; h = tpl(tp.h, X); p = tp.p.map(function (x) { return li(x, X); }); dr = j.d; job = j.i;
       tools = C.tools.slice(0, 2);
     }
     var toolHtml = tools.map(function (k) { var x = D.tools[k]; return x ? '<a href="' + x.href + (k === 'jobs' && job && byId[job] ? job + '/' : '') + '">' + esc(x.t) + '</a>' : ''; }).join('');
     var courseLink = fixed ? '' : '<div><dt>맞는 과정</dt><dd><a href="' + C.href + '">' + esc(C.name) + ' 과정 보기</a></dd></div>';
-    out.innerHTML = '<h3>' + h + '</h3><ol>' + p.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>'
+    var jb = byId[v === CHG ? to : v];
+    out.innerHTML = mix(jb ? D.gi[jb.g] : '', C.name, jb ? NM(jb.n) : v === CHG ? '직무 바꾸기' : '직무 찾기') + '<h3>' + h + '</h3></div></div><ol>' + p.map(function (x) { return '<li' + (IC[x[0]] ? ' class="ic"' : '') + '>' + pic(IC[x[0]]) + (x[0] ? '<span class="lb">' + esc(x[0]) + '</span>' : '') + '<span class="tx">' + x[1] + '</span></li>'; }).join('') + '</ol>'
       + '<dl class="meta">' + courseLink + '<div><dt>먼저 볼 도구</dt><dd>' + toolHtml + '</dd></div>' + (dr ? '<div><dt>참고</dt><dd>현직자 인터뷰 전에 만든 초안 직무입니다</dd></div>' : '') + '</dl>'
       + '<div class="act"><a class="zr-btn pri" href="' + esc(applyUrl(job, cur, to)) + '">이 내용으로 무료 상담 신청</a>'
       + '<button type="button" class="zr-btn" id="zrCopy">결과 주소 복사</button></div>';
@@ -672,12 +773,12 @@ def sec_head(k, h2, p="", extra=""):
     return f'<div class="zr-h">{f"<span class=\"k\">{k}</span>" if k else ""}<h2>{h2}</h2>{f"<p>{p}</p>" if p else ""}{extra}</div>'
 
 
-def hero_html(lines, cta, stats=None, lede="", note=""):
+def hero_html(lines, cta, stats=None, lede="", note="", art=""):
     """직무 사전·연봉·회사 판단과 같은 머리: 얇은 첫 줄 + 큰 제목, 숫자는 오른쪽(폰은 제목 아래). lines는 이미 이스케이프된 두 줄"""
     st = ('<dl class="z-stats">' + "".join(f'<div><dt>{l}</dt><dd>{v}</dd></div>' for l, v in stats) + "</dl>") if stats else ""
-    return (f'<section class="zr-hero"><div class="zr-w{" has-st" if st else ""}"><div class="hd">'
+    return (f'<section class="zr-hero"><div class="zr-w{" has-st" if st else " has-art" if art else ""}"><div class="hd">'
             f'<h1 class="zr-t"><span class="thin">{lines[0]}</span><span class="line">{lines[1]}</span></h1>'
-            f'{f"<p class=\"zr-lede\">{lede}</p>" if lede else ""}{f"<p class=\"zr-note\">{note}</p>" if note else ""}</div>{st}'
+            f'{f"<p class=\"zr-lede\">{lede}</p>" if lede else ""}{f"<p class=\"zr-note\">{note}</p>" if note else ""}</div>{st}{f"<div class=\"zr-art\">{pic(art, "", 1200, 840, True)}</div>" if art else ""}'
             f'<div class="zr-cta">{cta}</div></div></section>')
 
 
@@ -715,15 +816,20 @@ def picker_data(Z, jobs, groups, apply):
     def short(s):
         return re.sub(r"\s*\([^)]*\)", "", s).strip()
     js = []
+    PT = load_points()
+    miss = [j["id"] for j in jobs if j["id"] not in PT]
+    if miss:   # 새 직무: 재료가 없으면 일반 문구로 나온다
+        print(f"::warning::취업조로는? 어필 포인트 재료 없는 직무 {len(miss)}개: {', '.join(miss)} (data/zorro_points.txt 에 한 줄씩 추가)")
     for j in jobs:
         sk = j.get("skills") or {}
         hard = [short(x) for x in (sk.get("hard") or [])][:3]
         soft = [short(x) for x in (sk.get("soft") or [])][:1]
         js.append({"i": j["id"], "n": j["name"], "g": j["group"], "s": hard, "o": soft[0] if soft else "",
-                   "t": j.get("transitions") or [], "d": bool(j.get("draftOnly"))})
+                   "t": j.get("transitions") or [], "d": bool(j.get("draftOnly")),
+                   "q": (PT.get(j["id"]) or [f"왜 {short(j['name'])} 직무인가요?", "맡은 일의 전과 후 숫자", "끝까지 해낸 작은 일"])})
     courses = {c["key"]: {"name": c["name"], "team": c["team"], "href": course_href(c), "tools": c["tools"],
                           "lines": c["lines"], "checks": [[k["t"], k["d"]] for k in c["checks"]]} for c in Z["courses"]}
-    d = {"jobs": js, "groups": groups, "courses": courses, "tools": Z["tools"], "apply": "/" + apply,
+    d = {"jobs": js, "groups": groups, "courses": courses, "tools": Z["tools"], "apply": "/" + apply, "ic": Z3["tip"], "gi": Z3["group"], "ci": Z3["checks"],
          "t": {"templates": Z["picker"]["templates"], "undecided": Z["picker"]["undecided"], "change": Z["picker"]["change"]}}
     return json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 
@@ -807,7 +913,7 @@ def faq_ld(base_url, items, seo):
 
 def tools_html(Z, keys):
     return '<div class="zr-tools">' + "".join(
-        f'<a class="zr-tool" href="{Z["tools"][k]["href"]}"><div><b>{E(Z["tools"][k]["t"])}</b><span>{E(Z["tools"][k]["d"])}</span></div>{ARROW}</a>'
+        f'<a class="zr-tool" href="{Z["tools"][k]["href"]}">{pic(Z3["tools"].get(k, "bulb"))}<div><b>{E(Z["tools"][k]["t"])}</b><span>{E(Z["tools"][k]["d"])}</span></div>{ARROW}</a>'
         for k in keys if k in Z["tools"]) + '</div>'
 
 
@@ -898,12 +1004,12 @@ def render_zorro(Z, ctx):
     lines = [x.replace(E(H["mark"]), f'<em>{E(H["mark"])}</em>', 1) for x in lines]
     stats = [(E(s["l"]), f'{E(s["v"])}<small>{E(s["u"])}</small>{chk(s)}') for s in Z["stats"]]
     sits = "".join(
-        f'<a class="zr-sit" href="{course_href(c)}"><span class="q">{E(c["q"])}</span><b>{E(c["name"])}</b><p>{E(c["card"])}</p>'
+        f'<a class="zr-sit" href="{course_href(c)}"><span class="art">{pic(c["key"], "", 1200, 840)}</span><span class="q">{E(c["q"])}</span><b>{E(c["name"])}</b><p>{E(c["card"])}</p>'
         f'<span class="m"><span>{E(c["team"])} · {c["sessions"]}회</span>{ARROW}</span></a>' for c in Z["courses"])
     why = "".join(
-        f'<div class="zr-card"><h3>{E(w["t"])}</h3><p>{E(w["d"])}</p>'
+        f'<div class="zr-card pc">{pic(Z3["why"][i % 3])}<h3>{E(w["t"])}</h3><p>{E(w["d"])}</p>'
         f'{f"<a class=\"l\" href=\"{w["link"]["href"]}\">{E(w["link"]["t"])} {ARROW}</a>" if w.get("link") else ""}</div>' for i, w in enumerate(Z["why"]))
-    steps = "".join(f'<li><h3>{E(s["t"])}</h3><p>{E(s["d"])}</p></li>' for s in Z["steps"])
+    steps = "".join(f'<li>{pic(Z3["steps"][i % 4])}<h3>{E(s["t"])}</h3><p>{E(s["d"])}</p></li>' for i, s in enumerate(Z["steps"]))
     I = Z["industries"]
     ind = f'<div class="zr-ind">' + "".join(f"<span>{E(x)}</span>" for x in I["chips"]) + "</div>"
     Pf = Z["profile"]
@@ -939,18 +1045,18 @@ def render_zorro(Z, ctx):
 
 def render_course(Z, c, ctx):
     apply, kakao = ctx["apply"], ctx["kakao"]
-    pains = '<div class="zr-pains">' + "".join(f"<p>{E(p)}</p>" for p in c["pains"]) + '</div>'
+    pains = '<div class="zr-pains">' + "".join(f"<div>{pic(Z3['pains'][c['key']][i % 3])}<p>{E(p)}</p></div>" for i, p in enumerate(c["pains"])) + '</div>'
     checks = '<div class="zr-cards">' + "".join(
-        f'<div class="zr-card"><h3>{E(k["t"])}</h3><p>{E(k["d"])}</p></div>' for i, k in enumerate(c["checks"])) + '</div>'
+        f'<div class="zr-card pc">{pic(Z3["checks"][c["key"]][i % 3])}<h3>{E(k["t"])}</h3><p>{E(k["d"])}</p></div>' for i, k in enumerate(c["checks"])) + '</div>'
     cur = '<ol class="zr-cur">' + "".join(
-        f'<li><span class="no">회차<b>{i + 1}</b></span><div><h3>{E(x["t"])}</h3><p>{E(x["d"])}</p></div><span class="hw"><small>과제</small>{E(x["hw"])}</span></li>'
+        f'<li>{pic(Z3["cur"][i % 6])}<span class="no">회차<b>{i + 1}</b></span><div><h3>{E(x["t"])}</h3><p>{E(x["d"])}</p></div><span class="hw"><small>과제</small>{E(x["hw"])}</span></li>'
         for i, x in enumerate(c["curriculum"])) + '</ol>'
     others = '<div class="zr-others">' + "".join(
-        f'<a href="{course_href(o)}"><span><small>{E(o["q"])}</small>{E(o["name"])}</span>{ARROW}</a>' for o in Z["courses"] if o["key"] != c["key"]) + '</div>'
+        f'<a href="{course_href(o)}">{pic("p_" + o["key"], "p", 300, 400)}<span><small>{E(o["q"])}</small>{E(o["name"])}</span>{ARROW}</a>' for o in Z["courses"] if o["key"] != c["key"]) + '</div>'
     body = (
         f'<main class="zr-main">'
         + hero_html([E(x) for x in c["lines"]], f'<a class="zr-btn pri" href="{apply_href(apply, c)}">{E(c["name"])} 상담 신청 {ARROW}</a><a class="zr-btn" href="#curriculum">{c["sessions"]}회 과정 보기</a>',
-                    None, E(c["lede"]), E(c.get("teamNote") or "")) +
+                    None, E(c["lede"]), E(c.get("teamNote") or ""), art=c["key"]) +
         f'<div class="zr-w">'
         f'<section class="zr-sec" id="pains">{sec_head("이런 고민이죠?", f"{E(c["name"])} 지원자에게 <em>가장 많이 듣는 말</em>")}{chk(c, "painsCheck")}{pains}</section>'
         f'<section class="zr-sec" id="checks">{sec_head("이 과정의 핵심", "그래서 <em>이렇게</em> 합니다")}{checks}</section>'
@@ -973,9 +1079,9 @@ def render_biz(Z, ctx):
     vs = B["contrast"]
     vs_html = (f'<div class="zr-vs"><div><h3>{E(vs["bad"]["t"])}</h3><ul>' + "".join(f"<li>{E(x)}</li>" for x in vs["bad"]["items"]) + '</ul></div>'
                f'<div class="good"><h3>{E(vs["good"]["t"])}</h3><ul>' + "".join(f"<li>{E(x)}</li>" for x in vs["good"]["items"]) + '</ul></div></div>')
-    why = '<div class="zr-cards">' + "".join(f'<div class="zr-card"><h3>{E(w["t"])}</h3><p>{E(w["d"])}</p></div>' for i, w in enumerate(B["why"])) + '</div>'
+    why = '<div class="zr-cards">' + "".join(f'<div class="zr-card pc">{pic(Z3["bizwhy"][i % 3])}<h3>{E(w["t"])}</h3><p>{E(w["d"])}</p></div>' for i, w in enumerate(B["why"])) + '</div>'
     weeks = '<ol class="zr-weeks">' + "".join(
-        f'<li><div class="hd"><span>{E(w["tag"])}</span></div><h3>{E(w["t"])}</h3><ul>' + "".join(f"<li>{E(x)}</li>" for x in w["items"]) + '</ul></li>' for w in B["curriculum"]) + '</ol>'
+        f'<li><div class="hd"><span>{E(w["tag"])}</span>{pic(Z3["weeks"][i % 6])}</div><h3>{E(w["t"])}</h3><ul>' + "".join(f"<li>{E(x)}</li>" for x in w["items"]) + '</ul></li>' for i, w in enumerate(B["curriculum"])) + '</ol>'
     notes = '<div class="zr-notes">' + "".join(f"<p>* {E(n)}</p>" for n in B["notes"]) + '</div>'
     plans = '<div class="zr-plans">' + "".join(
         f'<div class="zr-plan{" hot" if p.get("hot") else ""}">{"<span class=\"pin\">가장 많이 찾는</span>" if p.get("hot") else ""}<span class="who">{E(p["who"])}</span><h3>{E(p["t"])}</h3><ul>'
@@ -988,7 +1094,7 @@ def render_biz(Z, ctx):
     body = (
         f'<main class="zr-main">'
         + hero_html([E(x) for x in B["lines"]], f'<a class="zr-btn pri" href="{E(kakao)}" target="_blank" rel="noopener">오프보딩 도입 문의 {ARROW}</a><a class="zr-btn" href="#curriculum">6주 커리큘럼 보기</a>',
-                    None, E(B["lede"])) +
+                    None, E(B["lede"]), art="biz") +
         f'<div class="zr-w">'
         f'<section class="zr-sec" id="contrast">{sec_head("오프보딩을 방치하면", "같은 퇴직도 <em>설계하면 달라집니다</em>")}{vs_html}</section>'
         f'<section class="zr-sec" id="why">{sec_head("Why Us", "왜 <em>취업조로</em>여야 하나요?")}{chk(B, "whyCheck")}{why}</section>'
@@ -1011,6 +1117,10 @@ def build_all(out_dir: Path, ctx: dict) -> dict:
         (out_dir / "assets" / "team").mkdir(parents=True, exist_ok=True)
         for _f in _tdir.glob("*.png"):
             _sh.copy(_f, out_dir / "assets" / "team" / _f.name)
+    _zdir = BASE / "assets" / "z3d"
+    if _zdir.exists():
+        import shutil as _sh
+        _sh.copytree(_zdir, out_dir / "assets" / "z3d", dirs_exist_ok=True)
     seo, base = ctx["seo"], ctx["base_url"]
     tail = ctx["title_tail"]
     pk = picker_data(Z, ctx["jobs"], ctx["groups"], ctx["apply"])
@@ -1027,7 +1137,7 @@ def build_all(out_dir: Path, ctx: dict) -> dict:
 
     allfaq = Z["faq"]
     write("zorro/", "취업조로 — 16년 차 취업·이직 컨설팅",
-          "누가 봐도 뽑고 싶은 사람, 취업조로가 만듭니다. 회사 13년·컨설팅 16년. 신입·중고신입·경력 이직·선퇴사자 과정, 상황과 직무를 고르면 어필 포인트 3개, 합격할 때까지 함께합니다. 취업·이직에는 조로가 답입니다.",
+          "누가 봐도 뽑고 싶은 사람, 취업조로가 만듭니다. 회사 13년·컨설팅 16년. 신입·중고신입·경력 이직·선퇴사자 과정, 상황과 직무를 고르면 어필 포인트 5개, 합격할 때까지 함께합니다. 취업·이직에는 조로가 답입니다.",
           [seo.person_ld(base), seo.org_ld(base, ctx["company"]), bc(("취업조로는?", "zorro/")), faq_ld(base, allfaq, seo)],
           render_zorro(Z, ctx), "../", picker=True)
     for c in Z["courses"]:
