@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  cafeteria:[134000,720], brunch:[9000,480], bungeo:[2324130,7200],
   checkout:[110000,810], live:[12000,1200], laundry:[2462429,1500],
   archive:[47000,210], voice:[100800,540], bottle:[1200,60],
   sunday:[196000,1260], closet:[31800,60], minigame:[-9658,480],
@@ -919,5 +920,37 @@ test('빨래방은 그달 지출만 빼고 매장과의 거리에 따라 관리 
       assert.deepEqual([p.net,p.minutes],[net,base*60]);
       assert.equal(monthlyPlan('laundry',terms,100000).afterFees,100000+fixed);
     }
+  }
+});
+
+test('급식실은 출근한 날에만 일당과 교통비가 생기고 보건증 발급비는 한 번 뺀다', () => {
+  const c = config('cafeteria');
+  for (const [n,net,minutes] of [[0,0,60],[1,67000,390],[2,134000,720],[4,268000,1380]]) {
+    const p = monthlyPlan('cafeteria',c,134000,n);
+    assert.deepEqual([p.net,p.minutes,p.required],[net,minutes,2n]);
+  }
+  const p = monthlyPlan('cafeteria',{...c,fixed:3000},134000);
+  assert.deepEqual([p.n,p.net,p.minutes],[3n,198000,1050]);
+});
+
+test('브런치 응원 수입은 글쓰기 시간과 독립적이며 결제 수수료를 두 번 빼지 않는다', () => {
+  const c = config('brunch');
+  for (const [income,fixed,base] of [[9000,0,8],[9000,0,16],[0,10000,8]]) {
+    const terms = {...c,base,fixed};
+    const p = monthlyPlan('brunch',terms,null,income);
+    assert.deepEqual([p.net,p.minutes],[income-fixed,base*60]);
+    assert.equal(monthlyPlan('brunch',terms,100000).afterFees,100000+fixed);
+  }
+});
+
+test('붕어빵은 현금과 카드 지출을 모두 차감하고 월별 예시의 시간을 별도로 둔다', () => {
+  const c = config('bungeo');
+  const months = [[2193700,884500,290260,45,1018940],[5058000,2477000,256870,120,2324130],
+                  [0,182240,0,1,-182240]];
+  for (const [sales,cash,card,base,net] of months) {
+    const terms = {...c,fixed:cash+card,base};
+    const p = monthlyPlan('bungeo',terms,null,sales);
+    assert.deepEqual([p.net,p.minutes],[net,base*60]);
+    assert.equal(monthlyPlan('bungeo',terms,100000).afterFees,100000+cash+card);
   }
 });

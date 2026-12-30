@@ -179,7 +179,7 @@
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
       'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar', 'dress', 'mingle', 'consign', 'giftdesk', 'invite', 'kakao',
-      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe', 'sunday', 'closet', 'minigame', 'archive', 'voice', 'bottle', 'checkout', 'live', 'laundry'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'dish', 'cardnews', 'dance', 'haul', 'proofread', 'boardclass', 'pcclean', 'slides', 'paperbook', 'packing', 'office', 'cafe', 'sunday', 'closet', 'minigame', 'archive', 'voice', 'bottle', 'checkout', 'live', 'laundry', 'cafeteria', 'brunch', 'bungeo'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -289,7 +289,7 @@
             : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', laundry: '매출 ', live: '세전 후원 수입 ', cafe: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', minigame: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', bungeo: '매출 ', brunch: '세전 응원 수입 ', laundry: '매출 ', live: '세전 후원 수입 ', cafe: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', minigame: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : '세전 ' + won(plan.net) + (['dance', 'study', 'towncar', 'cafe', 'laundry'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
@@ -324,6 +324,11 @@
         ['원화 환산액', exactWon(plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', exactWon(plan.net)]);
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
+    } else if (slug === 'cafeteria') {
+      entries.push(['한 번 받는 일당', won(plan.unitPay)], ['일당 합계', won(plan.afterFees)],
+        ['왕복 교통비 합계', won(cfg.cost * Number(plan.n))], ['그 밖의 월 지출', won(cfg.fixed)],
+        ['세전 월수입', won(plan.net)], ['근무와 이동', duration(plan.durationPerUnit * Number(plan.n))],
+        ['공고 찾기와 연락', duration(cfg.base * 60)]);
     } else if (slug === 'checkout') {
       entries.push(['한 번 받는 청소비', won(plan.unitPay)], ['청소비 합계', won(plan.afterFees)],
         ['교통비 등 매번 쓴 돈 합계', won(cfg.cost * Number(plan.n))], ['그 밖의 월 지출', won(cfg.fixed)],
@@ -355,7 +360,7 @@
         ['월세 등 재료비 외 지출', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
       if (mode === 'volume') entries.push(['관리와 이동', duration(plan.minutes)]);
     } else if (byAmount) {
-      const measure = ['live','laundry','dance','kakao','consign','study','towncar','ice','imports','petride','app','minigame','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+      const measure = ['brunch','bungeo','live','laundry','dance','kakao','consign','study','towncar','ice','imports','petride','app','minigame','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
@@ -426,7 +431,7 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['live', 'laundry', 'cafe', 'dance', 'kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'minigame', 'notes', 'contest'].includes(slug);
+    const specificMeasure = ['brunch', 'bungeo', 'live', 'laundry', 'cafe', 'dance', 'kakao', 'consign', 'study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'minigame', 'notes', 'contest'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
@@ -459,15 +464,17 @@
       output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
     } else {
       const gap = plan.afterFees - cfg.quantity;
-      const entered = ['cafe', 'laundry'].includes(slug) ? '입력한 매출' : '입력한 수입';
+      const entered = ['cafe', 'laundry', 'bungeo'].includes(slug) ? '입력한 매출' : '입력한 수입';
       info.push(gap > 0 ? entered + ' ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
         : entered + '으로 이번 달 비용을 빼도 목표를 채워요.');
-      if (['cafe', 'laundry'].includes(slug) && plan.afterFees > 100000000) info.push('필요한 매출이 입력 한도인 1억 원을 넘어요.');
+      if (['cafe', 'laundry', 'bungeo'].includes(slug) && plan.afterFees > 100000000) info.push('필요한 매출이 입력 한도인 1억 원을 넘어요.');
       const reason = {
         cafe: '재료비로 매출의 ' + cfg.materials + '%를 쓸 때 필요한 매출이에요. 판매 잔 수와 관리 시간은 알 수 없어요.',
         dance: '수수료를 뺀 뒤 필요한 대여 수입이에요. 예약 건수와 관리 시간은 알 수 없어요.',
         kakao: '원천세를 떼기 전 필요한 정산액이에요. 출시 횟수와 작업 시간은 알 수 없어요.',
         consign: '상품값과 배송비, 수수료를 뺀 뒤 남아야 하는 금액이에요. 상품마다 달라 필요한 주문 건수와 작업 시간은 알 수 없어요.',
+        brunch: '수수료 등을 뺀 뒤 작가에게 돌아와야 하는 금액이에요. 매주 몇 편을 써야 할지는 알 수 없어요.',
+        bungeo: '지출이 같을 때 필요한 매출이에요. 판매량이 늘면 재료비도 달라져요. 필요한 영업일 수는 알 수 없어요.',
         live: '필요한 세전 후원 수입이에요. 시청자 수와 방송 시간으로 후원 금액을 예측할 수는 없어요.',
         laundry: '이 비용으로 운영할 때 필요한 매출이에요. 손님이 늘면 공과금과 세제값이 달라질 수 있어요.',
         study: '운영비가 그대로일 때 필요한 매출이에요. 이용권마다 가격과 기간이 달라 손님 수와 관리 시간은 알 수 없어요.',
@@ -516,13 +523,16 @@
     for (const field of fields) {
       const invalid = !field.validity.valid || !Number.isFinite(field.valueAsNumber);
       field.setAttribute('aria-invalid', String(invalid));
+      if (!error && slug === 'bungeo' && field.name === 'fixed' && field.value === '') {
+        error = '재료비와 자릿세 등 장사에 든 비용을 입력하면 남는 돈을 보여 드려요.';
+      }
       if (!error && invalid) error = field.dataset.title + ' 항목은 ' + format(+field.min) + '부터 '
         + format(+field.max) + '까지 ' + (field.step === '1' ? '정수를 입력해 주세요.' : '소수 둘째 자리까지 입력해 주세요.');
       cfg[field.name] = field.valueAsNumber;
     }
     for (const b of all('[data-volume]')) {
       const sameBase = b.dataset.base === undefined || Number(b.dataset.base) === cfg.base;
-      const sameFixed = b.dataset.fixed === undefined || Number(b.dataset.fixed) === cfg.fixed;
+      const sameFixed = b.dataset.fixed === undefined || b.dataset.fixed === '' || Number(b.dataset.fixed) === cfg.fixed;
       const samePrior = b.dataset.prior === undefined || Number(b.dataset.prior) === cfg.prior;
       pressed(b, !invalidCount && sameBase && sameFixed && samePrior && Number(b.dataset.volume) === cfg.quantity);
     }
@@ -753,6 +763,10 @@
     if (b.dataset.fixed !== undefined) find('#m-fixed').value = b.dataset.fixed;
     if (b.dataset.prior !== undefined) find('#m-prior').value = b.dataset.prior;
     update();
+    if (b.dataset.fixed === '') {
+      find('#monthSettings').open = true;
+      find('#m-fixed').focus();
+    }
   };
   for (const b of all('[data-assumption]')) b.onclick = () => {
     find('#m-' + b.dataset.assumption).value = b.dataset.value;

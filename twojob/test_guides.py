@@ -42,6 +42,29 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_cafeteria_shifts_have_travel_and_work(self):
+        meta, _ = load_articles()['cafeteria']
+        widget = render(meta)
+        for volume in [0, 1, 2, 4]:
+            self.assertIn(f'data-volume="{volume}"', widget)
+        for key in ['prep', 'job', 'cost', 'pay', 'base', 'fixed']:
+            self.assertIn(f'id="m-{key}"', widget)
+
+    def test_brunch_and_bungeo_paired_scenarios(self):
+        guides = load_articles()
+        examples = {
+            'brunch': [(9000, 0, 8), (9000, 0, 16), (0, 10000, 8)],
+            'bungeo': [(2193700, 1174760, 45), (5058000, 2733870, 120), (0, 182240, 1)],
+        }
+        for slug, rows in examples.items():
+            meta, _ = guides[slug]
+            self.assertEqual(meta['calc']['unit'], '원')
+            widget = render(meta)
+            for income, expense, hours in rows:
+                self.assertIn(f'data-volume="{income}" data-fixed="{expense}" data-base="{hours}"', widget)
+            self.assertNotIn('id="m-threshold"', widget)
+        self.assertIn('data-volume="1230800" data-fixed="" data-base="30"', render(guides['bungeo'][0]))
+
     def test_checkout_and_live_choices(self):
         guides = load_articles()
         for slug, unit, volumes in [('checkout', '회', [0, 2, 4, 5]), ('live', '원', [0, 12000, 14000])]:

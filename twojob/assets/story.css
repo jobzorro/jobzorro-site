@@ -275,6 +275,8 @@ blockquote{background:var(--soft);padding:16px 20px;border-left:3px solid var(--
 #read .crosscheck th:last-child,#read .crosscheck td:last-child{padding-right:0}
 #read .crosscheck thead th{color:var(--muted);font-size:14px;font-weight:600}
 #read .crosscheck tbody tr:last-child td{font-weight:740}
+#read[data-slug="brunch"] .crosscheck thead th:first-child{width:16%}
+#read[data-slug="brunch"] .crosscheck thead th:last-child{width:32%}
 #read[data-slug="boardclass"] .crosscheck thead th:first-child{width:25%}
 #read[data-slug="ice"] .crosscheck thead th:first-child{width:22%}
 #read[data-slug="ice"] #demand .crosscheck thead th:first-child,
