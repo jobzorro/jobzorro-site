@@ -12,6 +12,7 @@ from xml.etree import ElementTree
 from PIL import Image, features, __version__ as pillow_version
 
 from . import load_content
+from .posters import LABELS, poster
 
 
 def check(out, manifest=None):
@@ -30,7 +31,16 @@ def check(out, manifest=None):
     pages = {'/' + p.parent.relative_to(out).as_posix() + '/' for p in (out / 'twojob').rglob('index.html')}
     require(paths == pages, f'생성 페이지 차이 {paths ^ pages}')
     search = json.loads(read('assets/dz/tj.search.js').split('=', 1)[1].strip().removesuffix(';'))
-    require('tj.search.js' in read('index.html'), '홈 검색 파일 누락')
+    hub = read('index.html')
+    require('tj.search.js' in hub, '홈 검색 파일 누락')
+    # 홈 스크롤 장면을 사용하는 경우, 간판을 그대로 검색해도 글을 찾을 수 있어야 한다.
+    if 'id="hzStage"' in hub:
+        labels = re.search(r'window\.ZORRO_TWO=(\[.*?\]);', hub)
+        require(labels, '홈 투잡 간판 누락')
+        signs = json.loads(labels[1])
+        require(signs and len(signs) == len(set(signs)), '홈 투잡 간판 누락 또는 중복')
+        for sign in signs:
+            require(sign.strip() and any(sign in title for title in jobs.values()), f'도감 제목에 없는 홈 간판 {sign}')
     for kind, expected in [('jobs', jobs), ('cases', examples)]:
         rows = [(r['url'], r['title']) for r in search[kind]]
         require(Counter(rows) == Counter(expected.items()), f'{kind} 검색 주소·제목 불일치')
@@ -49,6 +59,10 @@ def check(out, manifest=None):
 
     posters = re.findall(r'<span class="kw">([^<]+)</span>', home)
     require(len(posters) == len(set(posters)) == len(guides), '도감 썸네일 누락 또는 키워드 중복')
+    require(set(LABELS) == set(guides), f'글과 썸네일 표제 대조 {set(LABELS) ^ set(guides)}')
+    for slug, (meta, _) in guides.items():
+        require(LABELS[slug].strip() and f'<a href="/twojob/{slug}/">{poster(meta)}' in home,
+                f'{slug} 목록에서 제목과 썸네일 연결 확인')
     require(home.count('<svg class="mask"') == len(guides), '직무 사전 공통 마스크 누락')
     ai = read('twojob/ai/index.html')
     require(ai.count('class="field-choice" data-task=') == len(cases), 'AI 작업별 분류 누락')

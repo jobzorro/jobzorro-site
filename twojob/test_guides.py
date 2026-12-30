@@ -42,6 +42,21 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_review_worksheet(self):
+        from .review import visual_position, worksheet
+        from .posters import LABELS
+        first = ['shorts', 'pet', 'notion']
+        rows = list(worksheet(first))
+        self.assertEqual(sum(' · 미검수' in r for r in rows), len(first))
+        for slug in first:
+            self.assertTrue(any(f'(`{slug}`) | {LABELS[slug]} | 첫 작업 절' in r for r in rows))
+        for slug in load_articles():
+            self.assertTrue(LABELS[slug].strip(), slug)
+        self.assertEqual(visual_position('<section id="work">글</section><figure>표</figure>'), '다른 절')
+        self.assertEqual(visual_position('<!--CALCULATOR-->'), '별도 도표 없음')
+        with self.assertRaisesRegex(ValueError, '없는 원고'):
+            list(worksheet(['missing-article']))
+
     def test_barista_shifts_and_travel(self):
         meta, _ = load_articles()['barista']
         widget = render(meta)

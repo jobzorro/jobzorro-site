@@ -67,6 +67,12 @@ def load_articles(posts=None):
                 if (type(calc.get('exampleLimit')) is not int or calc['exampleLimit'] < calc['quantity']
                         or not isinstance(calc.get('exampleNote'), str) or not calc['exampleNote'].strip()):
                     raise ValueError(f'{slug}: 본문 예시의 최대 수량과 안내를 함께 확인하세요')
+            # 고정 시간만 있는 예시는 수량을 넘겼을 때도 같은 시간을 쓸 수 있는지 구분한다.
+            if calc.get('exampleLimit') and calc['base'] and not calc['minutes']:
+                if calc.get('baseScope') not in ('batch', 'month'):
+                    raise ValueError(f'{slug}: 고정 시간이 예시 수량까지만 유효한지(batch) 한 달 전체인지(month) 확인하세요')
+            elif 'baseScope' in calc:
+                raise ValueError(f'{slug}: 예시 수량과 고정 시간만 있는 경우에 baseScope를 지정하세요')
             if calc['minutes'] < calc.get('prep', 0) + calc.get('extra', 0):
                 raise ValueError(f'{slug}: 총시간은 준비와 마무리 시간을 포함해야 합니다')
         article = features.INSERT.sub(lambda m: features.teaser(posts[m[1]], slug), article)

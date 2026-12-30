@@ -4,9 +4,39 @@
   if (filters) {
     const buttons = filters.querySelectorAll('button');
     const cards = document.querySelectorAll('.field-choice');
+    const params = new URLSearchParams(location.search);
+    const query = (params.get('q') || '').trim();
+    // 홈 검색과 같은 순서로 사례 제목, 분류, 도감 제목을 비교한다.
+    const plain = s => s.toLowerCase().replace(/\s+|\(주\)|주식회사/g, '');
+    const term = plain(query);
+    const matches = new Set([...cards].filter(card => !term || plain(
+      card.querySelector('h2').textContent + ' AI 활용 사례 ' + card.querySelector('.field-heading span').textContent
+    ).includes(term)));
+    let count;
+    if (term) {
+      const summary = document.createElement('p');
+      count = document.createElement('span');
+      count.setAttribute('role', 'status');
+      const clear = document.createElement('a');
+      clear.href = '/twojob/ai/';
+      clear.className = 'field-calc';
+      clear.textContent = '전체 사례 보기';
+      summary.append(count, ' ', clear);
+      filters.before(summary);
+      const tasks = new Set([...matches].map(card => card.dataset.task));
+      for (const button of buttons) {
+        if (button.dataset.task) button.hidden = !tasks.has(button.dataset.task);
+        else button.textContent = '전체 ' + matches.size;
+      }
+    }
     function filter(task) {
       for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.task === task));
-      for (const card of cards) card.hidden = Boolean(task && card.dataset.task !== task);
+      let shown = 0;
+      for (const card of cards) {
+        card.hidden = !matches.has(card) || Boolean(task && card.dataset.task !== task);
+        if (!card.hidden) shown++;
+      }
+      if (count) count.textContent = '‘' + query + '’ 검색 결과' + (task ? ' 중 ' + task : '') + ' ' + shown + '편';
     }
     for (const button of buttons) button.addEventListener('click', () => {
       const url = new URL(location.href);
@@ -15,9 +45,9 @@
       history.replaceState(history.state, '', url);
       filter(button.dataset.task);
     });
-    const initial = new URLSearchParams(location.search).get('task');
-    filter([...buttons].some(button => button.dataset.task === initial) ? initial : '');
-    filters.hidden = false;
+    const initial = params.get('task');
+    filter([...buttons].some(button => !button.hidden && button.dataset.task === initial) ? initial : '');
+    filters.hidden = !matches.size;
     return;
   }
   const section = document.querySelector('#field-body, [data-inline-case]');

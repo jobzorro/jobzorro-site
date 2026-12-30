@@ -46,7 +46,7 @@ function dzPost(path, body) {
   function theme() { var t = document.documentElement.getAttribute('data-theme'); return t === 'light' || t === 'dark' ? t : 'auto'; }
   function draw() {
     var t = theme();
-    set.innerHTML = '<section><h4>내 아이디</h4><div class="dz-acc"><span class="av off">?</span><span><b>로그인은 1월 27일에 열려요</b><small>투잡 연구소·커뮤니티 오픈과 함께 아이디 로그인이 생겨요</small></span></div></section>' +
+    set.innerHTML = '<section><h4>내 아이디</h4><div class="dz-acc"><span class="av off">?</span><span><b>아이디 로그인을 준비하고 있어요</b><small>커뮤니티가 열리는 1월 27일부터 로그인할 수 있어요.</small></span></div></section>' +
       '<section><h4>화면</h4><div class="dz-seg" role="group" aria-label="화면 색">' +
       [['auto', '자동'], ['light', '흰 화면'], ['dark', '어두운 화면']].map(function (x) { return '<button type="button" data-theme-set="' + x[0] + '" aria-pressed="' + (t === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div></section>';
   }

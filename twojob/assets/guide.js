@@ -51,10 +51,38 @@
     update();
   }));
   if (query) {
-    const params = new URLSearchParams(location.search);
-    query.value = params.get('q') || '';
-    filter = params.has('saved') ? 'saved' : params.get('topic') || '';
-    if (!filters.some(b => b.dataset.filter === filter)) filter = '';
+    function readLocation() {
+      const params = new URLSearchParams(location.search);
+      query.value = params.get('q') || '';
+      filter = params.has('saved') ? 'saved' : params.get('topic') || '';
+      if (!filters.some(b => b.dataset.filter === filter)) filter = '';
+    }
+    function syncTab() {
+      const inCatalog = filter || query.value.trim() || location.hash === '#catalog';
+      const target = filter === 'saved' ? '/twojob/?saved=1#catalog' : inCatalog ? '/twojob/#catalog' : '/twojob/';
+      for (const tab of all('.dz-sub-in a')) {
+        if (tab.getAttribute('href') !== target) {
+          tab.removeAttribute('aria-current');
+        } else if (!tab.hasAttribute('aria-current')) {
+          tab.setAttribute('aria-current', 'page');
+          // 좁은 화면에서 마지막 탭이 가려져도 문서의 세로 위치는 유지한다.
+          const menu = tab.parentElement;
+          if (menu.scrollWidth > menu.clientWidth) {
+            const left = tab.getBoundingClientRect().left - menu.getBoundingClientRect().left;
+            menu.scrollLeft += left - (menu.clientWidth - tab.offsetWidth) / 2;
+          }
+        }
+      }
+    }
+    addEventListener('hashchange', syncTab);
+    addEventListener('pageshow', syncTab);
+    addEventListener('popstate', () => {
+      readLocation();
+      filterCards();
+      syncTab();
+    });
+    readLocation();
+    syncTab();
     function search() {
       filterCards();
       const args = new URLSearchParams();
@@ -62,6 +90,7 @@
       if (filter === 'saved') args.set('saved', '1');
       else if (filter) args.set('topic', filter);
       history.replaceState(null, '', '/twojob/' + (args.size ? '?' + args : '') + '#catalog');
+      syncTab();
     }
     const catalog = one('#catalog');
     function showResults() {

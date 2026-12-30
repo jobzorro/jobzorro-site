@@ -833,7 +833,7 @@ test('중고 옷 판매는 한 벌당 현금 정산액에 판매 수량을 곱�
       const needed = Math.ceil((100000+fixed)/pay);
       for (const n of [0,1,3,6,needed-1,needed]) {
         const p = monthlyPlan('closet',{...c,pay,fixed},100000,n);
-        assert.deepEqual([p.net,p.minutes,p.required],[pay*n-fixed,60,BigInt(needed)]);
+        assert.deepEqual([p.net,p.minutes,p.required],[pay*n-fixed,n > c.exampleLimit ? null : 60,BigInt(needed)]);
       }
     }
   }
@@ -1065,4 +1065,80 @@ test('여행 예약 수수료는 지급 예정 누계와 구분하고 새로 쓴
       assert.equal(monthlyPlan('triplink',terms,100000).afterFees,100000+fixed);
     }
   }
+});
+
+test('준비한 재고와 두 반의 정원을 넘으면 월수입만 계산하고 총시간과 시급은 보류한다', () => {
+  for (const [id, limit, hours] of [['market',12,14], ['closet',6,1], ['boardclass',52,20]]) {
+    const c = config(id);
+    const atLimit = monthlyPlan(id, c, null, limit);
+    assert.equal(atLimit.minutes, hours * 60);
+    assert.equal(atLimit.timeNote, '');
+    const target = atLimit.net + 1;
+    for (const volume of [null, limit + 1]) {
+      const p = monthlyPlan(id, c, target, volume);
+      assert.equal(p.n, BigInt(limit + 1));
+      assert.ok(p.net >= target);
+      assert.equal(p.minutes, null);
+      assert.equal(p.hourly, null);
+      assert.ok(p.timeNote);
+      const revised = monthlyPlan(id, {...c,base:24}, target, volume, c);
+      assert.equal(revised.minutes, 1440);
+      assert.equal(revised.hourly, p.net / 24);
+      assert.equal(revised.timeNote, '');
+    }
+  }
+  // A new article uses the same rule by declaring the scope, without adding its slug to calc.js.
+  const next = {...config('market'),exampleLimit:8};
+  assert.equal(monthlyPlan('newjob', next, null, 9).hourly, null);
+  assert.equal(monthlyPlan('newjob', {...next,baseScope:'month'}, null, 9).minutes, 840);
+  const market = monthlyPlan('market', config('market'), 500000);
+  assert.deepEqual([market.n,market.net,market.hourly], [77n,504000,null]);
+  for (const id of ['course','ebook','paperbook']) {
+    const c = config(id);
+    assert.equal(monthlyPlan(id, c, null, c.exampleLimit + 1).minutes, c.base * 60);
+  }
+});
+
+test('월 목표와 노션 지급 기준에 못 미친 금액을 반올림해서 달성한 것처럼 표시하지 않는다', () => {
+  const c = config('notion');
+  assert.equal(monthlyPlan('notion', c, null, 2).keepFraction, false);
+  assert.equal(monthlyPlan('notion', c, 24394, 2).keepFraction, true);
+  assert.equal(monthlyPlan('notion', c, 24394, 3).keepFraction, false);
+  const near = {...c, price:2.94, rate:1593.67};
+  const p = monthlyPlan('notion', near, null, 11);
+  assert.deepEqual([Math.round(p.afterFees),p.reached,p.keepFraction],[40000,false,true]);
+  assert.equal(monthlyPlan('notion', {...near, rate:1593.68}, null, 11).keepFraction, false);
+  assert.equal(monthlyPlan('zepeto', config('zepeto'), 32, 1).keepFraction, true);
+  assert.equal(monthlyPlan('zepeto', config('zepeto'), null, 1).keepFraction, false);
+});
+
+test('목표를 입력하는 동안 계산만 바꾸고 유효한 입력이 끝나면 한 번 저장한다', () => {
+  const writes = [];
+  const editor = monthlyPlan.goalEditor(500000, value => writes.push(value));
+  for (const text of ['2','20','200','2000','20000','200000','2000000','20000000','200000000']) {
+    editor.preview(text);
+  }
+  editor.commit();
+  assert.equal(editor.value, 500000);
+  assert.deepEqual(writes, []);
+  for (const text of ['', '0', '-1', '100,00', '5e6', '100,000,001']) {
+    editor.preview(text);
+    editor.commit();
+    assert.equal(editor.value, 500000);
+  }
+  editor.preview('123,456');
+  assert.equal(editor.value, 123456);
+  assert.deepEqual(writes, []);
+  editor.commit();
+  editor.commit();
+  assert.deepEqual(writes, [123456]);
+  editor.preview('100,000,000');
+  editor.restore(300000);
+  editor.commit();
+  assert.equal(editor.value, 300000);
+  editor.commit(null);
+  editor.preview('100,000,001');
+  editor.commit();
+  assert.equal(editor.value, null);
+  assert.deepEqual(writes, [123456,null]);
 });

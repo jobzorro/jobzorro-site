@@ -2,7 +2,7 @@
   'use strict';
   // Keep the cent-denominated price, two-decimal exchange rate and both
   // percentage fees exact through the ceiling division for a monthly goal.
-  function monthlyPlan(id, cfg, goal, volume = null) {
+  function monthlyPlan(id, cfg, goal, volume = null, example = cfg) {
     if (cfg.kind === 'clip-points') return null;
     const scale = 100000000n;
     const exchange = BigInt(Math.round((cfg.rate ?? 0) * 100));
@@ -23,7 +23,12 @@
     // Zero pupils represents a month with no classes or spending. A target still includes the full cost of reopening.
     const classByStudent = id === 'boardclass';
     const closed = classByStudent && n === 0n;
-    const minutes = closed ? 0 : cfg.base * 60 + Number(n) * durationPerUnit;
+    // Some fixed hours cover only the initial stock or the two listed classes.
+    // A sales record for e.g. a published book is not a production limit.
+    const outsideBatch = example.baseScope === 'batch'
+      && n > example.exampleLimit && cfg.base === example.base;
+    const timeNote = outsideBatch ? (classByStudent ? '추가 수업 시간 미정' : '추가 준비 시간 미정') : '';
+    const minutes = outsideBatch ? null : closed ? 0 : cfg.base * 60 + Number(n) * durationPerUnit;
     const total = closed ? 0n : margin * n - fixed;
     const unscale = v => Number(v) / Number(scale);
     // Round down after applying the percentage once to the whole month's sales.
@@ -36,9 +41,13 @@
     // ZEPETO checks the confirmed balance in ZEM, independent of the USD/KRW rate.
     const balance = cfg.threshold ? (cfg.prior ?? 0) + (zem ? Number(n) : afterFees) : null;
     const untilPayout = balance === null ? null : Math.max(0, cfg.threshold - balance);
-    return { n, required, minutes, durationPerUnit, net, afterFees, balance, untilPayout,
+    // Rounding must not turn a near miss into a met goal or a payable Notion balance.
+    const reached = principal * n >= 40000n * scale;
+    const keepFraction = (goal !== null && gap > 0n && Math.round(net) === goal)
+      || (id === 'notion' && !reached && Math.round(afterFees) === 40000);
+    return { n, required, minutes, timeNote, durationPerUnit, net, afterFees, balance, untilPayout,
       unitPay: unscale(principal), margin: unscale(margin), hourly: minutes > 0 ? net * 60 / minutes : null,
-      remaining: shortage(gap), fewer, reached: principal * n >= 40000n * scale };
+      remaining: shortage(gap), fewer, reached, keepFraction };
   }
 
   // Books and shoes incur packing or delivery costs only at dispatch.
@@ -62,9 +71,35 @@
       points: [0, 20000, 50000, 90000][completed] };
   }
 
+  const isGoal = n => Number.isInteger(n) && n > 0 && n <= 100000000;
+  function parseGoal(text) {
+    const raw = text.trim();
+    if (!/^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(raw)) return null;
+    const value = Number(raw.replaceAll(',', ''));
+    return isGoal(value) ? value : null;
+  }
+  // A valid prefix is useful for live results, but it must never replace the saved goal.
+  function goalEditor(initial, persist) {
+    let saved = initial;
+    return {
+      value: initial,
+      restore(value) { this.value = saved = value; },
+      preview(text) { this.value = parseGoal(text) ?? saved; },
+      commit(value = this.value) {
+        if (value === saved) {
+          this.value = saved;
+          return;
+        }
+        this.restore(value);
+        persist(value);
+      }
+    };
+  }
+
   if (typeof document === 'undefined') {
     module.exports = monthlyPlan;
     module.exports.clipPlan = clipPlan;
+    module.exports.goalEditor = goalEditor;
     module.exports.inventoryCashFlow = inventoryCashFlow;
     return;
   }
@@ -87,8 +122,8 @@
   const format = n => n.toLocaleString('ko-KR');
   const won = n => format(Math.round(n) || 0) + '원';
   const exactWon = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 8 }) + '원';
+  const payout = (plan, amount = plan.net) => plan.keepFraction ? exactWon(amount) : won(amount);
   const shortMoney = n => n === 100000000 ? '1억 원' : n % 10000 ? won(n) : format(n / 10000) + '만 원';
-  const isGoal = n => Number.isInteger(n) && n > 0 && n <= 100000000;
   const pressed = (button, flag) => button.setAttribute('aria-pressed', String(flag));
   function output(id, text) {
     const node = find('#' + id);
@@ -137,10 +172,11 @@
     if (fallback !== null) warn('브라우저 저장이 제한되어 목표 변경은 이 탭에만 적용돼요.');
     return isGoal(Number(raw)) ? Number(raw) : null;
   }
-  let goal = savedGoal();
+  const editor = goalEditor(savedGoal(), saveGoal);
   let transientGoal = false;
   function saveGoal(value) {
-    goal = value;
+    if (value !== null) storeTab(viewStore, 'goal');
+    transientGoal = false;
     const raw = value === null ? null : String(value);
     if (write('localStorage', goalStore, raw)) {
       write('sessionStorage', goalStore, null);
@@ -199,9 +235,8 @@
   }
   let mode = 'volume';
   let manual = false;
-  const parseGoal = () => /^(?:[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+)$/.test(custom.value.trim())
-    ? Number(custom.value.replaceAll(',', '')) : NaN;
   function goalControls() {
+    const goal = editor.value;
     find('#customRow').hidden = !manual;
     pressed(find('#customButton'), manual);
     find('#customButton').setAttribute('aria-expanded', String(manual));
@@ -210,6 +245,8 @@
     find('#clearGoal').hidden = goal === null;
   }
   function chooseMode(value, remember = true) {
+    if (remember) editor.commit();
+    const goal = editor.value;
     mode = value;
     if (remember && (mode === 'volume' || goal !== null)) storeTab(viewStore, mode);
     find('#volumeBox').hidden = mode !== 'volume';
@@ -277,11 +314,6 @@
     }
     return exampleLimit !== undefined && count > exampleLimit ? exampleNote : '';
   }
-  // The time estimate for a batch of six garments cannot predict the time to source more.
-  function exceedsClosetBatch(meta, plan) {
-    return meta.slug === 'closet' && mode === 'goal' && plan.n > meta.calc.exampleLimit;
-  }
-
   const compareFilter = find('#compareFilter');
   function filterComparison() {
     const normalize = text => text.toLowerCase().replace(/\s+/g, '');
@@ -296,6 +328,7 @@
   compareFilter.addEventListener('input', filterComparison);
 
   function comparison(cfg, valid, waiting) {
+    const goal = editor.value;
     const root = find('#compareRows');
     root.replaceChildren();
     output('compareMode', waiting ? '목표 월수입을 정하면 같은 목표로 비교할 수 있어요.'
@@ -317,18 +350,18 @@
         const points = clipPlan(values).points;
         result.textContent = '2027년 선발 시 Npay ' + format(points) + 'P · 현금 월수입에서 제외';
       } else {
-        const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity);
+        const plan = monthlyPlan(meta.slug, values, goal, mode === 'goal' ? null : values.quantity, meta.calc);
         if (meta.slug === 'zepeto') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
             ? format(plan.n) + '젬 필요 · 작업량 추정 불가'
-            : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
+            : '세전 환산 ' + payout(plan) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
             ? ({dance: '대여 수입 ', kakao: '세전 정산액 ', consign: '광고비 빼기 전 수익 ', study: '매출 ', triplink: '예약 수수료 ', monimo: '적립금 ', printshop: '매출표 합계 ', coupon: '쿠폰 정산액 ', local: '판매대금 ', expert: '세전 정산액 ', bungeo: '매출 ', brunch: '세전 응원 수입 ', laundry: '매출 ', live: '세전 후원 수입 ', cafe: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', minigame: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
             : (meta.slug === 'monimo' ? '지출을 뺀 적립금 ' : meta.slug === 'printshop' ? '장부상 남은 돈 ' : meta.slug === 'local' ? '비용 뺀 판매대금 ' : '세전 ') + won(plan.net) + (['dance', 'study', 'towncar', 'cafe', 'laundry', 'printshop'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
-          ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
-            + (exceedsClosetBatch(meta, plan) ? ' · 추가 준비 시간 미정'
+          ? format(plan.n) + meta.calc.unit + ' · ' + payout(plan)
+            + (plan.timeNote ? ' · ' + plan.timeNote
               : (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes))
             + (plan.minutes > 744 * 60 ? ' (한 달 초과)' : '')
           : '남는 돈이 없어 목표를 채울 수 없어요.');
@@ -357,7 +390,7 @@
     if (slug === 'zepeto') {
       entries.push(['1젬당 환산액', exactWon(plan.unitPay)],
         [mode === 'goal' ? '필요한 확정 수익' : '이달에 확정된 수익', format(plan.n) + '젬'],
-        ['원화 환산액', exactWon(plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', exactWon(plan.net)]);
+        ['원화 환산액', payout(plan, plan.afterFees)], ['이번 달 지출', won(cfg.fixed)], ['세전 환산 수입', payout(plan)]);
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
     } else if (['cafeteria', 'bmart', 'goshi', 'barista'].includes(slug)) {
@@ -389,7 +422,7 @@
     } else if (slug === 'closet') {
       entries.push(['한 벌당 현금 정산액', won(plan.unitPay)], ['판매 정산액 합계', won(plan.afterFees)],
         ['회수비 등 한 달 지출', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
-      if (!exceedsClosetBatch(current, plan)) entries.push(['준비 시간', duration(plan.minutes)]);
+      entries.push(['준비 시간', plan.timeNote || duration(plan.minutes)]);
     } else if (slug === 'cafe') {
       entries.push([mode === 'goal' ? '필요한 매출' : '월 매출', won(plan.afterFees)],
         ['재료비 ' + cfg.materials + '%', won(plan.afterFees - cfg.fixed - plan.net)],
@@ -410,14 +443,19 @@
         ['홍보비와 직접 산 책값 등', won(cfg.fixed)], ['세전 월수입', won(plan.net)],
         ['책을 만들고 알린 시간', duration(plan.minutes)]);
     } else if (slug === 'boardclass') {
-      entries.push(['학생 한 명당 4주 강사료', won(plan.unitPay)], ['두 반 강사료 합계', won(plan.afterFees)],
+      entries.push(['학생 한 명당 4주 강사료', won(plan.unitPay)], ['강사료 합계', won(plan.afterFees)],
         ['교통비와 게임 구입비 등', won(plan.n ? cfg.fixed : 0)], ['세전 월수입', won(plan.net)],
-        ['수업·준비·이동·연락', duration(plan.minutes)]);
-    } else entries.push([slug === 'haul' ? '수수료·통행료 뺀 하루 운송료' : byDay ? '일급' : slug === 'tutor' ? '학생 한 명당 과외비' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : slug === 'tutor' ? '학생 한 명당 남는 돈' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
-      [slug === 'haul' ? '수수료·통행료 뺀 운송료 합계' : byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
-      [byDay ? '근무일별 비용 합계' : slug === 'tutor' ? '중개료와 교통비 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
-      ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : slug === 'tutor' ? '수업·준비·이동 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
-      [slug === 'premium' ? '글 준비와 작성' : '월 추가 시간', duration(cfg.base * 60)]);
+        ['수업·준비·이동·연락', plan.timeNote || duration(plan.minutes)]);
+    } else {
+      entries.push([slug === 'haul' ? '수수료·통행료 뺀 하루 운송료' : byDay ? '일급' : slug === 'tutor' ? '학생 한 명당 과외비' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : slug === 'tutor' ? '학생 한 명당 남는 돈' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
+        [slug === 'haul' ? '수수료·통행료 뺀 운송료 합계' : byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', payout(plan, plan.afterFees)],
+        [byDay ? '근무일별 비용 합계' : slug === 'tutor' ? '중개료와 교통비 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
+        ['세전 월수입', payout(plan)]);
+      if (plan.timeNote) {
+        entries.push(['이번 달에 쓴 시간', plan.timeNote]);
+      } else entries.push([byDay ? '근무일에 쓴 시간' : slug === 'tutor' ? '수업·준비·이동 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
+        [slug === 'premium' ? '글 준비와 작성' : '월 추가 시간', duration(cfg.base * 60)]);
+    }
     if (slug === 'art') entries.push(['이전 잔액', won(cfg.prior)], ['출금 전 잔액', won(plan.balance)],
       ['출금 기준', won(cfg.threshold)]);
     for (const [title, value] of entries) {
@@ -437,10 +475,10 @@
     }
   }
   function showZem(cfg, plan, volume) {
+    const goal = editor.value;
     const inZem = value => format(value) + '젬';
     output('netLabel', volume ? '월수입 · 세전 환산' : '목표 월수입 · 세전');
-    output('monthlyNet', volume ? (plan.remaining > 0n && Math.round(plan.net) === goal
-      ? exactWon(plan.net) : won(plan.net)) : won(goal));
+    output('monthlyNet', volume ? payout(plan) : won(goal));
     output('qtyLabel', volume ? '출금 전 잔액' : '필요한 확정 수익');
     output('monthlyUnits', inZem(volume ? plan.balance : plan.n));
     const notes = [];
@@ -463,6 +501,7 @@
     find('.m-time').hidden = !volume;
   }
   function showAmount(cfg, plan, volume) {
+    const goal = editor.value;
     // Even a valid income target says nothing about the traffic or working time it will take.
     output('netLabel', slug === 'monimo' ? (volume ? '적립금 − 지출' : '목표 월수입')
       : slug === 'printshop' ? (volume ? '장부상 남은 돈' : '장부상 목표액')
@@ -552,9 +591,10 @@
     find('#gap').hidden = !info.length;
   }
   function update() {
+    const goal = editor.value;
     goalControls();
     const volume = mode === 'volume';
-    const invalidGoal = !volume && manual && !isGoal(parseGoal());
+    const invalidGoal = !volume && manual && parseGoal(custom.value) === null;
     const waiting = !volume && (invalidGoal || goal === null);
     const invalidCount = !quantity.validity.valid || !Number.isInteger(quantity.valueAsNumber);
     const cfg = defaults(current);
@@ -601,7 +641,7 @@
       if (serialized !== read('sessionStorage', termsStore(slug))) storeTab(termsStore(slug), serialized);
     }
     if (find('#monthCompare').open) comparison(cfg, !error, waiting);
-    const plan = (error || waiting) ? null : monthlyPlan(slug, cfg, goal, volume ? cfg.quantity : null);
+    const plan = (error || waiting) ? null : monthlyPlan(slug, cfg, goal, volume ? cfg.quantity : null, current.calc);
     find('#monthValues').hidden = !plan;
     find('#monthError').hidden = !!plan;
     find('#breakdown').replaceChildren();
@@ -621,13 +661,13 @@
     }
     const count = n => format(n) + unit;
     // A fractional won below the target must not look like an exact match.
-    const justShort = goal !== null && plan.remaining > 0n && Math.round(plan.net) === goal;
-    output('monthlyNet', justShort ? exactWon(plan.net) : won(plan.net));
+    output('monthlyNet', payout(plan));
     output('qtyLabel', (volume ? '입력한 ' : '최소 ') + calculator.dataset.measure);
     output('monthlyUnits', count(plan.n));
-    output('monthlyHours', duration(plan.minutes));
+    find('.m-time').hidden = plan.minutes === null;
+    output('monthlyHours', plan.minutes === null ? '미정' : duration(plan.minutes));
     output('monthlyHourly', plan.hourly === null ? '계산 불가' : won(plan.hourly));
-    find('#timeAlert').hidden = plan.minutes <= 744 * 60;
+    find('#timeAlert').hidden = plan.minutes === null || plan.minutes <= 744 * 60;
     let gap = '';
     if (goal !== null) {
       const target = shortMoney(goal);
@@ -674,10 +714,8 @@
     output('gap', gap);
     find('#gap').hidden = !gap;
     if (slug === 'closet') {
-      const more = exceedsClosetBatch(current, plan);
-      find('.m-time').hidden = more;
       output('basis', [source(current, cfg), '한 벌당 정산액 ' + won(plan.unitPay), '회수비 등 지출 ' + won(cfg.fixed),
-        more ? '추가 준비 시간 미정' : '준비 ' + duration(cfg.base * 60)].join(' · '));
+        plan.timeNote || '준비 ' + duration(cfg.base * 60)].join(' · '));
       breakdown(cfg, plan);
       return;
     }
@@ -707,7 +745,7 @@
       return;
     }
     if (slug === 'boardclass') {
-      output('basis', plan.n ? [source(current, cfg), '학생당 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed)].join(' · ')
+      output('basis', plan.n ? [source(current, cfg), '학생당 ' + won(plan.unitPay), '한 달 지출 ' + won(cfg.fixed), plan.timeNote].filter(Boolean).join(' · ')
         : '수업도 지출도 없는 달로 계산했어요.');
       breakdown(cfg, plan);
       return;
@@ -716,7 +754,8 @@
       (byDay ? '하루 비용 ' : slug === 'tutor' ? '학생 한 명당 비용 ' : '건별 비용 ') + won(cfg.cost), (slug === 'carwash' ? '이번 달 장비비 등 ' : '월 고정비 ') + won(cfg.fixed)];
     if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
     if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
-    if (cfg.base) terms.push((slug === 'premium' ? '글 준비와 작성 ' : '월 추가 ') + duration(cfg.base * 60));
+    if (plan.timeNote) terms.push(plan.timeNote);
+    else if (cfg.base) terms.push((slug === 'premium' ? '글 준비와 작성 ' : '월 추가 ') + duration(cfg.base * 60));
     output('basis', terms.join(' · '));
     breakdown(cfg, plan);
   }
@@ -734,6 +773,7 @@
     };
     function updateClip() {
       // Comparing cash jobs from here respects the last cash calculator view.
+      const goal = editor.value;
       mode = goal && read('sessionStorage', viewStore) !== 'volume' ? 'goal' : 'volume';
       const counts = inputs.map(el => el.valueAsNumber);
       const cfg = { medium, counts };
@@ -770,7 +810,7 @@
     function restoreClip() {
       const saved = load(current);
       medium = saved.medium;
-      goal = savedGoal();
+      editor.restore(savedGoal());
       setCounts(saved.counts);
     }
     inputs.forEach(el => el.addEventListener('input', updateClip));
@@ -784,7 +824,7 @@
     find('#monthCompare').addEventListener('toggle', updateClip);
     window.addEventListener('pageshow', e => { if (e.persisted) restoreClip(); });
     window.addEventListener('storage', e => {
-      if (e.key === goalStore || e.key === null) { goal = savedGoal(); updateClip(); }
+      if (e.key === goalStore || e.key === null) { editor.restore(savedGoal()); updateClip(); }
     });
     restoreClip();
   }
@@ -801,7 +841,7 @@
   }
   for (const b of all('[data-method]')) b.onclick = () => chooseMode(b.dataset.method);
   for (const b of all('[data-goal]')) b.onclick = () => {
-    saveGoal(Number(b.dataset.goal));
+    editor.commit(Number(b.dataset.goal));
     chooseMode('goal');
   };
   for (const b of all('[data-volume]')) b.onclick = () => {
@@ -829,23 +869,21 @@
     custom.focus();
     custom.select();
   };
+  window.addEventListener('pagehide', () => editor.commit());
   custom.addEventListener('input', () => {
-    const value = parseGoal();
-    if (isGoal(value)) {
-      saveGoal(value);
-      storeTab(viewStore, 'goal');
-    }
+    editor.preview(custom.value);
     update();
   });
   custom.addEventListener('blur', () => {
-    if (goal !== null && (isGoal(parseGoal()) || !custom.value.trim())) {
-      custom.value = format(goal);
+    editor.commit();
+    if (editor.value !== null && (parseGoal(custom.value) !== null || !custom.value.trim())) {
+      custom.value = format(editor.value);
       update();
     }
   });
   custom.addEventListener('keydown', event => { if (event.key === 'Enter') custom.blur(); });
   find('#clearGoal').onclick = () => {
-    saveGoal(null);
+    editor.commit(null);
     chooseMode('volume');
   };
   for (const field of [quantity, ...fields]) field.addEventListener('input', update);
@@ -868,14 +906,14 @@
     calculator.scrollIntoView({ block: 'start' });
   });
   function restore() {
-    if (!transientGoal) goal = savedGoal();
+    if (!transientGoal) editor.restore(savedGoal());
     loadFields(load(current));
-    chooseMode(goal && read('sessionStorage', viewStore) !== 'volume' ? 'goal' : 'volume', false);
+    chooseMode(editor.value && read('sessionStorage', viewStore) !== 'volume' ? 'goal' : 'volume', false);
   }
   window.addEventListener('storage', event => {
     if ((event.key === goalStore || event.key === null) && !transientGoal) {
-      goal = savedGoal();
-      chooseMode(goal === null ? 'volume' : mode, false);
+      editor.restore(savedGoal());
+      chooseMode(editor.value === null ? 'volume' : mode, false);
     }
   });
   window.addEventListener('pageshow', event => { if (event.persisted) restore(); });
