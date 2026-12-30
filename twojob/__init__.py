@@ -41,6 +41,9 @@ def load_articles(posts=None):
                     or not all(isinstance(calc[k], int) for k in keys if k not in ('price', 'rate', 'base'))
                     or not calc['unit'] or not calc['note']):
                 raise ValueError(f'{slug}: 계산기의 단위와 예시값을 확인하세요')
+            if slug == 'cafe' and (calc['unit'] != '원' or type(calc.get('materials')) is not int
+                                   or not 0 <= calc['materials'] < 100):
+                raise ValueError(f'{slug}: 매출 대비 재료비 비율은 0~99 사이 정수로 입력하세요')
             if calc['unit'] == '원':
                 # The quantity is a monthly amount. No rate per view, post or image is assumed.
                 if (calc['pay'] != 1 or calc['cost'] or calc['minutes'] or calc['quantity'] > 100000000

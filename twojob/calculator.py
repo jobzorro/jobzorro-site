@@ -3,6 +3,12 @@ from html import escape
 
 # The amounts and time budgets come from each article's metadata.
 OPTIONS = {
+    "packing": ("근무일 수", (0, 1, 2, 4), "점심과 휴식 포함 현장 체류", "일당",
+                "교통비와 직접 낸 점심값을 하루 지출에 넣으세요. 공고를 확인하고 지원하는 시간은 한 달치로 더해요."),
+    "office": ("수업 횟수", (0, 1, 2, 4), "준비·왕복·수업", "수업료",
+               "여러 사람이 함께 배우면 그날 받을 수업료 합계를 넣으세요. 견적을 보내는 데 쓴 금액은 한 달에 한 번 빼요."),
+    "cafe": ("매출", (), "", "",
+             "월세·관리비와 전기료, 카드 수수료, 수리비는 재료비 외 지출에 합쳐 넣으세요. 재료비는 매출에 따라 따로 계산해요."),
     "pcclean": ("근무일 수", (0, 11, 26, 27), "매장 청소", "일당",
                 "교통비는 하루 왕복 금액을 넣어요. 청소용품을 매장에서 주면 용품비는 0원으로 바꾸세요."),
     "slides": ("주문 건수", (0, 1, 2, 3), "발표 자료 제작과 수정", "작업비",
@@ -178,6 +184,10 @@ def _settings(meta):
                 + field("rate", "달러 환율", "원/달러", 1, 100000, .01)
                 + field("fixed", "제작·환전 등 이번 달 지출", "원")
                 + field("base", "디자인·등록 등 일한 시간", "시간", 0, 744, .01))
+    if slug == "cafe":
+        return (field("materials", "매출에서 재료비가 차지하는 비율", "%", 0, 99)
+                + field("fixed", "월세 등 재료비 외 지출", "원/월")
+                + field("base", "방문·이동·주문·장부 정리", "시간/월", 0, 744, .01))
     if slug == "paperbook":
         return (field("pay", "한 권당 인세", "원/권", 1)
                 + field("fixed", "홍보비와 직접 산 책값 등", "원/월")
@@ -216,7 +226,11 @@ def _settings(meta):
             inputs.append(field("threshold", "설정한 최소 지급액", "원", 50000, 10000000))
         return "".join(inputs)
     inputs = []
-    if slug == "pcclean":
+    if slug == "packing":
+        inputs.append(field("pay", "하루 일당", "원/일"))
+    elif slug == "office":
+        inputs.append(field("pay", "한 번에 받는 수업료", "원/회"))
+    elif slug == "pcclean":
         inputs.append(field("pay", "하루 일당", "원/일"))
     elif slug == "slides":
         inputs.append(field("pay", "발표 자료 한 건 작업비", "원/건"))
@@ -274,7 +288,8 @@ def _settings(meta):
                        field("rate", "환율", "원/달러", 1, 100000, .01)])
     else:
         inputs.append(field("pay", "공제 전 일급" if slug in {"exam", "wedding", "event", "warehouse", "extra", "milk"} else "수수료 뺀 정산액", "원/" + unit))
-    inputs.extend([field("cost", {"pcclean": "왕복 교통비", "slides": "건마다 드는 비용",
+    inputs.extend([field("cost", {"packing": "교통비와 점심값", "office": "왕복 교통비 등",
+                                  "pcclean": "왕복 교통비", "slides": "건마다 드는 비용",
                                   "haul": "교통비·건별 보험료 등", "proofread": "주문마다 쓰는 비용",
                                   "dish": "왕복 교통비", "cardnews": "유료 사진 등 건별 비용",
                                   "giftdesk": "왕복 교통비", "invite": "인쇄·스티커·포장·택배비", "dress": "왕복 교통비", "mingle": "왕복 교통비", "tutor": "중개료와 교통비", "scooter": "기름값과 주차비", "scrub": "실과 포장비",
@@ -285,11 +300,13 @@ def _settings(meta):
                                   "handler": "귀가 교통비 등 내 지출", "market": "재료비와 포장비",
                                   "shopper": "내가 부담하는 비용", "snap": "왕복 교통비 등", "used": "매입비와 포장비",
                                   "extra": "교통비 등 하루 비용", "focus": "왕복 교통비 등", "flex": "기름값 등 내 부담액"}.get(slug, "하루 추가 비용" if unit == "일" else "건별 비용"), "원/" + unit),
-                   field("fixed", {"pcclean": "한 달 청소용품비", "slides": "한 달 견적 비용 등",
+                   field("fixed", {"packing": "그 밖의 월 지출", "office": "견적에 쓴 비용 등",
+                                   "pcclean": "한 달 청소용품비", "slides": "한 달 견적 비용 등",
                                    "haul": "월 보험료·관리비·앱 사용료", "proofread": "광고비 등 한 달 지출",
                                    "cardnews": "디자인 도구 등 월 지출",
                                    "invite": "재인쇄 등 월 추가 지출", "dress": "준비물 등 월 추가 비용", "carwash": "장비 구입 등 월 지출", "course": "장비·프로그램 등 월 지출", "market": "월 참가비와 교통비", "shirts": "샘플비 등 월 고정비"}.get(slug, "월 고정비"), "원"),
-                   field("base", {"pcclean": "용품 구입과 일정 조율", "slides": "견적 보내는 시간",
+                   field("base", {"packing": "공고 확인과 지원", "office": "수강생 모집과 연락",
+                                  "pcclean": "용품 구입과 일정 조율", "slides": "견적 보내는 시간",
                                   "haul": "예약 확인", "proofread": "홍보와 계약 전 문의",
                                   "dish": "일정 조율", "cardnews": "홍보와 주문으로 이어지지 않은 상담",
                                   "giftdesk": "구직과 일정 조율", "invite": "한 달 홍보 시간", "dress": "월 조율·교육 시간", "mingle": "월 구직·일정 조율 시간", "tutor": "학생을 찾고 상담한 시간", "scooter": "앱 확인·출발과 귀가", "scrub": "사진 촬영·판매 글 작성",
@@ -300,13 +317,14 @@ def _settings(meta):
                                   "handler": "앱에서 일감을 찾은 시간", "market": "준비·제작·방문·판매 시간",
                                   "serial": "집필·수정·홍보 시간", "focus": "월 신청·통화·사전 준비 시간"}.get(slug, "월 추가 시간"), "시간", 0, 744, .01)])
     if "prep" in cfg:
-        inputs.append(field("prep", {"pcclean": "왕복 이동",
+        inputs.append(field("prep", {"packing": "왕복 이동",
+                                     "pcclean": "왕복 이동",
                                      "haul": "첫 차까지 이동·마지막 차에서 귀가", "proofread": "상담·파일 확인",
                                      "dish": "왕복 이동", "cardnews": "상담·자료 준비",
                                   "giftdesk": "예식장 왕복 이동", "invite": "주문 상담·연락", "dress": "예식장 왕복 이동", "mingle": "행사장 왕복 이동", "tutor": "수업 준비와 왕복 이동", "scrub": "연락과 전달", "carwash": "이동·차 찾기", "futsal": "왕복 이동", "store": "출퇴근 이동", "home": "촬영 전후 집 정리",
                                      "caddie": "왕복 이동", "milk": "배달 전후 이동", "shopper": "왕복 이동", "snap": "왕복 이동·파일 전달",
                                      "extra": "왕복 이동", "focus": "왕복 이동", "flex": "이동·대기·반납", "pet": "왕복 이동", "event": "왕복 이동", "warehouse": "왕복 이동·대기"}.get(slug, "상담·자료 준비"), "분/" + unit, 0, 10080))
-    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex", "extra", "snap", "shopper", "handler", "milk", "art", "stay", "caddie", "store", "home", "futsal", "carwash", "sponsor", "scooter", "scrub", "tutor", "dress", "mingle", "giftdesk", "invite", "dish", "cardnews", "haul", "proofread", "pcclean", "slides"}), 10080))
+    inputs.append(field("job", duration_label, "분/" + unit, int(slug in {"pet", "cleaning", "excel", "products", "exam", "typing", "wedding", "korean", "delivery", "event", "warehouse", "focus", "flex", "extra", "snap", "shopper", "handler", "milk", "art", "stay", "caddie", "store", "home", "futsal", "carwash", "sponsor", "scooter", "scrub", "tutor", "dress", "mingle", "giftdesk", "invite", "dish", "cardnews", "haul", "proofread", "pcclean", "slides", "packing", "office"}), 10080))
     if "extra" in cfg:
         inputs.append(field("extra", "연락·일지" if slug == "pet" else "수정·납품", "분/" + unit, 0, 10080))
     return "".join(inputs)
@@ -321,6 +339,8 @@ def _pet_rates():
 
 # Use the same editable fields as the full settings. A choice changes just one assumption.
 ASSUMPTIONS = {
+    "office": ("job", "자료 준비와 왕복을 합친 한 번의 수업 시간",
+               ((225, "30분 연장", "3시간 45분"), (195, "정시 종료", "3시간 15분"))),
     "pcclean": ("job", "일당이 같을 때 하루 청소 시간",
                 ((120, "두 시간", "120분"), (180, "세 시간", "180분"))),
     "paperbook": ("pay", "정가 1만 8천 원인 두 책의 권당 인세",
@@ -455,6 +475,12 @@ def _assumptions(slug):
         <button type="button" data-assumption="pay" data-value="7000" data-cost="0" data-job="60">집 근처<br>7천 원 · 60분</button>
         <button type="button" data-assumption="pay" data-value="8000" data-cost="2000" data-job="80">버스로 귀가<br>8천 원 · 80분</button>
         </div>"""
+    if slug == "packing":
+        return """<p class="m-label">일당과 점심 제공 여부</p>
+        <div class="m-buttons m-choices" role="group" aria-label="하루 일당과 교통비·식비, 현장에 머문 시간 선택">
+        <button type="button" data-assumption="pay" data-value="95000" data-cost="8000" data-job="420">다이어리 95,000원<br>점심 각자 부담</button>
+        <button type="button" data-assumption="pay" data-value="82500" data-cost="3000" data-job="510">화장품 82,500원<br>점심 제공</button>
+        </div>"""
     if slug == "slides":
         return """<p class="m-label">4주 동안 작업에 32시간을 쓸 때</p>
         <div class="m-buttons m-choices" role="group" aria-label="건당 작업비와 작업 시간, 한 달 주문 건수 선택">
@@ -551,8 +577,8 @@ def render(meta):
     unit = escape(cfg["unit"])
     measure, presets, _, fees, hint = OPTIONS.get(slug, DEFAULT_OPTIONS)
     amount = unit == "원"
-    management_time = slug in {"parking", "study", "towncar", "dance"}
-    particle = "으로" if (amount and slug not in {"affiliate", "label", "ice", "study"}) or measure in {"판매량", "판매 수익", "확정 수익"} else "로"
+    management_time = slug in {"parking", "study", "towncar", "dance", "cafe"}
+    particle = "으로" if (amount and slug not in {"affiliate", "label", "ice", "study", "cafe"}) or measure in {"판매량", "판매 수익", "확정 수익"} else "로"
     volumes = "".join(f'<button type="button" data-volume="{v}">{v:,}{unit}</button>' for v in presets)
     if amount:
         math_notes = "이번 달에 생긴 수입에서 이번 달 비용만 빼요. 시간당 금액은 그 결과를 이번 달에 쓴 시간으로 나눠요."
@@ -627,6 +653,13 @@ def render(meta):
     if slug == "zepeto":
         math_notes = "이번 달 확정된 젬에 106달러를 곱하고 5,000으로 나눈 뒤 입력한 환율로 원화로 바꿔요. 비용은 이 금액에서 빼요. 출금 기준은 지출과 상관없이 이전 잔액과 새로 확정된 젬을 합쳐서 봐요."
         goal_notes = "목표와 비용을 합쳐 환산한 뒤 젬 단위로 올려요. 확정되는 시기와 상품별 수익이 달라 판매 건수와 작업 시간은 역산하지 않아요."
+    if slug == "cafe":
+        stores = (("A · 13개월", 2300000, 1150000), ("B · 13개월", 2260000, 1050000),
+                  ("A · 6개월", 2180000, 1150000), ("B · 6개월", 2450000, 1050000))
+        volumes = "".join(f'<button type="button" data-volume="{sales}" data-fixed="{expenses}">{label}<br>{sales // 10000}만 원</button>'
+                          for label, sales, expenses in stores)
+        math_notes = "월평균 매출에서 재료비를 제외하고 원 미만을 버린 뒤 월세 등 나머지 지출을 빼요. 시간당 금액은 세전 월수입을 직접 관리한 시간으로 나눠요."
+        goal_notes = "목표액에 재료비 외 지출을 더한 뒤 재료비를 제외하고 남는 비율로 나눠 올림해요. 메뉴마다 가격이 달라 필요한 판매 잔 수와 시간은 계산하지 않아요."
     if slug == "ice":
         months = (("1월", 6940600, 7225878), ("6월", 10770200, 9579700), ("7월", 10889800, 9871791), ("8월", 11344600, 9050069))
         volumes = "".join(f'<button type="button" data-volume="{n}" data-fixed="{spent}">{month}</button>'
@@ -657,7 +690,13 @@ def render(meta):
                    (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
         volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
                           for n, base, label in lessons)
-    if slug == "pcclean":
+    if slug == "packing":
+        payout_note = "두 일의 일당과 점심값, 현장에 있는 시간이 함께 바뀌어요. 공고와 실제로 출근한 날의 조건이 같은지 확인하세요."
+    elif slug == "office":
+        payout_note = "약속한 시간보다 30분 더 가르쳐도 수업료를 더 받지 않는 예시예요. 수강생이 다음 수업도 예약할지는 따로 확인하세요."
+    elif slug == "cafe":
+        payout_note = "인수 전 13개월과 그중 마지막 6개월의 월평균 매출을 비교해요. 기계를 수리한다면 재료비 외 지출에 수리비도 더하세요."
+    elif slug == "pcclean":
         payout_note = "청소 시간에 왕복 이동 시간을 더해요. 한 시간 더 청소해도 일당이 같은 경우예요."
     elif slug == "slides":
         payout_note = "작업 시간에 견적을 보내는 시간도 더했어요. 두 건을 맡을 수 있어도 마감이 겹치면 일정이 빠듯할 수 있어요."
@@ -766,7 +805,7 @@ def render(meta):
     volume_buttons = ""
     if volumes:
         kind = "m-buttons m-amounts" if amount else "m-buttons"
-        if slug in {"notes", "contest", "towncar"}:
+        if slug in {"notes", "contest", "towncar", "cafe"}:
             kind = "m-buttons m-choices"
         elif slug in {"imports", "petride", "app", "study", "consign", "kakao", "dance"}:
             kind = "m-buttons m-months"

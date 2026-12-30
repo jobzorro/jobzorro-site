@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  packing:[348000,1980], office:[282000,1020], cafe:[483000,2700],
   pcclean:[802000,3960], slides:[250000,2010], paperbook:[4400,240],
   haul:[39200,1560], proofread:[365984,1560], boardclass:[540000,1200],
   dish:[228000,1980], cardnews:[303320,1080], dance:[-442535,1200],
@@ -763,4 +764,43 @@ test('종이책 판매 부수에 따라 인세만 달라지고 매달 쓰는 시
   assert.equal(monthlyPlan('paperbook',c,10000).required,12n);
   const higher = monthlyPlan('paperbook',{...c,pay:2700},10000,8);
   assert.deepEqual([higher.net,higher.minutes,higher.required],[11600,240,8n]);
+});
+
+test('상품 포장은 일당과 점심값, 현장에 머무는 시간을 함께 바꾼다', () => {
+  const c = config('packing');
+  for (const [pay, cost, job, perDay, elapsed] of [[95000,8000,420,87000,480],[82500,3000,510,79500,570]]) {
+    for (const days of [0,1,2,4]) {
+      const p = monthlyPlan('packing',{...c,pay,cost,job},100000,days);
+      assert.deepEqual([p.net,p.minutes,p.required],[perDay*days,60+elapsed*days,2n]);
+    }
+  }
+});
+
+test('직장인 엑셀 과외는 수업을 못 잡은 달에도 견적에 쓴 비용과 시간이 남는다', () => {
+  const c = config('office');
+  for (const job of [225,195]) {
+    for (const [lessons,net] of [[0,-10000],[1,63000],[2,136000],[4,282000]]) {
+      const p = monthlyPlan('office',{...c,job},100000,lessons);
+      assert.deepEqual([p.net,p.minutes,p.required],[net,120+lessons*job,2n]);
+    }
+  }
+  assert.equal(monthlyPlan('office',c,282001).required,5n);
+});
+
+test('무인카페는 재료비를 매출에 비례해 빼고 고정비까지 충당할 최소 매출을 구한다', () => {
+  const c = config('cafe');
+  assert.equal(c.materials,29);
+  for (const [sales,fixed,net] of [[2300000,1150000,483000],[2260000,1050000,554600],
+      [2180000,1150000,397800],[2450000,1050000,689500],[0,1150000,-1150000],[2300001,1150000,483000]]) {
+    const p = monthlyPlan('cafe',{...c,fixed},null,sales);
+    assert.deepEqual([p.net,p.minutes],[net,2700]);
+  }
+  for (const materials of [0,29,99]) {
+    const cfg = {...c,materials};
+    const needed = Math.ceil((1150000+100000)*100/(100-materials));
+    const plan = monthlyPlan('cafe',cfg,100000);
+    assert.equal(plan.required,BigInt(needed));
+    assert.equal(plan.net,100000);
+    assert.equal(monthlyPlan('cafe',cfg,null,needed-1).net,99999);
+  }
 });

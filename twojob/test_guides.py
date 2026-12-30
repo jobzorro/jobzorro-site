@@ -42,6 +42,34 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_packaging_shifts_and_excel_lessons(self):
+        guides = load_articles()
+        for slug, unit, volumes in [('packing', '일', [0, 1, 2, 4]), ('office', '회', [0, 1, 2, 4])]:
+            meta, body = guides[slug]
+            self.assertEqual(meta['calc']['unit'], unit)
+            self.assertNotIn('id="ai-case"', body)
+            widget = render(meta)
+            for value in volumes:
+                self.assertIn(f'data-volume="{value}"', widget)
+        packing = render(guides['packing'][0])
+        for pay, cost, job in [(95000, 8000, 420), (82500, 3000, 510)]:
+            self.assertIn(f'data-assumption="pay" data-value="{pay}" data-cost="{cost}" data-job="{job}"', packing)
+        office = render(guides['office'][0])
+        for minutes in [225, 195]:
+            self.assertIn(f'data-assumption="job" data-value="{minutes}"', office)
+
+    def test_cafe_sales_presets_and_materials_rate(self):
+        meta, body = load_articles()['cafe']
+        self.assertEqual(meta['calc']['unit'], '원')
+        self.assertNotIn('id="ai-case"', body)
+        widget = render(meta)
+        for sales, fixed in [(2300000, 1150000), (2260000, 1050000), (2180000, 1150000), (2450000, 1050000)]:
+            self.assertIn(f'data-volume="{sales}" data-fixed="{fixed}"', widget)
+        rates = re.findall(r'<input [^>]*id="m-materials"[^>]*>', widget)
+        self.assertEqual(len(rates), 1)
+        for attr in ['name="materials"', 'min="0"', 'max="99"', 'step="1"', 'value="29"']:
+            self.assertIn(attr, rates[0])
+
     def test_cleaning_days_presentation_orders_and_book_copies(self):
         guides = load_articles()
         for slug, unit, volumes in [('pcclean', '일', [0, 11, 26, 27]),
