@@ -71,6 +71,9 @@ def check(out, manifest=None):
     keys, images, canonical = set(), set(), set()
     fingerprints = {}
     info = read('llms.txt')
+    soon = re.search(r'^## 곧 여는 곳\n(.*?)(?=^## |\Z)', info, re.M | re.S)
+    require((not soon or '/twojob/' not in soon[1]) and '## 투잡 도감' in info and '## AI 활용 사례' in info,
+            'llms.txt의 도감 공개 상태와 목록 확인')
     for path in sorted(paths):
         page = read(path + 'index.html')
         require(all(url in page for url in font_links) and '<script data-wf>' in page, f'{path} 공통 글꼴')
@@ -86,6 +89,13 @@ def check(out, manifest=None):
         require(urlsplit(url).path == path and url == one(r'<meta property="og:url" content="([^"]+)"'), path)
         require(url in info, f'{path} llms.txt 누락')
         canonical.add(url)
+        if path in ('/twojob/', '/twojob/ai/'):
+            ld = [json.loads(s) for s in re.findall(r'<script type="application/ld\+json">(.*?)</script>', page, re.S)]
+            require(any(i.get('@type') == 'CollectionPage' and i.get('url') == url for i in ld),
+                    f'{path} 목록 구조화 데이터 누락')
+            trail = next((i['itemListElement'] for i in ld if i.get('@type') == 'BreadcrumbList'), [])
+            require([urlsplit(x['item']).path for x in trail]
+                    == ['/', '/twojob/'] + ([path] if path == '/twojob/ai/' else []), f'{path} 탐색 경로 확인')
         key = one(r'data-tj-page="([^"]+)"')
         require('data-dzp="twojob"' in page and key == path.strip('/').replace('/', '-') and key not in keys,
                 f'{path} 통계 키 오류')

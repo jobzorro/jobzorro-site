@@ -1,10 +1,24 @@
-# 취업조로 사이트 (jobzorro-site)
+# 조로의 JOB연구소 (jobzorro-site)
 
-취업·이직 컨설팅 브랜드 취업조로의 정적 사이트. 네 페이지를 `build.py` 하나로 만든다.
+취업·이직 컨설턴트 취업조로가 만드는 **[조로의 JOB연구소](https://job.jobzorro.kr/)** 의 원본 저장소. 정적 사이트를 `build.py` 하나로 만든다.
+
+| 화면 | 주소 |
+|---|---|
+| 직무 사전 (직무 136개) | https://job.jobzorro.kr/jobs/ |
+| 연봉 연구소 | https://job.jobzorro.kr/salary/ |
+| 회사 판단 연구소 | https://job.jobzorro.kr/company/ |
+| 회사 목록 | https://job.jobzorro.kr/company/list/ |
+| [투잡 도감 제작·검수](twojob/PRODUCTION.md) | https://job.jobzorro.kr/twojob/ |
+| AI 활용 사례 | https://job.jobzorro.kr/twojob/ai/ |
+| 취업뉴스 | https://job.jobzorro.kr/news/ |
+| 면접 질문 | https://job.jobzorro.kr/interview/ |
+| 취업조로 소개 · 상담 | https://job.jobzorro.kr/zorro/ · https://jobzorro.kr/ |
+
+아래 표는 처음 네 화면의 빌드 구조다. 연봉 연구소·회사 판단 연구소·놀이터는 따로 만든 결과물을 `salary/` · `company/` · `play/` 에 받아 합친다.
 
 | 경로 | 내용 | 원본 |
 |---|---|---|
-| `index.html` | **직무사전** — 13개 직군 76개 직무. 현직자 인터뷰·공개 자료 기반 | `data/jobs.json` + `template.html` |
+| `jobs/index.html` | **직무 사전** — 직무 136개. 현직자 인터뷰·공개 자료 기반 | `data/jobs.json` + `template.html` |
 | `news/index.html` | **취업뉴스** — 커리어브리핑. `news-collector/`가 매일 아침 수집·생성 | `news-collector/site/index.html`에 공용 탭만 삽입 |
 | `zorro/index.html` | **취업조로와 함께하기** — 상황별 상담 안내, 프로필, 채널 | `template_zorro.html` |
 | `apply/index.html` | **무료 상담 신청** — 폼 → 구글 시트(Apps Script) | `template_apply.html` + `data/site.json` |

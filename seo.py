@@ -109,7 +109,7 @@ def org_ld(base: str, company: dict) -> dict:
     return {
         "@context": "https://schema.org", "@type": "Organization",
         "@id": abs_url(base, "#org"),
-        "name": company["name"], "alternateName": ["취업조로", "TEAM ZORRO", "커리어프로젝트"],
+        "name": company["name"], "alternateName": ["취업조로", "TEAM ZORRO", "커리어프로젝트", SITE_NAME],
         "url": base, "logo": abs_url(base, LOGO_SQ),
         "founder": {"@type": "Person", "name": company["ceo"]},
         "address": {"@type": "PostalAddress", "streetAddress": company["addr"], "addressRegion": "경기도", "addressLocality": "용인시", "addressCountry": "KR"},
@@ -143,6 +143,15 @@ def website_ld(base: str) -> dict:
 def breadcrumb_ld(base: str, items) -> dict:
     return {"@context": "https://schema.org", "@type": "BreadcrumbList",
             "itemListElement": [{"@type": "ListItem", "position": i + 1, "name": n, "item": abs_url(base, p)} for i, (n, p) in enumerate(items)]}
+
+
+def hub_ld(base: str, name: str, path: str, desc: str, *, trail=None) -> list:
+    """입구와 도감 목록용 구조화 데이터: 이 쪽이 어느 사이트의 무엇인지 + 경로.
+    2026-12-29 GEO 추가 점검: 세 입구 쪽에만 구조화 데이터가 없었다."""
+    return [{"@context": "https://schema.org", "@type": "CollectionPage", "@id": abs_url(base, path) + "#page", "url": abs_url(base, path),
+             "name": name, "description": desc, "inLanguage": "ko",
+             "isPartOf": {"@type": "WebSite", "@id": abs_url(base, "#website"), "name": SITE_NAME, "url": base}},
+            breadcrumb_ld(base, trail or [(SITE_NAME, ""), (name, path)])]
 
 
 # ───────────────────────── 직무 페이지 ─────────────────────────
@@ -939,6 +948,8 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
         f"- [무료 상담 신청]({abs_url(base, 'apply/')}): 신청서 하나로 접수. 과정·직무를 고른 채로 열 수 있다(?s=new|old|car|quit&job=직무id)",
         f"- [회사 판단 연구소]({abs_url(base, 'company/')}): '그 회사 가도 될까?' — 평점·직급별 연봉·5개년 재무·뉴스로 회사별 판정, 내 상황을 넣으면 나에게 맞춘 판정",
         f"- [연봉 연구소]({abs_url(base, 'salary/')}): 회사별 신입·사원~부장 직급 추정 연봉(국민연금·사업보고서 기반), 업계 순위, 이직 연봉 계산기",
+        *([f"- [회사 목록]({abs_url(base, 'company/list/')}): 회사 판단·연봉 자료가 있는 회사를 업종별·가나다별로 찾는 목록. 회사마다 판정 쪽과 연봉 쪽으로 이어진다"] if HAS_LIST["company"] else []),
+        *([f"- [연봉 회사 목록]({abs_url(base, 'salary/list/')}): 직급별 추정 연봉이 있는 회사를 업종별·가나다별로 찾는 목록"] if HAS_LIST["salary"] else []),
         f"- [연봉 놀이터]({abs_url(base, 'play/')}): 연봉 자료로 하는 매일 게임과 오늘의 순위",
         f"- [1분 직무 진단]({abs_url(base, 'fit/')}): 학력·전공·성향으로 맞는 직무 추천",
         f"- [면접 질문]({abs_url(base, 'interview/')}): 공통 빈출 질문, 경력 이직 질문, 직무별 단골 질문(질문마다 면접관 의도)",

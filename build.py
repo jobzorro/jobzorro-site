@@ -1933,7 +1933,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True, refresh
         h = re.sub(r'<meta (name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>\s*', "", h)
         h = h.replace("<title>연봉 연구소</title>", seo.seo_head(base_url, "연봉 연구소 — 그 회사, 내 연차면 얼마 받을까" + TITLE_TAIL,
             f"회사 {_salary_count()} 곳의 사원·대리·과장·차장·부장 추정 연봉을 국민연금·사업보고서로 정리했어요. 업계 순위, 이직 연봉 계산기, 실제 이직자 연봉까지 한 번에 보고 협상 기준을 잡으세요.",
-            "salary/", og_salary), 1)
+            "salary/", og_salary, seo.hub_ld(base_url, "연봉 연구소", "salary/", "회사별 사원~부장 직급 추정 연봉(국민연금·사업보고서 기반), 업계 순위, 이직 연봉 계산기")), 1)
         si.write_text(h, encoding="utf-8")
         og_tags = (f'<meta property="og:type" content="website"><meta property="og:site_name" content="{SITE_NAME}"><meta property="og:image" content="{og_salary}">'
                    f'<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{og_salary}">')
@@ -1997,7 +1997,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True, refresh
         h = re.sub(r'<title>[^<]*</title>|<meta (name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>|<link rel="canonical"[^>]*>', "", h)
         h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + seo.seo_head(base_url, "회사 판단 연구소 — 이직할까 말까, 내 상황으로 판단" + TITLE_TAIL,
             "합격한 그 회사, 나라면 가야 할까? 내 연차·연봉·근무지를 넣으면 잡플래닛·블라인드·캐치 평점, 직급별 연봉, 5개년 재무를 보고 이직할지 말지 Zorro가 내 기준으로 판정해 드려요.",
-            "company/", og_company), 1)
+            "company/", og_company, seo.hub_ld(base_url, "회사 판단 연구소", "company/", "평점·직급별 연봉·5개년 재무·뉴스로 회사별 판정을 보고, 내 연차·연봉을 넣어 이직할지 판단")), 1)
         if 'class="zn"' not in h:
             h = h.replace("</style>", zn_css + "\n</style>", 1)
             h = h.replace("<body>", "<body>\n" + nav_html("company/index.html", "../", logo_nav), 1)
@@ -2053,7 +2053,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True, refresh
         h = re.sub(r'<title>[^<]*</title>|<meta (name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>|<link rel="canonical"[^>]*>', "", h)
         h = h.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + seo.seo_head(base_url, "연봉 놀이터 — 회사 연봉으로 하는 오늘의 게임" + TITLE_TAIL,
             "회사 연봉으로 하는 매일 게임 6개. 연봉 줄서기, 스무고개 퀴즈, 연봉 스나이퍼, 커리어 로드 20년, 조로 출근길, 드림 컴퍼니 월드컵. 오늘의 도전 순위와 명예의 전당.",   # 2026-11-03 salary-lab/play/make.py 문구와 같게
-            "play/", og_play), 1)
+            "play/", og_play, seo.hub_ld(base_url, "연봉 놀이터", "play/", "회사 연봉 자료로 하는 매일 게임 6종과 오늘의 순위")), 1)
         if 'class="zn"' not in h:
             h = h.replace("</style>", zn_css + "\n</style>", 1)
             h = h.replace("<body>", "<body>\n" + nav_html("play/index.html", "../", logo_nav), 1)
@@ -2093,15 +2093,32 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True, refresh
             image = BytesIO()
             guide_share(image, path, name, guide_content)
             og = generated_share("assets/og", key, image)
-            head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og,
-                                [seo.breadcrumb_ld(base_url, trail)])
-            body_tag = '<body class="v2">' if path in ("twojob/", "twojob/ai/") else "<body>"
+            is_index = path in ("twojob/", "twojob/ai/")
+            ld = (seo.hub_ld(base_url, trail[-1][0], path, description, trail=trail)
+                  if is_index else [seo.breadcrumb_ld(base_url, trail)])
+            head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og, ld)
+            body_tag = '<body class="v2">' if is_index else "<body>"
             return (f'<!doctype html>\n<html lang="ko" data-tj-page="{key}">\n<head>\n<meta charset="utf-8">\n'
                     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
                     + head + fonts + css_link("/") + includes + "</head>\n" + body_tag + "\n"
                     + nav_html("twojob/", "/", logo_nav) + body + footer_html("/", logo, "")
                     + "</body>\n</html>\n")
         guide_search = twojob.generate(out_dir, guide_page, _hashed, entries, content=guide_content)
+    # 2026-12-29 GEO 추가 점검: llms.txt 에 곧 여는 곳(오픈 뒤에는 바로 가는 주소)과 같은 운영자의 다른 곳을 적는다
+    with open(out_dir / "llms.txt", "a", encoding="utf-8") as f:
+        _od = unify.OPEN_DAY
+        # 공개한 도감과 AI 사례는 write_llms가 이미 글별로 안내한다. 예고 날짜는 별도로 적용한다.
+        if guide_content:
+            if today < _od.isoformat():
+                f.write(f"\n## 곧 여는 곳\n- [커뮤니티]({base_url}community/)는 {_od.year}년 {_od.month}월 {_od.day}일에 연다.\n")
+            else:
+                f.write(f"\n## 커뮤니티\n- [커뮤니티]({base_url}community/): 취업·이직·투잡 고민을 묻고 답하는 곳\n")
+        elif today < _od.isoformat():
+            f.write(f"\n## 곧 여는 곳\n- 투잡 연구소({base_url}twojob/)와 커뮤니티({base_url}community/)는 {_od.year}년 {_od.month}월 {_od.day}일에 연다. 그 전에는 안내 화면만 있다\n")
+        else:
+            f.write(f"\n## 투잡 연구소 · 커뮤니티\n- [투잡 연구소]({base_url}twojob/): 직장인 투잡을 수익·시간·난이도로 비교\n- [커뮤니티]({base_url}community/): 취업·이직·투잡 고민을 묻고 답하는 곳\n")
+        f.write("\n## 같은 운영자의 다른 곳\n- [취업조로 홈페이지](https://jobzorro.kr/): 취업·이직 컨설팅 안내와 신청\n- [After 6PM](https://game.jobzorro.kr/): 직장인 투잡 인생 시뮬레이션 게임\n"
+                "- [블로그](https://blog.naver.com/zorr0) · [유튜브](https://www.youtube.com/@ZORROCAREER) · [인스타그램](https://www.instagram.com/career_zorro)\n")
     sm_idx = seo.write_sitemap(out_dir, base_url, entries)
     # 26) 이번 빌드에서 안 쓴 옛 해시 공유 이미지 지우기 (assets/og/*, assets/og-*.<해시>.png)
     n_og = 0
