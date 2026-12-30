@@ -599,24 +599,15 @@ main.zr-main .has-art h1.zr-t{font-size:clamp(38px,4.7vw,62px)}}
 .zr-weeks .hd{display:flex;align-items:center;justify-content:flex-start!important;gap:8px}.zr-weeks .hd .z3{width:72px;margin:-6px -4px 0 auto}
 /* 상황 × 직무 답 상자 */
 @media (min-width:961px){.zr-pk-in{position:sticky;top:calc(132px + env(safe-area-inset-top,0px))}.zr-out{position:static}}
-.zr-mix{display:grid;grid-template-columns:150px minmax(0,1fr);gap:20px;align-items:center;margin-bottom:6px}
-.zr-mix .pp{position:relative;height:172px}
-.zr-mix .p{position:absolute;left:0;bottom:0;width:auto;height:172px}
-.zr-mix .g{position:absolute;right:-4px;bottom:0;width:84px;animation:zrPop .45s cubic-bezier(.2,.9,.3,1.5)}
-.zr-mix .g.q{opacity:.35}
 .zr-mix .tg{display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
 .zr-mix .tg b{padding:4px 11px;border:1px solid var(--inkline);border-radius:999px;font-weight:700}.zr-mix .tg b.j{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .zr-mix .tg i{font-style:normal;font-weight:800}
 .zr-out .zr-mix h3{margin-top:12px}
-.zr-out li.ic{display:grid;grid-template-columns:58px minmax(0,1fr);column-gap:14px;padding:12px 0 0;border-top:1px solid var(--inkline)}
-.zr-out ol:has(>.ic){gap:12px}
-.zr-out li.ic::before{display:none}
-.zr-out li.ic .z3{grid-row:1 / 3;width:58px;align-self:center}
-.zr-out li.ic .lb{font-size:13px;font-weight:800;line-height:1.4;color:var(--acc)}
-:root[data-theme="dark"] .zr-out li.ic .lb{color:var(--inkfg)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .zr-out li.ic .lb{color:var(--inkfg)}}
-.zr-out li.ic .tx{line-height:1.6}
-.zr-out li.ic{animation:zrIn .4s both}.zr-out li.ic:nth-child(2){animation-delay:.05s}.zr-out li.ic:nth-child(3){animation-delay:.1s}.zr-out li.ic:nth-child(4){animation-delay:.15s}.zr-out li.ic:nth-child(5){animation-delay:.2s}
+.zr-main .zr-out .zr-mix { display:block; }
+.zr-main .zr-out li { padding:14px 0 0 40px; border-top:1px solid var(--inkline); } .zr-main .zr-out li::before { top:13px; }
+.zr-main .zr-out li .lb { display:block; margin-bottom:2px; font-size:14px; font-weight:800; line-height:1.7; color:var(--acc); }
+:root[data-theme="dark"] .zr-main .zr-out li .lb { color:var(--inkfg); }
+@media (prefers-color-scheme:dark) { :root:not([data-theme="light"]) .zr-main .zr-out li .lb { color:var(--inkfg); } }
 @keyframes zrIn{from{opacity:0;transform:translateY(8px)}}
 @keyframes zrPop{from{opacity:0;transform:scale(.4) rotate(-20deg)}}
 @keyframes zrFloat{50%{transform:translateY(-7px)}}
@@ -644,10 +635,8 @@ PICKER_JS = r"""
   var fixed = root.getAttribute('data-fixed') || '';
   var S = fixed || 'new', touched = !!fixed;
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  var IC = D.ic;
-  function pic(n, c) { return n ? '<img class="z3' + (c ? ' ' + c : '') + '" src="/assets/z3d/' + n + '.webp" alt="" width="240" height="240" decoding="async">' : ''; }
-  // 머리 그림: 내 상황 인물 + 직무 묶음 소품
-  function mix(g, a, b) { return '<div class="zr-mix"><div class="pp">' + pic('p_' + S, 'p') + pic(g || 'compass', 'g' + (g ? '' : ' q')) + '</div><div class="tt"><span class="tg"><b>' + esc(a) + '</b>' + (b ? '<i>×</i><b class="j">' + esc(b) + '</b>' : '') + '</span>'; }
+  // 머리: 내 상황 × 직무 이름표 (12-31 대표님: 답 상자의 인물·작은 그림은 난잡해서 모두 뺌)
+  function mix(a, b) { return '<div class="zr-mix"><div class="tt"><span class="tg"><b>' + esc(a) + '</b>' + (b ? '<i>×</i><b class="j">' + esc(b) + '</b>' : '') + '</span>'; }
   function NM(x) { return String(x || '').replace(/\s*\([^)]*\)/g, '').trim(); }
   // 받침: 0 없음, 그 밖 있음 (8 = ㄹ). 영문·숫자는 끝 글자로 어림
   function bat(w) { var c = String(w).replace(/[^가-힣A-Za-z0-9]+$/, '').slice(-1), code = c.charCodeAt(0) - 44032; if (code >= 0 && code <= 11171) return code % 28; return /[lmnrLMNR0136780]$/.test(c) ? 1 : 0; }
@@ -708,7 +697,7 @@ PICKER_JS = r"""
     save();
     if (!v) {   // 직무를 고르기 전: 그 과정의 핵심 3가지
       var b0 = D.courses[S];
-      out.innerHTML = mix('', b0.name, '') + '<h3>' + esc(b0.lines.join(' ')) + '</h3></div></div><ol>' + b0.checks.map(function (x, i) { return '<li class="ic">' + pic(D.ci[S][i]) + '<span class="lb">' + esc(x[0]) + '</span><span class="tx">' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>'
+      out.innerHTML = mix(b0.name, '') + '<h3>' + esc(b0.lines.join(' ')) + '</h3></div></div><ol>' + b0.checks.map(function (x) { return '<li><span class="lb">' + esc(x[0]) + '</span><span class="tx">' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>'
         + '<p class="meta">직무까지 고르면 내 상황과 직무를 섞은 어필 포인트 5개로 바뀝니다.</p>'
         + '<div class="act"><a class="zr-btn pri" href="' + esc(applyUrl('', '', '')) + '">무료 상담 신청하기</a></div>';
       return;
@@ -742,7 +731,7 @@ PICKER_JS = r"""
     var toolHtml = tools.map(function (k) { var x = D.tools[k]; return x ? '<a href="' + x.href + (k === 'jobs' && job && byId[job] ? job + '/' : '') + '">' + esc(x.t) + '</a>' : ''; }).join('');
     var courseLink = fixed ? '' : '<div><dt>맞는 과정</dt><dd><a href="' + C.href + '">' + esc(C.name) + ' 과정 보기</a></dd></div>';
     var jb = byId[v === CHG ? to : v];
-    out.innerHTML = mix(jb ? D.gi[jb.g] : '', C.name, jb ? NM(jb.n) : v === CHG ? '직무 바꾸기' : '직무 찾기') + '<h3>' + h + '</h3></div></div><ol>' + p.map(function (x) { return '<li' + (IC[x[0]] ? ' class="ic"' : '') + '>' + pic(IC[x[0]]) + (x[0] ? '<span class="lb">' + esc(x[0]) + '</span>' : '') + '<span class="tx">' + x[1] + '</span></li>'; }).join('') + '</ol>'
+    out.innerHTML = mix(C.name, jb ? NM(jb.n) : v === CHG ? '직무 바꾸기' : '직무 찾기') + '<h3>' + h + '</h3></div></div><ol>' + p.map(function (x) { return '<li>' + (x[0] ? '<span class="lb">' + esc(x[0]) + '</span>' : '') + '<span class="tx">' + x[1] + '</span></li>'; }).join('') + '</ol>'
       + '<dl class="meta">' + courseLink + '<div><dt>먼저 볼 도구</dt><dd>' + toolHtml + '</dd></div>' + (dr ? '<div><dt>참고</dt><dd>현직자 인터뷰 전에 만든 초안 직무입니다</dd></div>' : '') + '</dl>'
       + '<div class="act"><a class="zr-btn pri" href="' + esc(applyUrl(job, cur, to)) + '">이 내용으로 무료 상담 신청</a>'
       + '<button type="button" class="zr-btn" id="zrCopy">결과 주소 복사</button></div>';
@@ -829,7 +818,7 @@ def picker_data(Z, jobs, groups, apply):
                    "q": (PT.get(j["id"]) or [f"왜 {short(j['name'])} 직무인가요?", "맡은 일의 전과 후 숫자", "끝까지 해낸 작은 일"])})
     courses = {c["key"]: {"name": c["name"], "team": c["team"], "href": course_href(c), "tools": c["tools"],
                           "lines": c["lines"], "checks": [[k["t"], k["d"]] for k in c["checks"]]} for c in Z["courses"]}
-    d = {"jobs": js, "groups": groups, "courses": courses, "tools": Z["tools"], "apply": "/" + apply, "ic": Z3["tip"], "gi": Z3["group"], "ci": Z3["checks"],
+    d = {"jobs": js, "groups": groups, "courses": courses, "tools": Z["tools"], "apply": "/" + apply,
          "t": {"templates": Z["picker"]["templates"], "undecided": Z["picker"]["undecided"], "change": Z["picker"]["change"]}}
     return json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 

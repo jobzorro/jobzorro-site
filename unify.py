@@ -16,6 +16,8 @@ import re
 import shutil
 from pathlib import Path
 
+import ui3_layer
+
 BASE = Path(__file__).parent
 SRC = BASE / "unify"
 OPEN_DAY = datetime.date(2027, 1, 27)   # 투잡 연구소·커뮤니티 오픈 목표일 (12-20 대표)
@@ -225,7 +227,12 @@ def transform(html, path, warn=None):
         html = tidy(html, path, warn)
     if on == 'home' and HZ_ON:
         html = home_scene(html, warn)
+    if UI3_ON:
+        html = ui3_layer.apply(html, path)
     return html
+
+
+UI3_ON = True   # 3안(회사 한 화면, 2026-12-31). False 로 바꾸고 배포하면 탭·띠지 정리 전 화면으로 돌아간다
 
 
 # 화면 정리 (2026-12-30 대표님 "세컨드로 붙는 글 다 없애고 간격 맞춰" · "나머진 그대로 고고고"). 모양은 unify/tidy/<이름>.css
@@ -642,6 +649,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기
     print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
     print('구글 전용 sitemap:', google_sitemap(out_dir) or '회사 자료가 없어 만들지 않음')
+    ui3_layer.OUT, ui3_layer.ASSET = out_dir, asset
     warn, n = [], 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)
