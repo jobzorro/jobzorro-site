@@ -104,7 +104,7 @@ def catalog(guides, all_meta):
     stories = [
         ('cleaning', 'work', '두 시간 일하고 3만 3,600원을 받은 기자가 다시 앱을 켠 이유'),
         ('notion', 'experience', '생방송을 보던 구독자가 화면 속 표를 사고 싶다고 했어요'),
-        ('pet', 'experience', '두 시간 예약인데 10분 만에 할 일이 끝났어요'),
+        ('pet', 'experience', '밥과 물을 다 챙기면 다음 집으로 가도 될까요?'),
     ]
     links = ''.join(f'<a href="/twojob/{k}/#{part}"><small>{esc(guides[k][0]["title"])}</small><b>{text}</b><span>↗</span></a>'
                     for k, part, text in stories)

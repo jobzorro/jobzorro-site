@@ -151,8 +151,8 @@ class GuideTest(unittest.TestCase):
     def test_laundry_paired_months_and_independent_hours(self):
         meta, _ = load_articles()['laundry']
         widget = render(meta)
-        for sales, expenses in [(5434500, 2544807), (5152500, 2690071), (6194500, 2480397),
-                                (6422500, 2652867), (7258000, 2513805), (0, 1723000)]:
+        self.assertEqual(widget.count('data-volume='), 3)
+        for sales, expenses in [(5152500, 2690071), (7258000, 2513805), (0, 1723000)]:
             self.assertIn(f'data-volume="{sales}" data-fixed="{expenses}"', widget)
         for hours in [13, 25]:
             self.assertIn(f'data-assumption="base" data-value="{hours}"', widget)
@@ -450,8 +450,13 @@ class GuideTest(unittest.TestCase):
     def test_weekends_and_income_presets(self):
         guides = load_articles()
         caddie, calendar = guides['caddie']
-        self.assertEqual(calendar.count('data-sat='), 12)
-        self.assertIn('data-sat="5,5,1500000" data-sun="5,5,1410000"', calendar)
+        seasons = re.findall(r'data-sat="([0-9,]+)" data-sun="([0-9,]+)"', calendar)
+        self.assertEqual(seasons, [
+            ('11,14,2350000', '9,13,2700001'),
+            ('13,13,3860000', '14,14,3900000'),
+            ('13,13,4020000', '12,13,3160000'),
+            ('6,13,1020000', '6,12,990000'),
+        ])
         self.assertIn('data-value="320000" data-job="660"', render(caddie))
         imports, practice = guides['imports']
         for margin, hours in [(621494, 84), (1019594, 93), (908306, 90)]:
@@ -670,8 +675,9 @@ class GuideTest(unittest.TestCase):
             self.assertIn('data-volume="0"', settings)
             self.assertNotIn('id="ai-case"', article)
         rows = [int(v) for v in re.findall(r'<meter [^>]*value="(\d+)"', guides['blog'][1])]
-        self.assertEqual(rows, [3032, 1044, 2500, 173, 1669, 319, 318, 2047, 599])
-        self.assertEqual(sum(rows), 11701)
+        self.assertEqual(rows, [sum([3032, 1044, 2500, 173, 1669, 319, 318, 2047, 599]), 50000])
+        self.assertEqual(rows[1], guides['blog'][0]['calc']['threshold'])
+        self.assertIn(f'{rows[1] - rows[0]:,}원', guides['blog'][1])
         self.assertEqual(guides['delivery'][0]['calc']['exampleLimit'], 8)
 
     def test_monthly_totals_without_balance(self):
