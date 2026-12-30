@@ -7,6 +7,7 @@ SEO · GEO(생성형 엔진 최적화) 보조 모듈 — build.py 가 쓴다.
 - sitemap / robots / llms.txt
 """
 import html
+from io import BytesIO
 import json
 import urllib.parse
 import os
@@ -537,13 +538,13 @@ def brand_logo(out: Path, h: int = 96, dark: bool = False) -> bool:
     return True
 
 
-def _art(im, d, kind, ACC, INK):
+def _art(im, d, kind, ACC, INK, font=_font):
     """공유 이미지 오른쪽 그림 (페이지마다 다르게, 2026-10-27 사용자: 카톡 미리보기를 각자 다르게)."""
     from PIL import Image, ImageDraw
     PAPER, GRAY, DIM = (255, 255, 255), (70, 70, 70), (38, 38, 38)
     x0, x1, y0, y1 = 730, 1130, 110, 470
     if kind == "hub":         # 연구소 입구: 문 네 개(회사·연봉·직무·뉴스)와 지금 숫자. 숫자는 build.py 가 HUB_ART 에 넣는다
-        f_n = _font("GmarketSansBold.otf", 46); f_l = _font("GmarketSansMedium.otf", 22)
+        f_n = font("GmarketSansBold.otf", 46); f_l = font("GmarketSansMedium.otf", 22)
         tw, th, g = 192, 168, 16
         for i, (lb, num, unit) in enumerate(HUB_ART[:4]):
             tx, ty = x0 + 10 + (i % 2) * (tw + g), y0 + 4 + (i // 2) * (th + g)
@@ -676,14 +677,20 @@ def _art(im, d, kind, ACC, INK):
         d.rectangle([cx - 4, cy + 36, cx + 4, cy + 60], fill=INK)
 
 
-def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "") -> bool:
+def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "", *, bundled_font=False) -> bool:
     """1200x630 공유 이미지. 먹색 바탕, 왼쪽 위에 '취업이직연구소' 표시(brand_mark) + 그 옆에 메뉴 이름(kicker), 얇은 머리글 + 굵은 헤드라인, 오른쪽에 조로 마스크 워터마크.
     2026-11-11: 모든 그림 왼쪽 위에 같은 사이트 표시, 아래 왼쪽에는 한 줄 소개(foot 로 바꿀 수 있음).
     art 를 주면 마스크 대신 오른쪽에 그 페이지 그림(_art)을 그리고 글은 왼쪽 절반에 두 줄까지 접는다.
-    글꼴(Gmarket Sans·나눔바른고딕)이 없는 환경(GitHub Actions)에서는 만들지 않고 False 를 돌려준다."""
+    글꼴이 없으면 False를 돌려준다. 도감과 입구는 bundled_font=True로 저장소의 한글 글꼴을 쓸 수 있다."""
     from PIL import Image, ImageDraw
-    if not fonts_available():
+    # 도감·입구는 CI에서도 편수와 원고 제목에 맞게 그린다.
+    available = fonts_available()
+    if not available and not bundled_font:
         return False
+
+    def font(name, size):
+        return _font(name if available else "BlackHanSans-Regular.ttf", size)
+
     W, H = 1200, 630
     INK, PAPER, BRASS, SOFT, MUTED = (bg or (11, 11, 11)), (255, 255, 255), (accent or (198, 255, 61)), (205, 205, 205), (150, 150, 150)
     im = Image.new("RGB", (W, H), INK)
@@ -701,14 +708,14 @@ def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 �
     if not art:
         im.paste(ghost, (W - 560, H - 540), ghost)
     else:
-        _art(im, d, art, BRASS, INK)
+        _art(im, d, art, BRASS, INK, font)
     # 위 황동 바
     d.rectangle([0, 0, W, 10], fill=BRASS)
     # 사이트 표시(가면 네모 + 취업이직연구소) + 메뉴 이름
     bm = brand_mark(52, fg=PAPER, ring=PAPER)
     im.paste(bm, (78, 50), bm)
     if kicker:
-        f_k = _font("GmarketSansMedium.otf", 26)
+        f_k = font("GmarketSansMedium.otf", 26)
         kx = 78 + bm.width + 18
         d.rectangle([kx, 64, kx + 2, 92], fill=(90, 90, 90))
         d.text((kx + 20, 65), kicker, font=f_k, fill=BRASS)
@@ -716,7 +723,7 @@ def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 �
     y = 142
     maxw = 600 if art else 1040
     if light:
-        f_l = _font("GmarketSansLight.otf", 44 if art else 48)
+        f_l = font("GmarketSansLight.otf", 44 if art else 48)
         for ln in (_wrap(d, light, f_l, maxw, 1) if art else [light]):
             d.text((78, y), ln, font=f_l, fill=SOFT)
         y += 66 if art else 70
@@ -725,7 +732,7 @@ def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 �
     if art:   # 왼쪽 절반: 두 줄까지 접고, 긴 줄이 maxw 에 들어가는 크기로
         size = 76
         while size > 40:
-            f_b = _font("GmarketSansBold.otf", size)
+            f_b = font("GmarketSansBold.otf", size)
             lines = _wrap(d, title, f_b, maxw, 2)
             if all(d.textlength(l, font=f_b) <= maxw for l in lines) and not lines[-1].endswith("…"):
                 break
@@ -734,13 +741,13 @@ def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 �
             d.text((78, y), ln, font=f_b, fill=PAPER)
             y += size + 12
         if subtitle:
-            f_s = _font("NanumBarunGothic.ttf", 26)
+            f_s = font("NanumBarunGothic.ttf", 26)
             for i, ln in enumerate(_wrap(d, subtitle, f_s, maxw, 2)):
                 d.text((80, y + 14 + i * 36), ln, font=f_s, fill=MUTED)
         subtitle = ""
         title = ""
     while size > 40 and title:
-        f_b = _font("GmarketSansBold.otf", size)
+        f_b = font("GmarketSansBold.otf", size)
         if d.textlength(title, font=f_b) <= 1040:
             break
         size -= 4
@@ -751,17 +758,22 @@ def og_image(out: Path, title: str, subtitle: str = "", kicker: str = "직무 �
     for ln in lines:
         d.text((78, y), ln, font=f_b, fill=PAPER)
         y += size + 16
-    # 보조 설명
-    if subtitle:
-        f_s = _font("NanumBarunGothic.ttf", 28)
+    # 도감은 한 문장을 단어 단위로 줄바꿈한다.
+    if subtitle and bundled_font:
+        f_s = font("NanumBarunGothic.ttf", 28)
+        for i, ln in enumerate(_wrap(d, subtitle, f_s, 1000, 2)):
+            d.text((80, y + 14 + i * 39), ln, font=f_s, fill=SOFT)
+    elif subtitle:
+        f_s = font("NanumBarunGothic.ttf", 28)
         sub = subtitle if d.textlength(subtitle, font=f_s) <= 1000 else subtitle[:int(len(subtitle) * 1000 / d.textlength(subtitle, font=f_s)) - 1] + "…"
         d.text((80, y + 14), sub, font=f_s, fill=MUTED)
     # 아래: 한 줄 소개 + 주소
-    f_u = _font("GmarketSansMedium.otf", 26)
+    f_u = font("GmarketSansMedium.otf", 26)
     d.text((80, H - 60 - 34), foot or TAGLINE, font=f_u, fill=SOFT)
     d.text((W - 80 - d.textlength("job.jobzorro.kr", font=f_u), H - 60 - 34), "job.jobzorro.kr", font=f_u, fill=BRASS)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    im.save(out, optimize=True)
+    if isinstance(out, Path):
+        out.parent.mkdir(parents=True, exist_ok=True)
+    im.save(out, format="PNG", optimize=True)
     return True
 
 
@@ -860,7 +872,7 @@ def write_robots(out_dir: Path, base: str) -> None:
     (out_dir / "robots.txt").write_text(txt, encoding="utf-8")
 
 
-def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int = 0, inds=None, stamp: str = "") -> None:
+def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int = 0, inds=None, stamp: str = "", twojob=None) -> None:
     """stamp: 빌드한 날(한국 시간). 직무 자료 기준일(updated)과 따로 적는다 (2026-11-03)"""
     gname = {g["id"]: g["name"] for g in groups}
     n_pub = sum((j.get("sources") or {}).get("public", 0) for j in jobs)
@@ -891,6 +903,14 @@ def write_llms(out_dir: Path, base: str, jobs, groups, updated: str, n_docs: int
     ]
     for j in jobs:
         lines.append(f"- [{j['name']}]({abs_url(base, f'jobs/{j['id']}/')}): {gname.get(j['group'], '')} · {j['tagline']} · 신입 {rng(j['salary']['junior'])}만원")
+    if twojob:
+        guides, cases = twojob
+        lines += ["", "## 투잡 도감", f"- [전체 도감]({abs_url(base, 'twojob/')})"]
+        for slug, (meta, _) in guides.items():
+            lines.append(f"- [{meta['title']}]({abs_url(base, f'twojob/{slug}/')})")
+        lines += ["", "## AI 활용 사례", f"- [사례 모음]({abs_url(base, 'twojob/ai/')})"]
+        for post in cases.values():
+            lines.append(f"- [{post['title']}]({abs_url(base, post['url'].lstrip('/'))})")
     if inds:
         lines += ["", "## 산업별 직무 지도"]
         for i in inds:

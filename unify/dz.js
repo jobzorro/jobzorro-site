@@ -302,6 +302,11 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPo
     });
   });
 })();
+// 기기 통계와 도감 페이지 집계에서 같은 수신 거부 설정을 확인한다.
+(function () {
+  var KEY = 'dz_stat', OFF = 'dz_stat_off';
+  window.dzStatOff = function (v) { try { if (v === undefined) return localStorage.getItem(OFF) === '1'; if (v) { localStorage.setItem(OFF, '1'); localStorage.removeItem(KEY); } else localStorage.removeItem(OFF); } catch (x) {} return !!v; };
+})();
 // 12-26 대표님: 화면별 이용 횟수 (어느 화면을 열었는지만, 그날 같은 사람·같은 화면은 1번. 주소·검색어·회사 이름은 보내지 않는다)
 (function () {
   if (location.hostname !== 'job.jobzorro.kr') return;
@@ -312,16 +317,17 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') dzPo
   else if ((k === 'news' || k === 'industry' || k === 'interview') && s.length > 1) k += '-sub';
   window.dzPage = function (n) { dzPost('/ev', { k: 'page', n: n }); };
   window.dzPageKey = k;
-  dzPage(k);
+  // 기기 통계는 메뉴 단위를 유지한다. 도감 조회는 빌드가 정한 키로 한 번만 기록한다.
+  // 주소창, 검색어, 계산기 입력을 키로 사용하지 않는다.
+  var guide = k === 'twojob' && document.documentElement.getAttribute('data-tj-page');
+  if (!guide || !(dzStatOff() || navigator.globalPrivacyControl)) dzPage(guide || k);
   document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('.askz'); if (a) dzPage('ask-company'); });
 })();
 // 12-29 대표님: 실제로 온 사람 수(MAU) 세기. 이 브라우저에 임의 번호 하나를 두고 '사람인지·어디서 왔는지·어느 메뉴인지'만 보낸다
 //   화면 주소는 밖에서 처음 들어온 화면만 보내고, 사이트 안에서 옮겨 다닌 화면은 메뉴 이름만 보낸다. 사이트 안에서 검색한 말·입력한 글은 안 보낸다. 개인정보처리방침의 '방문 통계 끄기'를 누르거나 브라우저가 추적 거부(GPC)를 켜 두면 아무것도 안 한다
 (function () {
-  var KEY = 'dz_stat', OFF = 'dz_stat_off';
-  window.dzStatOff = function (v) { try { if (v === undefined) return localStorage.getItem(OFF) === '1'; if (v) { localStorage.setItem(OFF, '1'); localStorage.removeItem(KEY); } else localStorage.removeItem(OFF); } catch (x) {} return !!v; };
   if (location.hostname !== 'job.jobzorro.kr' || dzStatOff() || navigator.globalPrivacyControl) return;
-  var S, isNew = 0, day = new Date(Date.now() + 324e5).toISOString().slice(0, 10);
+  var KEY = 'dz_stat', S, isNew = 0, day = new Date(Date.now() + 324e5).toISOString().slice(0, 10);
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (x) {}
   if (!S || !/^[a-z0-9]{16}$/.test(S.i) || !(Date.now() - S.t < 31536e6)) {   // 1년이 지나면 새 번호로 바꾼다
     var a = new Uint8Array(16); try { crypto.getRandomValues(a); } catch (x) { return; }

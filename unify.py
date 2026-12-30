@@ -4,7 +4,7 @@
   · 위 메뉴 6개(연봉 연구소 · 회사 판단 연구소 · 투잡 연구소 · 직무 사전 · 커뮤니티 · 취업조로는?) + 폰 아래 탭 5개 + ☰ 전체 메뉴 + ⚙ 설정
   · 모든 화면 위에 고정되는 하위 탭 줄, 로고 '조로의 JOB연구소', 꼬리말(사업자 정보 접기 · 개인정보처리방침 · 상담신청 · 질문&제보)
   · 첫 화면: 문 4칸 중 취업뉴스 → 투잡 연구소, 검색은 회사 → 회사 판단 / 직무 → 직무 사전 / 투잡 → 투잡 연구소
-  · 새 화면 /twojob/ · /community/ : 1월 27일 오픈 전까지 '곧 만나요'(COMING SOON, D-day, 오픈 알림은 이메일만)
+  · 커뮤니티와 투잡 도감 비활성화 시 오픈 전까지 '곧 만나요'(COMING SOON, D-day, 오픈 알림은 이메일만)
 시안에만 있던 것(운영 API 막기 · 분석 스크립트 빼기 · 서비스워커 지우기 · 가짜 로그인 · '(시안)' 안내)은 넣지 않는다.
 화면 모양 파일은 unify/ 폴더(시안의 draft.css · app.css 등을 그대로 복사)에 있고, 빌드 때 site/assets/dz/ 로 간다.
 이미 바꾼 쪽(<html data-dzp=…>)은 다시 바꾸지 않는다.
@@ -57,25 +57,19 @@ HDR_SET = (
 )
 HOME_SWAP = [
     (re.compile(r'<a class="door" href="news/">.*?</a>', re.S),
-     '<a class="door" href="twojob/"><span class="lab">투잡 연구소</span><b class="num">150<small>개</small></b><span class="sub">퇴근 후 두 번째 월급</span><i class="go" aria-hidden="true">→</i></a>'),
+     '<a class="door" href="twojob/"><span class="lab">투잡 연구소</span><b class="num">{guide_count}<small>개</small></b><span class="sub">퇴근 후 두 번째 월급</span><i class="go" aria-hidden="true">→</i></a>'),
     (re.compile(r'<a href="news/">전체 보기 →</a>'), '<a href="community/">커뮤니티 › 뉴스 →</a>'),
     (re.compile(r'<a class="hb-card" href="play/"><span><b>연봉 놀이터</b><small>[^<]*</small>'),
      '<a class="hb-card dz-cm" href="community/"><span><b>커뮤니티</b><small>취업·이직·투잡 이야기와 매일 취업뉴스</small></span><i>→</i></a><a class="hb-card" href="play/"><span><b>연봉 놀이터</b><small>이제 연봉 연구소 안에 있어요 · 게임 6개</small>'),
-    (re.compile(r'<span>취업뉴스 · 매일 아침 커리어브리핑</span>'), '<span>투잡 연구소 · 투잡 150개</span><span>커뮤니티 · 매일 아침 취업뉴스</span>'),
+    (re.compile(r'<span>취업뉴스 · 매일 아침 커리어브리핑</span>'), '<span>투잡 연구소 · 투잡 {guide_count}개</span><span>커뮤니티 · 매일 아침 취업뉴스</span>'),
 ]
 HOME_STR = [
-    ("    J.filter(function (j) { return plain(j[1]).indexOf(k) >= 0; }).slice(0, 3).forEach(function (j) { out.push(['jobs/' + j[0] + '/', j[1], '직무 사전']); });",
-     "    J.filter(function (j) { return plain(j[1]).indexOf(k) >= 0; }).slice(0, 3).forEach(function (j) { out.push(['jobs/' + j[0] + '/', j[1], '직무 사전']); });\n"
-     "    ((window.REF_DATA && REF_DATA.jobs) || []).filter(function (t) { return plain(t.title + ' ' + (t.cat || '') + ' ' + (t.tags || []).join(' ')).indexOf(k) >= 0; }).slice(0, 3).forEach(function (t) { out.push(['twojob/', t.title, '투잡 연구소']); });"),
     ("    cs.slice(0, 3).forEach(function (c) { out.push(['company/#' + encodeURIComponent(c[0]), c[0], '회사 판단']); });",
      "    cs.slice(0, 3).forEach(function (c) { out.push(['company/#' + encodeURIComponent(c[0]), c[0], '회사 판단', 0, 'salary/#' + encodeURIComponent(c[0])]); });"),
     ("    out.push(['salary/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '연봉 연구소', 1]);",
      "    out.push(['company/#' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 회사 찾기', '회사 판단', 1, 'salary/#' + encodeURIComponent(v.trim())]);"),
     ("    box.innerHTML = r.map(function (x) { return '<a href=\"' + x[0] + '\"' + (x[3] ? ' class=\"more\"' : '') + '><span>' + esc(x[1]) + '</span><small>' + x[2] + ' →</small></a>'; }).join('');",
      "    box.innerHTML = r.map(function (x) { return x[4] ? '<div class=\"dz-pick' + (x[3] ? ' more' : '') + '\"><span>' + esc(x[1]) + '</span><a href=\"' + x[0] + '\">회사 판단 →</a><a href=\"' + x[4] + '\">연봉 →</a></div>' : '<a href=\"' + x[0] + '\"' + (x[3] ? ' class=\"more\"' : '') + '><span>' + esc(x[1]) + '</span><small>' + x[2] + ' →</small></a>'; }).join('');"),
-    ("    out.push(['jobs/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 직무 찾기', '직무 사전', 1]);",
-     "    out.push(['jobs/?q=' + encodeURIComponent(v.trim()), '‘' + v.trim() + '’ 직무 찾기', '직무 사전', 1]);\n"
-     "    out.push(['twojob/', '‘' + v.trim() + '’ 투잡 찾기', '투잡 연구소', 1]);"),
     ('placeholder="회사 이름이나 직무로 찾기"', 'placeholder="회사·직무·투잡 찾기"'),
     ('aria-label="회사 이름이나 직무로 찾기"', 'aria-label="회사·직무·투잡 이름으로 찾기"'),
 ]
@@ -129,16 +123,16 @@ def bottom(on):
         '<a href="%s"%s>%s<span>%s</span>%s</a>' % (href, ' class="on" aria-current="page"' if k == on else '', I(ICON[k]), lab, '<i class="dz-newb">N</i>' if k in MENU_NEW else '') for k, href, lab in BOTTOM) + '</nav>'
 
 
-def subnav(path, guide_count=0):
+def subnav(path, guide_count=0, *, points=False):
     k = section_of(path)
     if k not in SUB:
         return ''
     items = SUB[k]
     if guide_count and k == 'twojob':
         items = [('/twojob/', '투잡 도감', ('/twojob/',)), ('/twojob/#catalog', '유형별 투잡', ()),
-                 ('/twojob/?saved=1#catalog', '저장한 글', ())]
-        if path != '/twojob/':
-            items += [('#calculator', '월수입 계산기', ()), ('#evidence', '출처', ())]
+                 ('/twojob/ai/', 'AI 활용 사례', ('/twojob/ai/',)), ('/twojob/?saved=1#catalog', '저장한 글', ())]
+        if path != '/twojob/' and not path.startswith('/twojob/ai/'):
+            items += [('#calculator', '월 활동비 계산기' if points else '월수입 계산기', ()), ('#evidence', '출처', ())]
     best, bl = None, -1
     for n, (h, t, pres) in enumerate(items):
         for pre in pres:
@@ -190,18 +184,13 @@ def transform(html, path, warn=None, *, guide_count=0):
         html = html.replace('<a class="lstlk" href="list/">', '<a class="lstlk" href="/company/list/">', 1)
     if on == 'home':
         for pat, rep in HOME_SWAP:
-            html, n = pat.subn(rep, html, count=1)
+            html, n = pat.subn(rep.replace('{guide_count}', str(guide_count or 150)), html, count=1)
             if not n and warn is not None:
                 warn.append('첫 화면 바꾸기 못 찾음: ' + pat.pattern[:50])
         for old, new in HOME_STR:
             if old not in html and warn is not None:
                 warn.append('첫 화면 검색 줄 못 찾음: ' + old.strip()[:50])
             html = html.replace(old, new, 1)
-        if guide_count:
-            html = html.replace('>150<small>개</small>', f'>{guide_count}<small>개</small>')
-            html = html.replace('투잡 150개', f'투잡 {guide_count}개')
-            html = html.replace("['twojob/', t.title", "['twojob/' + encodeURIComponent(t.slug) + '/', t.title")
-            html = html.replace("['twojob/', '‘'", "['twojob/?q=' + encodeURIComponent(v.trim()) + '#catalog', '‘'")
         html = html.replace('</head>', '<script src="%s"></script>\n</head>' % asset('tj.search.js'), 1)
     p0 = path if path.endswith('/') else path.rsplit('/', 1)[0] + '/'
     if path in LEADS:
@@ -216,7 +205,7 @@ def transform(html, path, warn=None, *, guide_count=0):
     if path == '/news/' or (p0.startswith('/news/') and '<p class="hero-sub">' in html):
         html = re.sub(r'(<p class="hero-sub">)(.*?)(</p>)', lambda m: m.group(1) + re.sub(r'(\d[\d,]*(?:개|건))|(다섯 갈래)', lambda x: '<b>' + x.group(0) + '</b>', m.group(2)) + m.group(3),
                       html, count=1, flags=re.S)
-    sub = subnav(path, guide_count)
+    sub = subnav(path, guide_count, points=on == 'twojob' and 'id="monthlyPoints"' in html)
     if sub:
         m = re.search(r'<nav class="zb dz-zb5".*?</nav>(\s*<script>.*?</script>)?', html, re.S)
         if m:
@@ -231,10 +220,11 @@ def transform(html, path, warn=None, *, guide_count=0):
     html = html.replace('</body>', '<script src="%s"></script>\n</body>' % asset('dz.js'), 1)
     html = footer_fix(html)
     html = html.replace('<h2>취업조로는<br><b>누구인가요?</b></h2>', '<h2>취업조로는 <b>누구인가요?</b></h2>')
-    if TIDY_ON:
+    # 오픈 안내용 lede·검색창 정리는 정식 도감의 자체 서식과 겹치지 않게 한다.
+    if TIDY_ON and not (guide_count and on == 'twojob'):
         html = tidy(html, path, warn)
     if on == 'home' and HZ_ON:
-        html = home_scene(html, warn)
+        html = home_scene(html, warn, guides_open=bool(guide_count))
     return html
 
 
@@ -288,7 +278,7 @@ HZ_ON = True   # False 로 바꾸고 배포하면 원래 홈으로 돌아간다
 HZ_TWO = ['AI 영상', '웹소설', '파티룸', '타로 상담', '굿즈 제작', '무인카페', '화상과외', '취업컨설팅', '팝업스토어', '바이브코딩', '에어비앤비', '사주 상담', '인스타', '커피 창업', '논문교정', '웨딩부케', '블로그', '공간임대', '치킨집', '보도자료', '주거 컨설팅']
 
 
-def home_scene(html, warn=None):
+def home_scene(html, warn=None, *, guides_open=False):
     def num(key):
         m = re.search(r'<a class="door[^"]*" href="%s/">.*?<b class="num">([\d,]+)' % key, html, re.S)
         return m.group(1) if m else ''
@@ -299,7 +289,7 @@ def home_scene(html, warn=None):
             warn.append('홈 스크롤 장면을 못 넣음 (제목 칸이나 숫자를 못 찾음)')
         return html
     today = (datetime.datetime.utcnow() + datetime.timedelta(hours=9)).date()
-    twop = '투잡 %s개, 2027년 1월에 문 열어요' % two if today < OPEN_DAY else '투잡 %s개를 비교해 보세요' % two
+    twop = '투잡 %s개, 2027년 1월에 문 열어요' % two if not guides_open and today < OPEN_DAY else '투잡 %s개를 비교해 보세요' % two
     t = lambda n, h, p='': '<div class="hz-x hz-t" id="hzT%d" aria-hidden="true"><h2>%s</h2>%s</div>' % (n, h, '<p>%s</p>' % p if p else '')
     chip = lambda a, b, c='': '<div class="hz-x hz-chip%s" aria-hidden="true"><span>%s</span><b>%s</b></div>' % (c, a, b)
     box = ('<div class="hz" id="hz"><div class="hz-stage" id="hzStage"><canvas class="hz-x hz-c" id="hzC" aria-hidden="true"></canvas><div class="hz-x hz-shade" id="hzShade"></div>'
@@ -645,7 +635,7 @@ def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
         shutil.rmtree(dst)
     shutil.copytree(SRC, dst, ignore=shutil.ignore_patterns('*.html'))
     if guides:
-        search = 'window.REF_DATA = ' + json.dumps({'jobs': guides}, ensure_ascii=False) + ';\n'
+        search = 'window.REF_DATA = ' + json.dumps(guides, ensure_ascii=False, separators=(',', ':')) + ';\n'
         (dst / 'tj.search.js').write_text(search, encoding='utf-8')
     for f in dst.rglob('*'):
         if f.is_file():
@@ -669,7 +659,7 @@ def apply(out_dir: Path, base_url: str, *, guides=None) -> dict:
         r = rel.as_posix()
         path = '/' + (r[:-len('index.html')] if r.endswith('index.html') else r)
         h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html', 'news/index.html', 'jobs/index.html', 'interview/index.html', 'company/list/index.html') else None,
-                       guide_count=len(guides or []))
+                       guide_count=len(guides['jobs']) if guides else 0)
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1
     return {'pages': n, 'warn': warn, 'colist': cm}

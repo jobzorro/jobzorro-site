@@ -904,12 +904,14 @@ class GuideTest(unittest.TestCase):
             entries = []
             search = generate(out, lambda path, title, desc, body, includes: includes + body, _hashed, entries)
             guides = load_articles()
-            self.assertEqual({r['slug'] for r in search}, guides.keys())
+            self.assertEqual({r['slug'] for r in search['jobs']}, guides.keys())
             paths = {'/twojob/'} | {f'/twojob/{slug}/' for slug in guides}
             posts = features.read_cases()
             reports = {p['url']:p for p in posts.values() if not p.get('inline')}
             inline_media = {post['url'].split('#')[0]: f'/twojob/ai/{slug}/'
                             for slug, post in posts.items() if post.get('inline')}
+            self.assertEqual({r['url'] for r in search['jobs']}, paths - {'/twojob/'})
+            self.assertEqual({r['url'] for r in search['cases']}, {p['url'] for p in posts.values()})
             paths.update(reports)
             paths.add(features.INDEX)
             self.assertEqual(paths, {'/' + e[0] for e in entries})
@@ -995,6 +997,7 @@ class GuideTest(unittest.TestCase):
             other.write_text('preserve')
             clean_generated(out)
             self.assertTrue(other.exists())
+            self.assertFalse((out / 'twojob/index.html').exists())
             self.assertFalse(list((out / 'twojob').glob('ai/*/media/*')))
             self.assertFalse((out / 'twojob/excel/orders.xlsx').exists())
             self.assertFalse(list((out / 'twojob').glob('*/**/index.html')))

@@ -1,0 +1,81 @@
+"""통합 빌드 검수. 저장소 루트에서 python3 -m twojob.check_build <빌드 폴더>."""
+import argparse
+from collections import Counter
+from html import unescape
+import json
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+from xml.etree import ElementTree
+
+from PIL import Image
+
+from . import load_content
+
+
+def check(out):
+    guides, cases = load_content()
+    jobs = {f'/twojob/{slug}/': meta['title'] for slug, (meta, _) in guides.items()}
+    examples = {p['url']: p['title'] for p in cases.values()}
+    paths = set(jobs) | {url.split('#')[0] for url in examples} | {'/twojob/', '/twojob/ai/'}
+
+    def require(ok, detail):
+        if not ok:
+            raise ValueError(detail)
+
+    def read(key):
+        return (out / key.lstrip('/')).read_text(encoding='utf-8')
+
+    pages = {'/' + p.parent.relative_to(out).as_posix() + '/' for p in (out / 'twojob').rglob('index.html')}
+    require(paths == pages, f'생성 페이지 차이 {paths ^ pages}')
+    search = json.loads(read('assets/dz/tj.search.js').split('=', 1)[1].strip().removesuffix(';'))
+    require('tj.search.js' in read('index.html'), '홈 검색 파일 누락')
+    for kind, expected in [('jobs', jobs), ('cases', examples)]:
+        rows = [(r['url'], r['title']) for r in search[kind]]
+        require(Counter(rows) == Counter(expected.items()), f'{kind} 검색 주소·제목 불일치')
+
+    keys, images, canonical = set(), set(), set()
+    info = read('llms.txt')
+    for path in sorted(paths):
+        page = read(path + 'index.html')
+
+        def one(pattern):
+            matches = re.findall(pattern, page)
+            require(len(matches) == 1, f'{path} {pattern} 항목 {len(matches)}건')
+            return unescape(matches[0])
+
+        url = one(r'<link rel="canonical" href="([^"]+)"')
+        require(urlsplit(url).path == path and url == one(r'<meta property="og:url" content="([^"]+)"'), path)
+        require(url in info, f'{path} llms.txt 누락')
+        canonical.add(url)
+        key = one(r'data-tj-page="([^"]+)"')
+        require('data-dzp="twojob"' in page and key == path.strip('/').replace('/', '-') and key not in keys,
+                f'{path} 통계 키 오류')
+        keys.add(key)
+        image = one(r'<meta property="og:image" content="([^"]+)"')
+        require(image not in images, f'{path} 공유 그림 중복')
+        images.add(image)
+        with Image.open(out / urlsplit(image).path.lstrip('/')) as png:
+            require(png.size == (1200, 630), f'{path} 공유 그림 크기')
+            png.verify()
+        menu = one(r'<nav class="dz-sub"[^>]*>([\s\S]*?)</nav>')
+        for anchor in ('calculator', 'evidence'):
+            require((f'href="#{anchor}"' in menu) == (path in jobs), f'{path} 메뉴 {anchor}')
+            if path in jobs:
+                require(page.count(f'id="{anchor}"') == 1, f'{path} 본문 {anchor}')
+        if path + '#ai-case' in examples:
+            require(page.count('id="ai-case"') == 1, f'{path} 실습 위치')
+
+    for name in ('sitemap-pages.xml', 'sitemap-google.xml'):
+        if name == 'sitemap-google.xml' and not (out / 'company/data/core.json').exists():
+            continue  # 회사 데이터를 생략하는 --preview
+        locs = ElementTree.parse(out / name).findall('.//{*}loc')
+        urls = [loc.text for loc in locs if urlsplit(loc.text).path.startswith('/twojob/')]
+        require(Counter(urls) == Counter(canonical), f'{name} 누락·중복·이전 주소 확인')
+    print(f'도감 {len(jobs)}편 · AI 사례 {len(examples)}건 · 독립 주소와 통계 키 {len(keys)}개 확인')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('out', type=Path)
+    check(parser.parse_args().out)

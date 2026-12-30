@@ -24,7 +24,8 @@ def load_articles(posts=None):
         meta = json.loads((folder / 'meta.json').read_text(encoding='utf-8'))
         article = (folder / 'article.html').read_text(encoding='utf-8')
         slug = folder.name
-        if not SLUG.fullmatch(slug) or meta['slug'] != slug:
+        # /twojob/ai/와 통계 키 twojob-ai-*는 독립 AI 글의 주소다.
+        if not SLUG.fullmatch(slug) or slug == 'ai' or slug.startswith('ai-') or meta['slug'] != slug:
             raise ValueError(f'{folder}: 주소와 폴더 이름을 확인하세요')
         date.fromisoformat(meta['checked'])
         for field in ('title', 'category', 'lead', 'question', 'summary', 'tags', 'calc'):
@@ -167,11 +168,12 @@ def story(meta, article, all_meta):
 
 
 def clean_generated(out):
-    # 같은 출력 폴더에서 일반 빌드로 전환해도 미리보기 원고가 남지 않게 한다.
+    # 다시 빌드할 때 지난번에 생성한 파일만 지운다.
     root = out / 'twojob'
     marker = root / '.guides'
     if not marker.exists():
         return
+    (root / 'index.html').unlink(missing_ok=True)
     for slug in marker.read_text().splitlines():
         if SLUG.fullmatch(slug) or re.fullmatch('ai/[a-z][a-z0-9-]*', slug):
             (root / slug / 'index.html').unlink(missing_ok=True)
@@ -185,9 +187,13 @@ def clean_generated(out):
     marker.unlink()
 
 
-def generate(out, shell, hashed, entries):
+def load_content():
     posts = features.read_cases()
-    guides = load_articles(posts)
+    return load_articles(posts), posts
+
+
+def generate(out, shell, hashed, entries, *, content=None):
+    guides, posts = content if content is not None else load_content()
     standalone = [p for p in posts.values() if not p.get('inline')]
     for post in posts.values():
         marker = 'data-inline-case' if post.get('inline') else post['url']
@@ -243,4 +249,11 @@ def generate(out, shell, hashed, entries):
         workbook = tools.with_name('orders.xlsx')
         if slug == 'excel' and workbook.is_file():
             copyfile(workbook, root / slug / 'orders.xlsx')
-    return [dict(slug=m['slug'], title=m['title'], cat=m['category'], tags=m['tags']) for m in all_meta]
+    # 첫 화면 검색도 도감 카드와 사례 모음이 쓰는 주소를 그대로 쓴다.
+    return {
+        'jobs': [dict(slug=m['slug'], title=m['title'], cat=m['category'], tags=m['tags'],
+                      url=f"/twojob/{m['slug']}/") for m in all_meta],
+        'cases': [dict(slug=p['slug'], title=p['title'], cat='AI 활용 사례', url=p['url'],
+                       tags=[guides[p['guide']][0]['title']] if p['guide'] else [])
+                  for p in posts.values()],
+    }
