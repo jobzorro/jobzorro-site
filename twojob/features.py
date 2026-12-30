@@ -71,7 +71,19 @@ def job_title(post, guides):
     return escape(guides[post['guide']][0]['title'] if post['guide'] else post['job'])
 
 
+# 분류는 AI가 도와주는 작업을 기준으로 한다. 투잡 자체의 수입 유형과 구분한다.
+TASKS = {
+    '글쓰기·교정': ('local', 'proofread', 'serial', 'korean', 'pet'),
+    '표·계산': ('consign', 'imports', 'typing', 'products', 'notion', 'excel'),
+    '사진·영상': ('shorts', 'stock'),
+    '디자인': ('cardnews', 'invite', 'stickers'),
+}
+
+
 def collection(posts, guides):
+    tasks = {slug: title for title, slugs in TASKS.items() for slug in slugs}
+    filters = ''.join(f'<button type="button" data-task="{task}" aria-pressed="false">{task}</button>'
+                      for task in TASKS if any(tasks.get(k) == task for k in posts))
     group = []
     for post in posts.values():
         guide = post['guide']
@@ -79,23 +91,25 @@ def collection(posts, guides):
         link = ''
         if guide and not post.get('inline'):
             link = f'<a class="field-guide" href="/twojob/{guide}/#ai-case" aria-label="{title} 도감 보기">도감 보기</a>'
-        label = title + (' · 도감 속 실습' if post.get('inline') else '')
-        group.append(f"""<article class="field-choice">
+        group.append(f"""<article class="field-choice" data-task="{tasks[post['slug']]}">
           <a class="field-preview" href="{post['url']}">
             <div class="field-heading">
-              <div><span>{label}</span><h2>{escape(post['title'])}</h2></div>
+              <div><span>{title}</span><h2>{escape(post['title'])}</h2></div>
               {post['art']}
             </div>
             <p>{escape(post['summary'])}</p>
-            <b class="field-action">{escape(post['action'])}</b>
+            <b class="field-action">{escape(post['action'])} →</b>
           </a>
           {link}
         </article>""")
     return f"""<main class="tj field field-index">
-      <h1>투잡에 AI 활용하기</h1>
-      <p>AI에 어떤 일을 맡길 수 있는지, 결과를 받고 나면 내가 뭘 확인해야 하는지 살펴보세요.</p>
-      {''.join(group)}
-      <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기</a>
+      <h1>투잡에 <span>AI 활용하기</span></h1>
+      <p>AI가 만든 초안과 사람이 확인한 결과를 비교해 보세요.</p>
+      <div class="tj-filters" role="group" aria-label="작업별 AI 활용 사례" hidden>
+        <button type="button" data-task="" aria-pressed="true">전체 {len(posts)}</button>{filters}
+      </div>
+      <div class="tj-grid">{''.join(group)}</div>
+      <a class="field-back" href="/twojob/#catalog">투잡 도감 전체 보기 →</a>
     </main>"""
 
 

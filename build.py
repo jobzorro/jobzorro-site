@@ -1358,6 +1358,35 @@ def check_jobs(data: dict) -> None:
             raise SystemExit(f"[{job['id']}] 존재하지 않는 전환 직무 id: {bad}")
 
 
+def guide_share(image, path, name, content):
+    """목록은 코너별 그림, 상세는 직무 사전과 같은 유형별 색과 마스크를 쓴다."""
+    from PIL import ImageColor
+    from twojob.covers import COLORS
+
+    guides, posts = content
+    if path == "twojob/":
+        seo.og_image(image, "두 번째\n월급 찾기", f"투잡 {len(guides)}개, 내 시간에 맞춰\n한 달 수입 계산하기",
+                     "투잡 도감", "퇴근 후 6시,", art="guide", bundled_font=True)
+        return
+    if path.startswith("twojob/ai/"):
+        accent, bg = map(ImageColor.getrgb, COLORS["AI 활용 사례"])
+    if path == "twojob/ai/":
+        seo.og_image(image, "투잡에 AI\n활용하기", f"쇼츠 편집부터 상품 등록까지\n작업 사례 {len(posts)}건",
+                     "AI 활용 사례", "어디에 쓰면 편할까?", art="guide-ai", accent=accent, bg=bg, bundled_font=True)
+        return
+    slug = path.rstrip("/").split("/")[-1]
+    if path.startswith("twojob/ai/"):
+        post = posts[slug]
+        section = "AI 활용 사례"
+        label = guides[post["guide"]][0]["title"] if post["guide"] else post["job"]
+        intro = re.split(r"(?<=[.?!])\s", post["summary"], maxsplit=1)[0]
+    else:
+        meta = guides[slug][0]
+        section, label, intro = "투잡 도감", meta["category"], meta["question"]
+        accent, bg = map(ImageColor.getrgb, COLORS[label])
+    seo.og_image(image, name, intro, section, label, accent=accent, bg=bg, bundled_font=True, guide_detail=True)
+
+
 def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True) -> None:
     data = json.loads((BASE / "data" / "jobs.json").read_text(encoding="utf-8"))
     global TICK
@@ -1504,6 +1533,7 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True) -> None
                 .replace("/*__FOOTER__*/", footer_html("../", logo, ""))
                 .replace("/*__FAB__*/", fab_html("../"))
                 .replace("/*__ALL_JOBS__*/", all_jobs_html(data, "../"))
+                .replace("/*__CARD_MASK__*/", (BASE / "assets/card-mask.svg").read_text(encoding="utf-8").strip())
                 .replace("/*__SKI__*/{}", json.dumps(skill_icons.P, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/"))
                 .replace("/*__ROOT__*/", "../")   # 2026-11-11: 직무 사전이 /jobs/ 로 옮겨져 사이트 루트는 한 칸 위
                 # 상단 띠 숫자: 직무·인터뷰가 늘면 자동으로 바뀐다
@@ -2059,16 +2089,14 @@ def build(out_dir: Path, with_news: bool, *, twojob_guides: bool = True) -> None
             trail = [(SITE_NAME, ""), ("투잡 도감", "twojob/")]
             if path.startswith("twojob/ai/"):
                 trail.append(("AI 활용 사례", "twojob/ai/"))
-            section = trail[-1][0]
             if path != trail[-1][1]:
                 trail.append((name, path))
             image = BytesIO()
-            intro = re.split(r"(?<=[.?!])\s", description, maxsplit=1)[0]
-            seo.og_image(image, name, intro, section, "", bundled_font=True)
+            guide_share(image, path, name, guide_content)
             og = generated_share("assets/og", key, image)
             head = seo.seo_head(base_url, title + TITLE_TAIL, description, path, og,
                                 [seo.breadcrumb_ld(base_url, trail)])
-            body_tag = '<body class="v2">' if path == "twojob/" else "<body>"
+            body_tag = '<body class="v2">' if path in ("twojob/", "twojob/ai/") else "<body>"
             return (f'<!doctype html>\n<html lang="ko" data-tj-page="{key}">\n<head>\n<meta charset="utf-8">\n'
                     '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
                     + head + fonts + css_link("/") + includes + "</head>\n" + body_tag + "\n"

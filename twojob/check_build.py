@@ -46,6 +46,13 @@ def check(out):
     require(f'검색 가능 투잡</dt><dd>{len(guides)}<small>' in home, '도감 글 수 불일치')
     require(f'AI 활용 사례</dt><dd>{len(cases)}<small>' in home, 'AI 사례 수 불일치')
 
+    posters = re.findall(r'<span class="kw">([^<]+)</span>', home)
+    require(len(posters) == len(set(posters)) == len(guides), '도감 썸네일 누락 또는 키워드 중복')
+    require(home.count('<svg class="mask"') == len(guides), '직무 사전 공통 마스크 누락')
+    ai = read('twojob/ai/index.html')
+    require(ai.count('class="field-choice" data-task=') == len(cases), 'AI 작업별 분류 누락')
+    require(ai.count('class="case-art"') == len(cases), 'AI 삽화 누락')
+
     keys, images, canonical = set(), set(), set()
     info = read('llms.txt')
     for path in sorted(paths):
@@ -83,6 +90,8 @@ def check(out):
             require(one(r'<h1 class="name">([^<]+)</h1>') == (jobs.get(path) or examples[path]),
                     f'{path} 상세 제목 불일치')
         if path in jobs:
+            for tag in ('class="m-controls"', 'id="monthlyOutput"', 'id="compareFilter"'):
+                require(page.count(tag) == 1, f'{path} 계산기 {tag} 확인')
             nav = one(r'<nav class="jnav"[^>]*>([\s\S]*?)</nav>')
             body = one(r'<article id="read"[^>]*>([\s\S]*?)</article>')
             sections = re.findall(r'<(?:section|div(?= id="calculator")) id="([a-z0-9-]+)"', body)

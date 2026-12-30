@@ -87,10 +87,22 @@
   const format = n => n.toLocaleString('ko-KR');
   const won = n => format(Math.round(n) || 0) + '원';
   const exactWon = n => n.toLocaleString('ko-KR', { maximumFractionDigits: 8 }) + '원';
-  const shortMoney = n => n % 10000 ? won(n) : format(n / 10000) + '만 원';
+  const shortMoney = n => n === 100000000 ? '1억 원' : n % 10000 ? won(n) : format(n / 10000) + '만 원';
   const isGoal = n => Number.isInteger(n) && n > 0 && n <= 100000000;
   const pressed = (button, flag) => button.setAttribute('aria-pressed', String(flag));
-  const output = (id, text) => { find('#' + id).textContent = text; };
+  function output(id, text) {
+    const node = find('#' + id);
+    if (id !== 'monthlyNet' && id !== 'monthlyPoints') {
+      node.textContent = text;
+      return;
+    }
+    // 단위만 작게 표시한다. 원 미만의 차이가 있어도 계산 결과 그대로 읽힌다.
+    const unit = document.createElement('small');
+    unit.textContent = text.slice(-1);
+    const amount = text.slice(0, -1);
+    node.style.setProperty('--digits', Math.max(6, amount.length));
+    node.replaceChildren(amount, unit);
+  }
   const duration = minutes => {
     if (minutes > 0 && minutes < 1) return '1분 미만';
     const total = Math.round(minutes);
@@ -270,12 +282,27 @@
     return meta.slug === 'closet' && mode === 'goal' && plan.n > meta.calc.exampleLimit;
   }
 
+  const compareFilter = find('#compareFilter');
+  function filterComparison() {
+    const normalize = text => text.toLowerCase().replace(/\s+/g, '');
+    const term = normalize(compareFilter.value);
+    let matches = 0;
+    for (const link of all('#compareRows a')) {
+      link.hidden = !normalize(link.querySelector('b').textContent).includes(term);
+      if (!link.hidden) matches++;
+    }
+    find('#noMatch').hidden = !term || matches > 0;
+  }
+  compareFilter.addEventListener('input', filterComparison);
+
   function comparison(cfg, valid, waiting) {
     const root = find('#compareRows');
     root.replaceChildren();
     output('compareMode', waiting ? '목표 월수입을 정하면 같은 목표로 비교할 수 있어요.'
       : mode === 'goal' ? '목표 ' + shortMoney(goal) + '을 남기려면 필요한 물량이나 비용 차감 전 수입이에요. 현금으로 찾을 수 없는 포인트는 제외해요.'
       : '각 글에 입력한 조건으로 계산했어요. 장부상 남은 돈과 중고 판매대금, 현금으로 찾을 수 없는 포인트는 세전 월수입과 구분해 표시해요.');
+    compareFilter.hidden = waiting;
+    find('#noMatch').hidden = true;
     if (waiting) return;
     for (const meta of [current, ...articles.filter(a => a !== current)]) {
       const here = meta === current;
@@ -311,6 +338,7 @@
       row.append(name, result);
       root.append(row);
     }
+    filterComparison();
   }
   function breakdown(cfg, plan) {
     const root = find('#breakdown');

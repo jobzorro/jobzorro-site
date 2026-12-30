@@ -8,6 +8,7 @@ from urllib.parse import quote
 import re
 
 from . import features
+from .posters import poster
 
 ROOT = Path(__file__).parent
 MARK = '<!--CALCULATOR-->'
@@ -92,9 +93,10 @@ def calculator_title(meta):
 def card(meta):
     slug = meta['slug']
     tokens = esc(' '.join([meta['title'], meta['category'], *meta['tags']]))
-    return f'''<li class="tj-card" data-topic="{esc(meta['category'])}" data-tokens="{tokens}" data-id="{slug}">
-      <div><small>{esc(meta['category'])}</small>{save_button(meta)}</div>
-      <a href="/twojob/{slug}/"><b>{esc(meta['title'])} <span>↗</span></b><p>{esc(meta['summary'])}</p></a>
+    return f'''<li class="tj-card card" data-topic="{esc(meta['category'])}" data-tokens="{tokens}" data-id="{slug}">
+      <a href="/twojob/{slug}/">{poster(meta)}
+        <small>{esc(meta['category'])}</small><b>{esc(meta['title'])} <span>↗</span></b><p>{esc(meta['summary'])}</p></a>
+      {save_button(meta)}
       <a class="tj-calc-link" href="/twojob/{slug}/#calculator">{calculator_title(meta).replace('계산기','계산하기')} →</a></li>'''
 
 
@@ -274,7 +276,7 @@ def generate(out, shell, hashed, entries, *, content=None):
     case_script = asset(assets / 'cases.js', 'cases')
     report_assets = collection_assets + case_script
     write('twojob/ai/', 'AI 활용 사례 — 투잡 도감', '상품 등록과 노션 템플릿 제작, 방문 일지 작성 등 투잡에서 AI에 맡긴 일과 직접 확인한 결과를 비교해 보세요.',
-          features.collection(posts, guides), collection_assets, max(p['date'] for p in posts.values()), '0.7')
+          features.collection(posts, guides), report_assets, max(p['date'] for p in posts.values()), '0.7')
     for post in standalone:
         write(post['url'].lstrip('/'), post['title'] + ' — AI 활용 사례', post['summary'],
               features.article(post, posts, guides), report_assets, post['date'], '0.7')

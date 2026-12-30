@@ -1,5 +1,5 @@
-<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
- <rect width="320" height="180" rx="18" fill="#d4e6f4"/>
+<svg class="case-art" viewBox="0 -52 320 284" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+ <rect y="-52" width="320" height="284" fill="#d4e6f4"/>
  <g stroke="#1d2f36" stroke-linejoin="round" stroke-width="2.5">
   <path fill="#dfa468" d="m50 67 76-30 71 26-76 32Z"/>
   <path fill="#f2bd80" d="m50 67 71 28v63l-71-28Z"/>

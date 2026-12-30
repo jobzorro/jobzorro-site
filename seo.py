@@ -553,6 +553,26 @@ def _art(im, d, kind, ACC, INK, font=_font):
             d.text((tx + 22, ty + 22), lb, font=f_l, fill=INK if on else (170, 170, 170))
             d.text((tx + 20, ty + 76), num, font=f_n, fill=INK if on else PAPER)
             d.text((tx + 24 + d.textlength(num, font=f_n), ty + 98), unit, font=f_l, fill=INK if on else (170, 170, 170))
+    elif kind == "guide":     # 투잡 도감의 월수입 계산기
+        d.rounded_rectangle((x0 + 54, y0, x1 - 54, y1), radius=28, fill=(26, 26, 26), outline=GRAY, width=3)
+        d.rounded_rectangle((x0 + 78, y0 + 24, x1 - 78, y0 + 106), radius=14, fill=ACC)
+        d.text((x0 + 200, y0 + 65), "월수입", font=font("GmarketSansBold.otf", 36), anchor="mm", fill=INK)
+        for i in range(9):
+            x, y = x0 + 78 + i % 3 * 86, y0 + 126 + i // 3 * 74
+            d.rounded_rectangle((x, y, x + 72, y + 60), radius=12, fill=ACC if i == 8 else GRAY)
+            if i == 8:
+                for z in (22, 36):
+                    d.rectangle((x + 18, y + z, x + 54, y + z + 5), fill=INK)
+    elif kind == "guide-ai":  # 작업 메모를 표로 정리하는 사례
+        d.rounded_rectangle((x0, y0 + 10, x1 - 72, y1 - 132), radius=22, fill=DIM, outline=GRAY, width=2)
+        for i, w in enumerate((236, 150, 210, 112)):
+            y = y0 + 42 + 38 * i
+            d.rounded_rectangle((x0 + 26, y, x0 + 26 + w, y + 14), radius=6, fill=PAPER if not i else GRAY)
+        d.rounded_rectangle((x0 + 90, y0 + 125, x1, y1), radius=20, fill=ACC)
+        for i in range(4):
+            for x, w in ((x0 + 112, 166), (x0 + 288, 90)):
+                y = y0 + 147 + i * 50
+                d.rounded_rectangle((x, y, x + w, y + 40), radius=6, fill=INK if not i else PAPER)
     elif kind == "twojob":    # 12-20 투잡 연구소 곧 만나요: COMING(속 빈 글자) SOON + 오픈 날짜
         cx0, cy0, cx1, cy1 = x0 + 10, y0 + 30, x1, y1 - 20
         d.rounded_rectangle([cx0 + 12, cy0 + 12, cx1 + 12, cy1 + 12], radius=26, fill=ACC)
@@ -677,7 +697,22 @@ def _art(im, d, kind, ACC, INK, font=_font):
         d.rectangle([cx - 4, cy + 36, cx + 4, cy + 60], fill=INK)
 
 
-def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "", *, bundled_font=False) -> bool:
+def _guide_lines(d, text, font, face, size, width):
+    """한 줄이 길면 단어 사이에서 두 줄의 폭을 맞춘다. 제목과 질문은 생략하지 않는다."""
+    breaks = [i for i, ch in enumerate(text) if ch == " "]
+    for px in range(size, 21, -2):
+        f = font(face, px)
+        if d.textlength(text, font=f) <= width:
+            return f, [text]
+        if breaks:
+            mid = min(breaks, key=lambda i: abs(d.textlength(text[:i], font=f) - d.textlength(text[i + 1:], font=f)))
+            lines = [text[:mid], text[mid + 1:]]
+            if max(d.textlength(line, font=f) for line in lines) <= width:
+                return f, lines
+    raise ValueError(f"투잡 공유 이미지 문구가 너무 깁니다. {text}")
+
+
+def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = "직무 사전", light: str = "채용공고엔 안 나오는", accent=None, bg=None, art: str = "", foot: str = "", *, bundled_font=False, guide_detail=False) -> bool:
     """1200x630 공유 이미지. 먹색 바탕, 왼쪽 위에 '취업이직연구소' 표시(brand_mark) + 그 옆에 메뉴 이름(kicker), 얇은 머리글 + 굵은 헤드라인, 오른쪽에 조로 마스크 워터마크.
     2026-11-11: 모든 그림 왼쪽 위에 같은 사이트 표시, 아래 왼쪽에는 한 줄 소개(foot 로 바꿀 수 있음).
     art 를 주면 마스크 대신 오른쪽에 그 페이지 그림(_art)을 그리고 글은 왼쪽 절반에 두 줄까지 접는다.
@@ -690,6 +725,17 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
 
     def font(name, size):
         return _font(name if available else "BlackHanSans-Regular.ttf", size)
+
+    def line(x, y, text, face, color):
+        d.text((x, y), text, font=face, fill=color)
+        # 저장소의 Black Han Sans에는 가운뎃점이 빠져 있다. 글꼴이 비운 자리에 점을 그린다.
+        if guide_detail and "·" in text and not face.getmask("·").getbbox():
+            radius = face.size * 0.07
+            top, bottom = face.getbbox("가")[1::2]
+            cy = y + (top + bottom) / 2
+            for dot in re.finditer("·", text):
+                cx = x + d.textlength(text[:dot.start()], font=face) + d.textlength("·", font=face) / 2
+                d.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), fill=color)
 
     W, H = 1200, 630
     INK, PAPER, BRASS, SOFT, MUTED = (bg or (11, 11, 11)), (255, 255, 255), (accent or (198, 255, 61)), (205, 205, 205), (150, 150, 150)
@@ -725,7 +771,7 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
     if light:
         f_l = font("GmarketSansLight.otf", 44 if art else 48)
         for ln in (_wrap(d, light, f_l, maxw, 1) if art else [light]):
-            d.text((78, y), ln, font=f_l, fill=SOFT)
+            line(78, y, ln, f_l, SOFT)
         y += 66 if art else 70
     # 굵은 헤드라인 (너비에 맞춰 축소, 2줄까지)
     size = 92
@@ -746,6 +792,15 @@ def og_image(out: Path | BytesIO, title: str, subtitle: str = "", kicker: str = 
                 d.text((80, y + 14 + i * 36), ln, font=f_s, fill=MUTED)
         subtitle = ""
         title = ""
+    if guide_detail:
+        f_b, lines = _guide_lines(d, title, font, "GmarketSansBold.otf", 88, 1040)
+        for ln in lines:
+            line(78, y, ln, f_b, PAPER)
+            y += f_b.size + 10
+        f_s, lines = _guide_lines(d, subtitle, font, "NanumBarunGothic.ttf", 32, 1000)
+        for i, ln in enumerate(lines):
+            line(80, y + 12 + i * 42, ln, f_s, SOFT)
+        title = subtitle = ""
     while size > 40 and title:
         f_b = font("GmarketSansBold.otf", size)
         if d.textlength(title, font=f_b) <= 1040:

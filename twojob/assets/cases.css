@@ -1,11 +1,12 @@
 /* The case collection and standalone features share the guide palette. */
 .tj.field {--edit:#a34115;--edit-fill:#ffe8d7;--kept:#28734e;}
-.tj.field-index {max-width:760px;padding-top:clamp(20px,4vw,42px);letter-spacing:-.027em}
+.tj.field-index {max-width:1320px;padding-top:clamp(20px,3vw,42px);letter-spacing:normal}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}}
 :root[data-theme="dark"] .tj.field {--edit:#ffba85;--edit-fill:#432919;--kept:#67cd96}
 .tj.field * {box-sizing:border-box}
 .tj.field-index h1,.tj.field h2,.tj.field h3 {text-wrap:pretty;font-weight:900;letter-spacing:-.04em;line-height:1.36}
-.tj.field-index h1 {font-size:clamp(29px,7.5vw,45px);line-height:1.23;letter-spacing:-.058em;margin:0;font-weight:900;text-wrap:balance}
+.tj.field-index h1 {font-size:clamp(36px,5vw,68px);line-height:1.12;letter-spacing:-.045em;margin:0;text-wrap:balance}
+.tj.field-index h1 span {background:linear-gradient(transparent 70%,var(--mark,var(--acc)) 70%);white-space:nowrap}
 .tj.field h2 {font-size:clamp(20px,4vw,28px);margin:0 0 18px}
 .tj.field h3 {font-size:clamp(19px,4vw,22px);margin:34px 0 12px;font-weight:760}
 .tj.field p {color:var(--text);font-size:clamp(16px,3.8vw,17px);line-height:1.68;letter-spacing:-.025em}
@@ -15,7 +16,7 @@
 .tj.field .field-date b {color:var(--hl)}
 .tj.field .field-date {margin:30px 0 14px;padding-top:18px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .tj.field-index h2 {text-wrap:balance}
-.tj.field #field-body .field-lead {display:block;font-size:clamp(20px,5.3vw,27px);font-weight:835;line-height:1.37;letter-spacing:-.05em;text-wrap:balance}
+.tj.field #field-body .field-lead {display:block;font-family:var(--display);font-size:20px;font-weight:900;line-height:1.45;letter-spacing:-.03em;text-wrap:pretty}
 .tj.field #field-body .field-lead+span {font-weight:500;line-height:1.53;font-size:16px;color:var(--text);text-wrap:pretty}
 .tj.field #field-body .ai-demo figcaption:has(.field-lead){display:grid;gap:6px;margin:0 0 15px}
 .tj.field #field-body p {letter-spacing:normal;font-size:15px;line-height:1.6}
@@ -34,34 +35,38 @@
 .tj.field summary::-webkit-details-marker {display:none}
 .tj.field summary::after {content:"+";font-size:22px}
 .tj.field details[open]>summary::after {content:"−"}
-.tj.field .field-return {margin:38px 0 24px}
-.tj.field .field-back,.tj.field .field-calc {display:flex;justify-content:center;align-items:center;text-align:center;font-size:16px;font-weight:740;min-height:53px;padding:10px 12px;border-radius:10px;line-height:1.45}
-.tj.field .field-back {background:var(--lime);color:#122000}
-.tj.field .field-calc {border:1px solid var(--line);margin-top:9px}
-.tj.field .field-more {margin:40px 0 0}
+.tj.field .field-return {margin:24px 0;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.tj.field .field-back,.tj.field .field-calc {display:inline-flex;align-items:center;justify-content:center;text-align:center;font-size:14px;font-weight:750;min-height:42px;padding:8px 15px;border-radius:999px;line-height:1.4}
+.tj.field .field-back {background:var(--acc);color:var(--acc-ink)}
+.tj.field .field-calc {border:1px solid var(--line)}
+.tj.field :is(.field-back,.field-calc):hover {background:var(--ink);color:var(--paper)}
+.tj.field .field-more {margin:32px 0 0}
 .tj.field .field-more a {display:block;padding:16px 0;border-top:1px solid var(--line)}
-.tj.field .field-more small {color:var(--hl);display:block;line-height:1.5;font-size:14px;font-weight:640;margin-bottom:5px}
-.tj.field .field-more b {font-size:18px;line-height:1.42;display:block}
-.tj.field a:hover b {color:var(--hl)}
-/* The title, result and action have distinct jobs. Keep the guide link separate. */
-.tj.field-index>p {margin:10px 0 22px;line-height:1.54;font-size:16px;color:var(--text)}
-.tj.field .field-choice {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;position:relative;padding:22px 0 12px;border-top:1px solid var(--line)}
-.tj.field .field-preview {grid-column:1/-1;grid-row:1;min-width:0;display:block}
-.tj.field .field-heading {display:grid;grid-template-columns:minmax(0,1fr) clamp(82px,24%,132px);align-items:center;gap:clamp(12px,3.2vw,24px)}
-.tj.field .field-heading h2 {font-size:clamp(20px,5vw,27px);margin:6px 0 0;line-height:1.36;letter-spacing:-.045em;font-weight:830}
-.tj.field .field-heading span {display:block;font-size:14px;line-height:1.42;font-weight:700;color:var(--hl)}
-.tj.field .field-preview .case-art {display:block;object-fit:cover;width:100%;height:auto;aspect-ratio:1.12;border-radius:12px;overflow:hidden}
-.tj.field .field-preview p {font-size:16px;margin:10px 0 4px;line-height:1.57;letter-spacing:-.028em;text-wrap:pretty}
-.tj.field .field-action {display:inline-flex;gap:6px;align-items:center;min-height:46px;font-size:16px;line-height:1.4;color:var(--hl);font-weight:740;margin-right:0}
-.tj.field .field-choice:has(.field-guide) .field-action {margin-right:80px}
-.tj.field .field-guide {grid-column:2;grid-row:1;position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:flex-end;min-height:46px;color:var(--muted);font-size:14px;text-underline-offset:4px;text-decoration:underline;padding-left:8px}
-.tj.field .field-preview:hover h2,.tj.field .field-guide:hover {color:var(--hl)}
-.tj.field .field-choice:last-of-type {margin-bottom:14px}
-@media(max-width:365px){
-  .tj.field .field-heading {grid-template-columns:minmax(0,1fr) 74px}
-  .tj.field .field-heading h2 {font-size:19px}
-  .tj.field .field-action {font-size:15px}
-  .tj.field-index h1 {font-size:29px}
+.tj.field .field-more small {color:var(--muted);display:block;line-height:1.5;font-size:13px;font-weight:640;margin-bottom:4px}
+.tj.field .field-more b {font-size:16px;line-height:1.45;display:block}
+.tj.field a:hover b {text-decoration:underline;text-underline-offset:4px}
+.tj.field-index>p {margin:12px 0 20px;line-height:1.6;font-size:15px;color:var(--text);letter-spacing:normal}
+.tj.field-index .tj-filters {padding-bottom:18px;border-bottom:1px solid var(--ink);margin-bottom:28px}
+.tj.field-index>.field-back {margin-top:32px}
+.tj.field .field-choice {display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:1fr auto;position:relative;gap:0 10px}
+.tj.field .field-preview {display:flex;flex-direction:column;grid-column:1/-1;grid-row:1/-1;min-width:0}
+.tj.field .field-heading {display:grid;grid-template-columns:minmax(0,1fr) min(29%,106px);align-items:start;gap:16px}
+.tj.field .field-heading h2 {font-size:22px;font-weight:900;margin:6px 0 0;line-height:1.31;letter-spacing:-.04em;text-wrap:pretty}
+.tj.field .field-heading span {display:block;font-size:13px;line-height:1.5;font-weight:650;color:var(--muted);letter-spacing:-.015em}
+.tj.field .field-preview .case-art {display:block;object-fit:cover;width:100%;height:auto;aspect-ratio:9/8;border-radius:10px;overflow:hidden}
+.tj.field .field-preview p {font-size:14.5px;margin:12px 0 14px;line-height:1.6;letter-spacing:normal;text-wrap:pretty}
+.tj.field .field-action {margin-top:auto;border-top:1px solid var(--hairline);display:flex;align-items:center;min-height:46px;font-size:13.5px;line-height:1.5;font-weight:700;padding:8px 0;letter-spacing:-.01em}
+.tj.field .field-choice:has(.field-guide) .field-action {padding-right:76px}
+.tj.field .field-guide {grid-column:2;grid-row:2;align-self:end;z-index:1;display:inline-flex;align-items:center;justify-content:flex-end;min-height:46px;color:var(--muted);font-size:13px;text-underline-offset:4px;text-decoration:underline}
+.tj.field .field-preview:hover h2,.tj.field .field-guide:hover {text-decoration:underline;text-underline-offset:4px;color:var(--ink)}
+@media(max-width:640px){
+  .tj.field-index {padding-top:20px}
+  .tj.field-index .tj-filters {margin:16px 0 0;gap:5px;padding-bottom:16px;flex-wrap:nowrap;overflow:auto;scrollbar-width:none}
+  .tj.field-index .tj-filters button {font-size:13px;flex:none;padding:8px 9px;min-height:40px}
+  .tj.field .field-heading {grid-template-columns:minmax(0,1fr) min(25%,92px);gap:12px}
+  .tj.field .field-heading h2 {font-size:20px}
+  .tj.field .field-choice {padding:19px 0 4px;border-bottom:1px solid var(--line)}
+  .tj.field .field-preview p {font-size:14px;margin-bottom:10px}
 }
 .tj.field #field-body .ai-demo {background:var(--soft);margin:0 0 24px;padding:clamp(12px,3.85vw,24px);border-radius:15px;overflow:hidden}
 .tj.field #field-body .ai-demo figcaption {font-weight:760;font-size:16px;line-height:1.45;letter-spacing:-.032em;display:flex;align-items:baseline;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin-bottom:11px}

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" aria-hidden="true">
-<rect width="320" height="180" rx="18" fill="#e6eed8"/>
+<svg class="case-art" xmlns="http://www.w3.org/2000/svg" viewBox="0 -52 320 284" aria-hidden="true">
+<rect y="-52" width="320" height="284" fill="#e6eed8"/>
 <path fill="#486635" d="M39 34h247v126H39z"/>
 <path fill="#fffdf3" d="M47 23Q101 13 161 28Q215 13 276 23V149Q215 139 161 154Q103 139 47 149Z"/>
 <path stroke="#dfd7be" stroke-width="4" d="M161 28V154"/>

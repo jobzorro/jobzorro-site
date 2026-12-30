@@ -972,7 +972,7 @@ function jzHome(DATA) {
     return '<span class="badge ' + (cls || '') + '">현직자 자료 ' + n + '건</span>';
   }
   // 웹 카드 그림: 공유용 이미지(글자 많음)를 줄여 쓰지 않고, 직군 색 + 영문 키워드 + 조로 마스크만 그린다
-  var MASK = '<svg class="mask" viewBox="0 0 120 48" aria-hidden="true"><path d="M60 14c-8-9-26-12-42-8C6 9 0 18 2 28s14 18 28 16c12-2 20-10 30-10s18 8 30 10c14 2 26-6 28-16S114 9 102 6C86 2 68 5 60 14Zm-30 6c7 0 13 4 13 8s-6 6-13 6-12-3-12-7 5-7 12-7Zm60 0c7 0 12 3 12 7s-5 7-12 7-13-2-13-6 6-8 13-8Z"/></svg>';
+  var MASK = '/*__CARD_MASK__*/';
   function art(j) {
     var c = j.gc || ['#c6ff3d', '#0b0b0b'], kw = (j.en || '').split('/')[0].trim();
     return '<div class="art" style="--ga:' + c[0] + ';--gb:' + c[1] + '" aria-hidden="true">' + MASK +

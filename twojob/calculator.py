@@ -704,7 +704,9 @@ def _assumptions(slug):
 
 def _comparison():
     return """<details id="monthCompare"><summary>다른 투잡의 월수입과 비교</summary><div class="inside">
-  <p class="fine" id="compareMode"></p><div id="compareRows"></div>
+  <p class="fine" id="compareMode"></p>
+  <input type="search" id="compareFilter" aria-label="비교할 투잡 찾기" placeholder="비교할 투잡 이름으로 찾기" autocomplete="off" aria-controls="compareRows">
+  <div id="compareRows"></div><p id="noMatch" class="fine" role="status" hidden>이름이 일치하는 다른 투잡이 없어요.</p>
 </div></details>"""
 
 
@@ -718,6 +720,8 @@ def _clip_points(cfg):
 <div class="m-header"><b id="monthTitle">월 활동비 계산기</b>
 <button type="button" id="openMonthlyCompare" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
 <p class="fine">{escape(cfg['note'])}</p>
+<div class="m-layout">
+<div class="m-controls">
 <div class="m-modes" role="group" aria-label="보상 기준">
 <button type="button" data-clip-type="video" aria-pressed="true">동영상</button>
 <button type="button" data-clip-type="post" aria-pressed="false">사진과 글</button></div>
@@ -728,6 +732,7 @@ def _clip_points(cfg):
 <button type="button" data-pattern="3">세 번에 나눠서</button>
 </div>
 <div class="m-periods" role="group" aria-label="기간별로 올린 개수">{fields}</div>
+</div>
 <div id="monthlyOutput" role="status" aria-live="polite" aria-atomic="true">
 <p id="monthError" hidden>기간마다 0부터 999까지 정수를 입력해 주세요.</p>
 <div id="monthValues" hidden>
@@ -735,6 +740,7 @@ def _clip_points(cfg):
 <div><span>기준을 채운 기간</span><b id="clipCount"></b></div></div>
 <p id="basis" class="fine"></p></div>
 <noscript>계산기를 쓰려면 자바스크립트를 켜 주세요.</noscript></div>
+</div>
 <p id="clipGoal" class="fine"></p><p id="storageNote" class="fine" hidden></p>
 {_comparison()}
 <nav class="m-links" aria-label="계산 근거"><a href="#demand">기간별 기준</a><a href="#pay">활동비 확인</a><a href="#evidence">자료 출처</a></nav>
@@ -945,7 +951,7 @@ def render(meta):
                           f'{n // 100000}팀 · {n // 10000}{"만 " if n else ""}원</button>' for n in presets)
     if slug == "korean":
         # Regular lessons earn money. Trial lessons only add to preparation and teaching time.
-        lessons = [(0, 2, "예약<br>없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
+        lessons = [(0, 2, "예약 없음"), (0, 6, "체험만<br>4회"), (2, 4, "체험 2회<br>정규 2회"),
                    (3, 3, "체험 1회<br>정규 3회"), (4, 0, "정규만<br>4회")]
         volumes = "".join(f'<button type="button" data-volume="{n}" data-base="{base}">{label}</button>'
                           for n, base, label in lessons)
@@ -1110,11 +1116,15 @@ def render(meta):
             kind = "m-buttons m-choices"
         elif slug in {"local", "brunch", "live", "laundry", "imports", "petride", "app", "study", "consign", "kakao", "dance", "minigame"}:
             kind = "m-buttons m-months"
+        elif slug == "korean":
+            kind = "m-buttons m-lessons"
         volume_buttons = f'<div class="{kind}" role="group" aria-label="월 {measure} 예시">{volumes}</div>'
     goals = "".join(f'<button type="button" data-goal="{g*10000}">{g}만</button>' for g in (10, 30, 50, 100))
     return f"""<div id="calculator" role="region" aria-labelledby="monthTitle" data-measure="{measure}">
 <div class="m-header"><b id="monthTitle">월수입 계산기</b><button id="openMonthlyCompare" type="button" aria-controls="monthCompare">다른 일과 비교 ↓</button></div>
-<p class="fine"><strong>첫 설정</strong> · {escape(cfg["note"])}</p>
+<p class="fine"><strong>계산 예시</strong>　{escape(cfg["note"])}</p>
+<div class="m-layout">
+<div class="m-controls">
 <div class="m-modes" role="group" aria-label="계산 방식">
   <button type="button" data-method="volume" aria-pressed="true">{measure}{particle} 계산</button>
   <button type="button" data-method="goal" aria-pressed="false">목표 월수입</button>
@@ -1131,6 +1141,7 @@ def render(meta):
   <div class="m-buttons" role="group" aria-label="목표 월수입 선택">{goals}<button type="button" aria-controls="customRow" aria-expanded="false" id="customButton">직접 입력</button></div>
   <div id="customRow" class="m-field" hidden><input type="text" id="monthlyGoal" inputmode="numeric" autocomplete="off" aria-label="목표 월수입 원" maxlength="14" placeholder="금액 입력"><span>원</span></div>
 </div>
+</div>
 <div id="monthlyOutput" role="status" aria-live="polite" aria-atomic="true">
   <p class="m-message" id="monthError" hidden></p>
   <div id="monthValues" hidden>
@@ -1141,6 +1152,7 @@ def render(meta):
     <p class="m-message" hidden id="timeAlert">한 달이 31일이어도 744시간을 넘길 수 없어요. 단가와 작업 시간을 확인해 주세요.</p>
   </div>
   <noscript>계산기를 쓰려면 자바스크립트를 켜 주세요.</noscript>
+</div>
 </div>
 <button type="button" id="clearGoal" hidden>모든 글의 목표 금액 지우기</button>
 <p id="storageNote" class="fine" hidden></p>

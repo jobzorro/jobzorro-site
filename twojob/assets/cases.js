@@ -1,5 +1,25 @@
 (() => {
   'use strict';
+  const filters = document.querySelector('.field-index .tj-filters');
+  if (filters) {
+    const buttons = filters.querySelectorAll('button');
+    const cards = document.querySelectorAll('.field-choice');
+    function filter(task) {
+      for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.task === task));
+      for (const card of cards) card.hidden = Boolean(task && card.dataset.task !== task);
+    }
+    for (const button of buttons) button.addEventListener('click', () => {
+      const url = new URL(location.href);
+      if (button.dataset.task) url.searchParams.set('task', button.dataset.task);
+      else url.searchParams.delete('task');
+      history.replaceState(history.state, '', url);
+      filter(button.dataset.task);
+    });
+    const initial = new URLSearchParams(location.search).get('task');
+    filter([...buttons].some(button => button.dataset.task === initial) ? initial : '');
+    filters.hidden = false;
+    return;
+  }
   const section = document.querySelector('#field-body, [data-inline-case]');
   if (!section) return;
   for (const demo of section.querySelectorAll('[data-case-demo]')) {

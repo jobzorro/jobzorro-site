@@ -58,18 +58,31 @@
 .tj-filters {display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 24px}
 .tj .tj-filters button {padding:8px 14px;font-weight:670;border-radius:99px;font-size:15px;border:1px solid var(--line)}
 .tj .tj-filters button[aria-pressed=true] {background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.tj-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;padding:0}
-.tj-card {border:1px solid var(--line);border-radius:16px;padding:14px 21px 18px;display:flex;flex-direction:column}
-.tj-card>div {display:flex;align-items:center;justify-content:space-between}
-.tj-card a:first-of-type {flex:1}
-.tj-card b {display:flex;justify-content:space-between;gap:12px;font-family:var(--display);font-weight:900;font-size:21px;letter-spacing:-.04em;margin:6px 0 8px}
-.tj-card p {font-size:16px;line-height:1.57;color:var(--text)}
-.tj-card .tj-calc-link {margin-top:18px;color:var(--hl);font-weight:680;font-size:15px}
+.tj-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 28px;list-style:none;padding:0}
+.tj-card {position:relative}
+.tj-card a:first-of-type {display:block;flex:1;min-width:0}
+.tj-card small {display:block;color:var(--muted);font-size:12px;font-weight:700;line-height:1.6;margin-top:14px}
+.tj-card b {display:flex;justify-content:space-between;gap:12px;font-family:var(--display);font-weight:900;font-size:24px;letter-spacing:-.04em;line-height:1.25;margin:6px 0 8px;text-wrap:pretty}
+.tj-card b span {display:none}
+.tj-card a:hover b {text-decoration:underline;text-underline-offset:4px}
+.tj-card p {font-size:14.5px;line-height:1.6;color:var(--text);letter-spacing:normal}
+.tj-card .tj-calc-link {margin-top:16px;border-top:1px solid var(--hairline);padding-top:10px;min-height:42px;color:var(--ink);font-weight:700;font-size:13.5px}
+.tj-card .tj-calc-link:hover {text-decoration:underline;text-underline-offset:4px}
+body.v2 .tj-card.card .art {height:116px;aspect-ratio:auto}
+body.v2 .tj-card.card .art .kw {font-size:20px;line-height:1.05;text-wrap:balance}
 .tj #tj-empty {padding:32px 0;text-align:center}
 .tj #tj-empty a {display:inline-block;text-decoration:underline;margin-top:14px}
 .tj button[data-save] {color:var(--muted);min-height:42px;font-weight:640;display:inline-flex;gap:4px;align-items:center;font-size:14px}
 .tj button[data-save][aria-pressed=true] {color:var(--hl)}
 .tj [data-save][aria-pressed=true] svg {fill:currentColor}
+.tj .tj-card button[data-save] {
+  position:absolute;top:10px;right:10px;width:36px;min-height:36px;justify-content:center;
+  border-radius:50%;color:white;background:rgba(11,11,11,.55);z-index:1;
+}
+.tj .tj-card button[data-save]::after {content:"";position:absolute;inset:-4px}
+.tj .tj-card button[data-save] span {display:none}
+.tj .tj-card button[data-save][aria-pressed=true] {background:var(--acc);color:var(--acc-ink)}
+
 /* 직무 사전과 같은 읽기 폭과 탐색 줄은 dz-prod.css, 선택 표시는 dz.js에서 관리한다. */
 .tj.tj-detail {
   --read-offset:calc(var(--dz-hh,57px) + var(--dz-sh,45px) + 70px);
@@ -107,7 +120,7 @@
 .tj-more a {display:block;border-top:1px solid var(--line);padding:18px 0;font-weight:700}
 .tj-more a span {display:block;color:var(--text);font-size:15px;font-weight:400}
 @media(max-width:940px) {
-  .tj-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tj-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 20px}
 }
 @media(max-width:730px) {
   .tj {padding:20px var(--pad) 80px}
@@ -126,11 +139,13 @@
   .tj #catalog {margin-top:34px}
   .tj #tj-surprise {font-size:14px}
 }
-@media(max-width:620px) {
+@media(max-width:640px) {
   .tj-grid {grid-template-columns:1fr;gap:0}
-  .tj-card {border:0;border-top:1px solid var(--line);border-radius:0;padding:10px 0 17px}
-  .tj-card b {margin-top:0;font-size:20px}
-  .tj-card p {font-size:15px}
+  .tj-card small {margin:0 0 4px}
+  .tj-card b {font-size:20px;padding-right:42px;margin:0 0 8px}
+  .tj-card p {font-size:14px}
+  .tj-card .tj-calc-link {margin-top:10px}
+  .tj .tj-card button[data-save] {top:12px;right:0;background:#777}
 }
 
 /* A short invitation in the guide. The exercise runs only on the linked page. */
