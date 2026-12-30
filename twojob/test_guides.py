@@ -42,6 +42,19 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_tutor_lesson_costs_study_sales_and_car_statements(self):
+        guides = load_articles()
+        tutor = render(guides['tutor'][0])
+        for pay, cost, job, prep in [(160000, 56000, 480, 360), (80000, 48000, 240, 180), (160000, 16000, 480, 360)]:
+            self.assertIn(f'data-assumption="pay" data-value="{pay}" data-cost="{cost}" data-job="{job}" data-prep="{prep}"', tutor)
+        study = render(guides['study'][0])
+        for sales in (4000000, 6000000, 9000000):
+            self.assertIn(f'data-volume="{sales}">', study)
+        towncar = render(guides['towncar'][0])
+        for earned, spent, hours in [(0, 100000, 1), (918355, 372760, 8), (681861, 304687, 6), (636672, 280832, 9)]:
+            self.assertIn(f'data-volume="{earned}" data-fixed="{spent}" data-base="{hours}"', towncar)
+        self.assertNotIn('data-volume="818661"', towncar)
+
     def test_scooter_fuel_scrub_prices_and_contest_balance(self):
         guides = load_articles()
         for key, name, values in [('scooter', 'cost', (500, 1000)), ('scrub', 'pay', (3000, 2500))]:

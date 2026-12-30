@@ -170,7 +170,7 @@
   const source = (meta, cfg) => {
     if (!changed(meta, cfg)) return '예시';
     return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
-      'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+      'carwash', 'sponsor', 'premium', 'scooter', 'scrub', 'contest', 'tutor', 'study', 'towncar'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -249,8 +249,8 @@
             : '세전 환산 ' + won(plan.net) + ' · ' + duration(plan.minutes) + ' · 잔액 ' + format(plan.balance) + '젬');
         } else if (meta.calc.unit === '원') {
           result.textContent = source(meta, values) + ' · ' + (mode === 'goal'
-            ? ({ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
-            : '세전 ' + won(plan.net) + ' · ' + duration(plan.minutes));
+            ? ({study: '매출 ', towncar: '대여 정산액 ', ice: '매출 ', petride: '운행 정산액 ', imports: '주문 수익 ', app: '광고 수입 ', notes: '판매 수익 ', contest: '상금 적립액 '}[meta.slug] || '비용을 빼기 전 ') + won(plan.afterFees) + ' 필요 · 작업량 추정 불가'
+            : '세전 ' + won(plan.net) + (['study', 'towncar'].includes(meta.slug) ? ' · 관리 ' : ' · ') + duration(plan.minutes));
         } else result.textContent = source(meta, values) + ' · ' + (plan
           ? format(plan.n) + meta.calc.unit + ' · ' + won(plan.net)
             + (meta.slug === 'parking' ? ' · 관리 ' : ' · ') + duration(plan.minutes)
@@ -266,7 +266,7 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {scooter: '세전 운반 보수', scrub: '수수료 뺀 판매 대금',
+    const incomeLabel = {tutor: '월 과외비 합계', scooter: '세전 운반 보수', scrub: '수수료 뺀 판매 대금',
       carwash: '세전 세차비 합계', sponsor: '세전 원고료 합계', premium: '수수료 뺀 구독료 합계',
       futsal: '세전 진행비 합계', resale: '수수료와 부가세 뺀 정산액 합계',
       store: '공제 전 급여 합계', home: '촬영 적립액 합계', art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
@@ -283,7 +283,7 @@
       if (mode === 'volume') entries.push(['이전 잔액', format(cfg.prior) + '젬'],
         ['출금 전 잔액', format(plan.balance) + '젬'], ['이번 달에 쓴 시간', duration(plan.minutes)]);
     } else if (byAmount) {
-      const measure = ['ice','imports','petride','app','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
+      const measure = ['study','towncar','ice','imports','petride','app','notes','contest'].includes(slug) ? (mode === 'goal' ? '필요한 ' : '') + calculator.dataset.measure
         : mode === 'goal' ? '비용을 빼기 전 필요한 수입' : '이번 달 수입';
       entries.push([measure, won(plan.afterFees)],
         ['이번 달 비용', won(cfg.fixed)], ['세전 월수입', won(plan.net)]);
@@ -292,10 +292,10 @@
           [['notes', 'contest'].includes(slug) ? '출금에 필요한 최소 잔액' : '최소 지급액', won(cfg.threshold)]);
         entries.push(['이번 달에 쓴 시간', duration(plan.minutes)]);
       }
-    } else entries.push([byDay ? '일급' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
+    } else entries.push([byDay ? '일급' : slug === 'tutor' ? '학생 한 명당 과외비' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : slug === 'tutor' ? '학생 한 명당 남는 돈' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
       [byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
-      [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
-      ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
+      [byDay ? '근무일별 비용 합계' : slug === 'tutor' ? '중개료와 교통비 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
+      ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : slug === 'tutor' ? '수업·준비·이동 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
       [slug === 'premium' ? '글 준비와 작성' : '월 추가 시간', duration(cfg.base * 60)]);
     if (slug === 'art') entries.push(['이전 잔액', won(cfg.prior)], ['출금 전 잔액', won(plan.balance)],
       ['출금 기준', won(cfg.threshold)]);
@@ -346,7 +346,7 @@
     output('netLabel', volume ? '월수입 · 세전' : '목표 월수입 · 세전');
     output('monthlyNet', won(plan.net));
     const showBalance = volume && plan.balance !== null;
-    const specificMeasure = ['ice', 'petride', 'vend', 'imports', 'app', 'notes', 'contest'].includes(slug);
+    const specificMeasure = ['study', 'towncar', 'ice', 'petride', 'vend', 'imports', 'app', 'notes', 'contest'].includes(slug);
     const amountLabel = specificMeasure ? calculator.dataset.measure
       : '비용 차감 전 ' + calculator.dataset.measure;
     output('qtyLabel', showBalance ? '누적 잔액' : volume ? amountLabel : '필요한 ' + calculator.dataset.measure);
@@ -382,6 +382,8 @@
       info.push(gap > 0 ? '입력한 수입 ' + won(cfg.quantity) + '보다 ' + won(gap) + ' 더 필요해요.'
         : '입력한 수입으로 이번 달 비용을 빼도 목표를 채워요.');
       const reason = {
+        study: '운영비가 그대로일 때 필요한 매출이에요. 이용권마다 가격과 기간이 달라 손님 수와 관리 시간은 알 수 없어요.',
+        towncar: '대여 기간과 주행거리에 따라 정산액이 달라 필요한 예약 건수와 관리 시간은 알 수 없어요.',
         ice: '지출이 그대로일 때 필요한 매출이에요. 상품을 더 사야 한다면 그 비용도 넣어 보세요. 판매 개수와 시간은 계산하지 않아요.',
         contest: '수수료를 뺀 상금과 배분액 기준이에요. 몇 번 참여해야 뽑힐지, 몇 시간을 써야 할지는 알 수 없어요.',
         notes: '이번 달에 필요한 판매 수익이에요. 자료마다 가격과 수수료가 달라 판매 횟수와 작업 시간은 계산하지 않아요.',
@@ -439,10 +441,11 @@
       error = '한 편에 걸리는 시간을 합쳐서 1분 이상 입력해 주세요.';
     }
     for (const b of all('[data-assumption]')) {
+      const samePrep = b.dataset.prep === undefined || cfg.prep === Number(b.dataset.prep);
       const sameJob = b.dataset.job === undefined || cfg.job === Number(b.dataset.job);
       const sameCost = b.dataset.cost === undefined || cfg.cost === Number(b.dataset.cost);
       const sameQuantity = b.dataset.quantity === undefined || (!invalidCount && cfg.quantity === Number(b.dataset.quantity));
-      pressed(b, sameJob && sameCost && sameQuantity && cfg[b.dataset.assumption] === Number(b.dataset.value));
+      pressed(b, samePrep && sameJob && sameCost && sameQuantity && cfg[b.dataset.assumption] === Number(b.dataset.value));
     }
     for (const b of all('[data-pet-fee]')) {
       pressed(b, cfg.pay === Number(b.dataset.petFee) && cfg.job === Number(b.dataset.petTime));
@@ -520,8 +523,8 @@
     }
     output('gap', gap);
     find('#gap').hidden = !gap;
-    const terms = [source(current, cfg), (byDay ? '일급 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
-      (byDay ? '하루 비용 ' : '건별 비용 ') + won(cfg.cost), (slug === 'carwash' ? '이번 달 장비비 등 ' : '월 고정비 ') + won(cfg.fixed)];
+    const terms = [source(current, cfg), (byDay ? '일급 ' : slug === 'tutor' ? '1명 과외비 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
+      (byDay ? '하루 비용 ' : slug === 'tutor' ? '학생 한 명당 비용 ' : '건별 비용 ') + won(cfg.cost), (slug === 'carwash' ? '이번 달 장비비 등 ' : '월 고정비 ') + won(cfg.fixed)];
     if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
     if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
     if (cfg.base) terms.push((slug === 'premium' ? '글 준비와 작성 ' : '월 추가 ') + duration(cfg.base * 60));
@@ -621,6 +624,7 @@
   };
   for (const b of all('[data-assumption]')) b.onclick = () => {
     find('#m-' + b.dataset.assumption).value = b.dataset.value;
+    if (b.dataset.prep !== undefined) find('#m-prep').value = b.dataset.prep;
     if (b.dataset.job !== undefined) find('#m-job').value = b.dataset.job;
     if (b.dataset.cost !== undefined) find('#m-cost').value = b.dataset.cost;
     if (b.dataset.quantity !== undefined) quantity.value = b.dataset.quantity;

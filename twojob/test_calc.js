@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  tutor:[104000,900], study:[1000000,1200], towncar:[377174,360],
   scooter:[20000,360], scrub:[11030,260], contest:[8932,480],
   carwash:[288000,1260], sponsor:[30000,240], premium:[44680,480],
   futsal:[176000,1500], resale:[4550,150], notes:[4950,60],
@@ -571,4 +572,35 @@ test('공모전 출금 기준에는 전월 잔액을 더하고 월수입에는 �
     assert.deepEqual([plan.net,plan.balance,plan.untilPayout],[n-4000,balance,short]);
   }
   assert.equal(monthlyPlan('contest',{...c,fixed:4000},100000).afterFees,104000);
+});
+
+test('방문 과외는 이월해도 첫 달 중개료를 유지하고 준비와 이동은 수업한 만큼 더한다', () => {
+  const c = config('tutor');
+  for (const [lessons,fee,net,minutes] of [[8,40000,104000,900],[4,40000,32000,480],[8,0,144000,900]]) {
+    const cfg = {...c,pay:20000*lessons,cost:fee+2000*lessons,job:60*lessons,prep:45*lessons};
+    const plan = monthlyPlan('tutor',cfg,null,1);
+    assert.deepEqual([plan.net,plan.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('tutor',c,null,0).minutes,60);
+  assert.equal(monthlyPlan('tutor',c,104001).required,2n);
+  assert.equal(monthlyPlan('tutor',c,null,2).minutes,1740);
+});
+
+test('스터디카페 매출을 바꿔도 매장 운영비와 관리 시간은 한 번만 적용한다', () => {
+  const c = config('study');
+  for (const sales of [0,4000000,5000000,6000000,9000000]) {
+    const plan = monthlyPlan('study',c,null,sales);
+    assert.deepEqual([plan.net,plan.minutes],[sales-5000000,1200]);
+  }
+  assert.equal(monthlyPlan('study',c,300000).afterFees,5300000);
+});
+
+test('차량 대여는 추천 보너스를 빼고 정산받은 돈에서 따로 쓴 비용만 뺀다', () => {
+  const c = config('towncar');
+  for (const [n,count,fuel,net] of [[0,0,0,-100000],[918355,7,202760,545595],
+      [818661-136800,5,154687,377174],[636672,8,100832,355840]]) {
+    const plan = monthlyPlan('towncar',{...c,fixed:100000+10000*count+fuel,base:count+1},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,(count+1)*60]);
+  }
+  assert.equal(monthlyPlan('towncar',c,100000).afterFees,404687);
 });
