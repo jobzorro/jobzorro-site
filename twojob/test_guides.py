@@ -42,6 +42,19 @@ class Page(HTMLParser):
 
 
 class GuideTest(unittest.TestCase):
+    def test_carwash_equipment_sponsor_rates_and_premium_hours(self):
+        guides = load_articles()
+        for key, name, values in [('carwash', 'fixed', (0, 250000)),
+                                  ('carwash', 'cost', (2000, 4000)),
+                                  ('sponsor', 'pay', (5000, 10000)),
+                                  ('premium', 'base', (8, 16))]:
+            widget = render(guides[key][0])
+            for amount in values:
+                self.assertIn(f'data-assumption="{name}" data-value="{amount}"', widget)
+        self.assertIn('3만 8천 원', guides['carwash'][1])
+        self.assertIn('두 달 모두 한 건씩', guides['sponsor'][1])
+        self.assertIn('31,276원', guides['premium'][1])
+
     def test_futsal_resale_and_document_sales(self):
         guides = load_articles()
         game = render(guides['futsal'][0])

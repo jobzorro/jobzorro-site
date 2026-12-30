@@ -168,7 +168,8 @@
   const changed = (meta, cfg) => Object.entries(defaults(meta)).some(([key, value]) => cfg[key] !== value);
   const source = (meta, cfg) => {
     if (!changed(meta, cfg)) return '예시';
-    return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
+    return ['ice', 'course', 'petride', 'imports', 'zepeto', 'caddie', 'store', 'app', 'home', 'resale', 'futsal', 'notes',
+      'carwash', 'sponsor', 'premium'].includes(meta.slug) ? '선택한 조건' : '직접 입력';
   };
   function loadFields(cfg) {
     quantity.value = cfg.quantity;
@@ -264,7 +265,8 @@
   function breakdown(cfg, plan) {
     const root = find('#breakdown');
     const entries = [];
-    const incomeLabel = {futsal: '세전 진행비 합계', resale: '수수료와 부가세 뺀 정산액 합계',
+    const incomeLabel = {carwash: '세전 세차비 합계', sponsor: '세전 원고료 합계', premium: '수수료 뺀 구독료 합계',
+      futsal: '세전 진행비 합계', resale: '수수료와 부가세 뺀 정산액 합계',
       store: '공제 전 급여 합계', home: '촬영 적립액 합계', art: '수수료를 뺀 그림값 합계', stay: '숙박 정산액 합계',
       handler: '세전 보상 합계', market: '결제 수수료 뺀 판매액', serial: '작가 몫 합계',
       shopper: '현금 조사비 합계', snap: '공제 전 촬영비 합계', used: '수수료·배송비 뺀 정산액'}[slug];
@@ -290,9 +292,9 @@
       }
     } else entries.push([byDay ? '일급' : '건당 정산액', exactWon(plan.unitPay)], [byDay ? '하루 비용을 뺀 금액' : '건별 비용을 뺀 금액', exactWon(plan.margin)],
       [byDay ? '공제 전 급여 합계' : incomeLabel || '수수료 차감 후 월 정산액', won(plan.afterFees)],
-      [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], ['월 고정비', won(cfg.fixed)],
+      [byDay ? '근무일별 비용 합계' : '건별 비용 합계', won(cfg.cost * Number(plan.n))], [slug === 'carwash' ? '이번 달 장비비 등' : '월 고정비', won(cfg.fixed)],
       ['세전 월수입', won(plan.net)], [byDay ? '근무일에 쓴 시간' : '물량에 따라 드는 시간', duration(plan.durationPerUnit * Number(plan.n))],
-      ['월 추가 시간', duration(cfg.base * 60)]);
+      [slug === 'premium' ? '글 준비와 작성' : '월 추가 시간', duration(cfg.base * 60)]);
     if (slug === 'art') entries.push(['이전 잔액', won(cfg.prior)], ['출금 전 잔액', won(plan.balance)],
       ['출금 기준', won(cfg.threshold)]);
     for (const [title, value] of entries) {
@@ -485,6 +487,10 @@
     }
     const note = scheduleNote(current, plan, cfg);
     if (note) gap = [gap, note].filter(Boolean).join(' ');
+    if (volume && slug === 'sponsor' && plan.n > 1n && plan.unitPay > 0) {
+      gap = [gap, '한 편 값만 이달에 받는다면 세전 ' + won(plan.unitPay)
+        + '이 들어오고, 나머지 ' + won(plan.afterFees - plan.unitPay) + '은 더 기다려야 해요.'].filter(Boolean).join(' ');
+    }
     if (volume && slug === 'futsal' && plan.n === 7n) {
       gap = [gap, '나머지 한 번이 취소돼 보상 3천 원을 받으면 ' + won(plan.net + 3000)
         + ', 긴급 양도비 2만 5천 원을 내야 한다면 ' + won(plan.net - 25000) + '이에요.'].filter(Boolean).join(' ');
@@ -503,10 +509,10 @@
     output('gap', gap);
     find('#gap').hidden = !gap;
     const terms = [source(current, cfg), (byDay ? '일급 ' : '1' + unit + ' 정산 ') + exactWon(plan.unitPay),
-      (byDay ? '하루 비용 ' : '건별 비용 ') + won(cfg.cost), '월 고정비 ' + won(cfg.fixed)];
+      (byDay ? '하루 비용 ' : '건별 비용 ') + won(cfg.cost), (slug === 'carwash' ? '이번 달 장비비 등 ' : '월 고정비 ') + won(cfg.fixed)];
     if (slug === 'notion') terms.splice(1, 0, '$' + format(cfg.price), '환율 ' + exactWon(cfg.rate));
     if (plan.durationPerUnit) terms.push('1' + unit + '에 ' + duration(plan.durationPerUnit));
-    if (cfg.base) terms.push('월 추가 ' + duration(cfg.base * 60));
+    if (cfg.base) terms.push((slug === 'premium' ? '글 준비와 작성 ' : '월 추가 ') + duration(cfg.base * 60));
     output('basis', terms.join(' · '));
     breakdown(cfg, plan);
   }

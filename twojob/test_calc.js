@@ -11,6 +11,7 @@ function config(id) {
   return {...c, prep, extra, job:c.minutes - prep - extra};
 }
 const cases = {
+  carwash:[288000,1260], sponsor:[30000,240], premium:[44680,480],
   futsal:[176000,1500], resale:[4550,150], notes:[4950,60],
   store:[361200,2580], app:[-1258,240], home:[55400,270],
   caddie:[600000,1560], imports:[408306,5400], zepeto:[7250,240],
@@ -509,4 +510,32 @@ test('자료 판매 누적 잔액은 출금 기준과 대조하고 월수입은 
     assert.deepEqual([plan.net,plan.balance,plan.untilPayout],[amount-500,prior+amount,short]);
   }
   assert.equal(monthlyPlan('notes',c,100000).required,100000n);
+});
+
+test('출장 세차는 장비값을 한 번만 빼고 이동 시간은 차마다 더한다', () => {
+  const c = config('carwash');
+  for (const [n,fixed,net,minutes] of [[0,0,0,60],[8,0,144000,660],[16,250000,38000,1260],[39,0,702000,2985]]) {
+    const plan = monthlyPlan('carwash',{...c,fixed},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('carwash',{...c,fixed:250000},38001).required,17n);
+  assert.equal(monthlyPlan('carwash',{...c,base:5},null,16).minutes,1500);
+});
+
+test('블로그 홍보 글은 게시한 글의 원고료와 공고를 찾은 시간을 센다', () => {
+  const c = config('sponsor');
+  for (const [n,pay,net,minutes] of [[0,5000,0,60],[1,5000,5000,120],[3,5000,15000,240],[3,10000,30000,240]]) {
+    const plan = monthlyPlan('sponsor',{...c,pay},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,minutes]);
+  }
+  assert.equal(monthlyPlan('sponsor',c,30001).required,4n);
+});
+
+test('네이버 유료 연재는 글을 쓰는 시간과 구독료 결제 수를 별도로 계산한다', () => {
+  const c = config('premium');
+  for (const [n,base,net] of [[0,8,0],[7,8,31276],[10,8,44680],[10,16,44680]]) {
+    const plan = monthlyPlan('premium',{...c,base},null,n);
+    assert.deepEqual([plan.net,plan.minutes],[net,base*60]);
+  }
+  assert.equal(monthlyPlan('premium',c,44681).required,11n);
 });
