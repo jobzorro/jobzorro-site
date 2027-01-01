@@ -154,14 +154,25 @@ def hub_ld(base: str, name: str, path: str, desc: str) -> list:
 
 # ───────────────────────── 직무 페이지 ─────────────────────────
 
+_LAT = {"L": 8, "R": 8, "M": 16, "N": 16}   # 영어 글자 이름의 받침 (엘·알 = ㄹ, 엠·엔)
+
+
+def josa(w: str, a: str, b: str) -> str:
+    """받침이 있으면 a(은·으로·과), 없으면 b(는·로·와). 괄호는 읽지 않는다: '공정설계 (반도체·소재)' → 는. '(으)로'는 ㄹ 받침도 '로' (2027-01-01)"""
+    t = re.sub(r"\s*\([^()]*\)\s*$", "", w).strip() or w
+    c = t[-1]
+    k = (ord(c) - 0xAC00) % 28 if "가" <= c <= "힣" else _LAT.get(c.upper(), 0)
+    return b if not k or (a == "으로" and k == 8) else a
+
+
 def job_faq(j: dict, by_id: dict):
     """페이지에 그대로 보이는 Q&A (FAQ 구조화 데이터와 같은 내용) — AI 검색이 답을 바로 집어가도록 질문-답 형태로."""
     name = j["name"]
     trans = [by_id[t]["name"] for t in j.get("transitions", []) if t in by_id]
     qa = [
-        (f"{name}는 어떤 일을 하나요?", f"{j['tagline']}. {j['summary']}"),
+        (f"{name}{josa(name, '은', '는')} 어떤 일을 하나요?", f"{j['tagline']}. {j['summary']}"),
         (f"{name} 신입 연봉은 어느 정도인가요?", f"신입 {rng(j['salary']['junior'])}만원, 미들(3~7년) {rng(j['salary']['mid'])}만원, 시니어 {rng(j['salary']['senior'])}만원 수준으로 추정합니다(세전 기본급, 산업·기업 규모·인센티브에 따라 달라집니다)."),
-        (f"비전공자도 {name}로 갈 수 있나요?", {"open": "가능합니다. 전공을 거의 보지 않는 직무입니다. ", "prep": "준비하면 가능합니다. ", "req": "쉽지는 않습니다. 관련 전공이 사실상 필요합니다. "}[(j.get("mj") or {}).get("lv", "open" if j.get("nonmajorOk") else "req")] + j["entry"]["nonmajor"]),
+        (f"비전공자도 {name}{josa(name, '으로', '로')} 갈 수 있나요?", {"open": "가능합니다. 전공을 거의 보지 않는 직무입니다. ", "prep": "준비하면 가능합니다. ", "req": "쉽지는 않습니다. 관련 전공이 사실상 필요합니다. "}[(j.get("mj") or {}).get("lv", "open" if j.get("nonmajorOk") else "req")] + j["entry"]["nonmajor"]),
         (f"{name}에서 옮겨갈 수 있는 직무는 무엇인가요?", (", ".join(trans) + " 쪽으로 이동하는 경우가 많습니다. " if trans else "") + j["entry"]["switch"]),
         (f"AI가 {name}에 미치는 영향은?", f"영향 {AI_LABEL.get(j['ai']['level'], '보통')}. {j['ai']['note']}"),
     ]
@@ -289,7 +300,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
     h.append(f'<h1 class="name">{_nm}</h1><p class="en">{e(j.get("en", ""))}</p>')
     h.append(f'<p class="tagline">{e(j["tagline"])}</p>')
     # GEO: 첫 문단은 "정의" 문장으로 시작해 AI 요약이 바로 집어가게
-    h.append(f'<p class="summary"><b>{e(j["name"])}</b>는 {e(j["tagline"])}입니다. {e(j["summary"])}</p>')
+    h.append(f'<p class="summary"><b>{e(j["name"])}</b>{josa(j["name"], "은", "는")} {e(j["tagline"])}입니다. {e(j["summary"])}</p>')
     h.append('<dl class="quick">'
              f'<div><dt>신입 연봉대</dt><dd class="num">{rng(j["salary"]["junior"])}만원</dd></div>'
              f'<div><dt>전공</dt><dd>{major_dd(j)}</dd></div>'
@@ -345,7 +356,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
     trans = [t for t in j.get("transitions", []) if t in by_id]
     if trans:
         h.append(sec("옮겨갈 수 있는 직무", '<ul class="trans tr-cmp">' + "".join(
-            f'<li><a class="btn-link" href="../{t}/">{e(by_id[t]["name"])} →</a><a class="cmp-link" href="../../compare/?a={e(j["id"])}&amp;b={e(t)}" aria-label="{e(j["name"])}와 {e(by_id[t]["name"])} 비교">비교</a></li>' for t in trans) + "</ul>"))
+            f'<li><a class="btn-link" href="../{t}/">{e(by_id[t]["name"])} →</a><a class="cmp-link" href="../../compare/?a={e(j["id"])}&amp;b={e(t)}" aria-label="{e(j["name"])}{josa(j["name"], "과", "와")} {e(by_id[t]["name"])} 비교">비교</a></li>' for t in trans) + "</ul>"))
     c = j.get("cover")
     if c:   # 2026-11-17 이 직무 자소서 칸 (template.html coverHtml 과 같은 모양)
         h.append(sec(f"{j['name']} 자소서 이렇게",

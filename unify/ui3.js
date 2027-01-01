@@ -45,6 +45,11 @@
       n.innerHTML = [['v', '판정'], ['pay', '연봉'], ['fin', '재무'], ['news', '뉴스'], ['iv', '면접']].filter(function (x) { return out.querySelector(':scope > [data-u3="' + x[0] + '"]'); }).map(function (x) { return '<a href="#" data-r="' + x[0] + '">' + x[1] + '</a>'; }).join('');
       h.after(n); var zo = out.querySelector(':scope > .zorro'), ac = out.querySelector(':scope > .acts'); var ak = out.querySelector(':scope > .askz'), fx = out.querySelector(':scope > .fixbox'); if (ak && fx) fx.before(ak); if (zo) { n.after(zo); if (ac) zo.after(ac); }   // 결론 → 이유 → 하트·공유 순서
       var go = function (k, mv) { out.dataset.u3t = k; n.querySelectorAll('a').forEach(function (a) { a.classList.toggle('on', a.dataset.r === k); }); if (mv) { var y = n.getBoundingClientRect().top + scrollY - px(); if (scrollY > y) scrollTo({ top: y }); } };
+      var tr = h.querySelector('.tier'); if (tr && /가운데 급/.test(tr.textContent)) tr.textContent = '내 스펙에 따라 달라요';
+      if (W.innerWidth <= 640) {   // 안내 글은 한마디 밑으로, 카드 저장은 하트 옆으로 (링크 공유는 아래 고정 줄에 있다)
+        var ds = h.querySelector('.disc1'), cb = D.getElementById('b-card'); if (ds && zo) { ds.dataset.u3 = 'v'; zo.after(ds); }
+        if (ac && cb) { var sb = D.createElement('button'); sb.type = 'button'; sb.className = 'act u3-cardb'; sb.textContent = '결과 카드 저장'; sb.onclick = function () { cb.click(); }; var ht = ac.querySelector('#b-heart'); if (ht) ht.after(sb); else ac.prepend(sb); }
+      }
       n.onclick = function (e) { var a = e.target.closest('a'); if (!a) return; e.preventDefault(); go(a.dataset.r, 1); };
       b.addEventListener('click', function (e) { var i = [].indexOf.call(b.children, e.target.closest('.board > *')); if (i > 0) go(i === 1 ? 'pay' : 'fin', 1); });
       go('v');
@@ -56,7 +61,8 @@
     var c = out && out.querySelector('.intro .chg'), f = D.querySelector('.hero dl.stats.u3-one') || D.querySelector('.hero form.search'); if (!c || !f || W.innerWidth > 767) return;
     var o = D.querySelector('.u3-chg'); if (o) o.remove(); c.classList.add('u3-chg'); f.after(c);
   }
-  if (out && R.dataset.dzp === 'company') { new MutationObserver(chg).observe(out, { childList: true }); setTimeout(chg, 50); setTimeout(chg, 1000); }
+  function chgd() { var c = D.querySelector('.chg'), t = c && c.querySelector('h2'), m = c && c.querySelector('.chg-h small'); if (!t || !m || !/^최근/.test(t.textContent) || m.dataset.ok) return; m.dataset.ok = 1; var n = 2; try { n = Math.round(BOOT.CHG.days / 7) || 2; } catch (e) {} t.textContent = '최근 ' + n + '주 판정 바뀐 회사'; m.textContent = ''; }   // 날짜가 오래돼 보이지 않게 기간으로
+  if (out && R.dataset.dzp === 'company') { chgd(); new MutationObserver(function () { chgd(); chg(); }).observe(out, { childList: true }); setTimeout(chg, 50); setTimeout(chg, 1000); }
   // 5) 직무 비교 항목을 탭으로 (다시 그려지면 다시 나눈다)
   function split(box, items, label, at) {   // items: [이름, [요소들]]
     if (items.length < 2) return; var keep = box.dataset.u3k || items[0][0]; if (!items.some(function (x) { return x[0] === keep; })) keep = items[0][0];
@@ -95,5 +101,24 @@
   var sm = D.querySelector('.u3-sum'), mo = D.querySelector('.u3-more');
   if (sm && mo) { mo.hidden = sm.scrollHeight <= sm.clientHeight + 2; mo.onclick = function () { sm.classList.add('all'); mo.hidden = true; }; }
   if (R.dataset.dzp === 'salary') { var pc = D.getElementById('p-co'), jump = function () { pc.querySelectorAll('h2 .fbslot[data-k]').forEach(function (e) { var h = e.closest('h2').parentNode; if (h.querySelector('.u3-jump')) return; var d = D.createElement('div'); d.className = 'u3-jump'; d.innerHTML = '<a class="u3-btn k">이 회사, 가도 될까? 판정 보기 →</a>'; d.firstChild.href = '/company/#' + encodeURIComponent(e.dataset.k.split('|')[0]); h.append(d); }); }; if (pc) { new MutationObserver(jump).observe(pc, { childList: true, subtree: true }); jump(); } }
+  // 8) 연봉 검색 결과: 1억 넘는 금액은 회사 화면과 같게 적고, 왼쪽에 고를 목록이 없으면 넓게 펼친다
+  var sh = D.getElementById('sheet');
+  if (R.dataset.dzp === 'salary' && sh) {
+    var eok = function (t) { return t.replace(/(^|[^~\d,.])(\d{1,3}(?:,\d{3})+)만원/g, function (m, p, x) { var v = +x.replace(/,/g, ''), a = v % 1e4; return v < 1e4 ? m : p + Math.floor(v / 1e4) + '억' + (a ? ' ' + a.toLocaleString('ko-KR') + '만' : '') + '원'; }); };
+    var tidy = function () {
+      var w = D.createTreeWalker(sh, 4), t; while ((t = w.nextNode())) { if (t.nodeValue.indexOf('만원') < 0 || t.parentNode.closest('.vbadge, option, button, .rep-form')) continue; var x = eok(t.nodeValue); if (x !== t.nodeValue) t.nodeValue = x; }
+      var v = sh.querySelector('.avg .v'), f = v && v.firstChild; if (f && f.nodeType === 3 && /^\d{1,3}(,\d{3})+$/.test(f.nodeValue) && v.children.length) { var n = +f.nodeValue.replace(/,/g, ''); if (n >= 1e4) { f.nodeValue = Math.floor(n / 1e4) + '억' + (n % 1e4 ? ' ' + (n % 1e4).toLocaleString('ko-KR') : ''); if (!(n % 1e4)) v.children[0].textContent = '원'; } }
+      var rs = D.getElementById('results'); sh.parentNode.classList.toggle('u3-wide', !!sh.querySelector('.detail h2') && (!rs || rs.offsetHeight < 40));
+    };
+    new MutationObserver(tidy).observe(sh.parentNode, { childList: true, subtree: true }); tidy();
+  }
+  // 9) 회사 목록: 100곳씩
+  var cu = D.getElementById('dzCm');
+  if (cu) {
+    var li = [].slice.call(cu.children), cap = 100, box = D.createElement('div'); box.className = 'u3-lm'; box.innerHTML = '<button type="button" class="u3-btn k"></button><button type="button" class="u3-btn">이 쪽 전부 보기</button>'; cu.after(box);
+    var lay = function () { var f = cu.getAttribute('data-f'), n = 0; li.forEach(function (e) { var k = e.dataset.k, ok = !f || k === 'b' || k === f; if (ok) n++; e.classList.toggle('u3-cut', ok && n > cap); }); cu.classList.add('u3-ok'); var left = n - cap; box.hidden = left <= 0; box.style.display = left <= 0 ? 'none' : ''; box.children[0].textContent = Math.min(100, left) + '곳 더 보기 (남은 ' + left.toLocaleString('ko-KR') + '곳)'; };
+    box.onclick = function (e) { var b = e.target.closest('button'); if (!b) return; cap = b === box.children[0] ? cap + 100 : 1e9; lay(); };
+    new MutationObserver(function () { cap = 100; lay(); }).observe(cu, { attributes: true, attributeFilter: ['data-f'] }); lay();
+  }
   W.u3show = show;
 })();

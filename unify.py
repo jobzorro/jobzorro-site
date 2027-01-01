@@ -160,6 +160,9 @@ def footer_fix(html):
     return html
 
 
+FOOT = ['']   # 회사 목록 쪽에 넣을 꼬리 (apply 가 직무 사전 쪽에서 떼어 온다, 2027-01-01 목록 쪽만 꼬리가 없었다)
+
+
 def add_shell(html):
     """메뉴 없는 쪽(회사 목록)에 회사 상세와 같은 머리·아래 탭 틀을 붙인다. 안쪽은 transform 이 채움"""
     shell = ('<header class="zn"><div class="zn-in"><a class="zn-logo" href="/" aria-label="취업이직연구소 첫 화면">'
@@ -167,6 +170,8 @@ def add_shell(html):
              '<img class="ld" src="assets/lab_logo_white.0.png" alt="" aria-hidden="true" width="502" height="96"></a>'
              '<nav class="zn-tabs" aria-label="사이트 탭"></nav></div></header><nav class="zb" aria-label="사이트 탭"></nav>')
     html = html.replace('<body>', '<body>\n' + shell, 1)
+    if 'class="zf"' not in html:
+        html = html.replace('</body>', FOOT[0] + '\n</body>', 1)
     return re.sub(r'(<link rel="stylesheet" href="(?:(?:\.\./)+|/company/)c/static\.css[^"]*">)', r'\1\n<link rel="stylesheet" href="/company/c/site.css">', html, count=1)
 
 
@@ -404,8 +409,9 @@ def new_page(out_dir, kind, base_url):
     head = re.sub(r'<html\b', '<html data-soon="1"', head, count=1)
     frag = (SRC / 'twojob_top.html').read_text(encoding='utf-8') if kind == 'twojob' else COMMUNITY_TOP
     foot = s[b:e]
-    foot = foot.replace('<tspan class="o">TEAM</tspan><tspan class="s">ZORRO</tspan>', '<tspan class="o">TWOJOB</tspan><tspan class="s">.LAB</tspan>')
-    foot = re.sub(r'<p class="zf-slogan">.*?</p>', '<p class="zf-slogan">투잡연구소는 여러분이 제 2의 인생을 설계할 수 있도록 인도합니다.</p>', foot, count=1, flags=re.S)
+    if kind == 'twojob':   # 커뮤니티 꼬리는 다른 화면과 같은 TEAM ZORRO (2027-01-01)
+      foot = foot.replace('<tspan class="o">TEAM</tspan><tspan class="s">ZORRO</tspan>', '<tspan class="o">TWOJOB</tspan><tspan class="s">.LAB</tspan>')
+      foot = re.sub(r'<p class="zf-slogan">.*?</p>', '<p class="zf-slogan">투잡연구소는 여러분이 제 2의 인생을 설계할 수 있도록 인도합니다.</p>', foot, count=1, flags=re.S)
     # 직무 사전 꼬리말 뒤의 화면 스크립트(직무 목록용)는 빼고, 폰 아래 탭 스크립트처럼 공통인 것만 남긴다
     tail = s[e:]
     keep = ''.join(m.group(0) for m in re.finditer(r'<script(?![^>]*src=)[^>]*>.*?</script>', tail, re.S)
@@ -536,10 +542,11 @@ def merge_colist(out_dir):
         (d / 'index.html').write_text(h + '<main class="sp">\n  <h1 class="lh">' + e(h1) + '</h1>\n' + body + '\n</main>' + foot, encoding='utf-8')
 
     def pills(rows, cur=None):
-        return '<div class="lpills">' + ''.join('<a href="/company/list/%s/"%s>%s <small>%s</small></a>' % (q(k), ' aria-current="page"' if k == cur else '', e(k), format(len(v), ','))
+        return '<div class="lpills">' + ''.join('<a href="/company/list/%s/"%s>%s <small>%s</small></a>' % (q(k), ' aria-current="page"' if k == cur else '', e(ui3_layer.ind(k)), format(len(v), ','))
                                                 for k, v in rows) + '</div>'
 
     def listing(parts, label, names, sub_of=None, top=''):
+        label = ui3_layer.ind(label)
         names = sorted(names, key=lambda n: co[n][0].upper())
         pages = [names[i:i + PER] for i in range(0, len(names), PER)] or [[]]
         for pi, chunk in enumerate(pages, 1):
@@ -584,7 +591,7 @@ def merge_colist(out_dir):
     for k, v in abcs:
         n_pages += listing([k], abc_name(k), v, top=pills(abcs, k))
     for g, v in inds:
-        n_pages += listing([g], g, v, sub_of=(lambda n: co[n][1] if co[n][1] not in ('', '전체 회사') else '업종 미분류') if g == '그 밖의 업종' else None, top=pills(inds, g))
+        n_pages += listing([g], g, v, sub_of=(lambda n: ui3_layer.ind(co[n][1]) if co[n][1] not in ('', '전체 회사') else '업종 미분류') if g == '그 밖의 업종' else None, top=pills(inds, g))
     nj = sum(1 for r_ in co.values() if r_[2]); ns_ = sum(1 for r_ in co.values() if r_[4]); nb = sum(1 for r_ in co.values() if r_[2] and r_[4]); tot = len(co)
     body = ('<p class="dz-cmsum">회사 판단 연구소에서 <b>판정이 나온 회사</b>와 연봉 연구소의 <b>연봉 회사</b>를 한 목록에 모았어요. 이름 옆 표시로 <b>어느 연구소에 있는지</b> 보세요.</p>'
             '<div class="dz-cmleg"><span><i class="j">회사 판단</i> %s곳</span><span><i class="s">연봉</i> %s곳</span><span><i class="j">회사 판단</i><i class="s">연봉</i> 둘 다 %s곳</span><span>합쳐서 <b>%s곳</b></span></div>'
@@ -644,6 +651,8 @@ def apply(out_dir: Path, base_url: str) -> dict:
     for f in dst.rglob('*'):
         if f.is_file():
             _V[f.relative_to(dst).as_posix()] = hashlib.md5(f.read_bytes()).hexdigest()[:8]
+    jf = re.search(r'<footer class="zf".*?</footer>', (out_dir / 'jobs' / 'index.html').read_text(encoding='utf-8'), re.S)
+    FOOT[0] = jf[0] if jf else ''
     for kind in ('twojob', 'community'):
         new_page(out_dir, kind, base_url)
     cm = merge_colist(out_dir)   # 12-20 대표님: 회사 목록 합치기

@@ -108,3 +108,43 @@ html[data-dzp="fit"] main section.q { border-bottom:0; }
 html[data-u3] .iq-bar a.u3-on { background:var(--ink, #0b0b0b) !important; color:var(--paper, #fff) !important; border-color:var(--ink, #0b0b0b) !important; } html[data-u3] .iq-bar a.u3-off { background:none !important; color:var(--ink, #0b0b0b) !important; border-color:var(--line, var(--hairline, #d9dbd3)) !important; }
 
 .u3-fb { margin:18px 0 -6px; font-size:13.5px; color:var(--muted, #6f7268); }
+
+/* ── 2027-01-01 QA: 글 잘림 · 간격 · 겹치는 단추 ── */
+.u3-ph { display:none; }
+.u3c dl.kv dd { overflow:visible; text-overflow:clip; white-space:normal; }
+.u3 h1 { word-break:keep-all; overflow-wrap:anywhere; }
+.u3c .u3-vd .verdict, .u3s .u3-vp .verdict { white-space:nowrap; } .u3c .u3-vd > * { margin-left:0 !important; }
+.u3-br span small { display:block; font-size:11.5px; font-weight:600; color:var(--u-mut); white-space:nowrap; } .u3-br > div { grid-template-columns:56px minmax(0,1fr) 112px; }
+.u3s .v, .u3s td { white-space:nowrap; } .u3s td small { white-space:normal; }
+.u3s fieldset.pq + dl { margin-top:36px; }
+@media (min-width:961px) {
+  .u3c .u3-side h1, .u3s .u3-side h1 { font-size:clamp(25px, calc(318px / var(--n, 7)), 46px) !important; }
+  .u3c .u3-hd .verdict { font-size:26px; padding:10px 22px; }
+  /* 연봉 검색 결과: 상자 안에서 따로 굴리지 않고 두 단으로 펼친다 (왼쪽에 고를 목록이 없을 때만) */
+  .co-split.u3-wide { display:block !important; } .co-split.u3-wide > #sheet { position:static !important; width:auto !important; max-width:none !important; max-height:none !important; overflow:visible !important; margin-top:20px; }
+  .co-split.u3-wide #detail > .detail { columns:2; column-gap:48px; max-width:none; } .co-split.u3-wide #detail > .detail > * { break-inside:avoid; }
+}
+/* 마지막 글과 꼬리 사이 */
+html[data-u3] body > footer.zf { margin-top:var(--u3-gap, 0px) !important; }
+/* 취업뉴스 맨 아래 */
+html[data-u3] section.howto { height:auto; margin-top:56px; } html[data-u3] .howto-more { padding-top:18px; padding-bottom:0; line-height:1.7; } html[data-u3] .howto-more a { display:inline; padding:0 0 2px; margin:0; min-height:0; }
+/* 회사 목록: 처음엔 100곳 */
+.u3js .dz-cm:not(.u3-ok) > li:nth-child(n+101), .dz-cm > li.u3-cut { display:none !important; }
+.u3-lm { display:flex; flex-wrap:wrap; gap:10px; margin:22px 0; --u-ink:var(--ink, #0b0b0b); --u-bg:var(--paper, #fff); } .u3-lm button { font:inherit; font-weight:800; font-size:15px; cursor:pointer; flex:1 1 200px; max-width:360px; } .u3-lm button[hidden] { display:none; }
+@media (max-width:640px) {
+  .u3-pc { display:none; } .u3-ph { display:inline; }
+  .u3c dl.kv > div { display:flex; flex-direction:column; align-items:flex-start; gap:3px; padding:10px 0; height:auto; } .u3c dl.kv dd { margin:0; max-width:none; text-align:left; font-size:16px; line-height:1.4; }
+  html[data-u3] body .w.u3s { padding-left:20px; padding-right:20px; } .u3s .u3-tabs { margin-left:-20px; margin-right:-20px; }
+  html[data-u3] #lobby { padding-left:0 !important; padding-right:0 !important; } html[data-u3] #lobby > .in { padding-left:0 !important; padding-right:0 !important; }
+  html[data-u3] .me .mylk, html[data-u3] .me .mylk .nk2 { overflow:visible; flex:0 1 auto; width:auto; max-width:none; } html[data-u3] .me .mylk .nk2 .nick { overflow:visible; max-width:none; white-space:nowrap; }
+  html[data-u3] article.card { padding-top:22px; } html[data-u3] article.card p.tagline { margin-bottom:12px; } html[data-u3] #count { padding-top:20px; }
+  html[data-u3] #dz-soon { padding-left:20px; padding-right:20px; }
+  /* 뉴스: 사진은 제목 옆에만, 글은 전체 폭 */
+  html[data-u3] .news-card { display:block; } html[data-u3] .news-card::after { content:""; display:block; clear:both; } html[data-u3] .news-card > .news-thumb { float:right; margin:0 0 8px 14px; } html[data-u3] .news-card .news-body { width:auto; max-width:none; } html[data-u3] .news-card .news-why { clear:both; margin-top:12px; } html[data-u3] .news-card .news-tags { margin-left:0; padding-left:0; }
+  /* 검색 결과: 아래 고정 줄과 겹치는 단추를 빼고 한마디를 위로 */
+  body.has-co main#out > .head { display:flex; flex-direction:column; align-items:flex-start; gap:0; padding-top:6px; } body.has-co main#out > .head > * { align-self:flex-start; margin-top:8px; text-align:left; }
+  body.has-co main#out #meSlot.mecta, body.has-co main#out .vsin #b-vs, body.has-co main#out .acts .sharebox { display:none !important; }
+  body.has-co main#out .vsin { flex-wrap:nowrap; overflow-x:auto; margin:14px 0 22px; scrollbar-width:none; } body.has-co main#out .vsin > * { flex:none; }
+  body.has-co main#out > .disc1 { margin:0 0 14px; font-size:13px; color:var(--muted, #6f7268); }
+}
+@media (min-width:641px) { .u3-cardb { display:none !important; } }
