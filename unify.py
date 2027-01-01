@@ -10,6 +10,7 @@
 이미 바꾼 쪽(<html data-dzp=…>)은 다시 바꾸지 않는다.
 """
 import datetime
+import zlib
 import hashlib
 import json
 import re
@@ -622,21 +623,57 @@ def list_sitemap(out_dir: Path, base_url: str) -> int:
     return len(urls)
 
 
-def google_sitemap(out_dir: Path) -> dict:
+# 2027-01-01 구글 1단계: 구글이 비슷한 쪽이 너무 많다고 보고 홈까지 등록하지 않아(서치콘솔 '크롤링됨 - 등록 안 됨'), 핵심 쪽만 구글에 보인다.
+# 핵심 밖의 회사·연봉 쪽에 <meta name="googlebot" content="noindex,follow"> 를 붙인다. 구글에게만 하는 말이라 네이버·빙이 보는 표시(robots)와 화면은 그대로다.
+# 숫자는 붙일 비율(%). 0 = 끔(모두 원래대로), 10 = 일부만 먼저, 100 = 전부. 주소로 정하므로 빌드할 때마다 같은 쪽이 뽑히고, 올리면 앞서 뽑힌 쪽에 더해진다.
+GBOT_PCT = 10
+GBOT_TAG = '<meta name="googlebot" content="noindex,follow">'
+GBOT_MIN = 500   # 자료가 덜 있어도 남길 연봉 쪽의 국민연금 가입자 수 (공공기관·병원·대학)
+KEEP = set()     # 구글에 보일 회사·연봉 쪽 주소. google_sitemap 이 채운다. 비어 있으면 아무 쪽에도 붙이지 않는다
+
+
+def google_keep(rel: str, slug: str, core: set, read) -> bool:
+    """구글에 보일 쪽인가: 자료가 충실한 회사(core.json) · 큰 곳(회사 판단 '1천 명 이상'부터, 연봉은 GBOT_MIN 명부터) ·
+    공시된 실제 연봉이 있는 100명 이상 회사. 연봉 쪽이 남으면 같은 이름의 회사 판단 쪽도 남긴다 (그래서 연봉을 먼저 본다)"""
+    if slug in core:
+        return True
+    t = read(rel)
+    if rel.startswith('company/c/'):
+        return '/salary/co/%s/' % slug in KEEP or bool(re.search(r'직원 규모(?:<[^>]{0,80}>|\s){0,6}[13](?:천|만) 명 이상', t))
+    m = re.search(r'국민연금 가입자(?:<[^>]{0,80}>|\s){0,6}([\d,]+)', t)
+    v = int(m[1].replace(',', '') or 0) if m else 0
+    return v >= GBOT_MIN or (v >= 100 and '공시값' in t)
+
+
+def googlebot(h: str, path: str) -> str:
+    """핵심 밖의 회사·연봉 쪽이면 구글 전용 표시를 붙인다 (이미 검색에서 뺀 쪽은 그대로)"""
+    if not KEEP or not re.match(r'/(?:company/c|salary/co)/[^/]+/$', path) or path in KEEP or '<meta name="robots" content="noindex' in h[:3000]:
+        return h
+    if zlib.crc32(path.encode('utf-8')) % 100 >= GBOT_PCT:
+        return h
+    return h.replace('</head>', GBOT_TAG + '\n</head>', 1)
+
+
+def google_sitemap(out_dir: Path, read=None) -> dict:
     """2026-12-30 대표님: 구글 전용 목록 sitemap-google.xml. 구글이 우리 쪽 2,292개를 읽고도 등록하지 않아, 내용이 충실한 쪽만 따로 모아 서치콘솔에 낸다.
-    직무·뉴스·안내 쪽 전부 + company/data/core.json 에 있는 회사의 판단·연봉 쪽. 다른 검색엔진이 읽는 sitemap.xml 은 그대로 둔다."""
+    직무·뉴스·안내 쪽 전부 + google_keep 이 고른 회사의 판단·연봉 쪽. 다른 검색엔진이 읽는 sitemap.xml 은 그대로 둔다."""
     import html as H, urllib.parse
+    KEEP.clear()
+    read = read or (lambda rel: (out_dir / rel / 'index.html').read_text(encoding='utf-8'))
     f = out_dir / 'company' / 'data' / 'core.json'
     core = set(json.loads(f.read_text(encoding='utf-8'))) if f.exists() else set()
     if not core:   # 회사 목록이 없으면 반쪽짜리를 내지 않는다
         return {}
     rows, n = [], {}
-    for name in ('pages', 'jobs', 'news', 'company', 'salary'):
+    for name in ('pages', 'jobs', 'news', 'salary', 'company'):
         p = out_dir / ('sitemap-%s.xml' % name)
         for u in re.findall(r'<url>.*?</url>', p.read_text(encoding='utf-8'), re.S) if p.exists() else []:
-            m = re.search(r'/(?:company/c|salary/co)/([^/<]+)/</loc>', u)
-            if m and urllib.parse.unquote(H.unescape(m[1])) not in core:
-                continue
+            m = re.search(r'/(company/c|salary/co)/([^/<]+)/</loc>', u)
+            if m:
+                slug = urllib.parse.unquote(H.unescape(m[2])); rel = m[1] + '/' + slug
+                if not google_keep(rel, slug, core, read):
+                    continue
+                KEEP.add('/' + rel + '/')
             rows.append(u); n[name] = n.get(name, 0) + 1
     (out_dir / 'sitemap-google.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + '\n'.join(rows) + '\n</urlset>\n', encoding='utf-8')
     return n
@@ -659,7 +696,7 @@ def apply(out_dir: Path, base_url: str) -> dict:
     print('회사 목록 sitemap:', list_sitemap(out_dir, base_url), '쪽')
     print('구글 전용 sitemap:', google_sitemap(out_dir) or '회사 자료가 없어 만들지 않음')
     ui3_layer.OUT, ui3_layer.ASSET = out_dir, asset
-    warn, n = [], 0
+    warn, n, gb = [], 0, 0
     for f in out_dir.rglob('*.html'):
         rel = f.relative_to(out_dir)
         if rel.parts[0] in ('admin', 'after6pm') or rel.as_posix() in ('offline.html',):
@@ -672,6 +709,8 @@ def apply(out_dir: Path, base_url: str) -> dict:
         r = rel.as_posix()
         path = '/' + (r[:-len('index.html')] if r.endswith('index.html') else r)
         h2 = transform(h, path, warn if r in ('index.html', 'salary/index.html', 'play/index.html', 'company/index.html', 'news/index.html', 'jobs/index.html', 'interview/index.html', 'company/list/index.html') else None)
+        h2 = googlebot(h2, path); gb += GBOT_TAG in h2
         if h2 != h:
             f.write_text(h2, encoding='utf-8'); n += 1
+    print('구글 전용 표시(googlebot noindex): %d쪽 · 비율 %d%% · 구글에 보일 회사·연봉 쪽 %d' % (gb, GBOT_PCT, len(KEEP)))
     return {'pages': n, 'warn': warn, 'colist': cm}
