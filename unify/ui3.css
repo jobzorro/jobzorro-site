@@ -150,7 +150,7 @@ html[data-u3] section.howto { height:auto; margin-top:56px; } html[data-u3] .how
 
 /* 폰 첫 화면 숫자 4개: 얇은 상자 안 위 2 · 아래 2 (2027-01-02 대표님 "B안으로 배포"). 값이 없으면 '집계 중', 투잡은 '준비 중' */
 @media (max-width:640px) {
-  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one { display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)) !important; gap:0 !important; margin:18px 0 0 !important; padding:8px 0 !important; border-radius:16px; --sb:var(--line, var(--hairline, var(--v-line, #e0e2da))); background:var(--surface-2, var(--mist, rgba(128,128,120,.1))) !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one { display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)) !important; gap:0 !important; margin:18px 0 0 !important; padding:8px 0 !important; border-radius:16px; --sb:var(--line, var(--hairline, var(--v-line, #e0e2da))); background:var(--surface-2, var(--mist, var(--u3box))) !important; }
   html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { display:flex !important; min-width:0; flex-direction:row !important; justify-content:space-between !important; align-items:baseline !important; gap:6px !important; padding:7px 14px !important; }
   html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div:nth-child(even) { border-left:1px solid var(--sb) !important; }
   html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt, html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt button { font-size:12.5px !important; font-weight:600 !important; line-height:1.35 !important; white-space:nowrap; letter-spacing:-.03em !important; }
@@ -160,3 +160,12 @@ html[data-u3] section.howto { height:auto; margin-top:56px; } html[data-u3] .how
 }
 @media (max-width:359px) { html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { flex-direction:column !important; gap:2px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dd { font-size:16px !important; } }
 @media (min-width:360px) and (max-width:379px) { html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { padding:7px 11px !important; gap:4px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt, html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt button { font-size:12px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dd { font-size:13.5px !important; } }
+
+/* 2027-01-02 대표 '연봉 쪽 네모칸이 잘 안 보인다, 다른 데처럼 회색 네모로': 숫자 상자 색을 회사·직무와 같은 회색으로, 연봉 검색 결과 숫자(.facts)도 회색 네모로 */
+html { --u3box:#f4f4f4; } html[data-theme="dark"] { --u3box:#161616; }
+@media (prefers-color-scheme:dark) { html:not([data-theme="light"]) { --u3box:#161616; } }
+@media (max-width:767px) {
+  html[data-u3] #detail dl.facts { display:grid !important; grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:8px !important; border:0 !important; }
+  html[data-u3] #detail dl.facts > div { padding:12px 14px !important; border:0 !important; border-radius:12px; background:var(--u3box) !important; }
+  html[data-u3] #detail dl.facts > div:last-child:nth-child(odd) { grid-column:1 / -1; }
+}
