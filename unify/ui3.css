@@ -57,7 +57,6 @@ html[data-u3] .controls { margin-top:0; }
   html[data-u3] dl.u3-one.u3-one.u3-one > div { flex-direction:row !important; align-items:baseline !important; gap:5px !important; padding:0 !important; border:0 !important; min-height:0 !important; }
   html[data-u3] dl.u3-one.u3-one.u3-one dt { min-height:0 !important; font-size:12.5px !important; white-space:nowrap; } html[data-u3] dl.u3-one.u3-one.u3-one dd { font-size:13.5px !important; font-weight:800 !important; line-height:1.6 !important; white-space:nowrap; } html[data-u3] dl.u3-one.u3-one.u3-one dd small { font-size:12px !important; }
   html[data-u3] dl.u3-one.u3-one.u3-one dd .st-sm { display:none !important; }
-  html[data-u3] dl.u3-one.u3-one.u3-one > div:has(dd:empty), html[data-u3] dl.u3-one.u3-one.u3-one > div.nil { display:none !important; }
 }
 
 /* 이름 옆 결론 */
@@ -99,7 +98,7 @@ html[data-dzp="fit"] main section.q { border-bottom:0; }
 }
 @media (max-width:640px) {
   .u3-p .facts > .fx { grid-column:1 / -1; } .u3j .fit-link { display:none; } .u3j .quick { margin-bottom:0; } .u3j .u3-tabs { margin-top:18px; }
-  html[data-dzp="company"] dl.u3-one > div:nth-child(4) { display:none !important; } .u3-split a { flex:1 1 auto; padding:0 6px; }
+  .u3-split a { flex:1 1 auto; padding:0 6px; }
 }
 .u3-p .say + .facts { margin-top:30px; } .u3-p .facts > .fx + .u3-btn { margin-top:14px; }
 @media (max-width:640px) { .u3j .u3-tabs a { font-size:14.5px; padding:0 2px; } .u3s .avg { margin:10px 0 2px !important; } }
@@ -148,3 +147,16 @@ html[data-u3] section.howto { height:auto; margin-top:56px; } html[data-u3] .how
   body.has-co main#out > .disc1 { margin:0 0 14px; font-size:13px; color:var(--muted, #6f7268); }
 }
 @media (min-width:641px) { .u3-cardb { display:none !important; } }
+
+/* 폰 첫 화면 숫자 4개: 얇은 상자 안 위 2 · 아래 2 (2027-01-02 대표님 "B안으로 배포"). 값이 없으면 '집계 중', 투잡은 '준비 중' */
+@media (max-width:640px) {
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one { display:grid !important; grid-template-columns:repeat(2, minmax(0,1fr)) !important; gap:0 !important; margin:18px 0 0 !important; padding:8px 0 !important; border-radius:16px; --sb:var(--line, var(--hairline, var(--v-line, #e0e2da))); background:var(--surface-2, var(--mist, rgba(128,128,120,.1))) !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { display:flex !important; min-width:0; flex-direction:row !important; justify-content:space-between !important; align-items:baseline !important; gap:6px !important; padding:7px 14px !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div:nth-child(even) { border-left:1px solid var(--sb) !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt, html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt button { font-size:12.5px !important; font-weight:600 !important; line-height:1.35 !important; white-space:nowrap; letter-spacing:-.03em !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dd { background:none !important; font-size:14px !important; font-weight:800 !important; line-height:1.15 !important; letter-spacing:-.03em !important; font-variant-numeric:tabular-nums; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > .nil dd { font-size:0 !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > .nil dd small { display:none !important; }
+  html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > .nil dd::after { content:"집계 중"; font-size:14px; font-weight:700; letter-spacing:-.01em; opacity:.6; } html[data-u3][data-dzp="twojob"] dl.u3-one.u3-one.u3-one.u3-one > .nil dd::after { content:"준비 중"; }
+}
+@media (max-width:359px) { html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { flex-direction:column !important; gap:2px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dd { font-size:16px !important; } }
+@media (min-width:360px) and (max-width:379px) { html[data-u3] dl.u3-one.u3-one.u3-one.u3-one > div { padding:7px 11px !important; gap:4px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt, html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dt button { font-size:12px !important; } html[data-u3] dl.u3-one.u3-one.u3-one.u3-one dd { font-size:13.5px !important; } }

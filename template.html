@@ -1120,15 +1120,20 @@ function jzHome(DATA) {
   var lastFocus = null, current = null;
   // 역량 아이콘 (2026-12-30): 그림과 이름표는 skill_icons.py 가 만든다. 모양은 render() 와 같게
   var SKI = /*__SKI__*/{};
+  function tasksHtml(j) {   // skill_icons.tasks() 와 같은 모양
+    var K = (j.ski || [])[3] || [];
+    return '<ul class="list jx-c jx-task">' + j.tasks.map(function (x, i) { var m = /^([^:()]{2,24}): (.+)$/.exec(x) || /^([^()]+?)\s*\(([^()]+)\)$/.exec(x.trim()); return '<li><svg viewBox="0 0 24 24" aria-hidden="true">' + (SKI[K[i]] || SKI.book || '') + '</svg><div><b>' + esc(m ? m[1] : x) + '</b>' + (m ? '<small>' + esc(m[2]) + '</small>' : '') + '</div></li>'; }).join('') + '</ul>';
+  }
   function skillsHtml(j) {
-    var K = j.ski || [[], [], []];
+    var K = j.ski || [[], [], []], W = j.skillWhy || {};
+    function why(k, i) { return W[k] && W[k][i] ? ' data-why="' + esc(W[k][i]) + '"' : ''; }
     function svg(k, c) { return '<svg' + (c ? ' class="' + c + '"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">' + (SKI[k] || SKI.book || '') + '</svg>'; }
     function txt(x, span) { var m = /^([^()]+?)\s*\(([^()]+)\)$/.exec(x.trim()), a = esc(m ? m[1] : x), b = m ? '<small>' + esc(m[2]) + '</small>' : ''; return span ? '<span>' + a + (b ? ' ' + b : '') + '</span>' : '<b>' + a + '</b>' + b; }
     function ul(c, arr, f) { return '<ul class="skz-' + c + '">' + arr.map(f).join('') + '</ul>'; }
     return '<div class="skz"><h4 class="skz-h">하드 스킬 <small>배우고 익히는 실무 능력</small></h4>' +
-      ul('hard', j.skills.hard, function (x, i) { return '<li><span class="skz-i">' + svg(K[0][i]) + '</span><div>' + txt(x) + '</div>' + svg(K[0][i], 'skz-g') + '</li>'; }) +
+      ul('hard', j.skills.hard, function (x, i) { return '<li' + why('hard', i) + '><span class="skz-i">' + svg(K[0][i]) + '</span><div>' + txt(x) + '</div>' + svg(K[0][i], 'skz-g') + '</li>'; }) +
       '<h4 class="skz-h">소프트 스킬 <small>일하는 태도와 성향</small></h4>' +
-      ul('soft', j.skills.soft, function (x, i) { return '<li><span class="skz-i">' + svg(K[1][i]) + '</span><div>' + txt(x) + '</div></li>'; }) +
+      ul('soft', j.skills.soft, function (x, i) { return '<li' + why('soft', i) + '><span class="skz-i">' + svg(K[1][i]) + '</span><div>' + txt(x) + '</div></li>'; }) +
       '<h4 class="skz-h">자주 쓰는 도구</h4>' + ul('tool', j.tools, function (x, i) { return '<li>' + svg(K[2][i]) + txt(x, 1) + '</li>'; }) + '</div>';
   }
   function detail(j) {
@@ -1145,7 +1150,7 @@ function jzHome(DATA) {
       return '<button type="button" data-open="' + id + '">' + esc(byId[id].name) + I.arrow + '</button>';
     }).join('') + '</div>', '채용공고가 따로 뜨는 단위');
     if (j.dayInLife) h += '<div class="day"><b>하루는 이렇게 흘러갑니다</b>' + esc(j.dayInLife) + '</div>';
-    h += sec('tasks', '하는 일', li(j.tasks));
+    h += sec('tasks', '하는 일', tasksHtml(j));
     if (j.byIndustry && j.byIndustry.length) h += sec('path', '산업별로 이렇게 달라요', indTabs(j), '같은 직무, 다른 산업');
     if (j.extra && j.extra.bySize) h += sec('path', '회사 규모별로 이렇게 달라요', sizeHtml(j), '같은 직무, 다른 회사');
     if (j.realities && j.realities.length) h += sec('interview', '현직자가 말하는 현실', li(j.realities, 'mark'));
@@ -1232,14 +1237,14 @@ function jzHome(DATA) {
     $('dGroup').textContent = gname(s.group);
     var full = fullById && fullById[id];
     if (full) {
-      $('dBody').innerHTML = detail(full);
+      $('dBody').innerHTML = detail(full); if (window.JX) JX($('dBody'));
     } else {
       // 전체 데이터가 아직 없으면 "불러오는 중"을 먼저 보여 주고 data/jobs.json 을 받은 뒤 상세를 그린다
       $('dBody').innerHTML = loadingHtml(s);
       loadFull(function (err) {
         if (current !== id) return;   // 기다리는 동안 다른 직무를 열었거나 닫았으면 그 결과는 버린다
         var j = fullById && fullById[id];
-        $('dBody').innerHTML = (err || !j) ? errorHtml(s) : detail(j);
+        $('dBody').innerHTML = (err || !j) ? errorHtml(s) : detail(j); if (!err && j && window.JX) JX($('dBody'));
         $('dBody').scrollTop = 0;
       });
     }

@@ -26,13 +26,13 @@
     var from = function () { var h = decodeURIComponent(location.hash.slice(1)); if (!h) return; if (h.indexOf('t-') === 0) return show(h.slice(2), 2); var el = D.getElementById(h), p = el && el.closest('.u3-p'); if (p) { show(p.dataset.t); setTimeout(function () { scrollTo({ top: el.getBoundingClientRect().top + scrollY - px() - nav.offsetHeight - 10 }); }, 60); } };
     from(); W.addEventListener('hashchange', from);
   }
-  // 2) 폰 첫 화면: 검색 먼저, 숫자는 그 밑 한 줄
+  // 2) 폰 첫 화면: 검색 먼저, 숫자는 그 밑 상자에 2x2
   function stats() {
     if (W.innerWidth > 640) return; var dl = D.querySelector('dl.stats, dl.hstats, dl.v2-stats'), f = D.querySelector('form.search, form.v2-search, .hero .search'); if (!dl || !f) return;
     if (!dl.classList.contains('u3-one')) { dl.classList.add('u3-one'); var here = D.querySelector('.dz-here, .dz-short'); if (here) { f.after(here); here.after(dl); } else f.after(dl); }
     dl.querySelectorAll(':scope > div').forEach(function (d) { var v = d.querySelector('dd'); d.classList.toggle('nil', !v || /^[-–\s]*$/.test(v.textContent)); });
   }
-  stats(); [300, 900, 2500].forEach(function (t) { setTimeout(stats, t); });
+  stats(); [300, 900, 2500].forEach(function (t) { setTimeout(stats, t); }); var sdl = D.querySelector('dl.stats, dl.hstats, dl.v2-stats'); if (sdl && W.MutationObserver) new MutationObserver(stats).observe(sdl, { childList: true, subtree: true, characterData: true });   // 숫자가 늦게 와도 '집계 중'이 바로 바뀌게
   // 3) 회사 판단 검색 결과: 칸마다 표를 달고 탭으로 나눈다
   var out = D.getElementById('out');
   if (out && R.dataset.dzp === 'company') {

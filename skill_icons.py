@@ -95,20 +95,32 @@ def split(s):   # 끝에 붙은 괄호는 작은 설명으로
 # ── 화면 그리기 (2026-12-30 대표님: 스킬을 글만 말고 아이콘과 함께). 직무 쪽은 render(), 목록에서 뜨는 창은 template.html skillsHtml() 이 같은 모양으로 그린다
 def keys(j):
     """직무 하나의 아이콘 이름표 [하드, 소프트, 도구]: 뜨는 창이 읽는다"""
-    return [assign(HARD, j["skills"]["hard"]), assign(SOFT, j["skills"]["soft"], True), assign(TOOL, j["tools"])]
+    return [assign(HARD, j["skills"]["hard"]), assign(SOFT, j["skills"]["soft"], True), assign(TOOL, j["tools"]), assign(HARD, j["tasks"])]
+
+
+def tasks(j):
+    """'하는 일' 카드: 아이콘 + 글. '가: 나' 는 굵은 말과 작은 설명으로 나눈다 (글은 그대로)"""
+    from html import escape as E
+    def txt(x):
+        m = re.match(r"([^:()]{2,24}): (.+)$", x)
+        a, b = (m[1], m[2]) if m else split(x)
+        return f"<b>{E(a)}</b>" + (f"<small>{E(b)}</small>" if b else "")
+    return '<ul class="list jx-c jx-task">' + "".join(f'<li><svg viewBox="0 0 24 24" aria-hidden="true">{P[k]}</svg><div>{txt(x)}</div></li>' for x, k in zip(j["tasks"], assign(HARD, j["tasks"]))) + "</ul>"
 
 
 def render(j, h="h3"):
     from html import escape as E
     svg = lambda k, c="": f'<svg{f" class={chr(34)}{c}{chr(34)}" if c else ""} viewBox="0 0 24 24" aria-hidden="true">{P[k]}</svg>'
-    kh, ks, kt = keys(j)
+    kh, ks, kt = keys(j)[:3]
+    w = j.get("skillWhy") or {}   # 2027-01-01 역량마다 '왜 필요한지' 한 줄
+    at = lambda k, i: f' data-why="{E(w[k][i])}"' if i < len(w.get(k) or []) else ""
     def txt(x, tag="b"):
         a, b = split(x)
         return f"<{tag}>{E(a)}" + (f"</{tag}><small>{E(b)}</small>" if b and tag == "b" else f" <small>{E(b)}</small></{tag}>" if b else f"</{tag}>")
     return ('<div class="skz">'
             f'<{h} class="skz-h">하드 스킬 <small>배우고 익히는 실무 능력</small></{h}><ul class="skz-hard">'
-            + "".join(f'<li><span class="skz-i">{svg(k)}</span><div>{txt(x)}</div>{svg(k, "skz-g")}</li>' for x, k in zip(j["skills"]["hard"], kh))
+            + "".join(f'<li{at("hard", i)}><span class="skz-i">{svg(k)}</span><div>{txt(x)}</div>{svg(k, "skz-g")}</li>' for i, (x, k) in enumerate(zip(j["skills"]["hard"], kh)))
             + f'</ul><{h} class="skz-h">소프트 스킬 <small>일하는 태도와 성향</small></{h}><ul class="skz-soft">'
-            + "".join(f'<li><span class="skz-i">{svg(k)}</span><div>{txt(x)}</div></li>' for x, k in zip(j["skills"]["soft"], ks))
+            + "".join(f'<li{at("soft", i)}><span class="skz-i">{svg(k)}</span><div>{txt(x)}</div></li>' for i, (x, k) in enumerate(zip(j["skills"]["soft"], ks)))
             + f'</ul><{h} class="skz-h">자주 쓰는 도구</{h}><ul class="skz-tool">'
             + "".join(f'<li>{svg(k)}{txt(x, "span")}</li>' for x, k in zip(j["tools"], kt)) + "</ul></div>")

@@ -315,7 +315,7 @@ def render_job_body(j: dict, by_id: dict, group_name: str, updated: str, base: s
         h.append(sec("세부 직무로 더 깊게", '<div class="trans">' + "".join(f'<a class="btn-link" href="../{k}/">{e(by_id[k]["name"])} →</a>' for k in kids) + "</div>", "채용공고가 따로 뜨는 단위"))
     if j.get("dayInLife"):
         h.append(f'<div class="day"><b>하루는 이렇게 흘러갑니다</b>{e(j["dayInLife"])}</div>')
-    h.append(sec("하는 일", li(j["tasks"])))
+    h.append(sec("하는 일", skill_icons.tasks(j)))
     if j.get("byIndustry"):
         h.append(sec("산업별로 이렇게 달라요", '<div class="indgrid">' + "".join(
             f'<div><h3>{e(r.get("label") or r["ind"])}</h3><dl class="indpane">'

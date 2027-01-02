@@ -6,6 +6,7 @@ from pathlib import Path
 
 OUT: Path | None = None            # unify.apply 가 빌드 폴더를 넣는다
 ASSET = lambda n: "/assets/dz/" + n   # unify.asset 이 들어온다 (?v=해시)
+JOBUX_ON = True   # 2027-01-01 직무 화면 보기 좋게(카드·골라 보기·역량 이유). False 로 바꾸면 모양만 예전으로 돌아간다
 TK = re.compile(r'<div class="(?:v2-ticker|ticker|band)[^"]*"[^>]*>\s*<div class="(?:v2-ticker-track|tr)"[^>]*>.*?</div>\s*</div>', re.S)
 q = U.quote
 
@@ -211,4 +212,6 @@ def apply(s, path):
     s = re.sub(r'<html\b', '<html data-u3', s, count=1)
     g = gap(path)
     s = s.replace('</head>', '<style>html{--u3-gap:%dpx}@media(min-width:641px){html{--u3-gap:%dpx}}</style>' % g + '<script>document.documentElement.classList.add("u3js")</script><link rel="stylesheet" href="%s">\n</head>' % ASSET('ui3.css'), 1)
+    if JOBUX_ON and path.startswith('/jobs/'):   # 직무 쪽과 목록에서 뜨는 창
+        s = s.replace('</head>', '<link rel="stylesheet" href="%s">\n</head>' % ASSET('jobux.css'), 1).replace('</body>', '<script src="%s"></script>\n</body>' % ASSET('jobux.js'), 1)
     return s.replace('</body>', '<script src="%s" onerror="document.documentElement.classList.remove(\'u3js\')"></script>\n</body>' % ASSET('ui3.js'), 1)
